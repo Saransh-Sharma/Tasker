@@ -73,7 +73,8 @@ struct AddTaskCreateButton: View {
                 .clipShape(RoundedRectangle(cornerRadius: corner.r2, style: .continuous))
                 .lbAnimatedSheen(isEnabled: isEnabled && isLoading == false)
             }
-            .buttonStyle(.plain)
+            // The press style already supplies the native Button interaction.
+            // A nested plain style dims the disabled ink a second time.
             .scaleOnPress()
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("addTask.createButton")

@@ -133,7 +133,8 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
                 )
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, values.count > 4 ? 5 : 8)
+                .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 16 : (values.count > 4 ? 5 : 8))
+                .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
                 .frame(minWidth: 44, maxWidth: .infinity)
                 .frame(minHeight: minimumHeight)
                 .background {
