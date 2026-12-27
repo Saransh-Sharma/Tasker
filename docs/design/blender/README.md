@@ -1,6 +1,7 @@
 # Adaptive Depth in LifeBoard
 
-Use the [screen gallery](current/README.md) for composition, the
+Start with the [Home, contrast and frame delivery review](home-relevance/README.md) for the latest changes and failed trials.
+Use the [earlier screen gallery](current/README.md) for composition, the
 [design contract](../../../DESIGN.md#adaptive-depth) for interaction and
 material choices, and the [simulator follow-up](depth-review.md) for performance.
 The [Eva starter review](eva-starters.md) covers draft protection and the
@@ -23,7 +24,7 @@ input and responding to accessibility changes independently of the scenery.
 | Policy and layout | [Atmosphere renderer](../../../LifeBoard/Foundation/Design/LifeBoardAtmosphereRenderer.swift) and [placement](../../../LifeBoard/Foundation/Design/AtmospherePlacement.swift) | Select the daypart, comfort and power policy, visible surface, and portrait crop. A missing Metal path still has a complete base image. |
 | Frame scheduling | [Activity clock and budget](../../../LifeBoard/Foundation/Design/AdaptiveAtmosphereMotion.swift) and [scenic surface](../../../LifeBoard/Foundation/Design/ScenicSurface.swift) | One timestamp for the sky, disc, reflected light and scroll offset. Keep temporal history private to one renderer generation. |
 | Lighting and resolve | [Metal kernel](../../../LifeBoard/Foundation/Design/ScenicPass.metal) | Update reflection and ripple velocity, resolve history, apply highlights and convert into display color. UI pixels never enter the history textures. |
-| Native foreground | [Illustration](../../../LifeBoard/DesignSystem/HomeCards/HomeCardScene.swift) and [glass](../../../LifeBoard/DesignSystem/HeroSurface.swift) | Apply the shared light response locally. Controls own their hit areas and never inherit camera blur. |
+| Native foreground | [Home tiles](../../../LifeBoard/DesignSystem/HomeCards/HomeTileSurface.swift) and [glass](../../../LifeBoard/DesignSystem/HeroSurface.swift) | Keep the landscape visible through Home tiles. Controls own their hit areas and never inherit camera blur. |
 
 ### A cloud crossing the sun
 

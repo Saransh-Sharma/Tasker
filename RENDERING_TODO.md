@@ -89,15 +89,33 @@
 - [x] Rebuild and test on the disposable simulator. Compare against the preserved app. Save evidence and a restart brief separately from the submitted artifact.
 - [x] Sign a separate arm64 preview and verify the app, Share and Widgets. Keep the submitted archive and personal installation intact.
 - [ ] Isolate the 96.903 ms callback-to-main interval in the [failed Eva repeat](docs/design/blender/eva-starters.md#a-failed-repeat-on-eva). Check actual presentation on hardware before tuning.
-- [ ] Exercise starter selection from the guide during sheet dismissal with an unfinished command. Verify VoiceOver and real translations.
+- [x] Exercise starter selection from the guide during sheet dismissal with an unfinished command.
+- [ ] Verify VoiceOver and real translations on hardware.
 
 ## Home relevance, glass and pacing follow-up
 
 - [x] Confirm the rendering branch, review status, disposable simulator and preserved baseline.
-- [ ] Split frame delivery, lock, mailbox and main actor timing. Verify exact thresholds and complete workloads.
-- [ ] Compare unchanged, instrumented and optimized workloads. Retain failures and limits.
-- [ ] Remove decorative Home tile art, preserve native content and check the glass across phases.
-- [ ] Resolve empty Home content before packing. Reproduce a closed day with unscheduled work.
-- [ ] Protect guide selections through dismissal and test accessible prompts.
-- [ ] Verify trials, interactions, assets, guards and previews. Publish sanitized evidence.
+- [x] Split frame delivery, lock, mailbox and main actor timing. Verify exact thresholds and complete workloads.
+- [x] Compare unchanged, instrumented and optimized workloads. Retain failures and limits.
+- [x] Remove decorative Home tile art, preserve native content and check the glass across phases.
+- [x] Resolve empty Home content before packing. Reproduce a closed day with unscheduled work.
+- [x] Protect guide selections through dismissal and test accessible prompts.
+- [x] Verify trials, interactions, assets, guards and previews. Publish [sanitized evidence](docs/design/blender/home-relevance/README.md) including failed gates.
 - [ ] Qualify physical presentation, power, recovery, gestures and offline inference before any default change.
+
+## Legibility and tablet review
+
+- [x] Record baseline contrast for dates, prompts, dimmed completed rows and glass in both appearances.
+- [x] Verify secondary and tertiary reading roles against all foundation planes and flat semantic contexts.
+- [x] Review phone-width light and dark captures, large type, mirrored layout and reduced effects.
+- [x] Retain iPhone results locally and switch further hardware work to the wired iPad.
+- [x] Verify 217 selected tests and repeat the three screen checks after correcting the Metal arguments.
+- [x] Check the disabled create action in both appearances and the selected Journal lens at maximum text size.
+- [x] Retest compact chrome, large-text capture and shorter composer hints with full accessible labels.
+- [x] Verify the Plan date and capacity no longer share space with the day buttons at maximum type. Step forward and return to today.
+- [x] Review the 61 registered fixture routes in both appearances. Keep the OCR flags and retest affected views.
+- [x] Exercise Backlog search recovery, Body capture twice, weekly reflection, largest-size navigation, Life Map and empty task submission.
+- [x] Isolate the synthetic MLX smoke harness from the account and test the 5% latency and throughput comparator.
+- [ ] Run the paired synthetic workload with a fixed provisioned model on dedicated hardware.
+- [ ] Repeat the 90-second hardware launches on the latest verified preview when the iPad is available. Keep the iPhone free.
+- [ ] Resolve the two CI directory limits, six frozen contract differences, Watch runtime and Eva Cloud audit in their respective workstreams.

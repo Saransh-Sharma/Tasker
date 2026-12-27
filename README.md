@@ -31,9 +31,9 @@ movement changes with the work on screen.
 
 | Home in morning light | Eva at dawn |
 |---|---|
-| ![Home with a morning sun above the lake, illustrated task card and translucent capture bar](docs/design/blender/current/home-morning-light-mixed.png) | ![Eva at dawn with a small desk illustration, privacy choices and a glass composer above the water](docs/design/blender/current/eva-dawn-light-mixed.png) |
+| ![Home with a morning sun above the lake, transparent Home tile and capture bar](docs/design/blender/home-relevance/home-morning.jpg) | ![Eva at dawn with a small desk illustration, privacy choices and a glass composer above the water](docs/design/blender/home-relevance/eva-light.jpg) |
 
-These are seeded iPhone 16 Simulator captures. [See the five main tabs, night appearance and supporting screens](docs/design/blender/current/README.md).
+These are seeded iPhone 16 Simulator captures. [See the five main tabs, night appearance and supporting screens](docs/design/blender/home-relevance/README.md).
 
 ### Choose how the scene moves
 
@@ -64,8 +64,8 @@ opaque surfaces. The controls retain their positions and reading order.
   masks and wave field. It adjusts the reflected sky, stabilizes ripples across
   frames, applies motion blur to moving scenery and rolls bright highlights into
   the display range with a Blender AgX lookup table.
-- **The interface stays native.** Floating controls use Liquid Glass. A shared light
-  signal shades the 22 Home illustration families and 17 feature-header families.
+- **The interface stays native.** Floating controls use Liquid Glass. Home tiles show the
+  landscape through clear glass. Feature illustrations still respond to shared light.
   The renderer leaves labels, charts, messages, photos and the keyboard outside
   the scene effects. Native content determines the height of each card.
 
@@ -102,7 +102,7 @@ Read the [design rules](DESIGN.md#adaptive-depth), [Blender and Metal guide](doc
 
 ## See the Life OS in action
 
-The examples below illustrate product workflows from the earlier design. The [Depth gallery](docs/design/blender/current/README.md) shows the original pacing build. See the [follow-up gallery](docs/design/blender/large-text/README.md) for the latest refinements.
+The examples below illustrate product workflows from the earlier design. The [Depth gallery](docs/design/blender/current/README.md) shows the original pacing build. See the [Home and reading review](docs/design/blender/home-relevance/README.md) for the latest refinements.
 
 | Orient and act | Plan around reality |
 |---|---|
