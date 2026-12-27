@@ -57,17 +57,18 @@ namespace LifeBoardSignature {
 [[ stitchable ]] half4 LifeBoardEvaInkReveal(
     float2 position,
     half4 currentColor,
-    float2 size,
+    float4 bounds,
     float progress,
     float newContentFraction,
     float time,
     float3 tint
 ) {
+    float2 size = bounds.zw;
     if (currentColor.a <= 0.001 || size.x <= 0.0) {
         return currentColor;
     }
 
-    float x = position.x / size.x;
+    float x = (position.x - bounds.x) / size.x;
     float settle = clamp(progress, 0.0, 1.0);
     // The reveal front travels left->right; a narrow band of highlight trails it.
     float front = settle;
@@ -81,7 +82,7 @@ namespace LifeBoardSignature {
     // Streaming presentation passes the approximate fraction occupied by the
     // newly settled phrase. Bound the effect to the bottom of the transcript so
     // text the user has already read never shimmers again.
-    float y = position.y / max(size.y, 1.0);
+    float y = (position.y - bounds.y) / max(size.y, 1.0);
     float regionHeight = clamp(newContentFraction * 2.4, 0.18, 1.0);
     float regionStart = 1.0 - regionHeight;
     float newPhraseMask = smoothstep(regionStart, min(1.0, regionStart + 0.08), y);
@@ -96,9 +97,10 @@ namespace LifeBoardSignature {
 [[ stitchable ]] half4 LifeBoardJournalMediaReveal(
     float2 position,
     SwiftUI::Layer layer,
-    float2 size,
+    float4 bounds,
     float progress
 ) {
+    float2 size = bounds.zw;
     if (size.x <= 0.0 || size.y <= 0.0) {
         return layer.sample(position);
     }
@@ -108,7 +110,7 @@ namespace LifeBoardSignature {
         return layer.sample(position);
     }
 
-    float2 uv = position / size;
+    float2 uv = (position - bounds.xy) / size;
     float2 toCenter = uv - float2(0.5, 0.5);
     toCenter.x *= size.x / size.y;
     float dist = length(toCenter);
@@ -132,9 +134,10 @@ namespace LifeBoardSignature {
 [[ stitchable ]] half4 LifeBoardMemoryDevelopReveal(
     float2 position,
     half4 currentColor,
-    float2 size,
+    float4 bounds,
     float progress
 ) {
+    float2 size = bounds.zw;
     if (currentColor.a <= 0.001 || size.x <= 0.0 || size.y <= 0.0) {
         return currentColor;
     }
@@ -144,8 +147,8 @@ namespace LifeBoardSignature {
         return currentColor;
     }
 
-    float2 uv = position / size;
-    float grain = LifeBoardSignature::hash21(floor(position * 0.28));
+    float2 uv = (position - bounds.xy) / size;
+    float grain = LifeBoardSignature::hash21(floor((position - bounds.xy) * 0.28));
     float emulsionPosition = (uv.x * 0.58 + uv.y * 0.42) + (grain - 0.5) * 0.055;
     float front = developed * 1.22 - 0.10;
     float reveal = 1.0 - smoothstep(front - 0.12, front + 0.08, emulsionPosition);
@@ -164,16 +167,17 @@ namespace LifeBoardSignature {
 [[ stitchable ]] half4 LifeBoardFastingEmberRing(
     float2 position,
     half4 currentColor,
-    float2 size,
+    float4 bounds,
     float progress,
     float time,
     float3 tint
 ) {
+    float2 size = bounds.zw;
     if (currentColor.a <= 0.001 || size.x <= 0.0 || size.y <= 0.0) {
         return currentColor;
     }
 
-    float2 uv = (position / size) - float2(0.5);
+    float2 uv = ((position - bounds.xy) / size) - float2(0.5);
     uv.x *= size.x / size.y;
     float angle = atan2(uv.y, uv.x);
     float normalizedAngle = fract((angle + M_PI_F * 0.5) / (M_PI_F * 2.0));
