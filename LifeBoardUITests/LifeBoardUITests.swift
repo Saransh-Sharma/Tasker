@@ -158,6 +158,29 @@ class LifeBoardUITests: XCTestCase {
         }
     }
 
+    func testPlanDayControlsClearDateAndCapacityAtLargestTextSize() {
+        let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryAccessibilityXXXL")
+        defer { app.terminate() }
+        assertFoundationDestination("plan", rootIdentifier: "plan.header", in: app)
+        let day = app.buttons["plan.header.day"]
+        let capacity = app.buttons["plan.capacity.edit"]
+        let next = app.buttons["Next day"]
+        XCTAssertTrue(day.waitForExistence(timeout: 8))
+        XCTAssertTrue(capacity.waitForExistence(timeout: 8))
+        XCTAssertTrue(next.waitForExistence(timeout: 8))
+        XCTAssertTrue(day.isHittable && capacity.isHittable && next.isHittable)
+        XCTAssertLessThanOrEqual(day.frame.maxY, capacity.frame.minY)
+        XCTAssertLessThanOrEqual(capacity.frame.maxY, next.frame.minY)
+        let initial = day.label
+        next.tap()
+        let today = app.buttons["Return to today"]
+        XCTAssertTrue(today.waitForExistence(timeout: 8))
+        XCTAssertNotEqual(day.label, initial)
+        today.tap()
+        XCTAssertTrue(today.waitForNonExistence(timeout: 8))
+        XCTAssertEqual(day.label, initial)
+    }
+
     func testFoundationRootsAndCaptureRemainReachableAtLargestAccessibilitySize() {
         let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryAccessibilityXXXL")
         defer { app.terminate() }
