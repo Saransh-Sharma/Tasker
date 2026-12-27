@@ -47,7 +47,9 @@ struct HealthInsightDetailView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
-                interpretation
+                let hasHistory = !dailyEvidence.isEmpty || (domain == .body && !bodySamples.isEmpty)
+                    || (domain == .workouts && !workouts.isEmpty) || (domain == .sleep && !sleepNotes.isEmpty)
+                if !chartPoints.isEmpty || hasHistory { interpretation }
 
                 LensPicker(
                     "History range",
@@ -61,6 +63,10 @@ struct HealthInsightDetailView: View {
                 if isLoading && chartPoints.isEmpty {
                     ProgressView("Loading…")
                         .frame(maxWidth: .infinity, minHeight: 180)
+                } else if chartPoints.isEmpty && !hasHistory && errorCode != nil {
+                    StatusSurface(state: .recoverableError, title: String(localized: "Couldn’t refresh some history."),
+                                  message: "", actionTitle: String(localized: "Try again"),
+                                  action: { Task { await load(force: true) } })
                 } else if chartPoints.count > 1 {
                     let chart = TrendChart(
                         points: chartPoints,
@@ -83,7 +89,7 @@ struct HealthInsightDetailView: View {
                     )
                 }
 
-                historyTable
+                if hasHistory { historyTable }
             }
             .frame(maxWidth: 680)
             .padding(20)
@@ -108,7 +114,7 @@ struct HealthInsightDetailView: View {
             Text(interpretationDetail)
                 .lifeboardFont(.body)
                 .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            if let errorCode {
+            if errorCode != nil {
                 Label("Couldn’t refresh some history.", systemImage: "exclamationmark.triangle")
                     .lifeboardFont(.caption1)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))

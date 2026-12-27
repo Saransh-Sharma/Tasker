@@ -1008,10 +1008,12 @@ struct JournalModuleView: View {
     private func insights(palette: DaypartPalette) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                let snapshot = store.insights
-                HStack(spacing: 12) {
-                    insightTile("Days", value: "\(snapshot.daysWritten)", symbol: "calendar", palette: palette)
-                    insightTile("Words", value: "\(snapshot.totalWords)", symbol: "text.word.spacing", palette: palette)
+                if !store.allDays.isEmpty {
+                    let snapshot = store.insights
+                    HStack(spacing: 12) {
+                        insightTile("Days", value: "\(snapshot.daysWritten)", symbol: "calendar", palette: palette)
+                        insightTile("Words", value: "\(snapshot.totalWords)", symbol: "text.word.spacing", palette: palette)
+                    }
                 }
                 if store.proactiveInsights.isEmpty == false {
                     VStack(alignment: .leading, spacing: 12) {
@@ -1049,15 +1051,16 @@ struct JournalModuleView: View {
                 // The preview is built by the store when the days or saved
                 // versions change; this body only reads it.
                 if let report = store.selectedReflection ?? store.reflectionPreview {
-                    weeklyReflection(report: report, palette: palette)
+                    weeklyReflection(report: report, palette: palette) { showsTextComposer = true }
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 120)
                         .onAppear { store.refreshReflectionPreview() }
                 }
-                Text("Worked out on \(DeviceNoun.this) from your entries.")
-                    .font(.caption)
-                    .foregroundStyle(palette.color(for: .foregroundSecondary))
+                if !store.allDays.isEmpty {
+                    Text("Worked out on \(DeviceNoun.this) from your entries.")
+                        .font(.caption).foregroundStyle(palette.color(for: .foregroundSecondary))
+                }
             }
             .padding(20)
         }
