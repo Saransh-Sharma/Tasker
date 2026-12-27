@@ -108,6 +108,7 @@ struct EvaRitualEvidenceDisclosure: View {
         } label: {
             Label("Details", systemImage: "sparkle.magnifyingglass")
                 .lifeboardFont(.headline)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
         }
         .foundationClayCard()
         .accessibilityIdentifier("eva.ritual.evidence")

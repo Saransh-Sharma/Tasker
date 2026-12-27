@@ -176,26 +176,12 @@ extension LifeManagementView {
     var lifeManagementPrimaryActionCard: some View {
         SettingsCard(active: true) {
             VStack(alignment: .leading, spacing: spacing.s12) {
-                HStack(alignment: .top, spacing: spacing.s8) {
-                    Image(systemName: "square.grid.2x2.fill")
-                        .lifeboardFont(.headline)
-                        .foregroundStyle(Color.lifeboard(.accentPrimary))
-                        .frame(width: 22, height: 22)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: spacing.s4) {
-                        Text("Areas")
-                            .font(.lifeboard(.headline))
-                            .foregroundStyle(Color.lifeboard(.textPrimary))
-                    }
-                }
-
                 Button {
                     viewModel.beginCreateLifeArea()
                 } label: {
                     Label("Add area", systemImage: "plus.circle.fill")
                 }
-                .buttonStyle(.lifeBoardPrimaryCompact)
+                .buttonStyle(.lifeBoardPrimary)
                 .disabled(viewModel.isMutating)
                 .accessibilityIdentifier("settings.lifeManagement.addAreaButton")
             }
@@ -207,30 +193,33 @@ extension LifeManagementView {
     func treeSection(_ section: LifeManagementTreeSection, interactionMode: LifeManagementTreeInteractionMode) -> some View {
         SettingsCard(active: section.kind == .archived && viewModel.isSectionExpanded(section.kind)) {
             VStack(alignment: .leading, spacing: spacing.s12) {
-                Button {
-                    guard section.kind == .archived else { return }
-                    withAnimation(accessibilityReduceMotion ? nil : LifeBoardAnimation.feedbackFast) {
-                        viewModel.toggleSectionExpansion(section.kind)
+                let heading = HStack(spacing: spacing.s8) {
+                    Text(section.title)
+                        .font(.lifeboard(.headline))
+                        .foregroundStyle(Color.lifeboard(.textPrimary))
+                    Text("\(section.nodes.count)")
+                        .font(.lifeboard(.caption1))
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                    Spacer()
+                    if section.kind == .archived {
+                        Image(systemName: viewModel.isSectionExpanded(section.kind) ? "chevron.down" : "chevron.right")
+                            .lifeboardFont(.meta)
+                            .foregroundStyle(Color.lifeboard(.textTertiary))
                     }
-                } label: {
-                    HStack(spacing: spacing.s8) {
-                        Text(section.title)
-                            .font(.lifeboard(.headline))
-                            .foregroundStyle(Color.lifeboard(.textPrimary))
-                        Text("\(section.nodes.count)")
-                            .font(.lifeboard(.caption1))
-                            .foregroundStyle(Color.lifeboard(.textSecondary))
-                        Spacer()
-                        if section.kind == .archived {
-                            Image(systemName: viewModel.isSectionExpanded(section.kind) ? "chevron.down" : "chevron.right")
-                                .lifeboardFont(.meta)
-                                .foregroundStyle(Color.lifeboard(.textTertiary))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
-                .disabled(section.kind != .archived)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if section.kind == .archived {
+                    Button {
+                        withAnimation(accessibilityReduceMotion ? nil : LifeBoardAnimation.feedbackFast) {
+                            viewModel.toggleSectionExpansion(section.kind)
+                        }
+                    } label: {
+                        heading.frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    heading.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                }
 
                 if viewModel.isSectionExpanded(section.kind) {
                     VStack(alignment: .leading, spacing: spacing.s8) {
@@ -335,13 +324,23 @@ extension LifeManagementView {
             )
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(node.title)
-                        .font(.lifeboard(.bodyEmphasis))
-                        .foregroundStyle(Color.lifeboard(.textPrimary))
-                    if let badgeTitle = nodeBadgeTitle(node) {
-                        InlineToneBadge(title: badgeTitle)
+                let title = Text(node.title)
+                    .font(.lifeboard(.bodyEmphasis))
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                if let badgeTitle = nodeBadgeTitle(node) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            title
+                            InlineToneBadge(title: badgeTitle)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        VStack(alignment: .leading, spacing: 4) {
+                            title
+                            InlineToneBadge(title: badgeTitle)
+                        }
                     }
+                } else {
+                    title
                 }
 
                 Text(node.subtitle)
@@ -349,8 +348,7 @@ extension LifeManagementView {
                     .foregroundStyle(Color.lifeboard(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, spacing.s12)
         .padding(.vertical, spacing.s8)

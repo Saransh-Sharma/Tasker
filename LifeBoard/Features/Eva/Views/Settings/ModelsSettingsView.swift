@@ -152,7 +152,7 @@ struct ModelsSettingsView: View {
                         Text(modelCardDescription(for: model))
                             .font(.lifeboard(.callout))
                             .foregroundStyle(Color.lifeboard(.textSecondary))
-                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Spacer(minLength: spacing.s8)
@@ -169,7 +169,7 @@ struct ModelsSettingsView: View {
                    compatibility.canActivate == false {
                     Text(statusReason)
                         .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color.lifeboard(.statusWarning))
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -242,27 +242,12 @@ struct ModelsSettingsView: View {
 
     private func modelBadge(_ title: String, tone: SettingsTone) -> some View {
         Text(title)
-            .font(.lifeboard(.caption2))
-            .foregroundStyle(badgeForeground(for: tone))
+            .font(.lifeboard(.caption1))
+            .foregroundStyle(Color.lifeboard(.textPrimary))
             .padding(.horizontal, spacing.s8)
             .padding(.vertical, spacing.s4)
             .background(badgeBackground(for: tone))
             .clipShape(Capsule())
-    }
-
-    private func badgeForeground(for tone: SettingsTone) -> Color {
-        switch tone {
-        case .accent:
-            return Color.lifeboard(.accentPrimary)
-        case .neutral:
-            return Color.lifeboard(.textSecondary)
-        case .success:
-            return Color.lifeboard(.statusSuccess)
-        case .warning:
-            return Color.lifeboard(.statusWarning)
-        case .danger:
-            return Color.lifeboard(.statusDanger)
-        }
     }
 
     private func badgeBackground(for tone: SettingsTone) -> Color {
