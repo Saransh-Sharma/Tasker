@@ -501,7 +501,7 @@ struct ValueDrumTape: View {
                 if isCoarse {
                     let text = Text(tick.formatted(.number.precision(.fractionLength(0))))
                         .font(.system(size: tickLabelSize, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Color(SemanticColorTokens.inkTertiary).opacity(falloff))
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                     context.draw(text, at: CGPoint(x: x, y: size.height / 2 + 22))
                 }
             }

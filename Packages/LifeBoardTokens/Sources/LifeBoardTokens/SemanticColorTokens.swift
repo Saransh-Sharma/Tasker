@@ -272,14 +272,9 @@ extension SemanticColorTokens {
         }
 
         let ink = adaptive(light: "#2B2118", dark: "#F4EBDD")
-        // #746757 measured 4.446:1 against the tertiary paper surface — a
-        // near-miss on the 4.5:1 body-text floor that the release gate has been
-        // failing on. Two notches darker clears it at 4.84:1 and also lifts
-        // secondary text on the main canvas from 5.12:1 to 5.52:1.
-        let inkSecondary = adaptive(light: "#6F6252", dark: "#C6BBA8")
-        // Darkened from #9B8F7E so tertiary metadata clears 3:1 on the lightest
-        // composited clay wells (task-detail chevron/icon surfaces).
-        let inkTertiary = adaptive(light: "#877B68", dark: "#96907F")
+        // Keep legacy SwiftUI and UIKit roles on the same contrast contract.
+        let inkSecondary = Self.inkSecondary
+        let inkTertiary = Self.inkTertiary
         let inkQuaternary = adaptive(light: "#B3A791", dark: "#7C7466")
         let sun = adaptive(light: "#F0CD87", dark: "#E7BB7E")
         let apricot = adaptive(light: "#E7BB7E", dark: "#D9A85C")

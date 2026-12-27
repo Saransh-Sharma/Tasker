@@ -574,9 +574,8 @@ extension AdaptiveAtmosphere {
     /// own dark canvas over the art instead, so dark mode is a night-lit
     /// version of the scene rather than a washed-out daylight one.
     ///
-    /// The ramp is lighter at the top, where the celestial lives and nothing
-    /// needs to be read, and strongest across the lower two thirds where the
-    /// content column sits.
+    /// The date, root title and status bar share the top of the sky. Hold
+    /// the veil through that band. The celestial body is drawn above it.
     @ViewBuilder
     private func nocturnalVeil() -> some View {
         if colorScheme == .dark {
@@ -587,8 +586,9 @@ extension AdaptiveAtmosphere {
             )
             LinearGradient(
                 stops: [
-                    .init(color: canvas.opacity(0.26), location: 0),
-                    .init(color: canvas.opacity(0.46), location: 0.28),
+                    .init(color: canvas.opacity(snapshot.phase == .night ? 0.26 : 0.68), location: 0),
+                    .init(color: canvas.opacity(snapshot.phase == .night ? 0.38 : 0.68), location: 0.16),
+                    .init(color: canvas.opacity(snapshot.phase == .night ? 0.46 : 0.54), location: 0.28),
                     .init(color: canvas.opacity(snapshot.phase == .night ? 0.32 : 0.55), location: 0.55),
                     .init(color: canvas.opacity(snapshot.phase == .night ? 0.46 : 0.67), location: 1)
                 ],

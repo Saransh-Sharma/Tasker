@@ -109,7 +109,7 @@ struct ChatComposerView: View {
             HStack(alignment: .bottom, spacing: 0) {
                 slashButton
 
-                TextField(composerPlaceholder, text: $prompt, axis: .vertical)
+                TextField(composerPlaceholder, text: $prompt, prompt: Text(composerPlaceholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                     .focused($isPromptFocused)
                     .textFieldStyle(.plain)
                     .font(.lifeboard(.body))

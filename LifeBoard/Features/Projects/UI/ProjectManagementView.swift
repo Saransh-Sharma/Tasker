@@ -504,7 +504,7 @@ extension ProjectManagementView {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.lifeboard.textSecondary)
-            TextField(prompt, text: text, axis: .vertical)
+            TextField(prompt, text: text, prompt: Text(prompt).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                 .lineLimit(2...5)
                 .textFieldStyle(.plain)
                 // Clay well, not the system rounded border: that drew a pure white

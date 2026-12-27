@@ -479,17 +479,17 @@ private struct ScenicWidgetMaterial: ViewModifier {
                         // retain their light-appearance ink.
                         let night = widgetScheme == .light && scene.phase == .night
                         let dark = widgetScheme == .dark
-                        let leading = homeTile ? (night ? 0.70 : dark ? 0.48 : 0.54)
+                        let leading = homeTile ? (night ? 0.78 : dark ? 0.55 : 0.58)
                             : typeSize.isAccessibilitySize ? 0.60 : (dark ? 0.30 : 0.52)
-                        let trailing = homeTile ? (night ? 0.56 : dark ? 0.32 : 0.34)
-                            : typeSize.isAccessibilitySize ? 0.42 : 0.02
+                        let trailing = homeTile ? (night ? 0.71 : dark ? 0.43 : 0.46)
+                            : typeSize.isAccessibilitySize ? 0.42 : 0.26
                         let paper = night ? Color(SemanticColorTokens.foundationSurfaceSolid) : tone
                         Color.clear
                         .lifeBoardSystemGlass(homeTile ? .clear : .regular, in: shape)
                         .overlay {
                             shape.fill(LinearGradient(stops: [
                                 .init(color: paper.opacity(night && !homeTile ? 0.88 : leading), location: 0),
-                                .init(color: paper.opacity(night && !homeTile ? 0.84 : leading * 0.86), location: 0.43),
+                                .init(color: paper.opacity(night ? (homeTile ? 0.75 : 0.84) : leading * 0.90), location: 0.43),
                                 .init(color: paper.opacity(night && !homeTile ? 0.76 : trailing), location: 0.92)
                             ], startPoint: .leading, endPoint: .trailing))
                         }

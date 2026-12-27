@@ -105,7 +105,7 @@ public enum DaypartTokens {
         coolMist: "#CFD8CE",
         decorativeHighlight: "#FFFEFA",
         foreground: "#2B2118",
-        foregroundSecondary: "#6F6252",
+        foregroundSecondary: "#453727",
         daypart: .morning
     )
 
@@ -120,7 +120,7 @@ public enum DaypartTokens {
         coolMist: "#C3C9C0",
         decorativeHighlight: "#FFFDF4",
         foreground: "#2B2118",
-        foregroundSecondary: "#6F6252",
+        foregroundSecondary: "#453727",
         daypart: .afternoon
     )
 
@@ -135,7 +135,7 @@ public enum DaypartTokens {
         coolMist: "#A294A8",
         decorativeHighlight: "#F9D9BE",
         foreground: "#2B2118",
-        foregroundSecondary: "#6F6252",
+        foregroundSecondary: "#453727",
         daypart: .evening
     )
 
@@ -149,7 +149,7 @@ public enum DaypartTokens {
         coolMist: "#607C7A",
         decorativeHighlight: "#D8BD7A",
         foreground: "#F7F1E7",
-        foregroundSecondary: "#C9C3B8",
+        foregroundSecondary: "#E0D8C9",
         daypart: .night,
         isNocturnal: true
     )
@@ -171,7 +171,7 @@ public enum DaypartTokens {
         coolMist: "#4A6B6E",
         decorativeHighlight: "#C8B78A",
         foreground: "#F4EBDD",
-        foregroundSecondary: "#C6BBA8",
+        foregroundSecondary: "#E0D8C9",
         daypart: .morning,
         isNocturnal: true
     )
@@ -186,7 +186,7 @@ public enum DaypartTokens {
         coolMist: "#55707A",
         decorativeHighlight: "#D2BC8C",
         foreground: "#F4EBDD",
-        foregroundSecondary: "#C6BBA8",
+        foregroundSecondary: "#E0D8C9",
         daypart: .afternoon,
         isNocturnal: true
     )
@@ -201,7 +201,7 @@ public enum DaypartTokens {
         coolMist: "#6B5A70",
         decorativeHighlight: "#D9A87E",
         foreground: "#F4EBDD",
-        foregroundSecondary: "#C6BBA8",
+        foregroundSecondary: "#E0D8C9",
         daypart: .evening,
         isNocturnal: true
     )
@@ -286,11 +286,7 @@ public extension SemanticColorTokens {
     /// looked identical — and clear of `foundationCanvasMuted` in dark, where
     /// they were the same hex.
     ///
-    /// Selection reads *lighter* than the well rather than darker, which is
-    /// also what keeps `inkTertiary` above its 3:1 metadata floor here. The
-    /// light palette has very little room at that floor: `inkTertiary` clears
-    /// it by only 0.10 on `foundationSurfaceRecessed`, so any surface that
-    /// darkens breaks legibility before it looks wrong.
+    /// Check small text on selected controls as well as on the inset well.
     static let foundationSurfaceSelected = UIColor { traits in
         UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#3A3D5E" : "#F8EED0")
     }
@@ -365,12 +361,11 @@ public extension SemanticColorTokens {
     static let inkPrimary = UIColor { traits in
         UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#F7F1E7" : "#2B2118")
     }
-    static let inkSecondary = UIColor { traits in
-        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#C9C3B8" : "#6F6252")
-    }
-    static let inkTertiary = UIColor { traits in
-        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#A9A39A" : "#8D806E")
-    }
+    // Small dates, hints and captions remain reading text in either appearance.
+    static let inkSecondary = accentInk(light: "#534433", lightHighContrast: "#35291D",
+                                         dark: "#E0D8C9", darkHighContrast: "#FFF9F0")
+    static let inkTertiary = accentInk(light: "#675947", lightHighContrast: "#463725",
+                                        dark: "#C0B9AE", darkHighContrast: "#EEE6DA")
     /// The body tone of clay.
     ///
     /// The light value was `#FFFDF7` — luminance 0.982, i.e. 98% of maximum. A
@@ -384,7 +379,7 @@ public extension SemanticColorTokens {
     ///
     /// Seated at `#FBF3E2` the same rim moves 15.0 — 4.5× the range — and the
     /// inner highlight moves 13.7 instead of 3. Ink stays at 14.26:1 and
-    /// secondary ink at 5.37:1, both far above the 4.5:1 body floor.
+    /// secondary ink above 8:1, both far above the 4.5:1 body floor.
     ///
     /// The surface is now marginally *below* the canvas in luminance and differs
     /// from it mostly in hue. That is deliberate and is the claymorphic model:
@@ -423,7 +418,7 @@ public extension SemanticColorTokens {
     /// clear the 3:1 floor for meaningful non-text UI against every daypart
     /// canvas in both appearances.
     static let metricRingTrackProminent = UIColor { traits in
-        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#6E7490" : "#8D806E")
+        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#6E7490" : "#675947")
     }
     static let warmMenuGlass = UIColor { traits in
         UIColor(

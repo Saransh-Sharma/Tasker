@@ -310,9 +310,9 @@ extension DailyTimelineCanvas {
     func metaColor(for row: TimelineRenderableRow, item: TimelinePlanItem) -> Color {
         switch row.temporalState {
         case .pastCompleted:
-            return Color.lifeboard.textTertiary.opacity(0.72)
+            return Color.lifeboard.textTertiary
         case .pastIncomplete:
-            return Color.lifeboard.statusWarning.opacity(0.92)
+            return Color.lifeboard.statusWarning
         case .currentTask:
             return Color.lifeboard.textPrimary.opacity(0.92)
         default:
@@ -323,7 +323,7 @@ extension DailyTimelineCanvas {
     func titleColor(for row: TimelineRenderableRow, item: TimelinePlanItem) -> Color {
         switch row.temporalState {
         case .pastCompleted:
-            return Color.lifeboard.textSecondary.opacity(0.72)
+            return Color.lifeboard.textSecondary
         case .pastIncomplete:
             return Color.lifeboard.textPrimary.opacity(0.92)
         case .currentTask:

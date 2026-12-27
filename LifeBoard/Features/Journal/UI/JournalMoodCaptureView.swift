@@ -61,7 +61,7 @@ extension MoodDialTheme {
             surface: palette.color(for: .canvas),
             heading: palette.color(for: .foreground),
             textSecondary: palette.color(for: .foregroundSecondary),
-            textTertiary: palette.color(for: .foregroundSecondary).opacity(0.78),
+            textTertiary: palette.color(for: .foregroundSecondary),
             titleFont: .system(.title, design: .rounded, weight: .bold),
             labelFont: .system(.headline, design: .rounded, weight: .semibold),
             captionFont: .system(.subheadline, design: .rounded),

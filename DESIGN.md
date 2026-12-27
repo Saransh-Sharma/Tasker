@@ -18,8 +18,8 @@ colors:
   surface-raised: "#FDF7E9"
   surface-recessed: "#F2E6C4"
   text-primary: "#2B2118"
-  text-secondary: "#6F6252"
-  text-tertiary: "#8D806E"
+  text-secondary: "#534433"
+  text-tertiary: "#675947"
   border: "#E9DFC6"
   border-strong: "#A89572"
   focus: "#5A3D1E"
@@ -43,8 +43,8 @@ colors:
   dark-surface-raised: "#2F3150"
   dark-surface-recessed: "#20233A"
   dark-text-primary: "#F7F1E7"
-  dark-text-secondary: "#C9C3B8"
-  dark-text-tertiary: "#A9A39A"
+  dark-text-secondary: "#E0D8C9"
+  dark-text-tertiary: "#C0B9AE"
   dark-border: "#4D526D"
   dark-border-strong: "#777C9B"
 typography:
@@ -378,16 +378,11 @@ paragraph that used to sit here claimed the drift had been fixed when it had
 not. It is now generated against `SemanticColorTokens` and pinned by
 `DesignContractTests`, so the two cannot separate again without a test failing.
 
-Two entries are worth knowing about because the code is deliberately *not* what
-a designer would first write. `text-secondary` and `text-tertiary` are darker
-than the original brief: at the briefed values they measured 4.446:1 and
-~2.95:1, below the body-text floor. And `surface` is no longer near-white. It
-sits at `#FBF3E2`, marginally *below* the canvas in luminance, because the two
-lit layers of the clay material — the inner highlight and the specular rim —
-live in the headroom between the surface and white, and a surface at 98% of
-maximum luminance leaves them nothing to work with. Clay reads as raised
-through its lit edge and its contact shadow, not by being whiter than the paper
-it sits on.
+Dates, hints and captions share the 4.5:1 floor for normal text. Use type size,
+weight and spacing to distinguish supporting copy. Avoid applying another opacity
+to a resolved text color. The three inks are checked against all seven foundation
+surfaces in both appearances with standard and increased contrast. Check glass
+again against the actual backdrop, including Night with light appearance.
 
 Dark appearance and daypart are independent axes: a night scene in light
 appearance keeps the light canvas, and dark appearance at noon keeps a morning

@@ -62,12 +62,12 @@ enum TimelineVisualTokens {
 enum TimelineItemVisuals {
     @MainActor
     static func metaColor(for item: TimelinePlanItem) -> Color {
-        item.isComplete ? Color.lifeboard.textTertiary.opacity(0.68) : Color.lifeboard.textSecondary
+        item.isComplete ? Color.lifeboard.textTertiary : Color.lifeboard.textSecondary
     }
 
     @MainActor
     static func titleColor(for item: TimelinePlanItem) -> Color {
-        item.isComplete ? Color.lifeboard.textSecondary.opacity(0.72) : Color.lifeboard.textPrimary
+        item.isComplete ? Color.lifeboard.textSecondary : Color.lifeboard.textPrimary
     }
 
     @MainActor
@@ -283,9 +283,9 @@ enum TimelineRoutineTextFormatter {
 func timelineMetaColor(for row: TimelineRenderableRow) -> Color {
     switch row.temporalState {
     case .pastCompleted:
-        return Color.lifeboard.textTertiary.opacity(0.72)
+        return Color.lifeboard.textTertiary
     case .pastIncomplete:
-        return Color.lifeboard.statusWarning.opacity(0.92)
+        return Color.lifeboard.statusWarning
     case .currentTask:
         return Color.lifeboard.textPrimary.opacity(0.92)
     default:
@@ -353,7 +353,7 @@ func timelineStemColor(for state: TimelineStemSegmentState, fallbackPalette: Tim
 func timelineTitleColor(for row: TimelineRenderableRow, item: TimelinePlanItem? = nil) -> Color {
     switch row.temporalState {
     case .pastCompleted:
-        return Color.lifeboard.textSecondary.opacity(0.72)
+        return Color.lifeboard.textSecondary
     case .pastIncomplete:
         return Color.lifeboard.textPrimary.opacity(0.92)
     case .currentTask:

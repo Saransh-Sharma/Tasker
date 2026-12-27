@@ -165,7 +165,7 @@ struct EvaCollapsedNoteField: View {
                     .font(.lifeboard(.caption1))
                     .foregroundStyle(Color.lifeboard(.textSecondary))
 
-                TextField(placeholder, text: $text, axis: .vertical)
+                TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.lifeboard(.body))
                     .foregroundStyle(Color.lifeboard(.textPrimary))
@@ -256,7 +256,7 @@ struct EvaGoalComposer: View {
         let canCommit = draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && !isDisabled
 
         HStack(alignment: .center, spacing: Theme.Spacing.sm) {
-            TextField(placeholder, text: $draftText)
+            TextField(placeholder, text: $draftText, prompt: Text(placeholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)))
                 .textFieldStyle(.plain)
                 .font(.lifeboard(.body))
                 .foregroundStyle(Color.lifeboard(.textPrimary))
