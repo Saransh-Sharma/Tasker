@@ -509,6 +509,9 @@ public struct AdaptiveAtmosphere: View {
                 trigger: transitionTrigger,
                 daypart: snapshot.semanticDaypart
             )
+            // Keep the moon and its lake reflection together, opposite the
+            // reading edge of the header in both writing directions.
+            .flipsForRightToLeftLayoutDirection(true)
         }
         // Effective, not raw: this was the one branch in the atmosphere that
         // still read the system flag directly, so a Full Motion user with

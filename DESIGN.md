@@ -849,7 +849,7 @@ from the chosen level of visual detail.
 
 | Surface | Drift | Composition and interaction |
 |---|---:|---|
-| Home | 1.00 | Keep a clear flight path near the greeting, a top-trailing disc and a visible reflection below the cards. The next action has priority over the illustration. |
+| Home | 1.00 | Keep a clear flight path near the greeting, a top-trailing disc and a visible reflection below the cards. Use the landscape as the single illustration. Give actionable work the first available space. |
 | Plan | 1.00 | Leave the sky at the header. Keep times, event edges, the current-time line and drag targets fixed to the native schedule. |
 | Track and Insights | 1.00 | Use an illustrated header to identify the area. Give history, chart axes, sources and evidence a stable field. |
 | Eva | 0.70 | Use the smaller disc and a desk illustration in the welcome state. Keep privacy choices and the composer legible. Messages, selection, citations and receipts use stable native surfaces. |
@@ -881,7 +881,18 @@ from the chosen level of visual detail.
 
 ### Ambient illustration contract
 
-Use the 22 paired Home subjects and 17 paired feature panoramas from the
+Home tiles and their gallery previews use native text and controls on Liquid
+Glass over the shared landscape. Keep personal photos, real data graphics and
+functional symbols. Do not mount decorative scenes in these tiles. Use a solid
+surface for increased contrast or reduced transparency.
+
+A closed day needs one status line with its rhythm. Show Up next only for a
+live or upcoming timed item. Keep untimed tasks in Today. Remove confirmed
+empty automatic queues before layout. A pinned empty queue keeps a compact
+action. Retain data errors, protected states, Undo, and all customization
+controls. Refresh hidden placements so new work can bring them back.
+
+Other illustrated surfaces can use the paired subjects and feature panoramas from the
 [Blender artwork library](docs/design/blender/README.md). Content establishes
 the minimum height. Fit the object group and its grounding shadow inside the
 available bounds, mask toward the reading edge and clip to the owner. Never

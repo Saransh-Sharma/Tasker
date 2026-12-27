@@ -67,18 +67,8 @@ struct HomeSignalRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.lifeboardLayoutClass) private var layoutClass
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-
     var body: some View {
-        // Preserve the ring values and labels over dark water and bright
-        // reflected light without changing their frames or adding more glass.
-        let opaque = reduceTransparency || contrast == .increased
-            || VisualAppearanceFixture.active?.usesReducedTransparency == true
-        row.background(
-            Color(SemanticColorTokens.foundationSurfaceSolid).opacity(opaque ? 1 : 0.86),
-            in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-        )
+        row.lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
     }
 
     @ViewBuilder private var row: some View {

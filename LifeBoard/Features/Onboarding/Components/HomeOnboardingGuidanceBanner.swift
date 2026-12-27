@@ -13,8 +13,6 @@ struct HomeOnboardingGuidanceBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            EvaMascotView(placement: .featureDiscovery, size: .chip)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(state.title)
                     .lifeboardFont(.headline)
@@ -25,10 +23,12 @@ struct HomeOnboardingGuidanceBanner: View {
                 if state.isInvitation {
                     HStack(spacing: 12) {
                         Button(String(localized: "Set up"), action: onStart)
-                            .lifeboardFont(.caption1)
+                            .lifeboardFont(.callout)
+                            .frame(minHeight: 44)
                             .accessibilityIdentifier("home.onboarding.lifeMap.start")
                         Button(String(localized: "Not now"), action: onDismiss)
-                            .lifeboardFont(.caption1)
+                            .lifeboardFont(.callout)
+                            .frame(minHeight: 44)
                             .foregroundStyle(OnboardingTheme.textSecondary)
                             .accessibilityIdentifier("home.onboarding.lifeMap.dismiss")
                     }
@@ -37,8 +37,9 @@ struct HomeOnboardingGuidanceBanner: View {
             }
             Spacer()
         }
-        .padding(16)
-        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
         .accessibilityIdentifier("home.onboarding.guide")
     }
 }

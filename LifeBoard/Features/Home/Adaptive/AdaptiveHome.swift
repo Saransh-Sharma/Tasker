@@ -18,8 +18,7 @@ struct AdaptiveHome: View {
     let hasTrackFoundationRepository: Bool
     let onCustomizationChanged: (Bool) -> Void
     let contextProviderRegistry: HomeContextCandidateProviderRegistry
-    /// The one getting-started card, if any, rendered as Home's first item so
-    /// it scrolls with the day instead of sitting above it.
+    @AppStorage(OnboardingFirstAction.key) private var firstActionReceipt = Data()
     let gettingStarted: HomeGettingStartedCard?
     /// Resolves what each Home mode actually changes. Modes were persisted and
     /// restored but had no reachable control and no effect beyond Low Energy.
@@ -134,13 +133,16 @@ struct AdaptiveHome: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = ScenicPulse.bodyEvaluated("HomeBody")
+        #endif
         @Bindable var store = store
         let daypart = atmosphereSnapshot.semanticDaypart
         let palette = DaypartTokens.functionalPalette(for: daypart, colorScheme: colorScheme)
         let ambientPalette = daypart == .night && horizontalSizeClass == .regular
             ? DaypartTokens.palette(for: daypart)
             : palette
-        let renderPlan = presentedRenderPlan
+        let renderPlan = presentedRenderPlan.displaying(tileDisplay)
         let stage = dayLoopStage
         let builders = cardBuilders(daypart: daypart, palette: palette)
 
@@ -162,7 +164,7 @@ struct AdaptiveHome: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    if let gettingStarted, store.isCustomizing == false {
+                    if let gettingStarted, !store.isCustomizing, !firstActionReceipt.isEmpty {
                         gettingStarted
                     }
 
@@ -196,19 +198,10 @@ struct AdaptiveHome: View {
                         nowSection(palette: palette, showsHeading: true)
                     }
 
-                    // On a quiet day Up next has nothing to show, and Today's task
-                    // card already says so (and keeps its Add button), so the day
-                    // is described once rather than by two empty cards.
-                    if budget.showsDayAhead, HomeQuietDay.isQuiet(
-                        upNextCount: HomeTodayStorySection.upNextItems(lifeOSStore: lifeOSStore, now: Date()).count,
-                        agendaTaskCount: lifeOSStore.taskAgenda.tasks.count,
-                        hasLoaded: lifeOSStore.hasLoadedCore
-                    ) == false {
+                    if budget.showsDayAhead {
                         HomeTodayStorySection(
-                            projectionAdapter: projectionAdapter,
                             lifeOSStore: lifeOSStore,
                             router: router,
-                            captureRouter: captureRouter,
                             palette: palette
                         )
                     }
@@ -259,6 +252,10 @@ struct AdaptiveHome: View {
                             palette: palette,
                             onPinAfterAction: pinContextAfterAction
                         )
+                    }
+
+                    if let gettingStarted, !store.isCustomizing, firstActionReceipt.isEmpty {
+                        gettingStarted
                     }
 
                     HomeSectionHeading("Keep steady", palette: ambientPalette)
@@ -458,8 +455,6 @@ extension AdaptiveHome {
         )
     }
 
-
-
     func refreshContextSelection(
         now: Date = HomeReferenceClock.now,
         boundary: HomeContextRefreshBoundary = .explicitRefresh,
@@ -509,7 +504,6 @@ extension AdaptiveHome {
         await refreshCardSnapshots(now: request.now, generation: generation)
     }
 
-
     /// Resolves provider snapshots for every currently visible placement at
     /// its effective size, so glance/compact bodies read domain providers
     /// instead of canonical stores.
@@ -535,8 +529,6 @@ extension AdaptiveHome {
         )
     }
 
-
-
     /// Says how many things are actually asking for attention, which the user
     /// cannot count at a glance once the list is longer than one.
     var nowSectionState: String? {
@@ -544,7 +536,6 @@ extension AdaptiveHome {
         guard count > 1 else { return nil }
         return String(localized: "\(count) suggestions")
     }
-
 
     func pinContextAfterAction(_ candidate: HomeContextCandidate) {
         let section: HomeSectionRole = switch candidate.resolvedSemanticRole {
@@ -556,9 +547,6 @@ extension AdaptiveHome {
         store.pinContext(candidate, section: section)
         Task { await store.saveCustomization() }
     }
-
-
-
 
     var dashboardRenderPlanInput: HomeDashboardRenderPlanSignature {
         return HomeDashboardRenderPlanSignature(
@@ -590,14 +578,12 @@ extension AdaptiveHome {
         }
     }
 
-
-
-
     func layoutRevision(for placement: DashboardWidgetPlacementValue, kind: DashboardWidgetKind,
                                 preset: WidgetSizePreset) -> DashboardLayoutRevision {
         var content = lifeOSStore.cardSnapshot(kind: kind, size: preset)
         content?.updatedAt = .distantPast
         return DashboardLayoutRevision(id: placement.id, expanded: expandedTaskWidgetIDs.contains(placement.id),
+            shortcut: tileDisplay(placement, kind, preset) == .shortcut,
             content: content, dynamicType: String(describing: dynamicTypeSize), locale: Locale.current.identifier)
     }
 
@@ -654,6 +640,7 @@ extension AdaptiveHome {
             moodEnergy: moodEnergy,
             showsMoodDial: $showsMoodDial,
             expandedTaskWidgetIDs: $expandedTaskWidgetIDs,
+            shortcut: tileDisplay(placement, kind, preset) == .shortcut,
             onOpenWidget: { kind in
                 HomeWidgetRouteResolver.open(kind, router: router) { homeFocusCapture?.perform() }
             }
@@ -672,19 +659,18 @@ extension AdaptiveHome {
 
     // MARK: - Loop spine
 
-
     var dashboardSectionTitle: String {
         let base = V2FeatureFlags.homeLoopSpineV1Enabled ? String(localized: "Your dashboard") : String(localized: "Your space")
         return store.isCustomizing ? String(localized: "\(base) · drag to reorder") : base
     }
 
-
-
-
     /// The day-loop stage Home is currently in; see `HomeDayLoopResolution`.
     var dayLoopStage: DayLoopStage {
         // Read so a snooze re-evaluates this without a full Home reload.
         _ = dayRitualSnoozeGeneration
+        #if DEBUG && targetEnvironment(simulator)
+        if HomeProductionEvidenceProfile.enabled, HomeProductionEvidenceProfile.arrangement == "closed" { return .rest }
+        #endif
         return HomeDayLoopResolution.stage(
             closedToday: dayLoopClosedToday,
             openedToday: dayLoopCommittedToday,
@@ -724,8 +710,5 @@ extension AdaptiveHome {
             dayLoopSummary = DayLoopLedger.summarize(records: records, now: now)
         }
     }
-
-
-
 
 }

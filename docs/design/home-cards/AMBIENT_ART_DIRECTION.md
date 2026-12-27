@@ -1,5 +1,10 @@
 # Ambient artwork direction
 
+**December update**  Home uses the [shared landscape and plain glass tiles](../../../DESIGN.md#ambient-illustration-contract).
+The earlier card art below remains as reference for other illustrated surfaces.
+
+## September reference
+
 User feedback on 15 September supersedes the separate illustration-region design: artwork should inhabit the surface background, never append a footer or take a reading column. Normal-size visual quality, reuse across the app, and scrolling performance take priority over exhaustive accessibility/preset verification in this pass.
 
 ## Implementation

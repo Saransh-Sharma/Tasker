@@ -89,11 +89,14 @@ See [HomeAmbientArtwork](../../../LifeBoard/DesignSystem/HomeCards/HomeAmbientAr
 
 ### Layer order and masks
 
-[HomeCardIllustratedSurface](../../../LifeBoard/DesignSystem/HomeCards/HomeCardIllustratedSurface.swift)
-sets a minimum height, places the subject behind native content, clips both to a
-24-point continuous corner and adds the widget material. The background changes
-between glass and an opaque fallback without replacing the interactive subtree.
-A nested surface inherits the parent’s glass claim.
+[HomeTileSurface](../../../LifeBoard/DesignSystem/HomeCards/HomeTileSurface.swift)
+keeps a minimum height for populated native content and clips it to a 24-point
+corner. The window provides the landscape. Tile previews follow the same rule.
+The glass and opaque accessibility backgrounds share one interactive subtree.
+Empty pinned shortcuts use their own content height.
+
+The following masks and sample renders document the older illustrated cards.
+They remain relevant for feature artwork outside the Home grid.
 
 [HomeCardScene](../../../LifeBoard/DesignSystem/HomeCards/HomeCardScene.swift)
 fits the subject to the available bounds. Let `W` and `H` be the actual card

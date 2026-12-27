@@ -223,7 +223,6 @@ extension BehaviorNativeAreasView {
     private var medicationArea: some View {
         VStack(spacing: 12) {
             areaHeader(
-                title: "Medication",
                 detail: String(localized: "Doses stay open until you log them."),
                 symbol: "pills",
                 actionTitle: String(localized: "Add")
@@ -231,13 +230,7 @@ extension BehaviorNativeAreasView {
                 editingMedication = nil
                 showsMedicationComposer = true
             }
-            if store.medications.isEmpty {
-                nativeEmpty(
-                    String(localized: "No medications"),
-                    detail: nil,
-                    symbol: "pills"
-                )
-            } else {
+            if !store.medications.isEmpty {
                 ForEach(store.medications) { medication in
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .top, spacing: 12) {
@@ -337,7 +330,6 @@ extension BehaviorNativeAreasView {
     private var trackerArea: some View {
         VStack(spacing: 12) {
             areaHeader(
-                title: "Trackers",
                 detail: String(localized: "Every entry is editable."),
                 symbol: "chart.bar.doc.horizontal",
                 actionTitle: String(localized: "New")
@@ -367,13 +359,7 @@ extension BehaviorNativeAreasView {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("track.tracker.templates")
-            if store.trackers.isEmpty {
-                nativeEmpty(
-                    String(localized: "No trackers yet"),
-                    detail: nil,
-                    symbol: "chart.xyaxis.line"
-                )
-            } else {
+            if !store.trackers.isEmpty {
                 ForEach(store.trackers) { tracker in
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 12) {
@@ -436,33 +422,50 @@ extension BehaviorNativeAreasView {
         }
     }
 
+    @ViewBuilder
     private func areaHeader(
-        title: String,
         detail: String,
         symbol: String,
         actionTitle: String,
         action: @escaping () -> Void
     ) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
-                Label(title, systemImage: symbol)
-                    .font(.title3.weight(.semibold))
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+        if area == .medication, store.medications.isEmpty {
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Add medication", systemImage: "plus.circle")
+                        .font(.headline)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .contentShape(Rectangle())
+                .nativeBehaviorSurface()
             }
-            // Draw only in the free space between the label and the control.
-            // The background cannot change how much width either one gets.
-            Spacer(minLength: 0)
-                .frame(height: 44)
-                .featureHeaderArtwork(title == "Trackers" ? .track : .care, cornerRadius: Radius.field)
-                .layoutPriority(-1)
-            Button(actionTitle, systemImage: "plus", action: action)
-                .buttonStyle(.lifeBoardChip)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier(title == "Trackers" ? "track.tracker.new" : "track.medication.new")
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(area == .trackers ? "track.tracker.new" : "track.medication.new")
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label(area.title, systemImage: symbol)
+                        .font(.title3.weight(.semibold))
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                }
+                // Draw only in the free space between the label and the control.
+                // The background cannot change how much width either one gets.
+                Spacer(minLength: 0)
+                    .frame(height: 44)
+                    .featureHeaderArtwork(area == .trackers ? .track : .care, cornerRadius: Radius.field)
+                    .layoutPriority(-1)
+                Button(actionTitle, systemImage: "plus", action: action)
+                    .buttonStyle(.lifeBoardChip)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier(area == .trackers ? "track.tracker.new" : "track.medication.new")
+            }
+            .padding(.top, 4)
         }
-        .padding(.top, 4)
     }
 
     private func medicationResolution(
@@ -512,19 +515,7 @@ extension BehaviorNativeAreasView {
         }
     }
 
-    private func nativeEmpty(_ title: String, detail: String?, symbol: String) -> some View {
-        ContentUnavailableView {
-            Label(title, systemImage: symbol)
-        } description: {
-            // The system description grey is tuned for white; on the warm
-            // canvas it measured 3.3:1.
-            if let detail {
-                Text(detail).foregroundColor(Color(SemanticColorTokens.inkSecondary))
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 190)
-        .nativeBehaviorSurface()
-    }
+
 }
 
 /// Route-level rollback for the Phase 2 behavior flagship. The disabled branch

@@ -31,7 +31,7 @@ enum HomeProductionEvidenceProfile {
                 widgetKind: item.0.rawValue, semanticSize: item.1, ordinal: index)
             placement.updateHomeConfiguration {
                 $0.placement.ownership = .pinned
-                $0.placement.sectionOverride = .userSpace
+                $0.placement.sectionOverride = arrangement == "closed" && item.0 == .tasks ? .today : .userSpace
                 $0.placement.smartSlot = nil
             }
             return placement

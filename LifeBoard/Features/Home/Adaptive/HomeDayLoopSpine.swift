@@ -54,8 +54,7 @@ struct HomeDayRitualRow: View {
             }
             .buttonStyle(.plain)
             .padding(16)
-            .featureHeaderArtwork(.home, cornerRadius: Radius.card)
-            .lifeBoardWidgetGlass(cornerRadius: Radius.card)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
             // The ritual grows out of the row you tapped rather than sliding in
             // from the edge as an unrelated screen — it is the same day, opened.
             // Already gated on Reduce Motion, Catalyst and -UI_TESTING inside.
@@ -292,43 +291,6 @@ enum HomeRepairPhase: Equatable {
     }
 }
 
-/// `.rest` asks for nothing.
-///
-/// Closing a day must not open a new obligation, so this states the fact and
-/// stops. No CTA, no next step, no offer to plan tomorrow.
-struct HomeSpineRestBody: View {
-    var body: some View {
-        HStack(alignment: .center, spacing: 18) {
-            // The day, closed — the same ring from the ritual, small and
-            // finished. Its completion mark is already drawn at closedProgress 1,
-            // so this is a record rather than a second celebration.
-            DayRing(
-                plannedMinutes: nil,
-                focusedMinutes: nil,
-                closedProgress: 1,
-                diameter: 64
-            )
-            .accessibilityHidden(true)
-
-            Text("Nothing more today.")
-                .font(Typography.body())
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
-        // Arrives, settles, and stops. A closed day must not shimmer, so there
-        // is deliberately no TimelineView, no repeatForever, and no CTA — the
-        // whole point of `.rest` is that it asks for nothing.
-        .transition(.opacity.combined(with: .scale(scale: 0.985)))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Day closed. Nothing more today.")
-        .accessibilityIdentifier("home.loopSpine.rest")
-    }
-}
 /// The loop-spine stage and the ritual door, as pure functions of the day's
 /// recorded state. Home reads its own `@State` into these; nothing here
 /// reaches back into Home.

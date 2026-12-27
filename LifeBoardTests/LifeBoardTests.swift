@@ -16800,6 +16800,17 @@ final class HomeUpNextItemTests: XCTestCase {
         return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
     }
 
+    func testUntimedTasksStayInTodayWithoutAnUpNextPlaceholder() {
+        let id = UUID()
+        let task = PlanningTaskSummary(id: id, title: "Sketch", dueDate: now, metadata: .init(taskID: id))
+        let agenda = HomeTaskAgendaProjection.build(tasks: [task], selectedDate: now, calendar: calendar)
+        XCTAssertEqual(agenda.tasks.map(\.id), [id])
+        XCTAssertTrue(HomeUpNextItem.build(commitments: [], blocks: [], plannedTasks: agenda.tasks,
+                                           now: now, calendar: calendar).isEmpty)
+        XCTAssertEqual(HomeTileDisplay.resolve(availability: .empty, empty: agenda.tasks.isEmpty,
+                                               pinned: false, customizing: false, loaded: true), .content)
+    }
+
     func testShowsWhatIsAheadTodaySoonestFirstIncludingWhatIsUnderWay() {
         let taskID = UUID()
         let items = HomeUpNextItem.build(
@@ -17357,14 +17368,38 @@ final class TaskEditorChipCopyTests: XCTestCase {
 
 
 final class HomeQuietDayTests: XCTestCase {
-    func testAQuietDayIsSaidOnceAndNeverBeforeTheAgendaLoads() {
-        XCTAssertTrue(HomeQuietDay.isQuiet(upNextCount: 0, agendaTaskCount: 0, hasLoaded: true))
-        XCTAssertFalse(HomeQuietDay.isQuiet(upNextCount: 0, agendaTaskCount: 0, hasLoaded: false))
-        XCTAssertFalse(HomeQuietDay.isQuiet(upNextCount: 1, agendaTaskCount: 0, hasLoaded: true))
-        XCTAssertFalse(HomeQuietDay.isQuiet(upNextCount: 0, agendaTaskCount: 2, hasLoaded: true))
+    func testOnlyConfirmedEmptyAutomaticCardsDisappear() {
+        func display(_ availability: HomeCardSnapshotAvailability?, rowsEmpty: Bool? = nil,
+                     pinned: Bool = false, editing: Bool = false, loaded: Bool = true) -> HomeTileDisplay {
+            .resolve(availability: availability, empty: rowsEmpty, pinned: pinned, customizing: editing, loaded: loaded)
+        }
+        XCTAssertEqual(display(.empty), .hidden)
+        XCTAssertEqual(display(.ready, rowsEmpty: true, pinned: true), .shortcut)
+        XCTAssertEqual(display(.empty, rowsEmpty: false), .content)
+        XCTAssertEqual(display(.empty, editing: true), .content)
+        XCTAssertEqual(display(.empty, loaded: false), .content)
+        XCTAssertEqual(display(nil), .content)
+        XCTAssertEqual(HomeTileDisplay.resolve(availability: .empty, empty: true, pinned: false,
+                                               customizing: false, loaded: true, needsAttention: true), .content)
+        XCTAssertNotEqual(DashboardLayoutRevision(), DashboardLayoutRevision(shortcut: true))
+        for state in [HomeCardSnapshotAvailability.unavailable, .degraded, .redacted] {
+            XCTAssertEqual(display(state, rowsEmpty: true), .content)
+        }
+    }
+
+    func testHidingAnEmptyCardPreservesRefreshAndReappearance() {
+        let card = DashboardWidgetPlacementValue(id: UUID(), widgetKind: "tasks", semanticSize: .wide, ordinal: 0)
+        var plan = HomeDashboardRenderPlan.empty
+        plan.today = [card]
+        plan.visible = [card]
+        plan.resolvedKinds[card.id] = .tasks
+        plan.effectivePresets[card.id] = .wide
+        let filtered = plan.displaying { _, _, _ in .hidden }
+        XCTAssertTrue(filtered.today.isEmpty)
+        XCTAssertEqual(filtered.visible, [card])
+        XCTAssertEqual(plan.displaying { _, _, _ in .content }.today, [card])
     }
 }
-
 
 final class HomeRepairPhaseTests: XCTestCase {
     func testRepairAlwaysPassesThroughAPreviewAndEndsOnTheDeck() {

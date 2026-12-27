@@ -104,7 +104,7 @@ struct HomeHabitCard: View {
         .padding(12)
         .frame(width: fixedWidth, alignment: .topLeading)
         .frame(maxWidth: fixedWidth == nil ? .infinity : nil, alignment: .topLeading)
-        .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.card)
+        .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.card, homeTile: true)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         // The whole card opens the habit; the ring keeps its own tap and hold.
         .onTapGesture(perform: onOpen)

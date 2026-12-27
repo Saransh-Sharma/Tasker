@@ -4,6 +4,7 @@ import LifeBoardDomain
 struct DashboardLayoutRevision: Equatable {
     var id: UUID?
     var expanded = false
+    var shortcut = false
     var content: HomeCardSnapshot?
     var dynamicType = ""
     var locale = ""

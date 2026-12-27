@@ -48,8 +48,8 @@ public struct HomeCardBody: View {
 
     public var body: some View {
         if let presentationStyle {
-            nativeBody.modifier(HomeCardIllustratedSurface(
-                style: presentationStyle, palette: palette, showsScene: showsDecorativeScene
+            nativeBody.modifier(HomeTileSurface(
+                style: presentationStyle, palette: palette
             ))
         } else {
             nativeBody
@@ -77,11 +77,6 @@ public struct HomeCardBody: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var showsDecorativeScene: Bool {
-        let hasMedia: Bool
-        if case .moment(let moment) = snapshot?.payload { hasMedia = moment.imagePath != nil } else { hasMedia = false }
-        return HomeCardPresentationStyle.showsScene(availability: snapshot?.availability, hasUserMedia: hasMedia)
-    }
 
     // MARK: Header
 

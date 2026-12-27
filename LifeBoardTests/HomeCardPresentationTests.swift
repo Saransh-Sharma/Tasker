@@ -56,7 +56,6 @@ final class HomeCardPresentationTests: XCTestCase {
                     let contentWidth = viewport - 40
                     let width = HomeCardPresentationStyle.cardWidth(contentWidth: contentWidth, preset: preset, regular: columns > 4)
                     for (name, scheme) in [("light", ColorScheme.light), ("dark", ColorScheme.dark)] {
-                        _ = await HomeSceneImageCache.shared.load(kind: descriptor.kind, dark: name == "dark")
                         let recorder = HomeCardGeometryRecorder()
                         let content = HomeCardSamplePreview(descriptor: descriptor, preset: preset)
                             .environment(\.homeCardGeometryRecorder, recorder)
@@ -69,6 +68,7 @@ final class HomeCardPresentationTests: XCTestCase {
                         renderer.proposedSize = ProposedViewSize(width: width, height: nil)
                         renderer.scale = 2
                         let image = try XCTUnwrap(renderer.uiImage)
+                        XCTAssertEqual(recorder.scene, .zero, descriptor.kind.rawValue)
                         XCTAssertGreaterThanOrEqual(image.size.height, 104)
                         XCTAssertEqual(image.size.width, width, accuracy: 0.5)
                         let key = "\(descriptor.kind.rawValue)-\(preset.rawValue)-\(device)"
@@ -90,14 +90,6 @@ final class HomeCardPresentationTests: XCTestCase {
             try JSONSerialization.data(withJSONObject: compositions, options: [.prettyPrinted, .sortedKeys])
                 .write(to: root.appendingPathComponent("composition-measurements.json"))
         }
-    }
-
-    func testSceneVisibilityProtectsNonReadyContentAndUserMedia() {
-        for state in HomeCardSnapshotAvailability.allCases {
-            XCTAssertFalse(HomeCardPresentationStyle.showsScene(availability: state, hasUserMedia: true))
-            XCTAssertEqual(HomeCardPresentationStyle.showsScene(availability: state, hasUserMedia: false), state == .ready || state == .empty)
-        }
-        XCTAssertFalse(HomeCardPresentationStyle.showsScene(availability: nil, hasUserMedia: false))
     }
 
     func testPairedAndSolitaryCardsUseProductionFramePlanner() {
@@ -129,7 +121,7 @@ final class HomeCardPresentationTests: XCTestCase {
         }
     }
 
-    func testRTLAmbientSceneKeepsTheSameNativeContentBounds() throws {
+    func testTileHasNoIllustrationAndKeepsNativeBoundsInBothDirections() throws {
         let descriptor = try XCTUnwrap(DefaultDashboardWidgetRegistry.shared.descriptor(for: .journal))
         var frames: [HomeCardGeometryRecorder] = []
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
@@ -142,11 +134,11 @@ final class HomeCardPresentationTests: XCTestCase {
             XCTAssertNotNil(renderer.uiImage)
             frames.append(recorder)
         }
-        XCTAssertGreaterThan(frames[0].scene.width, 0)
+        XCTAssertGreaterThan(frames[0].content.width, 0)
         XCTAssertEqual(frames[0].content.size, frames[1].content.size)
-        XCTAssertEqual(frames[1].scene.minX, 353 - frames[0].scene.maxX, accuracy: 0.5)
+        XCTAssertEqual(frames[0].scene, .zero)
         XCTAssertEqual(frames[1].content.minX, 353 - frames[0].content.maxX, accuracy: 0.5)
-        XCTAssertEqual(frames[1].scene, frames[1].content)
+        XCTAssertEqual(frames[1].scene, .zero)
     }
 }
 
@@ -224,10 +216,7 @@ extension HomeCardPresentationTests {
                 for size in descriptor.supportedSizes where Self.representativeCases(device: device).contains("\(descriptor.kind.rawValue)-\(size.rawValue)") {
                     let width = HomeCardPresentationStyle.cardWidth(contentWidth: viewport - 40, preset: size, regular: regular)
                     for (appearance, scheme) in [("light", ColorScheme.light), ("dark", ColorScheme.dark)] {
-                        let prepared = await HomeSceneImageCache.shared.load(kind: descriptor.kind, dark: appearance == "dark")
-                        let scene = try XCTUnwrap(prepared)
                         let recorder = HomeCardGeometryRecorder()
-                        recorder.preparedScene = scene
                         let live = ImageRenderer(content: fixture.card(descriptor, size: size, scheme: scheme)
                             .environment(\.homeCardGeometryRecorder, recorder)
                             .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, .large)
@@ -273,14 +262,15 @@ extension HomeCardPresentationTests {
 }
 
 extension HomeCardPresentationTests {
-    func testAmbientArtworkNeverIncreasesCardHeight() throws {
+    func testGlassAndSolidTilesHaveEqualIntrinsicHeights() throws {
         let palette = DaypartTokens.appearancePalette(for: .morning, colorScheme: .light)
         for size in WidgetSizePreset.allCases {
             let style = HomeCardPresentationStyle(kind: .journal, preset: size)
             var heights: [CGFloat] = []
             for enabled in [false, true] {
                 let renderer = ImageRenderer(content: Text("Native content").padding(16)
-                    .modifier(HomeCardIllustratedSurface(style: style, palette: palette, showsScene: enabled))
+                    .modifier(HomeTileSurface(style: style, palette: palette))
+                    .environment(\.lifeBoardHeroGlassClaimed, enabled)
                     .frame(width: 170.5))
                 heights.append(try XCTUnwrap(renderer.uiImage).size.height)
             }
@@ -312,7 +302,6 @@ extension HomeCardPresentationTests {
             let sizes: [WidgetSizePreset] = kind == .bodyMetric ? [.compact, .wide] : [.standard, .wide]
             for size in sizes {
                 for (appearance, scheme) in [("light", ColorScheme.light), ("dark", ColorScheme.dark)] {
-                    _ = await HomeSceneImageCache.shared.load(kind: kind, dark: scheme == .dark)
                     let width: CGFloat = size == .wide ? 353 : 170.5
                     let renderer = ImageRenderer(content: HomeCardSamplePreview(descriptor: descriptor, preset: size)
                         .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, .large).frame(width: width))
@@ -405,10 +394,7 @@ extension HomeCardPresentationTests {
             let descriptor = try XCTUnwrap(DefaultDashboardWidgetRegistry.shared.descriptor(for: kind))
             let width = HomeCardPresentationStyle.cardWidth(contentWidth: 353, preset: size, regular: false)
             for (appearance, scheme) in [("light", ColorScheme.light), ("dark", ColorScheme.dark)] {
-                let preparedScene = await HomeSceneImageCache.shared.load(kind: kind, dark: appearance == "dark")
-                XCTAssertNotNil(preparedScene, "Missing prepared scene: \(kind.rawValue) \(appearance)")
                 let recorder = HomeCardGeometryRecorder()
-                recorder.preparedScene = preparedScene
                 let renderer = ImageRenderer(content: HomeCardSamplePreview(descriptor: descriptor, preset: size)
                     .environment(\.homeCardGeometryRecorder, recorder)
                     .environment(\.colorScheme, scheme).environment(\.dynamicTypeSize, .large)

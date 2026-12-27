@@ -1513,6 +1513,32 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertEqual(restoredCompletion.value as? String, "0", "The same editor must reopen it.")
     }
 
+    func testClosedDayShowsTasksBeforeEmptyScheduleOrSetup() {
+        let app = productionEvidenceApp(route: "home", arrangement: "closed", appearance: "light")
+        app.launchArguments.removeAll { $0 == "-LIFEBOARD_DISABLE_HOME_LOOP_SPINE_V1" }
+        app.launchArguments.append("-LIFEBOARD_ENABLE_HOME_LOOP_SPINE_V1")
+        app.launch()
+        defer { app.terminate() }
+        let rest = app.descendants(matching: .any)["home.loopSpine.rest"]
+        XCTAssertTrue(rest.waitForExistence(timeout: 20))
+        let task = app.buttons["home.task.E7200000-0000-4000-8000-000000000001"].firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        XCTAssertTrue(task.isHittable)
+        XCTAssertFalse(app.staticTexts["Up next"].exists)
+        XCTAssertFalse(app.staticTexts["Nothing more today."].exists)
+        XCTAssertFalse(app.staticTexts["No cards yet"].exists)
+    }
+
+    func testOpenDayOffersBlockComposer() {
+        let app = productionEvidenceApp(route: "plan", arrangement: "mixed", appearance: "light")
+        app.launch()
+        defer { app.terminate() }
+        let add = app.buttons["plan.canvas.openDay"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        add.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan.block.composer"].waitForExistence(timeout: 8))
+    }
+
     func testFoundationHomePrimaryActionsUseTypedNativeDestinations() {
         let app = productionEvidenceApp(route: "home", arrangement: "actions", appearance: "light")
         app.launch()
@@ -2830,10 +2856,21 @@ class LifeBoardUITests: XCTestCase {
         in app: XCUIApplication,
         maximumSteps: Int = 20
     ) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.48))
-        for _ in 0..<maximumSteps where element.exists == false || element.isHittable == false {
-            start.press(forDuration: 0.05, thenDragTo: end)
+        let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
+        let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.48))
+        let midpoint = app.windows.firstMatch.frame.midY
+        for _ in 0..<maximumSteps {
+            if element.exists {
+                if element.isHittable { return }
+                // A drag can carry a short row past the fixed header. The
+                // old helper kept scrolling toward the bottom in that case.
+                let frame = element.frame
+                if !frame.isEmpty, frame.midY < midpoint {
+                    upper.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .slow, thenHoldForDuration: 0.1)
+                    continue
+                }
+            }
+            lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0.1)
         }
     }
 

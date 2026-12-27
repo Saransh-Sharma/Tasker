@@ -448,6 +448,7 @@ private struct ScenicWidgetMaterial: ViewModifier {
     let radius: CGFloat
     let palette: DaypartPalette?
     let enabled: Bool
+    let homeTile: Bool
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -477,16 +478,19 @@ private struct ScenicWidgetMaterial: ViewModifier {
                         // the dark lake while the native labels outside it
                         // retain their light-appearance ink.
                         let night = widgetScheme == .light && scene.phase == .night
-                        let leading = typeSize.isAccessibilitySize ? 0.60 : (widgetScheme == .dark ? 0.30 : 0.52)
-                        let trailing = typeSize.isAccessibilitySize ? 0.42 : 0.02
+                        let dark = widgetScheme == .dark
+                        let leading = homeTile ? (night ? 0.70 : dark ? 0.48 : 0.54)
+                            : typeSize.isAccessibilitySize ? 0.60 : (dark ? 0.30 : 0.52)
+                        let trailing = homeTile ? (night ? 0.56 : dark ? 0.32 : 0.34)
+                            : typeSize.isAccessibilitySize ? 0.42 : 0.02
                         let paper = night ? Color(SemanticColorTokens.foundationSurfaceSolid) : tone
                         Color.clear
-                        .lifeBoardSystemGlass(.regular, in: shape)
+                        .lifeBoardSystemGlass(homeTile ? .clear : .regular, in: shape)
                         .overlay {
                             shape.fill(LinearGradient(stops: [
-                                .init(color: paper.opacity(night ? 0.88 : leading), location: 0),
-                                .init(color: paper.opacity(night ? 0.84 : leading * 0.86), location: 0.43),
-                                .init(color: paper.opacity(night ? 0.76 : trailing), location: 0.92)
+                                .init(color: paper.opacity(night && !homeTile ? 0.88 : leading), location: 0),
+                                .init(color: paper.opacity(night && !homeTile ? 0.84 : leading * 0.86), location: 0.43),
+                                .init(color: paper.opacity(night && !homeTile ? 0.76 : trailing), location: 0.92)
                             ], startPoint: .leading, endPoint: .trailing))
                         }
                         .overlay { ScenicGlassRim(radius: radius, palette: palette).allowsHitTesting(false) }
@@ -514,9 +518,10 @@ extension View {
     func lifeBoardWidgetGlass(_ depth: ClayDepth = .raised,
                               cornerRadius: CGFloat? = nil,
                               palette: DaypartPalette? = nil,
-                              enabled: Bool = true) -> some View {
+                              enabled: Bool = true,
+                              homeTile: Bool = false) -> some View {
         modifier(ScenicWidgetMaterial(depth: depth, radius: cornerRadius ?? depth.cornerRadius,
-                                      palette: palette, enabled: enabled))
+                                      palette: palette, enabled: enabled, homeTile: homeTile))
     }
 }
 

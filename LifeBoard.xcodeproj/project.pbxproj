@@ -788,7 +788,7 @@
 		A31000000000000000000995 /* DesignContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000994 /* DesignContractTests.swift */; };
 		A31000000000000000000997 /* AmbientMotionBudgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000996 /* AmbientMotionBudgetTests.swift */; };
 		A31000000000000000000999 /* ClayToggleStyleModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000998 /* ClayToggleStyleModifier.swift */; };
-		A3100000000000000000099B /* HomeCardIllustratedSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000099A /* HomeCardIllustratedSurface.swift */; };
+		A3100000000000000000099B /* HomeTileSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000099A /* HomeTileSurface.swift */; };
 		A3100000000000000000099D /* HomeCardPresentationStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000099C /* HomeCardPresentationStyle.swift */; };
 		A3100000000000000000099F /* HomeCardPreviewFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000099E /* HomeCardPreviewFixtures.swift */; };
 		A310000000000000000009A1 /* HomeCardSamplePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000009A0 /* HomeCardSamplePreview.swift */; };
@@ -2124,7 +2124,7 @@
 		A31000000000000000000994 /* DesignContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignContractTests.swift; path = LifeBoardTests/DesignSystem/DesignContractTests.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000996 /* AmbientMotionBudgetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AmbientMotionBudgetTests.swift; path = LifeBoardTests/DesignSystem/AmbientMotionBudgetTests.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000998 /* ClayToggleStyleModifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClayToggleStyleModifier.swift; path = LifeBoard/DesignSystem/ClayToggleStyleModifier.swift; sourceTree = SOURCE_ROOT; };
-		A3100000000000000000099A /* HomeCardIllustratedSurface.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeCardIllustratedSurface.swift; path = LifeBoard/DesignSystem/HomeCards/HomeCardIllustratedSurface.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000099A /* HomeTileSurface.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTileSurface.swift; path = LifeBoard/DesignSystem/HomeCards/HomeTileSurface.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000099C /* HomeCardPresentationStyle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeCardPresentationStyle.swift; path = LifeBoard/DesignSystem/HomeCards/HomeCardPresentationStyle.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000099E /* HomeCardPreviewFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeCardPreviewFixtures.swift; path = LifeBoard/DesignSystem/HomeCards/HomeCardPreviewFixtures.swift; sourceTree = SOURCE_ROOT; };
 		A310000000000000000009A0 /* HomeCardSamplePreview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeCardSamplePreview.swift; path = LifeBoard/DesignSystem/HomeCards/HomeCardSamplePreview.swift; sourceTree = SOURCE_ROOT; };
@@ -4121,7 +4121,7 @@
 				A310000000000000000009A0 /* HomeCardSamplePreview.swift */,
 				A3100000000000000000099E /* HomeCardPreviewFixtures.swift */,
 				A3100000000000000000099C /* HomeCardPresentationStyle.swift */,
-				A3100000000000000000099A /* HomeCardIllustratedSurface.swift */,
+				A3100000000000000000099A /* HomeTileSurface.swift */,
 				A31000000000000000000998 /* ClayToggleStyleModifier.swift */,
 				A31000000000000000000992 /* PrimaryActionResolver.swift */,
 				A3100000000000000000098E /* WeeklyResetView.swift */,
@@ -6259,7 +6259,7 @@
 				A310000000000000000009A1 /* HomeCardSamplePreview.swift in Sources */,
 				A3100000000000000000099F /* HomeCardPreviewFixtures.swift in Sources */,
 				A3100000000000000000099D /* HomeCardPresentationStyle.swift in Sources */,
-				A3100000000000000000099B /* HomeCardIllustratedSurface.swift in Sources */,
+				A3100000000000000000099B /* HomeTileSurface.swift in Sources */,
 				A31000000000000000000999 /* ClayToggleStyleModifier.swift in Sources */,
 				A31000000000000000000993 /* PrimaryActionResolver.swift in Sources */,
 				A3100000000000000000098F /* WeeklyResetView.swift in Sources */,

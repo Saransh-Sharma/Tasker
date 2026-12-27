@@ -309,3 +309,77 @@ struct HomeDashboardRenderPlanner {
         usesAccessibilityLayout ? .wide : saved
     }
 }
+
+/// Apply after smart-slot resolution and before layout. The unfiltered set is
+/// still authoritative for refresh, so an empty provider can repopulate itself.
+enum HomeTileDisplay: Equatable {
+    case content, shortcut, hidden
+
+    static func resolve(
+        availability: HomeCardSnapshotAvailability?, empty: Bool?, pinned: Bool,
+        customizing: Bool, loaded: Bool, needsAttention: Bool = false
+    ) -> Self {
+        guard loaded, !customizing, !needsAttention,
+              availability == nil || availability == .ready || availability == .empty,
+              empty ?? (availability == .empty) else { return .content }
+        return pinned ? .shortcut : .hidden
+    }
+}
+
+extension HomeDashboardRenderPlan {
+    func displaying(_ display: (DashboardWidgetPlacementValue, DashboardWidgetKind, WidgetSizePreset) -> HomeTileDisplay)
+        -> Self {
+        var result = self
+        func keep(_ placement: DashboardWidgetPlacementValue) -> Bool {
+            guard let kind = resolvedKinds[placement.id], let size = effectivePresets[placement.id] else { return true }
+            return display(placement, kind, size) != .hidden
+        }
+        result.today = today.filter(keep)
+        result.keepSteady = keepSteady.filter(keep)
+        result.closeLoop = closeLoop.filter(keep)
+        result.supporting = supporting.filter(keep)
+        return result
+    }
+}
+
+extension AdaptiveHome {
+    func tileDisplay(_ placement: DashboardWidgetPlacementValue, _ kind: DashboardWidgetKind,
+                     _ size: WidgetSizePreset) -> HomeTileDisplay {
+        guard !store.isCustomizing, lifeOSStore.hasLoadedCore else { return .content }
+        let empty: Bool?
+        var needsAttention = false
+        switch kind {
+        case .tasks:
+            guard hasPlanningRepository,
+                  Calendar.current.isDate(lifeOSStore.taskAgendaDate, inSameDayAs: HomeReferenceClock.now)
+            else { return .content }
+            needsAttention = lifeOSStore.lastCompletedTask != nil || lifeOSStore.taskMutationError != nil
+            if case .failed = lifeOSStore.lastTaskMutationRefreshOutcome { needsAttention = true }
+            empty = lifeOSStore.taskAgenda.tasks.isEmpty
+        case .care:
+            guard hasTrackFoundationRepository, let track = lifeOSStore.trackSnapshot else { return .content }
+            empty = track.unresolvedMedicationEvents.isEmpty
+        case .routines:
+            guard hasTrackFoundationRepository, let track = lifeOSStore.trackSnapshot else { return .content }
+            empty = track.dueRoutines.isEmpty && projectionAdapter.snapshot.recoveryHabits.isEmpty
+                && projectionAdapter.snapshot.currentHabits.isEmpty
+        case .compactTimeline:
+            empty = projectionAdapter.snapshot.timelineItems.isEmpty
+        case .scheduleCapacity:
+            empty = lifeOSStore.planSnapshot?.capacity == nil && projectionAdapter.snapshot.freeUntil == nil
+                && !projectionAdapter.snapshot.calendarNeedsSetup
+        case .progressReflection:
+            empty = projectionAdapter.snapshot.openTaskCount == 0 && projectionAdapter.snapshot.completionRate == 0
+                && HomeSectionCopy.dayLoopRhythmText(dayLoopSummary) == nil
+        case .focusNow, .lifeSnapshot, .quickCapture, .journal, .logMeal, .fasting:
+            // Useful capture affordances and active timers own their own state.
+            return .content
+        default:
+            empty = nil
+        }
+        return .resolve(availability: lifeOSStore.cardSnapshot(kind: kind, size: size)?.availability,
+                        empty: empty, pinned: placement.ownership == .pinned,
+                        customizing: store.isCustomizing, loaded: lifeOSStore.hasLoadedCore,
+                        needsAttention: needsAttention)
+    }
+}

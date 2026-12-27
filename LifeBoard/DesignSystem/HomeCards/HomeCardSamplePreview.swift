@@ -21,7 +21,7 @@ struct HomeCardSamplePreview: View {
                     symbol: descriptor.systemImage,
                     palette: palette
                 )
-                .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .care || descriptor.kind == .routines {
                 let isCare = descriptor.kind == .care
                 HomeActionQueueCardContent(
@@ -32,20 +32,20 @@ struct HomeCardSamplePreview: View {
                     actionTitle: isCare ? "Open Care" : "View routines",
                     identifier: isCare ? "care" : "routines", palette: palette, titleIsAction: !isCare
                 )
-                .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .focusNow && effectivePreset != .standard {
                 HomeFocusCardContent(title: "Focus Now", primary: "Sketch the first draft", reason: "25 min focus session",
                     symbol: "scope", actionTitle: "Start", actionHint: "", preset: effectivePreset, palette: palette)
-                    .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                    .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .lifeSnapshot && effectivePreset != .standard {
                 HomeLifeSnapshotCardContent(mood: "Check in", moodLabel: "Mood", hydration: "500 ml", lowEnergy: false, palette: palette)
-                    .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                    .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .progressReflection {
                 HomeProgressCardContent(title: "Progress", completionRate: 0.4, openTaskCount: 7, rhythm: "2 of 14 days closed · 1 in a row", palette: palette)
-                    .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                    .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .fasting && effectivePreset != .standard {
                 HomeFastingCardContent(elapsed: nil, finish: "", progress: 0, palette: palette)
-                    .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                    .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .tasks {
                 HomeTasksCardContent(
                     tasks: HomeCardPreviewFixtures.tasks, title: "Tasks", emptyMessage: "No tasks due today",
@@ -54,23 +54,23 @@ struct HomeCardSamplePreview: View {
                     isExpanded: false, allowsCompletion: true, completedTask: nil, refreshFailure: nil,
                     palette: palette, dateControls: EmptyView()
                 )
-                .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .journal {
                 HomeJournalCardContent(palette: palette)
-                    .modifier(HomeCardIllustratedSurface(
+                    .modifier(HomeTileSurface(
                         style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette
                     ))
             } else if descriptor.kind == .scheduleCapacity {
                 HomeCapacityCardContent(
                     title: "Capacity", summary: "1 hr, 30 min free", detail: "4 hr available today", palette: palette
                 )
-                .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .compactTimeline && effectivePreset != .standard {
                 HomeTimelineCardContent(items: HomeCardPreviewFixtures.timeline, palette: palette)
-                    .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                    .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .quickCapture && effectivePreset == .wide {
                 HomeQuickCaptureCardContent(includesWater: true, palette: palette)
-                    .modifier(HomeCardIllustratedSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
+                    .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else {
                 HomeCardBody(
                     snapshot: HomeCardPreviewFixtures.snapshot(for: descriptor.kind),

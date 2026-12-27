@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, time, subprocess, argparse, json, signal
 from scene_routes import expected, variant
-from scene_timing import peak_trace
+from scene_timing import peak_intervals, peak_trace
 parser = argparse.ArgumentParser()
 parser.add_argument('udid')
 parser.add_argument('output', type=Path)
@@ -81,7 +81,7 @@ for item in args.shots:
         '-LIFEBOARD_PRODUCTION_EVIDENCE','-LIFEBOARD_TEST_SEED_ESTABLISHED_WORKSPACE',
         '-LIFEBOARD_TEST_EVA_ACTIVATION_COMPLETED',
         '-LIFEBOARD_CELESTIAL_PHASE='+phase,
-        '-LIFEBOARD_DISABLE_HOME_LOOP_SPINE_V1','-LIFEBOARD_DISABLE_DAY_OPEN_COMMIT_V1',
+        '-LIFEBOARD_ENABLE_HOME_LOOP_SPINE_V1' if layout == 'closed' else '-LIFEBOARD_DISABLE_HOME_LOOP_SPINE_V1','-LIFEBOARD_DISABLE_DAY_OPEN_COMMIT_V1',
         '-LIFEBOARD_ENABLE_DAY_CLOSE_V1' if route in ('dayOpen','dayClose') else '-LIFEBOARD_DISABLE_DAY_CLOSE_V1',
         '-AppleLanguages',f'({args.language})','-AppleLocale',args.locale,'-AppleInterfaceStyle',style.title(),
         '-UIPreferredContentSizeCategoryName',args.text_size,'-LIFEBOARD_VISUAL_APPEARANCE='+appearance,
@@ -183,6 +183,7 @@ for item in args.shots:
                     **{key:float(info[key]) for key in ('gapP95ms','maxGapMs','gpuP95ms','cpuPercent','maxDrawableMs')})
                 if trace := peak_trace(info):
                     report['idle']['peakUs'] = trace
+                    report['idle']['peakIntervalsUs'] = peak_intervals(trace)
                 print(route,report['idle'],flush=True)
                 if args.minimum_idle_fps and min(mean,worst) < args.minimum_idle_fps:
                     failures.append(item)

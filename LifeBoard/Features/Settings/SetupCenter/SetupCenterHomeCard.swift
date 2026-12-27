@@ -91,9 +91,7 @@ struct SetupCenterHomeCard: View {
                 .accessibilityIdentifier("home.setupCenter.dismiss")
             }
             .padding(SwiftUITokens.spacing.s12)
-            // Clay, never glass — this invitation sits on Home, which already
-            // owns the screen's hero.
-            .lifeBoardWidgetGlass(cornerRadius: Radius.card)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
             .padding(.vertical, 8)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home.setupCenter.card")

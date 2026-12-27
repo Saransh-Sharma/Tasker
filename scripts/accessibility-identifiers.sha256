@@ -373,5 +373,9 @@
 #
 # 2026-12-27  Add "chat.starter.\(chip.id)" for Eva's starter buttons.
 # Removing just this expression reproduces the previous 982-entry digest.
-count=983
-sha256=579a3bb080ddef492710f5f87173319b8d727163f0a2f02f5ce472081cd21127
+# 2026-12-28  Remove two empty placeholders and the duplicate rest body.
+# The spine container still exposes home.loopSpine.rest through its stage.
+# shortcutIdentifier keeps task, care, routine, plan and insight action IDs.
+# Tracker and medication action IDs now follow the typed area in every locale.
+count=981
+sha256=55d54225d2d75fd88f6a70bc8e4c825d54868e6215b72e11bc2b832046ed85d0
