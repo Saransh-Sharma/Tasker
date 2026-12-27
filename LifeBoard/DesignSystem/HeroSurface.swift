@@ -452,6 +452,7 @@ private struct ScenicWidgetMaterial: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var widgetScheme
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var scene
     #if DEBUG
     @Environment(\.previewPlacement) private var previewPlacement
     @Environment(\.lifeBoardRootActivity) private var activity
@@ -472,17 +473,22 @@ private struct ScenicWidgetMaterial: ViewModifier {
             .background {
                 Group {
                     if usesGlass {
-                        // A light wash under the leading text leaves the trailing
-                        // illustration clear. The system owns refraction and rim.
+                        // Keep the wash above refraction. Glass can adapt to
+                        // the dark lake while the native labels outside it
+                        // retain their light-appearance ink.
+                        let night = widgetScheme == .light && scene.phase == .night
                         let leading = typeSize.isAccessibilitySize ? 0.60 : (widgetScheme == .dark ? 0.30 : 0.52)
-                        shape.fill(LinearGradient(
-                            stops: [
-                                .init(color: tone.opacity(leading), location: 0),
-                                .init(color: tone.opacity(leading * 0.86), location: 0.43),
-                                .init(color: tone.opacity(typeSize.isAccessibilitySize ? 0.42 : 0.02), location: 0.92)
-                            ], startPoint: .leading, endPoint: .trailing
-                        ))
+                        let trailing = typeSize.isAccessibilitySize ? 0.42 : 0.02
+                        let paper = night ? Color(SemanticColorTokens.foundationSurfaceSolid) : tone
+                        Color.clear
                         .lifeBoardSystemGlass(.regular, in: shape)
+                        .overlay {
+                            shape.fill(LinearGradient(stops: [
+                                .init(color: paper.opacity(night ? 0.88 : leading), location: 0),
+                                .init(color: paper.opacity(night ? 0.84 : leading * 0.86), location: 0.43),
+                                .init(color: paper.opacity(night ? 0.76 : trailing), location: 0.92)
+                            ], startPoint: .leading, endPoint: .trailing))
+                        }
                         .overlay { ScenicGlassRim(radius: radius, palette: palette).allowsHitTesting(false) }
                         #if DEBUG
                         .onChange(of: activity.performsContinuousWork, initial: true) { _, active in
