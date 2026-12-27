@@ -29,6 +29,7 @@ struct ChatScaffoldView: View {
 
 
     @State var showEvaGuide = false
+    @State private var guideChoice: ChatView.StarterReplacement?
 
     @State private var showsCloudContextReview = false
 
@@ -139,6 +140,9 @@ struct ChatScaffoldView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = ScenicPulse.bodyEvaluated("EvaBody")
+        #endif
         // A `maxHeight: .infinity` frame still grows with a child that wants
         // more than the proposal, and at accessibility sizes the empty state
         // and the composer together do. The scaffold then overflowed the
@@ -350,9 +354,21 @@ struct ChatScaffoldView: View {
             .presentationDragIndicator(.visible)
             .presentationDetents(layoutClass == .phone ? [.medium, .large] : [.large])
         }
-        .sheet(isPresented: $showEvaGuide) {
-            EvaChiefOfStaffGuideView { prompt in
-                onSelectStarterPrompt(prompt)
+        .sheet(isPresented: $showEvaGuide, onDismiss: {
+            guard let choice = guideChoice else { return }
+            guideChoice = nil
+            guard !hasPendingCloudSend, !isGenerationInFlight,
+                  choice.matches(threadID: currentThread?.id, draft: prompt.wrappedValue,
+                                 command: slashDraft.wrappedValue) else { return }
+            onSelectStarterPrompt(choice.starter)
+        }) {
+            EvaChiefOfStaffGuideView(
+                hasDraft: !prompt.wrappedValue.isEmpty || slashDraft.wrappedValue != nil,
+                canChoose: !hasPendingCloudSend && !isGenerationInFlight && guideChoice == nil
+            ) { starter in
+                guard guideChoice == nil, !hasPendingCloudSend, !isGenerationInFlight else { return }
+                guideChoice = .init(starter: starter, threadID: currentThread?.id,
+                                    draft: prompt.wrappedValue, command: slashDraft.wrappedValue)
             }
             #if os(iOS)
             .presentationBackground { EvaSheetPaint() }

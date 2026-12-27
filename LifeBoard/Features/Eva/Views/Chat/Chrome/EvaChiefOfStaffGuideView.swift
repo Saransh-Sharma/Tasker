@@ -1,10 +1,12 @@
 import SwiftUI
 
 struct EvaChiefOfStaffGuideView: View {
+    let hasDraft: Bool
+    let canChoose: Bool
     let onSelectPrompt: (EvaStarterPrompt) -> Void
 
     @Environment(\.dismiss) var dismiss
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var textSize
     @Environment(\.accessibilityReduceTransparency) var reduceTransparency
     @StateObject private var assistantIdentity = AssistantIdentityModel()
 
@@ -65,16 +67,16 @@ struct EvaChiefOfStaffGuideView: View {
     }
 
     var hero: some View {
-        GlassCard(
+        ClaySurfaceCard(
             cornerRadius: RadiusTokens.largeCard,
             borderColor: ClayColorTokens.role(.assistant).border.opacity(0.82),
-            fill: reduceTransparency ? ClayColorTokens.glassStrong : ClayColorTokens.glassStrong.opacity(0.78),
+            fill: Color(SemanticColorTokens.foundationSurfaceSolid),
             shadow: ShadowToken(color: ClayColorTokens.elevationShadow, radius: 24, x: 0, y: 12),
-            usesMaterialBackground: !reduceTransparency
+            usesMaterialBackground: false
         ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                 HStack(alignment: .top, spacing: Theme.Spacing.md) {
-                    mascotWell
+                    if !textSize.isAccessibilitySize { mascotWell.accessibilityHidden(true) }
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("What \(assistantIdentity.snapshot.displayName) can do")
@@ -124,16 +126,16 @@ struct EvaChiefOfStaffGuideView: View {
     func sectionCard(_ section: EvaChiefOfStaffGuideSection) -> some View {
         let assistantStyle = ClayColorTokens.role(.assistant)
 
-        return GlassCard(
+        return ClaySurfaceCard(
             cornerRadius: RadiusTokens.card,
             borderColor: assistantStyle.border.opacity(0.76),
-            fill: reduceTransparency ? ClayColorTokens.glassStrong : assistantStyle.softSurface.opacity(0.54),
+            fill: Color(SemanticColorTokens.foundationSurfaceSolid),
             shadow: ShadowToken(color: ClayColorTokens.elevationShadow, radius: 18, x: 0, y: 8),
-            usesMaterialBackground: !reduceTransparency
+            usesMaterialBackground: false
         ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.md) {
                 HStack(alignment: .top, spacing: Theme.Spacing.md) {
-                    sectionIconWell(section.icon, style: assistantStyle)
+                    if !textSize.isAccessibilitySize { sectionIconWell(section.icon, style: assistantStyle).accessibilityHidden(true) }
 
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         Text(section.title)
@@ -149,12 +151,14 @@ struct EvaChiefOfStaffGuideView: View {
 
                 FlowPromptChipsView(
                     prompts: section.prompts,
-                    reduceMotion: reduceMotion,
+                    hasDraft: hasDraft,
                     onSelectPrompt: { prompt in
-                        dismiss()
+                        guard canChoose else { return }
                         onSelectPrompt(prompt)
+                        dismiss()
                     }
                 )
+                .disabled(!canChoose)
             }
             .padding(Theme.Spacing.md)
         }

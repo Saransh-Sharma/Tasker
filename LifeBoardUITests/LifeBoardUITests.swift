@@ -400,6 +400,32 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertFalse(app.buttons["chat.stop_button"].exists)
     }
 
+    func testEvaGuideDefersDraftDecisionUntilDismissed() {
+        let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL",
+                                      evaActivationCompleted: true)
+        defer { app.terminate() }
+        assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
+        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        composer.tap()
+        composer.typeText("Keep my notes")
+        for action in ["Keep draft", "Replace draft"] {
+            app.buttons["eva.structured.help"].tap()
+            let sheet = app.descendants(matching: .any)["eva.guide.sheet"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+            let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "eva.guide.prompt.")).firstMatch
+            guard choice.waitForExistence(timeout: 5), choice.isHittable else { return XCTFail("Missing prompt") }
+            let submission = choice.label
+            choice.tap()
+            let dialog = app.alerts["Replace your draft?"]
+            XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+            XCTAssertFalse(sheet.exists)
+            dialog.buttons[action].tap()
+            guard waitForElementToDisappear(dialog, timeout: 8) else { return XCTFail("Draft decision stayed open") }
+            XCTAssertEqual(composer.value as? String, action == "Keep draft" ? "Keep my notes" : submission)
+            XCTAssertFalse(app.buttons["chat.stop_button"].exists)
+        }
+    }
+
     func testFoundationEvaKeyboardBarAndCommandDraft() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
