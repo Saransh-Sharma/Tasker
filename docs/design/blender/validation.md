@@ -1,6 +1,6 @@
 # Adaptive Depth validation
 
-> Historical measurement record. Paths under `build/` refer to local outputs. See the [current gallery](current/README.md) and [latest simulator results](idle.md) for checked-in evidence.
+> Historical measurement record. Paths under `build/` refer to local outputs. See the [current gallery](current/README.md) and [follow-up simulator results](depth-review.md) for checked-in evidence.
 
 This is the development build of LifeBoard. Depth is the initial tier in Debug. A saved Still, Atmosphere or Depth choice takes priority and the user can switch back. Release retains the previous Atmosphere default until the hardware tests below pass. The build condition `LIFEBOARD_ADAPTIVE_DEPTH_DEFAULT` promotes the new initial tier without migrating anyone’s settings. Use it consistently in the app and test targets.
 

@@ -2,7 +2,7 @@
 
 Use the [screen gallery](current/README.md) for composition, the
 [design contract](../../../DESIGN.md#adaptive-depth) for interaction and
-material choices, and the [latest timing report](idle.md) for performance.
+material choices, and the [simulator follow-up](depth-review.md) for performance.
 The [interaction matrix](interaction-matrix.md) records what to check when
 a scene is touched, covered or resumed. [Hardware acceptance](validation.md#hardware-checks-still-required-before-rollout)
 remains a separate release decision.
@@ -100,8 +100,18 @@ In development builds Depth is the default when no valid tier is saved. Release 
 
 ### Frame ownership and recovery
 
-The surface uses up to 800,000 landscape pixels, three display drawables and two
-RGBA8 history textures. The display may retain the previous pair of drawables.
+The window's activity clock owns a single display link or idle timer. The
+Look & feel preview and the main background receive the same timestamp. Each
+keeps its own renderer, drawable queue and temporal history. Removing the last
+listener stops the scheduler. The preview writes separate inset receipts so a
+small preview cannot qualify the main viewport.
+
+Each surface uses up to 800,000 landscape pixels, three display drawables and two
+RGBA8 history textures. If rounding to the nearest pixel exceeds the cap, round
+both dimensions down. A 430 × 932 point viewport at 3× now requests 607 × 1316
+pixels at full detail and 430 × 932 on the reduced path. These are predictions
+from the size policy. Read actual dimensions from the current run.
+The display may retain the previous pair of drawables.
 One GPU command at a time owns the history. While it runs, a mailbox keeps the
 latest waiting pose. Completion starts that pose on a serial worker without
 waiting for UIKit to acknowledge the previous frame. No frame queue grows with

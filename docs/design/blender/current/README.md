@@ -1,5 +1,7 @@
 # Adaptive Depth screen review
 
+This gallery preserves the first 20 fps build. The [follow-up gallery](../large-text/README.md) shows subsequent changes.
+
 These eight unmodified PNGs come from the same iPhone 16 Simulator build as the
 [20 fps timing review](../idle.md). Each image is 1179 × 2556 pixels. The
 workspace is seeded and environmental time is held still for composition review.

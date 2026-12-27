@@ -23,7 +23,7 @@
 ## Release checks still open
 
 - [ ] Physical phone and iPad performance, 3 cold and 3 warm sessions, sustained frame time, energy, memory and thermal behavior.
-- [ ] Full placement coverage, actual navigation and VoiceOver interactions, privacy states, Reduce Motion, low power and GPU fault injection. Confirm the largest text setting after a separate root header layout fix.
+- [ ] Full placement coverage, actual navigation and VoiceOver interactions, privacy states, Reduce Motion, low power and GPU fault injection. Confirm the revised maximum-text header on physical devices.
 - [ ] Review outstanding legacy UI design reference approvals. They are independent of the runtime scene files.
 
 ## Adaptive Depth follow-up
@@ -57,3 +57,23 @@
 - [x] Document the scene system, screen treatments, authoring workflow, motion and validation in the README and design guides.
 - [x] Verify the staged source files, generated assets, repository links and simulator evidence.
 - [x] Prepare the renderer and documentation commits for review against `master`.
+
+## Simulator refinement and hardware readiness
+
+- [x] Verify the PR head, signed Fluid preview, local measurement receipts, Blender catalogs and host Metal diagnostics.
+- [x] Preserve the previous simulator build, reproduce the accessibility XXXL issue and compare the shared header and sheets at phone width.
+- [x] Scope preview receipts to a foreground scene, capture quality transitions and enforce the scenic pixel cap.
+- [x] Run 146 selected unit checks, including consent-gated Eva activation, cancellation, offline models, playback and scheduler retirement.
+- [x] Exercise Eva and task interactions at normal and accessibility sizes. Inspect compact, wide and mirrored layouts.
+- [x] Verify the iPad root switcher and the edge blend after reproducing the Plan tap failure twice.
+- [x] Recheck light-appearance foregrounds on the Night plate and compare the full set of root captures.
+- [ ] Measure extended idle windows, verify the non-Metal paths and run separate visible-motion checks.
+- [ ] Verify extension packaging, prepare a new signed preview, document results and update PR #94.
+- [ ] Later, run hardware presentation, energy, thermals, local-model latency, gestures, VoiceOver, iPad and installed Watch validation. Keep release on Atmosphere.
+
+## App Store update
+
+- [x] Confirm LifeBoard 2.2.2 (7) is Ready for Distribution and select 2.3.0 (8) for review.
+- [x] Prepare the App Store draft and release notes for 2.3.0. Select manual release after approval.
+- [x] Verify Release settings and validate the 2.3.0 (8) archive with Apple.
+- [ ] Upload the new build, check processing, associate it with the update and submit for App Review.

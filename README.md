@@ -71,7 +71,12 @@ opaque surfaces. The controls retain their positions and reading order.
 
 ### What has been measured
 
-On the iPhone 16 Simulator, Home and Eva each averaged **22.23 completed frames per
+The [follow-up review](docs/design/blender/depth-review.md) covers the shared
+render scheduler, independent preview measurements and the [maximum-text and
+Night comparisons](docs/design/blender/large-text/README.md).
+
+In the [original iPhone 16 Simulator comparison](docs/design/blender/idle.md),
+Home and Eva each averaged **22.23 completed frames per
 second** over 83 idle seconds. Eva’s longest gap fell from 217.3 to 71.1 ms. All
 61 tested screen configurations met the 20 fps threshold in their measured windows
 at full scenic detail. The 54 shortest checks covered five seconds each. These
@@ -84,7 +89,7 @@ Read the [design rules](DESIGN.md#adaptive-depth), [Blender and Metal guide](doc
 
 ## See the Life OS in action
 
-The examples below illustrate product workflows from the earlier design. The [Depth gallery](docs/design/blender/current/README.md) shows the current rendering build.
+The examples below illustrate product workflows from the earlier design. The [Depth gallery](docs/design/blender/current/README.md) shows the original pacing build. See the [follow-up gallery](docs/design/blender/large-text/README.md) for the latest refinements.
 
 | Orient and act | Plan around reality |
 |---|---|

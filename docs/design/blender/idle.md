@@ -1,5 +1,7 @@
 # LifeBoard idle frame pacing
 
+See the [follow-up review](depth-review.md) for the subsequent build, scene-specific timing and accessibility changes. The measurements below are the original comparison.
+
 ## What changed
 
 The earlier [pacing pass](pacing.md) occasionally dropped below 20 fps on EVA. In a repeat run the largest gap between completed frames was 217.3 ms. The slowest wait for a drawable was 93.1 ms and the 95th percentile of GPU execution was 0.155 ms. The earlier counters do not tie those events to the same frame. Sampling EVA separately found main-thread work in SwiftUI gradient stroke rasterization. Sampling itself interrupted the process, so that session is excluded from the timing comparison.
