@@ -731,6 +731,21 @@ final class EvaActivationTests: XCTestCase {
         XCTAssertEqual(AssistantIdentityText.readyStatus(for: sato), "Sato is ready")
     }
 
+    @MainActor
+    func testStarterReplacementMatchesOnlyOriginalDraftAndThread() {
+        let id = UUID()
+        let command = SlashCommandInvocation(id: .project, projectQuery: "Desk")
+        let choice = ChatView.StarterReplacement(starter: .dayOverviewPrompt, threadID: id,
+                                                draft: "Morning", command: command)
+        XCTAssertTrue(choice.matches(threadID: id, draft: "Morning", command: command))
+        XCTAssertFalse(choice.matches(threadID: nil, draft: "Morning", command: command))
+        XCTAssertFalse(choice.matches(threadID: UUID(), draft: "Morning", command: command))
+        XCTAssertFalse(choice.matches(threadID: id, draft: "Edited", command: command))
+        XCTAssertFalse(choice.matches(threadID: id, draft: "Morning", command: nil))
+        XCTAssertFalse(choice.matches(threadID: id, draft: "Morning",
+                                      command: .init(id: .project, projectQuery: "Other")))
+    }
+
     func testActivationStarterPromptsLeadWithDayOverview() {
         XCTAssertEqual(EvaStarterPrompt.activationDefaults.first, EvaStarterPrompt.dayOverviewPrompt)
         XCTAssertEqual(EvaStarterPrompt.dayOverviewPrompt.submissionText, "How is my day looking today?")

@@ -126,6 +126,8 @@ struct ChatScaffoldView: View {
             commandSuggestions: commandSuggestions,
             onSelectStarterPrompt: onSelectStarterPrompt,
             onSelectSuggestion: onSelectSuggestion,
+            canChooseStarter: !hasPendingCloudSend && !isGenerationInFlight,
+            hasDraft: !prompt.wrappedValue.isEmpty || slashDraft.wrappedValue != nil,
             onOpenEvaGuide: {
                 Haptic.pick.play()
                 showEvaGuide = true

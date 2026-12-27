@@ -371,5 +371,7 @@
 #     checker records the next call on the page, which is now
 #     `String(localized: "Settings")`. "settings.view" is unchanged.
 #
-count=982
-sha256=acf560e3add76ec8a967223ed574ddbf002cab71c40e688e2d5000374dd6a7cd
+# 2026-12-27  Add "chat.starter.\(chip.id)" for Eva's starter buttons.
+# Removing just this expression reproduces the previous 982-entry digest.
+count=983
+sha256=579a3bb080ddef492710f5f87173319b8d727163f0a2f02f5ce472081cd21127

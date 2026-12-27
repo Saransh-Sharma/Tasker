@@ -96,6 +96,20 @@ struct ChatView: View {
     @State var promptSubmitTraceInterval: PerformanceInterval?
     /// Openers handed over by onboarding. Drained on the first send.
     @State var stagedOpeningPrompts: [EvaStarterPrompt] = []
+    @State var starterReplacement: StarterReplacement?
+
+    /// A choice may come from a sheet. Only replace the draft that was on
+    /// screen at selection time, even if a different chat has since opened.
+    struct StarterReplacement {
+        let starter: EvaStarterPrompt
+        let threadID: UUID?
+        let draft: String
+        let command: SlashCommandInvocation?
+
+        func matches(threadID: UUID?, draft: String, command: SlashCommandInvocation?) -> Bool {
+            self.threadID == threadID && self.draft == draft && self.command == command
+        }
+    }
     @State var evaSubmittedDraft: EvaSubmittedDraft?
     @State var hasCompletedInitialTranscriptRender = false
     @State var consumedPromptFocusRequestID: UInt64 = 0
@@ -125,7 +139,7 @@ struct ChatView: View {
         let text: String
     }
 
-    var body: some View {
+    private var scaffold: some View {
         ChatScaffoldView(
             cloudAccess: cloudAccess,
             showsCloudAccessCard: showsCloudAccessCard,
@@ -226,6 +240,10 @@ struct ChatView: View {
             },
             onNavigationChromeChange: onNavigationChromeChange
         )
+    }
+
+    private var conversation: some View {
+        scaffold
         .onAppear {
             handleChatViewAppear()
             providerPreference = EvaProviderRouter.Preference.resolvedStoredPreference()
@@ -236,6 +254,19 @@ struct ChatView: View {
         }
         .onChange(of: prompt) { _, newValue in
             handlePromptChanged(newValue)
+        }
+        .alert(
+            "Replace your draft?",
+            isPresented: Binding(
+                get: { starterReplacement != nil },
+                set: { if !$0 { starterReplacement = nil } }
+            ),
+            presenting: starterReplacement
+        ) { choice in
+            Button("Keep draft", role: .cancel) { starterReplacement = nil }
+            Button("Replace draft", role: .destructive) { replaceDraft(with: choice) }
+        } message: { choice in
+            Text("You can edit this message before sending.\n\n\(choice.starter.submissionText)")
         }
         .confirmationDialog(
             "Edit and resend?",
@@ -271,6 +302,10 @@ struct ChatView: View {
                 }
             }
         }
+    }
+
+    var body: some View {
+        conversation
         .onChange(of: slashDraft?.id) { _, newValue in
             guard newValue?.requiresArgument == true else {
                 isProjectFieldFocused = false
@@ -279,6 +314,7 @@ struct ChatView: View {
             isProjectFieldFocused = true
         }
         .onChange(of: currentThread?.id) { oldThreadID, newThreadID in
+            starterReplacement = nil
             pendingCloudSend = nil
             cloudReadinessTask?.cancel()
             handleCurrentThreadChanged(from: oldThreadID, to: newThreadID)
@@ -297,6 +333,7 @@ struct ChatView: View {
         }
         .onDisappear {
             cloudInteractionIsActive = false
+            starterReplacement = nil
             pendingCloudSend = nil
             cloudReadinessTask?.cancel()
             cloudReadinessTask = nil

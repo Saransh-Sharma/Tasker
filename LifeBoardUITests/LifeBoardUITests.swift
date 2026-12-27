@@ -337,6 +337,69 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(waitForElementToDisappear(keyboard, timeout: 5))
     }
 
+    func testEvaStartersStackAboveComposerAtLargestTextSize() {
+        let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryAccessibilityXXXL",
+                                      evaActivationCompleted: true)
+        defer { app.terminate() }
+        assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
+        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        let first = app.buttons["chat.starter.home_how_is_my_day"]
+        let second = app.buttons["chat.starter.home_plan_today"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertEqual(first.label, "How is my day looking today?")
+        XCTAssertEqual(second.label, "Help me plan today around my existing tasks and habits.")
+        XCTAssertEqual(first.frame.minX, second.frame.minX, accuracy: 1)
+        XCTAssertLessThanOrEqual(first.frame.maxY, second.frame.minY)
+
+        // Move one card at a time through the unobscured reading area.
+        // The gap just above the composer is outside the scroll view.
+        let top = app.buttons["eva.privacy.badge"].frame.maxY + 12
+        let bottom = composer.frame.minY - 72
+        let start = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.width / 2, dy: bottom))
+        for card in [first, second] {
+            for _ in 0..<8 {
+                let distance = card.frame.midY - (top + bottom) / 2
+                guard distance > 20 else { break }
+                let end = start.withOffset(CGVector(dx: 0, dy: -min(distance, bottom - top)))
+                start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            XCTAssertTrue(card.isHittable)
+            XCTAssertLessThan(card.frame.midY, composer.frame.minY)
+            attachScreenshot(named: card.identifier)
+        }
+    }
+
+    func testEvaStarterProtectsAndCanReplaceAnUnsentDraft() {
+        let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL",
+                                      evaActivationCompleted: true)
+        defer { app.terminate() }
+        assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
+        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        let starter = app.buttons["chat.starter.home_how_is_my_day"]
+        XCTAssertTrue(starter.waitForExistence(timeout: 5))
+        XCTAssertTrue(starter.isHittable)
+        composer.tap()
+        composer.typeText("Keep these notes")
+        app.buttons["chat.composer.dismiss_keyboard"].tap()
+        XCTAssertTrue(waitForElementToDisappear(app.keyboards.firstMatch, timeout: 5))
+        XCTAssertEqual(composer.value as? String, "Keep these notes")
+
+        starter.tap()
+        let dialog = app.alerts["Replace your draft?"]
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        dialog.buttons["Keep draft"].tap()
+        XCTAssertEqual(composer.value as? String, "Keep these notes")
+        starter.tap()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        dialog.buttons["Replace draft"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(composer.value as? String, "How is my day looking today?")
+        XCTAssertTrue(app.buttons["chat.send_button"].isEnabled)
+        XCTAssertFalse(app.buttons["chat.stop_button"].exists)
+    }
+
     func testFoundationEvaKeyboardBarAndCommandDraft() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
