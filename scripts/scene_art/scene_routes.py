@@ -49,6 +49,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("seconds", type=int, choices=[12, 21, 90])
+    parser.add_argument("--all", action="store_true", help="Include every route in a long sweep")
     args = parser.parse_args()
     print(" ".join(f"{scene}:{dayparts.get(scene, 'morning')}"
-                   for scene in expected if duration(scene) == args.seconds))
+                   for scene in expected if args.all or duration(scene) == args.seconds))

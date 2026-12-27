@@ -18,13 +18,21 @@ parser.add_argument('--fallback',action='store_true')
 parser.add_argument('--observed', action='store_true', help='Check typed route parameters and actual sheet appearance')
 parser.add_argument('--verify',action='store_true',help='Require fresh route and Metal receipts')
 parser.add_argument('--text-size',default='UICTContentSizeCategoryL')
+parser.add_argument('--language', default='en', help="Language of the disposable simulator fixture")
+parser.add_argument('--locale', default='en_US')
+comfort = parser.add_mutually_exclusive_group()
+comfort.add_argument('--reduced-transparency', action='store_true')
+comfort.add_argument('--reduced-motion', action='store_true')
 args = parser.parse_args()
 args.verify = args.verify or args.observed or bool(args.measure_idle)
 if args.minimum_idle_fps is not None and (not args.measure_idle or not 0 < args.minimum_idle_fps <= 120):
     parser.error('--minimum-idle-fps requires an idle measurement and a target in (0, 120]')
 failures = []
-if args.measure_idle and args.fallback:
+if args.measure_idle and (args.fallback or args.reduced_motion):
     parser.error('Idle measurement needs the scene GPU')
+if args.motion and args.reduced_motion:
+    parser.error('Use still captures to check the Reduce Motion fallback')
+composite = args.fallback or args.reduced_motion
 for shot in args.shots:
     fields = shot.split(':')
     if fields[0] not in expected or len(fields)>4:
@@ -33,7 +41,17 @@ for shot in args.shots:
         parser.error('unknown phase '+shot)
     if len(fields)>2 and fields[2] not in ['light','dark']:
         parser.error('unknown scheme '+shot)
+    if len(fields)>2 and fields[2]=='dark' and (args.reduced_transparency or args.reduced_motion):
+        parser.error('These accessibility fixture overrides select light appearance')
 
+# Never let a dynamic alias such as "booted" point the destructive seed
+# profile at the wrong workspace after a different simulator starts.
+devices = json.loads(subprocess.check_output(
+    ['xcrun', 'simctl', 'list', 'devices', 'available', '-j'], text=True))['devices']
+matches = [device for runtime in devices.values() for device in runtime
+           if device['udid'] == args.udid and device['state'] == 'Booted']
+if len(matches) != 1 or not matches[0]['name'].startswith('LifeBoard Artwork '):
+    parser.error("Expected the explicit UDID of a booted, disposable LifeBoard Artwork simulator")
 args.output.mkdir(parents=True,exist_ok=True)
 bundle = 'com.saransh1337.To-Do-List'
 features = """LIFE_OS_FOUNDATION DASHBOARD_CUSTOMIZATION_V2 TRACKERS_V1 HEALTH_INTEGRATIONS_V1
@@ -46,6 +64,8 @@ run('status_bar', args.udid, 'override','--time','9:41','--batteryLevel','100','
 for item in args.shots:
     fields=item.split(':')
     route,phase,style,layout=fields+['home','morning','light','mixed'][len(fields):]
+    appearance = ('reduced-motion' if args.reduced_motion else
+                  'reduced-transparency' if args.reduced_transparency else style)
     dest=args.output/f'{route}-{phase}-{style}-{layout}.png'
     if dest.exists() or (args.measure_idle and dest.with_suffix('.json').exists()):raise FileExistsError(dest)
     env=dict(os.environ,SIMCTL_CHILD_PERFORMANCE_TEST='1',SIMCTL_CHILD_TZ='UTC',
@@ -60,8 +80,8 @@ for item in args.shots:
         '-LIFEBOARD_CELESTIAL_PHASE='+phase,
         '-LIFEBOARD_DISABLE_HOME_LOOP_SPINE_V1','-LIFEBOARD_DISABLE_DAY_OPEN_COMMIT_V1',
         '-LIFEBOARD_ENABLE_DAY_CLOSE_V1' if route in ('dayOpen','dayClose') else '-LIFEBOARD_DISABLE_DAY_CLOSE_V1',
-        '-AppleLanguages','(en)','-AppleLocale','en_US','-AppleInterfaceStyle',style.title(),
-        '-UIPreferredContentSizeCategoryName',args.text_size,'-LIFEBOARD_VISUAL_APPEARANCE='+style,
+        '-AppleLanguages',f'({args.language})','-AppleLocale',args.locale,'-AppleInterfaceStyle',style.title(),
+        '-UIPreferredContentSizeCategoryName',args.text_size,'-LIFEBOARD_VISUAL_APPEARANCE='+appearance,
         *(['-LIFEBOARD_DISABLE_SCENE_GPU'] if args.fallback else []),
         *['-LIFEBOARD_ENABLE_'+feature for feature in features],env=env)
     time.sleep(args.wait)
@@ -72,9 +92,9 @@ for item in args.shots:
     fresh = lambda path: path.exists() and path.stat().st_mtime >= startWall
     if args.verify:
         deadline = time.monotonic() + 45
-        while time.monotonic() < deadline and (not fresh(receipt) or (not args.fallback and not fresh(frame))):
+        while time.monotonic() < deadline and (not fresh(receipt) or (not composite and not fresh(frame))):
             time.sleep(.25)
-        if not fresh(receipt) or (not args.fallback and not fresh(frame)):
+        if not fresh(receipt) or (not composite and not fresh(frame)):
             raise RuntimeError('No current rendering evidence for '+item)
     if fresh(receipt):
         report = json.loads(receipt.read_text())
@@ -97,24 +117,41 @@ for item in args.shots:
                 if kind=='panel' and value[0] != route:
                     raise RuntimeError('Wrong sheet '+str(report))
                 if kind=='rendering' and (value[0].lower()!='celestial'+phase.lower()+'background'
-                        or (value[3] != ('composite' if args.fallback else 'metal'))):
+                        or (value[3] != ('composite' if composite else 'metal'))):
                     raise RuntimeError('Wrong render path '+str(report))
+        if composite and fresh(frame):
+            raise RuntimeError('Unexpected live GPU submission under fallback for '+item)
         if fresh(frame):
             report['firstFrame'] = frame.read_text()
             if args.verify and not report['firstFrame'].lower().startswith('celestial'+phase.lower()+'background '):
                 raise RuntimeError('Incorrect phase '+str(report))
         if args.measure_idle:
             milestones=[]
+            if 'firstFrame' not in report or 'interrupted=' in report['firstFrame']:
+                raise RuntimeError(f"Missing or interrupted initial GPU sample for {item}")
+            first = dict(part.split('=', 1) for part in report['firstFrame'].split() if '=' in part)
+            session = first.get('session')
+            if session:
+                if not first.get('launch') or (args.observed and first.get('scene') != report['rendering'].split()[1]):
+                    raise RuntimeError(f"Wrong first surface for {item}")
+                if first.get('dark') != str(style == 'dark').lower():
+                    raise RuntimeError(f"Wrong appearance for {item}")
+                report['surface'] = {k: first[k] for k in ('scene','viewport','scale','dark')}
             deadline=time.monotonic()+args.measure_idle+15
             while time.monotonic()<deadline:
                 fields=frame.read_text().split()
                 if not fields or fields[0].lower()!='celestial'+phase.lower()+'background':
                     raise RuntimeError('Phase changed during measurement')
                 info=dict(part.split('=',1) for part in fields if '=' in part)
+                if session and any(first.get(k) != info.get(k) for k in
+                                   ('scene', 'session', 'launch', 'pid', 'dark', 'viewport', 'scale')):
+                    raise RuntimeError(f"Interrupted or mixed-surface measurement for {item}")
+                if 'interrupted' in info:
+                    raise RuntimeError(f"Renderer interrupted: {info['interrupted']}")
                 t=float(info['elapsed'])
                 if not milestones or t>milestones[-1]['seconds']:
                     milestones.append(dict(seconds=t,frames=int(info['frames']),size=fields[1]))
-                if t >= args.measure_idle:
+                if t >= args.measure_idle and int(info.get('marker',args.measure_idle)) >= args.measure_idle:
                     break
                 time.sleep(.5)
             else:
@@ -123,6 +160,9 @@ for item in args.shots:
             last=milestones[-1]
             report.update(milestones=milestones,measuredWithoutRecording=True,
                           completionsPerSecond=round((last['frames']-1)/last['seconds'],2))
+            if session:
+                report['surface'].update(marker=int(info['marker']), quality=info['quality'],
+                    changes=int(info['changes']), thermal=int(info['thermal']), lowPower=info['lowPower']=='true')
             if 'source' in info:
                 counts = [int(v) for v in info['fiveSecondCounts'].split(',')]
                 elapsed = int(info['idleSeconds'])

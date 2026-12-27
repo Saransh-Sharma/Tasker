@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from scene_routes import duration, expected, standard, sustained, variant
+from scene_routes import dayparts, duration, expected, standard, sustained, variant
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("root", type=Path, help="Folder containing simulator reports")
@@ -10,6 +10,9 @@ parser.add_argument("runs", nargs="+", help="Subfolders of --measure-idle JSON f
 parser.add_argument("--all-routes", action="store_true", help="Require every typed fixture")
 parser.add_argument("--target", type=float, default=20, help="Minimum average and five-second rate")
 parser.add_argument("--max-gap-ms", type=float, default=100, help="Longest permissible gap including edges")
+parser.add_argument("--minimum-marker", type=int, choices=[12,21,65,90],
+                    help="Also require this milestone for every included route")
+parser.add_argument("--scoped", action="store_true", help="Require stable scene-specific measurements")
 args = parser.parse_args()
 if not (0 < args.target <= 120 and 0 < args.max_gap_ms < float("inf")):
     parser.error("Expected a rate in (0, 120] and a finite positive maximum gap")
@@ -36,7 +39,22 @@ for directory in args.runs:
         worst = min(counts) / 5
         if round(mean, 2) != idle["fps"] or worst != idle["worstFiveSecondFPS"]:
             raise ValueError(f"Inconsistent frame totals for {scene}")
-        minimum = duration(scene) - 7
+        minimum = max(duration(scene), args.minimum_marker or 0) - 7
+        surface = capture.get('surface', {})
+        placement = capture["rendering"].split()[1]
+        phase, _, style = dayparts.get(scene, 'morning').partition(':')
+        if args.scoped and not (
+            asset.lower() == 'celestial' + phase.lower() + 'background'
+            and surface.get('dark') == str(style == 'dark').lower()
+            and surface.get('marker') == idle['seconds'] + 7
+            and surface.get('scene') == placement
+            and (placement == capture["root"] if not capture["path"] else placement in {"secondary", "focusedPresentation"})
+            and surface.get('viewport') == '393.0x852.0'
+            and surface.get('scale') == '3.0'
+            and surface.get('quality') == 'full' and surface.get('changes') == 0
+            and surface.get('lowPower') is False and surface.get('thermal') in (0,1)
+        ):
+            failed.append(scene)
         if not (
             (capture["root"], capture["path"]) == expected[scene]
             and capture.get("variant") == variant(scene)
@@ -56,6 +74,8 @@ for directory in args.runs:
         ):
             failed.append(scene)
         data[scene] = dict(asset=asset, size=size, root=capture["root"], path=capture["path"], **idle)
+        if surface:
+            data[scene]['surface'] = surface
         print(f"{scene}  {mean:.2f} fps  lowest 5 s {worst:.2f}  peak gap {idle['maxGapMs']} ms  GPU p95 {idle['gpuP95ms']} ms")
 
 failed.extend(sorted(required - data.keys()))
@@ -70,7 +90,7 @@ report = dict(
     targetFPS=target,
     maximumGapMs=args.max_gap_ms,
     routesRequired=sorted(required),
-    missingOrFailed=failed,
+    missingOrFailed=sorted(set(failed)),
     scenes=data,
 )
 for key in ("baseline", "measured", "after", "preview"):
