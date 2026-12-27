@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeFocusCardContent: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let primary: String
     let reason: String?
@@ -45,6 +46,8 @@ struct HomeFocusCardContent: View {
                 ZStack {
                     // The title keeps the capsule's width while progress shows.
                     Text(actionTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
                         .opacity(isBusy ? 0 : 1)
                     if isBusy {
                         ProgressView()
@@ -59,7 +62,9 @@ struct HomeFocusCardContent: View {
             }
             .buttonStyle(.plain)
             .disabled(isBusy)
-            .frame(maxWidth: 112)
+            // At accessibility sizes even “Start” exceeds the 112 pt
+            // art column. Use the card width before breaking a word.
+            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 112, alignment: .leading)
             .accessibilityHint(actionHint)
             .accessibilityValue(isBusy ? "Starting" : "")
             .homeCardEvidence("focus.open", role: "control", copy: actionTitle, typography: .init(role: "subheadline", points: 15, weight: "semibold", alignment: "center"))

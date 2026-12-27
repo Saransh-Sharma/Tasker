@@ -32,9 +32,12 @@ struct EvaSheetHost: View {
                         .lifeboardFont(.bodyStrong)
                         .lineLimit(1)
                     Spacer()
-                    Button("Close", action: onClose)
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("eva.sheet.close")
+                    Button(action: onClose) {
+                        Text("Close")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("eva.sheet.close")
                 }
                 .padding(.horizontal, Theme.Spacing.xl)
                 .padding(.vertical, Theme.Spacing.sm)
