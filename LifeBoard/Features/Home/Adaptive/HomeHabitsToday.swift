@@ -134,6 +134,7 @@ struct HomeHabitsTodaySection: View {
                     }
                 }
                 .accessibilityElement(children: .contain)
+                .padding(.top, 20)
                 .accessibilityIdentifier("home.habitsToday")
             }
         }

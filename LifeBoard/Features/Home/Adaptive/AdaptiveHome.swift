@@ -180,43 +180,43 @@ struct AdaptiveHome: View {
 
                     let budget = renderPlan.budget
 
-                    if V2FeatureFlags.homeLoopSpineV1Enabled {
-                        AdaptiveHomeLoopSpine(
-                            stage: stage,
-                            nowState: nowSectionState,
-                            dayLoopSummary: dayLoopSummary,
-                            now: nowSection(palette: palette, showsHeading: false),
-                            ritual: dayRitualEntry(palette: palette),
-                            repair: HomeSpineRepairBody(
+                    // The minute clock and habit loader must stay mounted when empty.
+                    // Only visible rows contribute spacing below the lead section.
+                    VStack(alignment: .leading, spacing: 0) {
+                        if V2FeatureFlags.homeLoopSpineV1Enabled {
+                            AdaptiveHomeLoopSpine(
+                                stage: stage,
+                                nowState: nowSectionState,
+                                dayLoopSummary: dayLoopSummary,
+                                now: nowSection(palette: palette, showsHeading: false),
+                                ritual: dayRitualEntry(palette: palette),
+                                repair: HomeSpineRepairBody(
+                                    lifeOSStore: lifeOSStore,
+                                    router: router,
+                                    repairStore: repairStore,
+                                    receiptIsShowing: $repairReceiptIsShowing
+                                )
+                            )
+                        } else {
+                            nowSection(palette: palette, showsHeading: true)
+                        }
+
+                        if budget.showsDayAhead {
+                            HomeTodayStorySection(
                                 lifeOSStore: lifeOSStore,
                                 router: router,
-                                repairStore: repairStore,
-                                receiptIsShowing: $repairReceiptIsShowing
+                                palette: palette
                             )
-                        )
-                    } else {
-                        nowSection(palette: palette, showsHeading: true)
-                    }
+                        }
 
-                    if budget.showsDayAhead {
-                        HomeTodayStorySection(
-                            lifeOSStore: lifeOSStore,
-                            router: router,
-                            palette: palette
-                        )
-                    }
-
-                    // Today's committed work sits directly under orientation.
-                    // It previously fell through to "Your space" and rendered
-                    // below wellbeing and reflection on a default install.
-                    // Habits are logged here, where the day is read, rather than
-                    // only behind a link to the Habit Board.
-                    if let habitsToday = homeHabitsToday, habitsToday.isAvailable() {
-                        HomeHabitsTodaySection(
-                            router: router,
-                            palette: ambientPalette,
-                            viewModel: habitsToday.makeViewModel()
-                        )
+                        // Keep habit logging beside today's work.
+                        if let habitsToday = homeHabitsToday, habitsToday.isAvailable() {
+                            HomeHabitsTodaySection(
+                                router: router,
+                                palette: ambientPalette,
+                                viewModel: habitsToday.makeViewModel()
+                            )
+                        }
                     }
 
                     if budget.showsToday {

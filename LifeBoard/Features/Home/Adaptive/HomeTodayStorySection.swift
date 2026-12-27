@@ -114,6 +114,7 @@ struct HomeTodayStorySection: View {
                     .padding(.horizontal, 16)
                     .lifeBoardWidgetGlass(palette: palette, homeTile: true)
                 }
+                .padding(.top, 20)
                 .accessibilityIdentifier("home.todayStory")
             }
         }
