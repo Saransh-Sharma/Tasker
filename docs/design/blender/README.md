@@ -3,7 +3,8 @@
 Use the [screen gallery](current/README.md) for composition, the
 [design contract](../../../DESIGN.md#adaptive-depth) for interaction and
 material choices, and the [simulator follow-up](depth-review.md) for performance.
-The [interaction matrix](interaction-matrix.md) records what to check when
+The [Eva starter review](eva-starters.md) covers draft protection and the
+new frame timing fields in Debug. The [interaction matrix](interaction-matrix.md) records what to check when
 a scene is touched, covered or resumed. [Hardware acceptance](validation.md#hardware-checks-still-required-before-rollout)
 remains a separate release decision.
 

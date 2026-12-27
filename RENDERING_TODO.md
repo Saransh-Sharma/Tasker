@@ -81,3 +81,12 @@
 - [x] Prepare the App Store draft and release notes for 2.3.0. Select manual release after approval.
 - [x] Verify Release settings and validate the 2.3.0 (8) archive with Apple.
 - [x] Upload the new build, check processing, associate it with the update and submit for App Review. Apple confirmed Waiting for Review.
+
+## Follow-up after the 2.3.0 submission
+
+- [x] Match Eva's starter cards to the paper and glass hierarchy. Check prompt reachability, the consent path, large text and mirrored reading order.
+- [x] Correlate the longest frame gap with per-frame work stages in Debug, keeping the release path and acceptance limits intact.
+- [x] Rebuild and test on the disposable simulator. Compare against the preserved app. Save evidence and a restart brief separately from the submitted artifact.
+- [x] Sign a separate arm64 preview and verify the app, Share and Widgets. Keep the submitted archive and personal installation intact.
+- [ ] Isolate the 96.903 ms callback-to-main interval in the [failed Eva repeat](docs/design/blender/eva-starters.md#a-failed-repeat-on-eva). Check actual presentation on hardware before tuning.
+- [ ] Exercise starter selection from the guide during sheet dismissal with an unfinished command. Verify VoiceOver and real translations.

@@ -75,6 +75,10 @@ The [follow-up review](docs/design/blender/depth-review.md) covers the shared
 render scheduler, independent preview measurements and the [maximum-text and
 Night comparisons](docs/design/blender/large-text/README.md).
 
+The [post-submission update](docs/design/blender/eva-starters.md) protects
+unsent Eva drafts, moves suggested messages onto paper and records the two
+frames on either side of a long scenic gap in Debug.
+
 **LifeBoard 2.3.0 (8).** The [longer simulator sweep](docs/design/blender/depth-review.md#longer-simulator-measurements)
 covered 1,613 measured seconds. 49 of 61 configurations passed on the
 first try. Eleven of the 12 misses passed on repeat. Home and Eva both

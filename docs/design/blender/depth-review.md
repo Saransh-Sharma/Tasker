@@ -5,6 +5,9 @@ artwork. Release still starts on Atmosphere when no preference is saved. Debug
 starts on Depth. Existing choices and the Still and Atmosphere paths remain
 available.
 
+The [next development pass](eva-starters.md) adds draft protection and
+per-frame evidence for long gaps. This page preserves the 2.3.0 results.
+
 ## Why the rendering measurements changed
 
 Look & feel displays the live landscape twice. The 321 × 184 point sample and
