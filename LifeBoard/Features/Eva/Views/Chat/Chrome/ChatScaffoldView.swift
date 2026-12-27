@@ -321,14 +321,6 @@ struct ChatScaffoldView: View {
             // gap here as well counted it twice, and the reader saw the sum.
             .offset(y: composerBottomClearance > 0 ? -composerBottomClearance : 0)
         }
-        // Deliberately opaque, and deliberately not the shell's daypart scene.
-        // Letting the atmosphere through here looks better in the abstract, but
-        // the shared root header sits *above* this view and is drawn straight
-        // onto the artwork, so any transparency leaves a hard seam across the
-        // screen at the header's edge — and at the night daypart it puts cocoa
-        // ink on a dark scene. The celestial that used to show through the chat
-        // body is handled at its source instead, in `AtmospherePlacement.eva`.
-        .background(EvaChatSunriseGlass.canvasMid)
         .onAppear {
             publishNavigationChromeState()
         }
@@ -362,7 +354,7 @@ struct ChatScaffoldView: View {
                 #endif
             }
             #if os(iOS)
-            .presentationBackground(EvaChatSunriseGlass.canvasMid)
+            .presentationBackground { EvaSheetPaint() }
             .presentationCornerRadius(Theme.CornerRadius.xl)
             .presentationDragIndicator(.visible)
             .presentationDetents([.large])
@@ -384,7 +376,7 @@ struct ChatScaffoldView: View {
                 allCommands: allCommands,
                 onSelect: onSelectSuggestion
             )
-            .presentationBackground(EvaChatSunriseGlass.canvasMid)
+            .presentationBackground { EvaSheetPaint() }
             .presentationDragIndicator(.visible)
             .presentationDetents(layoutClass == .phone ? [.medium, .large] : [.large])
         }
@@ -393,7 +385,7 @@ struct ChatScaffoldView: View {
                 onSelectStarterPrompt(prompt)
             }
             #if os(iOS)
-            .presentationBackground(EvaChatSunriseGlass.canvasMid)
+            .presentationBackground { EvaSheetPaint() }
             .presentationCornerRadius(Theme.CornerRadius.xl)
             .presentationDragIndicator(.visible)
             .presentationDetents([.large])
@@ -492,7 +484,7 @@ private struct EvaCloudAccessCard: View {
         }
         .padding(Theme.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat.cloudAccess.card")
     }
@@ -616,7 +608,7 @@ struct ChatGenerationFailureRow: View {
         }
         .padding(Theme.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat.generationFailure")
     }

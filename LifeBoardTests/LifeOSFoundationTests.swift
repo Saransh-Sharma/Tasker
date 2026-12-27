@@ -1655,6 +1655,15 @@ final class LifeOSFoundationContractTests: XCTestCase {
         )
         XCTAssertEqual(depth.effectiveTier, .enhanced3D)
         XCTAssertGreaterThan(depth.maximumParallax, balanced.maximumParallax)
+        let low = AmbientRenderingPolicy.resolve(requestedTier: .enhanced3D, comfortProfile: .balanced,
+            reduceMotion: false, lowPowerMode: true, thermalState: .nominal)
+        XCTAssertTrue(low.allowsIdleMotion)
+        XCTAssertEqual(low.effectiveTier, .ambient2D)
+        XCTAssertEqual(low.maximumParallax, 0)
+        for state in [ProcessInfo.ThermalState.serious, .critical] {
+            XCTAssertFalse(AmbientRenderingPolicy.resolve(requestedTier: .enhanced3D, comfortProfile: .balanced,
+                reduceMotion: false, lowPowerMode: true, thermalState: state).allowsIdleMotion)
+        }
 
         let still = AmbientRenderingPolicy.resolve(
             requestedTier: .static,
@@ -1665,6 +1674,153 @@ final class LifeOSFoundationContractTests: XCTestCase {
         )
         XCTAssertEqual(still.maximumParallax, 0, "Still must mean still, whatever the comfort profile")
         XCTAssertFalse(still.allowsIdleMotion)
+    }
+
+    @MainActor
+    func testScenicInteractionExpiresAndDoesNotReplayAfterInterruption() {
+        let clock = AmbientActivityClock()
+        let otherWindow = AmbientActivityClock()
+        let stream = UUID()
+        clock.beginInteraction()
+        let start = clock.time
+        XCTAssertGreaterThanOrEqual(clock.responseAge(at: start), 0)
+        XCTAssertEqual(otherWindow.responseAge(at: start), -1)
+        XCTAssertEqual(clock.responseAge(at: start + 1.7), -1)
+        clock.setCovered(true)
+        clock.beginInteraction()
+        clock.setCovered(false)
+        XCTAssertEqual(clock.responseAge(at: clock.time), -1)
+        clock.beginInteraction()
+        clock.setStream(stream, active: true)
+        clock.beginInteraction()
+        clock.setStream(stream, active: false)
+        XCTAssertEqual(clock.responseAge(at: clock.time), -1)
+        clock.beginInteraction()
+        clock.setActive(false)
+        clock.beginInteraction()
+        clock.setActive(true)
+        XCTAssertEqual(clock.responseAge(at: clock.time), -1)
+    }
+
+    @MainActor
+    func testAmbientClockIsWindowLocalAndHandlesOverlappingEvaStreams() {
+        let a = AmbientActivityClock()
+        let b = AmbientActivityClock()
+        let first = UUID(), second = UUID()
+        a.setStream(first, active: true)
+        a.setStream(second, active: true)
+        a.setStream(first, active: false)
+        XCTAssertTrue(a.streaming)
+        XCTAssertFalse(b.streaming)
+        a.setStream(second, active: false)
+        XCTAssertFalse(a.streaming)
+        a.setCovered(true)
+        XCTAssertFalse(b.isCovered)
+        let t = a.time
+        a.setActive(false)
+        a.setCovered(false)
+        XCTAssertEqual(a.time, t)
+        a.setActive(true)
+        XCTAssertGreaterThanOrEqual(a.time, t)
+    }
+
+    func testSkyLightIsContinuousAtWaterAndWindWraps() {
+        for t in [32.0, 64.0, 820.0, 1640.0] {
+            XCTAssertEqual(SkyLight.cover(t - 0.001), SkyLight.cover(t + 0.001), accuracy: 0.0001)
+            let a = SkyLight.wind(t - 0.001) * Double.pi * 2
+            let b = SkyLight.wind(t + 0.001) * Double.pi * 2
+            XCTAssertEqual(sin(a), sin(b), accuracy: 0.0001)
+            XCTAssertEqual(cos(a), cos(b), accuracy: 0.0001)
+        }
+    }
+
+    func testScenicMailboxOnlyKeepsTheNewestPose() {
+        let frames = ScenicMailbox<Int>()
+        XCTAssertEqual(frames.offer(0), .start)
+        XCTAssertEqual(frames.offer(1), .pending)
+        for frame in 2...200 { XCTAssertEqual(frames.offer(frame), .replaced) }
+        XCTAssertEqual(frames.finish(), 200)
+        // The newest frame is now in flight, even if the UI has yet to acknowledge frame 0.
+        XCTAssertEqual(frames.offer(201), .pending)
+        XCTAssertEqual(frames.finish(), 201)
+        XCTAssertNil(frames.finish())
+        XCTAssertEqual(frames.offer(202), .start)
+    }
+
+    func testScenicMailboxRetiresWithoutReplayingPendingWork() {
+        let frames = ScenicMailbox<Int>()
+        XCTAssertEqual(frames.offer(0), .start)
+        XCTAssertEqual(frames.offer(1), .pending)
+        frames.retire()
+        XCTAssertTrue(frames.isRetired)
+        XCTAssertNil(frames.finish())
+        XCTAssertEqual(frames.offer(2), .retired)
+    }
+
+    #if DEBUG
+    func testScenicProbeReportsSingleFiveSecondWindow() {
+        let probe = ScenicProbe()
+        for frame in 0...240 {
+            let time = 100 + Double(frame) / 20
+            probe.complete(at: time, cost: 0.001, detailed: true)
+            probe.record(presentation: time)
+        }
+        probe.skipped(at: 105)
+        probe.skipped(at: 107)
+        probe.skipped(at: 111)
+        let report = probe.report(until: 12)
+        XCTAssertTrue(report.contains("idleFrames=100 idleSeconds=5 fiveSecondCounts=100 "))
+        XCTAssertTrue(report.contains("skippedBusy=1 "))
+        XCTAssertTrue(report.hasSuffix("reducedFrames=0"))
+    }
+
+    func testIdleMeasurementExcludesLaunchAndCountsMissedFrames() {
+        let probe = ScenicProbe()
+        // A fast launch must not conceal a slow window at steady state.
+        for i in 0..<360 {
+            let when = 100 + Double(i) / 60
+            probe.complete(at: when, cost: 0.010, detailed: false)
+            probe.record(presentation: when)
+        }
+        for second in 6...21 {
+            let fps = second < 11 ? 15 : 12
+            for i in 0..<fps {
+                let when = 100 + Double(second) + Double(i) / Double(fps)
+                probe.complete(at: when, cost: 0.001, detailed: second != 13)
+                probe.record(presentation: when)
+            }
+        }
+        probe.record(presentation: 0)
+        XCTAssertEqual(probe.report(until: 0), "")
+        let summary = probe.report(until: 21)
+        XCTAssertTrue(summary.contains("idleSeconds=14 "))
+        XCTAssertTrue(summary.contains("idleFrames=183 "))
+        XCTAssertTrue(summary.contains("fiveSecondCounts=75,60 "))
+        XCTAssertTrue(summary.contains("gpuP95ms=1.0 "))
+        XCTAssertTrue(summary.hasSuffix("reducedFrames=12"))
+    }
+    #endif
+
+    @MainActor
+    func testMovingLightRejectsImperceptibleChanges() {
+        let clock = AmbientActivityClock()
+        let initial = clock.cover
+        clock.updateLight(initial + 0.002)
+        XCTAssertEqual(clock.cover, initial)
+        clock.updateLight(initial + 0.005)
+        XCTAssertEqual(clock.cover, initial + 0.005)
+    }
+
+    func testScenicBudgetMaintainsHysteresis() {
+        var budget = ScenicBudget()
+        for i in 0..<7 { XCTAssertFalse(budget.observe(seconds: 0.010, at: Double(i), canPromote: true)) }
+        XCTAssertFalse(budget.reduced)
+        XCTAssertFalse(budget.observe(seconds: 0.010, at: 7, canPromote: true))
+        XCTAssertTrue(budget.reduced)
+        for i in [8, 18, 28] { XCTAssertFalse(budget.observe(seconds: 0.002, at: Double(i), canPromote: false)) }
+        XCTAssertTrue(budget.reduced)
+        for i in 29...39 { XCTAssertFalse(budget.observe(seconds: 0.002, at: Double(i), canPromote: true)) }
+        XCTAssertFalse(budget.reduced)
     }
 
     func testSharedMotionPolicyDisablesPremiumEffectsUnderEveryConstraint() {
@@ -1878,7 +2034,18 @@ final class LifeOSFoundationContractTests: XCTestCase {
         let preferences = PresentationPreferences(defaults: defaults)
         XCTAssertEqual(preferences.comfortProfile, .playful)
         XCTAssertTrue(preferences.fullMotionEnabled)
-        XCTAssertEqual(preferences.renderingTier, .ambient2D)
+        #if DEBUG || LIFEBOARD_ADAPTIVE_DEPTH_DEFAULT
+        let expectedDefault: AmbientRenderingTier = .enhanced3D
+        #else
+        let expectedDefault: AmbientRenderingTier = .ambient2D
+        #endif
+        XCTAssertEqual(preferences.renderingTier, expectedDefault)
+        for tier in [AmbientRenderingTier.static, .ambient2D, .enhanced3D] {
+            preferences.renderingTier = tier
+            XCTAssertEqual(PresentationPreferences(defaults: defaults).renderingTier, tier)
+        }
+        defaults.set("unknown", forKey: "foundation.presentation.rendering_tier")
+        XCTAssertEqual(PresentationPreferences(defaults: defaults).renderingTier, expectedDefault)
 
         // And an explicit choice still wins over the default.
         preferences.fullMotionEnabled = false

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		413DC25F72E50F015AD71EA2 /* ScenicPass.metal in Sources */ = {isa = PBXBuildFile; fileRef = 413DC25F72E50F015AD71EA3 /* ScenicPass.metal */; };
+		413DC25F72E50F015AD71EA0 /* ScenicSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413DC25F72E50F015AD71EA1 /* ScenicSurface.swift */; };
 		00DDBCF037A6A227C51C34D4 /* ProjectTemplatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9982ABD18E5636F3A697C2 /* ProjectTemplatePicker.swift */; };
 		014575655AA3DBD8B1BD4C5F /* LifeBoard/Features/Settings/LifeManagement/LifeManagementProjectDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10E031C3127045DB0AF8ACF9 /* LifeBoard/Features/Settings/LifeManagement/LifeManagementProjectDetailView.swift */; };
 		015F117919C09579B5935A06 /* PlanDayTimeCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87909C61CC7032186E1453A1 /* PlanDayTimeCanvas.swift */; };
@@ -869,6 +871,7 @@
 		AAB000000000000000000011 /* HomeDailySummaryModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000010 /* HomeDailySummaryModalView.swift */; };
 		AAB000000000000000000013 /* SunriseRecurringTaskDeleteConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000012 /* SunriseRecurringTaskDeleteConfirmationView.swift */; };
 		AAB000000000000000000015 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */; };
+		744359EF0C5741708E2227A9 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */; };
 		4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB45F46B62CDF4F612D97CC5 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */; };
 		AAB000000000000000000019 /* NeedsReplanTrayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000018 /* NeedsReplanTrayView.swift */; };
 		AAB00000000000000000001B /* NeedsReplanLauncherSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB00000000000000000001A /* NeedsReplanLauncherSheet.swift */; };
@@ -1135,6 +1138,7 @@
 		E0A100000000000000000008 /* EvaActivationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A100000000000000000108 /* EvaActivationModels.swift */; };
 		E0A100000000000000000009 /* EvaMemoryMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A100000000000000000109 /* EvaMemoryMapper.swift */; };
 		E0A10000000000000000000A /* EvaMediaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A10000000000000000010A /* EvaMediaView.swift */; };
+		F71FD53CD2C141EA803C1033 /* MascotSpriteAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13BF3FC7EABE4DEE911E8491 /* MascotSpriteAnimationView.swift */; };
 		E0A10000000000000000000C /* EvaLottie00-lite.json in Resources */ = {isa = PBXBuildFile; fileRef = E0A10000000000000000010C /* EvaLottie00-lite.json */; };
 		E0A10000000000000000000D /* EvaActivationComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A10000000000000000010D /* EvaActivationComponents.swift */; };
 		650C24F0D8ADAC1C402954D9 /* EvaActivationComponents+FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6BC60F972C036EB07E4AED /* EvaActivationComponents+FlowLayout.swift */; };
@@ -1334,6 +1338,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		413DC25F72E50F015AD71EA3 /* ScenicPass.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; name = ScenicPass.metal; path = LifeBoard/Foundation/Design/ScenicPass.metal; sourceTree = SOURCE_ROOT; };
+		413DC25F72E50F015AD71EA1 /* ScenicSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScenicSurface.swift; path = LifeBoard/Foundation/Design/ScenicSurface.swift; sourceTree = SOURCE_ROOT; };
 		017ECAA6FA89C9A7825A3E8A /* CompositionRoot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CompositionRoot.swift; path = LifeBoard/App/DI/CompositionRoot.swift; sourceTree = SOURCE_ROOT; };
 		01EE7EB5F53129BCEE1A8679 /* TimelineDayState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimelineDayState.swift; path = LifeBoard/Features/Home/UI/Timeline/Surface/TimelineDayState.swift; sourceTree = SOURCE_ROOT; };
 		021019310B0D1D249580C3AD /* FoundationPlanRoutes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationPlanRoutes.swift; path = Foundation/Navigation/FoundationPlanRoutes.swift; sourceTree = "<group>"; };
@@ -2205,6 +2211,7 @@
 		AAB000000000000000000010 /* HomeDailySummaryModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeDailySummaryModalView.swift; path = LifeBoard/Features/Home/UI/Modals/HomeDailySummaryModalView.swift; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000012 /* SunriseRecurringTaskDeleteConfirmationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SunriseRecurringTaskDeleteConfirmationView.swift; path = LifeBoard/Features/Home/UI/Modals/RecurringTaskDeleteConfirmationView.swift; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift; sourceTree = SOURCE_ROOT; };
+		C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/HomeProductionEvidence.swift; sourceTree = SOURCE_ROOT; };
 		EB45F46B62CDF4F612D97CC5 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift"; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000018 /* NeedsReplanTrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanTrayView.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanTrayView.swift; sourceTree = SOURCE_ROOT; };
 		AAB00000000000000000001A /* NeedsReplanLauncherSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanLauncherSheet.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanLauncherSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -2512,6 +2519,7 @@
 		E0A100000000000000000108 /* EvaActivationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaActivationModels.swift; sourceTree = "<group>"; };
 		E0A100000000000000000109 /* EvaMemoryMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaMemoryMapper.swift; sourceTree = "<group>"; };
 		E0A10000000000000000010A /* EvaMediaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaMediaView.swift; sourceTree = "<group>"; };
+		13BF3FC7EABE4DEE911E8491 /* MascotSpriteAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MascotSpriteAnimationView.swift; sourceTree = "<group>"; };
 		E0A10000000000000000010C /* EvaLottie00-lite.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "EvaLottie00-lite.json"; sourceTree = "<group>"; };
 		E0A10000000000000000010D /* EvaActivationComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaActivationComponents.swift; sourceTree = "<group>"; };
 		0E6BC60F972C036EB07E4AED /* EvaActivationComponents+FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EvaActivationComponents+FlowLayout.swift"; sourceTree = "<group>"; };
@@ -2819,6 +2827,8 @@
 			children = (
 				AD4A0000000000000000001F /* ReferenceGallery.swift */,
 				46AAACA6B4098F81A5F67D4E /* LifeBoardAtmosphereRenderer.swift */,
+				413DC25F72E50F015AD71EA3 /* ScenicPass.metal */,
+				413DC25F72E50F015AD71EA1 /* ScenicSurface.swift */,
 				6163E91BE9AC1E0505A4D6B2 /* LifeBoardAtmosphereRenderer+StarField.swift */,
 				474463ECCC82EC05744867D7 /* LifeBoardAtmosphereRenderer+MetricRing.swift */,
 			);
@@ -4693,6 +4703,7 @@
 			isa = PBXGroup;
 			children = (
 				AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */,
+				C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */,
 				EB45F46B62CDF4F612D97CC5 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */,
 				AAC000000000000000000001 /* LifeBoard/TestingSupport/MarketingScreenshotScenarioSeeder.swift */,
 			);
@@ -4906,6 +4917,7 @@
 			isa = PBXGroup;
 			children = (
 				E0A10000000000000000010A /* EvaMediaView.swift */,
+				13BF3FC7EABE4DEE911E8491 /* MascotSpriteAnimationView.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -5434,6 +5446,7 @@
 				AAB000000000000000000011 /* HomeDailySummaryModalView.swift in Sources */,
 				AAB000000000000000000013 /* SunriseRecurringTaskDeleteConfirmationView.swift in Sources */,
 				AAB000000000000000000015 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift in Sources */,
+				744359EF0C5741708E2227A9 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift in Sources */,
 				4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */,
 				AAC000000000000000000002 /* LifeBoard/TestingSupport/MarketingScreenshotScenarioSeeder.swift in Sources */,
 				AAB000000000000000000019 /* NeedsReplanTrayView.swift in Sources */,
@@ -5528,6 +5541,7 @@
 				C1A2B3C4D5E6F70011223352 /* ChatTranscriptSnapshot.swift in Sources */,
 				B1A000000000000000000004 /* ChatChromeComponents.swift in Sources */,
 				E0A10000000000000000000A /* EvaMediaView.swift in Sources */,
+				F71FD53CD2C141EA803C1033 /* MascotSpriteAnimationView.swift in Sources */,
 				0F2D95B3C4177167351607FF /* SlashCommandPickerView.swift in Sources */,
 				E0A100000000000000000001 /* EvaActivationCoordinator.swift in Sources */,
 				E0A100000000000000000002 /* EvaActivationIntroView.swift in Sources */,
@@ -6007,6 +6021,8 @@
 				99D345AAF911D25C2F8ADDCA /* RootTransition+ProjectionRefresh.swift in Sources */,
 				2F253B89141AAD16EF6E930D /* FoundationDisplayPanel.swift in Sources */,
 				4074DB4C2171B0566E75ECBE /* LifeBoardAtmosphereRenderer.swift in Sources */,
+				413DC25F72E50F015AD71EA2 /* ScenicPass.metal in Sources */,
+				413DC25F72E50F015AD71EA0 /* ScenicSurface.swift in Sources */,
 				69AE163C498FD73D2D636525 /* LifeBoardAtmosphereRenderer+StarField.swift in Sources */,
 				726AEDADAAFD6D2493A1E7DF /* LifeBoardAtmosphereRenderer+MetricRing.swift in Sources */,
 				9E67BC24D3D2423185583FC6 /* HomeHabitsToday.swift in Sources */,

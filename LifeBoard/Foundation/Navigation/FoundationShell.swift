@@ -225,7 +225,35 @@ public struct FoundationShell: View {
                     // on every card in the product pointed the same way at dawn
                     // and at dusk. One injection, at the one place that knows
                     // the time of day.
+                    // Sheet hosts inherit the visible atmosphere and the
+                    // manually selected daypart. Only the root draws the lake.
+                    .modifier(
+                        ShellSheets(
+                            runtime: runtime,
+                            phaseIIRepository: phaseIIRepository,
+                            planningRepository: planningRepository,
+                            trackFoundationRepository: trackFoundationRepository,
+                            routineLinkedMutationApplier: routineLinkedMutationApplier,
+                            lifeBoardMutationCoordinator: lifeBoardMutationCoordinator,
+                            lifeThreadComposer: lifeThreadComposer,
+                            capturePresentationBinding: capturePresentationBinding,
+                            onAddCardToHome: { kind, size, destination in
+                                Task { await addCardToHome(kind, size: size, from: destination) }
+                            },
+                            router: router,
+                            lifeBoardActionReceipt: $lifeBoardActionReceipt,
+                            homeCardPlacementRequest: $homeCardPlacementRequest,
+                            showsComposerAudioCapture: $showsComposerAudioCapture,
+                            composerAudioStore: $composerAudioStore,
+                            showsDocumentScanner: $showsDocumentScanner,
+                            scannedDraft: $scannedDraft,
+                            makeEvaSheet: { _ in evaSheetRoot(router: router) }
+                        )
+                    )
                     .lifeBoardClayLight(atmosphereSnapshot.semanticDaypart)
+                    #if DEBUG
+                    .modifier(HomeProductionEvidenceModifier())
+                    #endif
                     // The day's first habit completion lights the shell once;
                     // inside the reader so the sweep tints with the daypart.
                     .lifeBoardFirstLightOnFirstCommitment()
@@ -295,29 +323,6 @@ public struct FoundationShell: View {
         // draw white on their tint.
         .tint(Color(SemanticColorTokens.foundationSystemTint))
         .modifier(
-            ShellSheets(
-                runtime: runtime,
-                phaseIIRepository: phaseIIRepository,
-                planningRepository: planningRepository,
-                trackFoundationRepository: trackFoundationRepository,
-                routineLinkedMutationApplier: routineLinkedMutationApplier,
-                lifeBoardMutationCoordinator: lifeBoardMutationCoordinator,
-                lifeThreadComposer: lifeThreadComposer,
-                capturePresentationBinding: capturePresentationBinding,
-                onAddCardToHome: { kind, size, destination in
-                    Task { await addCardToHome(kind, size: size, from: destination) }
-                },
-                router: router,
-                lifeBoardActionReceipt: $lifeBoardActionReceipt,
-                homeCardPlacementRequest: $homeCardPlacementRequest,
-                showsComposerAudioCapture: $showsComposerAudioCapture,
-                composerAudioStore: $composerAudioStore,
-                showsDocumentScanner: $showsDocumentScanner,
-                scannedDraft: $scannedDraft,
-                makeEvaSheet: { _ in evaSheetRoot(router: router) }
-            )
-        )
-        .modifier(
             ShellOverlays(
                 runtime: runtime,
                 homeViewModel: homeViewModel,
@@ -329,7 +334,6 @@ public struct FoundationShell: View {
             )
         )
         #if DEBUG
-        .modifier(HomeProductionEvidenceModifier())
         .task { HomeProductionEvidenceProfile.activate(runtime: runtime) }
         #endif
         .task(id: visualFixture?.id) {
@@ -448,7 +452,7 @@ public struct FoundationShell: View {
         // navigation destinations receive the same environment as root views.
         .environment(runtime.preferences)
         .overlay(alignment: .topLeading) {
-            if ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_UI_TEST_ANIMATIONS_ENABLED") {
+            if ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_UI_TEST_ANIMATIONS_ENABLED") || ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_MEASURE_DEPTH") {
                 FoundationPerformanceReadiness(preferences: runtime.preferences)
             }
         }

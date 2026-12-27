@@ -364,11 +364,14 @@ public struct ScreenScaffold<Content: View>: View {
     public let readableWidth: CGFloat?
     private let content: Content
 
+    @Environment(PresentationPreferences.self) private var preferences: PresentationPreferences?
     @Environment(\.lifeBoardAtmosphereSnapshot) private var atmosphereSnapshot
     @Environment(\.lifeBoardAtmosphereIsHosted) private var atmosphereIsHosted
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lifeBoardScreenScaffoldIsHosted) private var scaffoldIsHosted
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(
         mode: ScreenMode,
@@ -389,6 +392,9 @@ public struct ScreenScaffold<Content: View>: View {
             canvas
             content
                 .environment(\.lifeBoardScreenScaffoldIsHosted, true)
+                // Nested EVA and presentation content must never create a
+                // second producer. Critical pages deliberately have no scene.
+                .environment(\.lifeBoardAtmosphereIsHosted, true)
                 .frame(maxWidth: resolvedReadableWidth, maxHeight: .infinity, alignment: .top)
                 .frame(maxWidth: .infinity, alignment: .top)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -403,22 +409,28 @@ public struct ScreenScaffold<Content: View>: View {
     @ViewBuilder
     private var canvas: some View {
         ZStack {
-            if scaffoldIsHosted == false, atmosphereIsHosted == false {
-                // Only a genuinely immersive mode (`focused`, `critical`) gets a
-                // still scene. Ordinary detail, editor and utility screens keep
-                // the drifting atmosphere at reduced amplitude — freezing them
-                // was a large part of why the app read as static everywhere
-                // outside the five roots.
+            if scaffoldIsHosted == false, atmosphereIsHosted == false, mode != .critical {
                 AdaptiveAtmosphere(
                     snapshot: atmosphereSnapshot,
                     placement: mode.suppressesAmbientDetail ? .focusedPresentation : placement,
-                    requestedTier: mode.suppressesAmbientDetail ? .static : .ambient2D
+                    requestedTier: preferences?.renderingTier ?? .enhanced3D,
+                    comfortProfile: preferences?.comfortProfile ?? .balanced
                 )
             }
 
             if scaffoldIsHosted == false, mode.canvasOpacity > 0 {
-                Color.lifeboard(.bgCanvas)
-                    .opacity(reduceTransparency ? 1 : mode.canvasOpacity)
+                let base = Color.lifeboard(.bgCanvas)
+                if reduceTransparency || contrast == .increased || typeSize.isAccessibilitySize || mode == .critical {
+                    base
+                } else {
+                    LinearGradient(stops: [
+                        .init(color: base.opacity(mode.canvasOpacity * 0.28), location: 0),
+                        .init(color: base.opacity(mode.canvasOpacity * 0.66), location: 0.21),
+                        .init(color: base.opacity(mode.canvasOpacity), location: 0.44),
+                        .init(color: base.opacity(mode.canvasOpacity), location: 0.68),
+                        .init(color: base.opacity(mode == .focused ? 1 : mode.canvasOpacity * 0.60), location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
+                }
             }
         }
         .ignoresSafeArea()

@@ -299,13 +299,7 @@ extension ChatComposerView {
                 .fontWeight(.semibold)
                 .foregroundStyle(EvaChatSunriseGlass.primary)
                 .frame(width: 40, height: 40)
-                .lifeboardPremiumSurface(
-                    cornerRadius: 20,
-                    fillColor: EvaChatSunriseGlass.assistantSurface,
-                    strokeColor: EvaChatSunriseGlass.assistantBorder,
-                    accentColor: EvaChatSunriseGlass.primary,
-                    level: .e1
-                )
+                .lifeBoardWidgetGlass(cornerRadius: 20)
         }
         .padding(.leading, Theme.Spacing.sm)
         .padding(.bottom, Theme.Spacing.xs)

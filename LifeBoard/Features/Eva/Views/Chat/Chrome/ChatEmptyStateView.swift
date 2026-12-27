@@ -115,13 +115,7 @@ struct ChatEmptyStateView: View {
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.lg)
-            .lifeboardPremiumSurface(
-                cornerRadius: Theme.CornerRadius.xl,
-                fillColor: EvaChatSunriseGlass.glassFill,
-                strokeColor: EvaChatSunriseGlass.glassBorder,
-                accentColor: EvaChatSunriseGlass.primary,
-                level: .e2
-            )
+            .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.xl)
             .enhancedStaggeredAppearance(index: 0)
 
             promptCarousel
@@ -142,6 +136,14 @@ struct ChatEmptyStateView: View {
                         Text("Hi there")
                             .lifeboardFont(.screenTitle)
                             .foregroundStyle(EvaChatSunriseGlass.primary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(alignment: .trailing) {
+                        HomeCardScene(style: .init(kind: .evaConversation, preset: .wide),
+                                      assetName: FeatureHeaderScene.eva.assetName)
+                            .frame(height: 62)
+                            .offset(y: -5)
+                            .allowsHitTesting(false)
                     }
 
                     Text("What do you need to plan?")
@@ -222,11 +224,7 @@ struct ChatEmptyStateView: View {
             .foregroundStyle(EvaChatSunriseGlass.primary)
             .padding(.horizontal, Theme.Spacing.md)
             .frame(minHeight: 44)
-            // A second glass surface on a screen whose composer is already
-            // glass. Clay keeps the one-per-screen claim intact.
-            .background {
-                Color.clear.lifeBoardClaySurface(.resting, cornerRadius: Radius.pill)
-            }
+            .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.pill)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(identity.displayName) help")
@@ -266,7 +264,7 @@ struct ChatEmptyStateView: View {
             .frame(minHeight: 78, alignment: .leading)
             // Clay, not glass: `DESIGN.md` reserves glass for the composer, the
             // privacy bar and the one hero, and these chips are content.
-            .lifeBoardClaySurface(.raised, cornerRadius: Radius.row)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.row)
         }
         .buttonStyle(.plain)
         .lifeboardPressFeedback()
@@ -300,7 +298,7 @@ struct ChatEmptyStateView: View {
             .foregroundStyle(EvaChatSunriseGlass.primary)
             .padding(.horizontal, Theme.Spacing.md)
             .padding(.vertical, Theme.Spacing.sm)
-            .background(EvaChatSunriseGlass.assistantSurface)
+            .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.pill)
             .clipShape(Capsule())
             .overlay(Capsule().stroke(EvaChatSunriseGlass.assistantBorder, lineWidth: 1))
         }

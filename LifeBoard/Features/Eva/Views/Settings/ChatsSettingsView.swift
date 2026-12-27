@@ -50,7 +50,7 @@ struct ChatsSettingsView: View {
             }
             .padding(.bottom, spacing.s24)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Chat behavior")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -200,7 +200,7 @@ private struct PromptEditorView: View {
                 .padding(.horizontal, SettingsMetrics.screenHorizontal)
                 .padding(.top, 16)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Edit instructions")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

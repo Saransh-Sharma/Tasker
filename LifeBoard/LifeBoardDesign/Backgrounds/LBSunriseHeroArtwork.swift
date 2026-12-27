@@ -11,16 +11,18 @@ struct HeroArtwork: View {
     var height: CGFloat
     @Environment(\.lifeBoardAtmosphereIsHosted) private var isAtmosphereHosted
 
+    @Environment(PresentationPreferences.self) private var preferences: PresentationPreferences?
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var snapshot
     var body: some View {
         Group {
             if isAtmosphereHosted {
                 Color.clear
             } else {
                 AdaptiveAtmosphere(
-                    snapshot: .resolve(at: Date()),
+                    snapshot: snapshot,
                     placement: .home,
-                    requestedTier: .ambient2D,
-                    comfortProfile: .balanced
+                    requestedTier: preferences?.renderingTier ?? .enhanced3D,
+                    comfortProfile: preferences?.comfortProfile ?? .balanced
                 )
             }
         }

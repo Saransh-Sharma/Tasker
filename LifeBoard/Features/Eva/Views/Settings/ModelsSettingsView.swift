@@ -77,7 +77,7 @@ struct ModelsSettingsView: View {
             }
             .padding(.bottom, spacing.s24)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Models")
         .accessibilityIdentifier("llmSettings.modelsView")
         #if os(iOS)

@@ -3,6 +3,11 @@ import SwiftUI
 /// Canonical wrapper for LifeBoard-owned sheets and covers. Apple-owned
 /// controllers remain native and are intentionally exempt.
 public struct PresentationScaffold<Content: View>: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var sky
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     public let mode: ScreenMode
     public let readableWidth: CGFloat?
     private let content: Content
@@ -31,7 +36,25 @@ public struct PresentationScaffold<Content: View>: View {
         // A form sheet is narrower than the window that presents it; it
         // re-derives its own layout class instead of inheriting the window's.
         .lifeboardLiveLayoutEnvironment(initial: presenterLayoutClass)
-        .presentationBackground(Color.lifeboard(.bgElevated))
+        .presentationBackground {
+            if mode == .critical || reduceTransparency || contrast == .increased || typeSize.isAccessibilitySize {
+                Color.lifeboard(.bgElevated)
+            } else {
+                Rectangle().fill(.thinMaterial)
+                    .overlay {
+                        let canvas = Color.lifeboard(.bgElevated)
+                        let light = DaypartTokens.appearancePalette(for: sky.semanticDaypart, colorScheme: scheme)
+                        LinearGradient(stops: [
+                            .init(color: light.color(for: .celestialCore).opacity(0.14), location: 0),
+                            .init(color: canvas.opacity(0.72), location: 0.34),
+                            .init(color: canvas.opacity(0.92), location: 0.80),
+                            .init(color: canvas.opacity(0.76), location: 1)
+                        ], startPoint: .topTrailing, endPoint: .bottomLeading)
+                    }
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+            }
+        }
         .presentationCornerRadius(mode == .critical ? 24 : 30)
         .presentationDragIndicator(mode == .critical ? .hidden : .visible)
     }

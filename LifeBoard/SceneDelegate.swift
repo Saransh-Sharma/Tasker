@@ -41,6 +41,7 @@ extension Notification.Name {
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    private let ambientClock = AmbientActivityClock()
     private var foundationDomainMaintenance: FoundationDomainMaintenance?
     /// This window's navigation. The first window uses the shared coordinator,
     /// which widgets, intents and restoration already address; each further
@@ -441,13 +442,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             // `layoutClass.isPad` branch and readable-width cap below stayed at
             // the environment's `.phone` default on iPad and Mac.
             root: AnyView(
-                foundationRoot.lifeboardLiveLayoutEnvironment(
+                foundationRoot.environment(\.ambientActivityClock, ambientClock).lifeboardLiveLayoutEnvironment(
                     initial: LayoutResolver.classify(windowScene: window?.windowScene)
                 )
             ),
             presentationDependencies: CompositionRoot.shared,
             router: foundationCoordinator.router
         )
+
+        foundationController.onCoverageChanged = { [weak self] in self?.ambientClock.setCovered($0) }
 
         navigationEventCoordinator?.stop()
         let navigationEventCoordinator = NavigationEventCoordinator(
@@ -543,12 +546,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Compile signature Metal effects off the first-use path so the first bloom/reveal is smooth.
         SignatureShaders.warmUp()
         removeJournalPrivacyShield()
-        AmbientActivityClock.shared.noteInteraction()
-        AmbientActivityClock.shared.setCovered(acceptsAppCommands == false)
+        ambientClock.setActive(true)
+        ambientClock.noteInteraction()
     }
 
     /// Feeds `AmbientActivityClock` from every touch in this window, so the
-    /// sky can settle when nobody is using the app. The recognizer never
+    /// sky can use a lower cadence between interactions. The recognizer never
     /// recognizes, cancels, or delays anything.
     private func installAmbientActivityObserver() {
         guard let window,
@@ -557,13 +560,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         let observer = AmbientActivityTouchObserver(target: nil, action: nil)
         observer.configurePassive()
-        observer.onTouchesBegan = { [weak self] in
-            AmbientActivityClock.shared.noteInteraction()
-            AmbientActivityClock.shared.setCovered(self?.acceptsAppCommands == false)
-        }
-        observer.onTouchesMoved = {
-            AmbientActivityClock.shared.noteInteraction()
-        }
+        observer.onTouchesBegan = { [weak self] in self?.ambientClock.beginInteraction() }
+        observer.onTouchesMoved = { [weak self] in self?.ambientClock.noteInteraction() }
         window.addGestureRecognizer(observer)
     }
 
@@ -581,6 +579,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     /// Executes sceneWillResignActive.
     func sceneWillResignActive(_ scene: UIScene) {
+        ambientClock.setActive(false)
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
         // Called when the scene will move from an active state to an inactive state.
         // This may occur due to temporary interruptions (ex. an incoming phone call).

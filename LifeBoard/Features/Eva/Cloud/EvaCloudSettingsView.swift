@@ -192,7 +192,7 @@ struct EvaCloudSettingsView: View {
             }
             .padding(.bottom, spacing.s24)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Cloud")
         .navigationBarTitleDisplayMode(.inline)
         .task {

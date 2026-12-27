@@ -57,7 +57,28 @@ class LifeBoardUITests: XCTestCase {
                     if let identifier = expected[route] {
                         XCTAssertTrue(app.descendants(matching: .any)[identifier].waitForExistence(timeout: 20), "Actual route \(route) must mount \(identifier).")
                     } else {
-                        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15))
+                        XCTFail("Unrecognized artwork route \(route)")
+                        continue
+                    }
+                    let name = "\(isTablet ? "tablet" : "phone")-\(route)-\(arrangement)-\(appearance)\(Self.productionEvidenceNameSuffix)"
+                    let screenshot = XCUIScreen.main.screenshot()
+                    let attachment = XCTAttachment(screenshot: screenshot)
+                    attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+                    if env["LIFEBOARD_CAPTURE_PRODUCTION_ROUTES"] == "1", let output = env["LIFEBOARD_EVIDENCE_OUTPUT"] {
+                        let directory = URL(fileURLWithPath: output)
+                        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                        try screenshot.pngRepresentation.write(to: directory.appendingPathComponent(name + ".png"), options: .atomic)
+                        var metadata = (geometry.value as? String).flatMap { $0.data(using: .utf8) }
+                            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+                        metadata["viewport"] = [frame.width, frame.height]
+                        metadata["requestedAppearance"] = appearance
+                        XCTAssertEqual(metadata["appearance"] as? String, appearance, "Resolved appearance mismatch")
+                        XCTAssertEqual(metadata["phase"] as? String, Self.productionEvidenceCelestialPhase, "Resolved scene mismatch")
+                        metadata["rendererRevision"] = env["LIFEBOARD_EVIDENCE_RENDERER_REVISION"] ?? "unrecorded"
+                        metadata["evidenceLevel"] = "actual-production-route-seeded-repositories"
+                        try JSONSerialization.data(withJSONObject: metadata, options: [.prettyPrinted, .sortedKeys])
+                            .write(to: directory.appendingPathComponent(name + ".json"), options: .atomic)
+                        try app.debugDescription.write(to: directory.appendingPathComponent(name + ".accessibility.txt"), atomically: true, encoding: .utf8)
                     }
                     // The customization framing check is a default-size
                     // composition rule; at accessibility sizes the control sits
@@ -73,24 +94,6 @@ class LifeBoardUITests: XCTestCase {
                             scrollUntilHittableWithSmallSteps(customize, in: app, maximumSteps: 8)
                         }
                         XCTAssertTrue(customize.isHittable, "Home customization must remain reachable.")
-                    }
-                    let name = "\(isTablet ? "tablet" : "phone")-\(route)-\(arrangement)-\(appearance)\(Self.productionEvidenceNameSuffix)"
-                    let screenshot = XCUIScreen.main.screenshot()
-                    let attachment = XCTAttachment(screenshot: screenshot)
-                    attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
-                    if env["LIFEBOARD_CAPTURE_PRODUCTION_ROUTES"] == "1", let output = env["LIFEBOARD_EVIDENCE_OUTPUT"] {
-                        let directory = URL(fileURLWithPath: output)
-                        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                        try screenshot.pngRepresentation.write(to: directory.appendingPathComponent(name + ".png"), options: .atomic)
-                        var metadata = (geometry.value as? String).flatMap { $0.data(using: .utf8) }
-                            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
-                        metadata["viewport"] = [frame.width, frame.height]
-                        metadata["appearance"] = appearance
-                        metadata["rendererRevision"] = env["LIFEBOARD_EVIDENCE_RENDERER_REVISION"] ?? "unrecorded"
-                        metadata["evidenceLevel"] = "actual-production-route-seeded-repositories"
-                        try JSONSerialization.data(withJSONObject: metadata, options: [.prettyPrinted, .sortedKeys])
-                            .write(to: directory.appendingPathComponent(name + ".json"), options: .atomic)
-                        try app.debugDescription.write(to: directory.appendingPathComponent(name + ".accessibility.txt"), atomically: true, encoding: .utf8)
                     }
                     app.terminate()
                 }
@@ -199,6 +202,39 @@ class LifeBoardUITests: XCTestCase {
         tools.tap()
         XCTAssertTrue(app.buttons["lifeThread.composer.tool.task"].waitForExistence(timeout: 5))
     }
+
+    /// Tap through the real chrome. No reset or launch fixtures on a physical device.
+    #if targetEnvironment(simulator)
+    func testDepthNavigationAndEvaReturnToPlan() {
+        let app = launchFoundationApp(
+            accessibilityCategory: "UICTContentSizeCategoryL",
+            seedEstablishedWorkspace: true,
+            evaActivationCompleted: true,
+            additionalArguments: ["-LIFEBOARD_MEASURE_DEPTH", "-LIFEBOARD_UI_TEST_ANIMATIONS_ENABLED"]
+        )
+        defer { app.terminate() }
+        let policy = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "foundation.performance.")
+        ).firstMatch
+        XCTAssertTrue(policy.waitForExistence(timeout: 12))
+        XCTAssertTrue(policy.label.contains("ambient=enhanced3D"), policy.label)
+        for (id, root) in [("home", "home.header"), ("plan", "plan.header"),
+                           ("eva", "foundation.eva"), ("plan", "plan.header")] {
+            assertFoundationDestination(id, rootIdentifier: root, in: app)
+        }
+        let ask = app.buttons["plan.header.askEva"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 8))
+        ask.tap()
+        let sheet = app.descendants(matching: .any)["eva.sheet"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 12))
+        let close = app.buttons["eva.sheet.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        close.tap()
+        XCTAssertTrue(waitForElementToDisappear(sheet, timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["plan.header"].waitForExistence(timeout: 6))
+        XCTAssertTrue(policy.label.contains("ambient=enhanced3D"))
+    }
+    #endif
 
     func testFoundationEvaComposerClearsDockAndKeyboard() {
         let app = launchFoundationApp(

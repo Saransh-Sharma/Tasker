@@ -680,12 +680,17 @@ private struct WatchRecentCapturesView: View {
 }
 
 private struct WatchBackground: View {
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var body: some View {
         ZStack {
             WatchStyle.canvas.ignoresSafeArea()
-            if !reduceTransparency {
-                RadialGradient(colors: [WatchStyle.sun.opacity(0.12), .clear], center: .topTrailing, startRadius: 0, endRadius: 180)
+            if !dimmed && !reduceTransparency && contrast == .standard {
+                LinearGradient(colors: [.clear, Color.teal.opacity(0.09)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                RadialGradient(colors: [WatchStyle.sun.opacity(0.16), .clear],
+                               center: UnitPoint(x: 0.72, y: 0.10), startRadius: 0, endRadius: 148)
                     .ignoresSafeArea()
             }
         }

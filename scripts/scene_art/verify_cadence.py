@@ -1,0 +1,91 @@
+"""Verify the standard iPhone 16 simulator pass without a screen recorder."""
+import argparse
+import json
+from pathlib import Path
+from scene_routes import duration, expected, standard, sustained, variant
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("root", type=Path, help="Folder containing simulator reports")
+parser.add_argument("runs", nargs="+", help="Subfolders of --measure-idle JSON files")
+parser.add_argument("--all-routes", action="store_true", help="Require every typed fixture")
+parser.add_argument("--target", type=float, default=20, help="Minimum average and five-second rate")
+parser.add_argument("--max-gap-ms", type=float, default=100, help="Longest permissible gap including edges")
+args = parser.parse_args()
+if not (0 < args.target <= 120 and 0 < args.max_gap_ms < float("inf")):
+    parser.error("Expected a rate in (0, 120] and a finite positive maximum gap")
+required = set(expected) if args.all_routes else standard | sustained
+target = args.target
+data = {}
+failed = []
+
+for directory in args.runs:
+    for path in sorted((args.root / directory).glob("*-mixed.json")):
+        capture = json.loads(path.read_text())
+        scene = capture["requested"]
+        idle = capture["idle"]
+        if scene in data:
+            raise ValueError(f"Ambiguous measurements for {scene}")
+        asset, size = capture["firstFrame"].split()[:2]
+        counts = idle["fiveSecondCounts"]
+        if not counts or len(counts) != idle["seconds"] // 5:
+            raise ValueError(f"Incomplete time windows for {scene}")
+        remainder = idle["frames"] - sum(counts)
+        if any(type(n) is not int or n < 0 for n in counts) or not 0 <= remainder <= 120 * (idle["seconds"] % 5):
+            raise ValueError(f"Implausible five-second counts for {scene}")
+        mean = idle["frames"] / idle["seconds"]
+        worst = min(counts) / 5
+        if round(mean, 2) != idle["fps"] or worst != idle["worstFiveSecondFPS"]:
+            raise ValueError(f"Inconsistent frame totals for {scene}")
+        minimum = duration(scene) - 7
+        if not (
+            (capture["root"], capture["path"]) == expected[scene]
+            and capture.get("variant") == variant(scene)
+            and (scene not in {"capture", "evaHistory"} or capture.get("panel") == scene)
+            and capture["requestedTier"] == "enhanced3D"
+            and capture["rendering"].split()[0] == asset
+            and capture["milestones"][-1]["seconds"] >= idle["seconds"] + 7
+            and capture["rendering"].endswith(" enhanced3D metal")
+            and capture["measuredWithoutRecording"]
+            and size == "590x1278"
+            and all(mark["size"] == size for mark in capture["milestones"])
+            and idle["source"] == "completion"
+            and idle["seconds"] >= minimum
+            and idle["reducedFrames"] == 0
+            and 0 < idle["gapP95ms"] <= idle["maxGapMs"] <= args.max_gap_ms
+            and min(mean, worst) >= target
+        ):
+            failed.append(scene)
+        data[scene] = dict(asset=asset, size=size, root=capture["root"], path=capture["path"], **idle)
+        print(f"{scene}  {mean:.2f} fps  lowest 5 s {worst:.2f}  peak gap {idle['maxGapMs']} ms  GPU p95 {idle['gpuP95ms']} ms")
+
+failed.extend(sorted(required - data.keys()))
+report = dict(
+    platform="iPhone 16 Simulator",
+    method=(
+        "Completed Metal command buffers observed on the app main thread from second "
+        "6 to one second before the milestone. Consecutive complete five-second intervals. "
+        "No recording or screenshots. CPU is a percentage of one simulator host core. "
+        "No physical device measurements."
+    ),
+    targetFPS=target,
+    maximumGapMs=args.max_gap_ms,
+    routesRequired=sorted(required),
+    missingOrFailed=failed,
+    scenes=data,
+)
+for key in ("baseline", "measured", "after", "preview"):
+    manifest = args.root / (key + ".sha")
+    if manifest.exists():
+        report[key] = {
+            Path(name).name: digest
+            for digest, name in (line.split(maxsplit=1) for line in manifest.read_text().splitlines() if line.strip())
+        }
+if "baseline" in report and "measured" in report:
+    for resource in ("default.metallib", "Assets.car"):
+        if report["baseline"][resource] != report["measured"][resource]:
+            raise ValueError(f"Changed rendering resource during pacing verification: {resource}")
+if "after" in report and "measured" in report and report["measured"] != report["after"]:
+    raise ValueError("Stills and measured scenes came from different builds")
+(args.root / "idle-results.json").write_text(json.dumps(report, indent=2) + "\n")
+if failed:
+    raise SystemExit("Failed checks for " + ", ".join(failed))

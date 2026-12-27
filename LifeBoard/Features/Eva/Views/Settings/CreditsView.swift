@@ -51,7 +51,7 @@ struct CreditsView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Acknowledgements")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

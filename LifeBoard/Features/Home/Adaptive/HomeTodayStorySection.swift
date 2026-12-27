@@ -128,7 +128,19 @@ struct HomeTodayStorySection: View {
 
                 }
                 .padding(.horizontal, 16)
-                .lifeBoardRaisedClayCard(palette: palette)
+                .background(alignment: .trailing) {
+                    if items.isEmpty {
+                        HomeCardScene(style: .init(kind: .compactTimeline, preset: .wide))
+                            .mask(LinearGradient(stops: [
+                                .init(color: .clear, location: 0.53),
+                                .init(color: .black, location: 0.80),
+                                .init(color: .clear, location: 1)
+                            ], startPoint: .leading, endPoint: .trailing))
+                            .padding(.trailing, 40)
+                            .opacity(0.64)
+                    }
+                }
+                .lifeBoardWidgetGlass(palette: palette)
             }
         }
         .accessibilityIdentifier("home.todayStory")

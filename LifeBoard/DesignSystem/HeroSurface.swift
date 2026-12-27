@@ -111,8 +111,8 @@ enum HeroContrastFloor {
 /// Regular Liquid Glass over the scenic atmosphere, for the one dominant object
 /// on a screen.
 ///
-/// This is the only content material in the product permitted glass, and the
-/// four constraints in `DESIGN.md`'s Elevation chapter are all enforced here
+/// Floating widgets can share this material, but never stack glass. The
+/// four hero constraints in `DESIGN.md`'s Elevation chapter are all enforced here
 /// rather than asked of callers:
 ///
 /// - **One per screen** — via `lifeBoardHeroGlassClaimed`; a second resolves to
@@ -156,7 +156,7 @@ public struct HeroSurfaceModifier: ViewModifier {
                 content
                     .background(scrim, in: shape)
                     .lifeBoardSystemGlass(.regular, in: shape)
-                    .lifeBoardSpecularRim(.floating, cornerRadius: cornerRadius)
+                    .overlay { ScenicGlassRim(radius: cornerRadius, palette: palette).allowsHitTesting(false) }
                     // Only the glass arm settles. The effect is *about* glass
                     // arriving, so the opaque fallback staying still is correct
                     // rather than a degradation.
@@ -324,5 +324,207 @@ private struct HeroGlassSettleModifier: ViewModifier {
             || reduceTransparency
             || scenePhase != .active
             || shaderReadiness == false
+    }
+}
+
+/// The general reading/content surface. Depth geometry lives in
+/// `LifeBoardClaySurface`; this only pins the ink and the card radius.
+public struct GlassSurfaceModifier: ViewModifier {
+    public let cornerRadius: CGFloat
+    public let interactive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    public func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if reduceTransparency || contrast == .increased || VisualAppearanceFixture.active?.usesReducedTransparency == true {
+            content.background(Color(SemanticColorTokens.foundationSurfaceSolid), in: shape)
+        } else {
+            // Apply directly to the content. A separate transparent glass
+            // sibling can sample the dock's own icons on iOS.
+            content.lifeBoardSystemGlass(.regular, in: shape, interactive: interactive)
+        }
+    }
+}
+
+public extension View {
+    func lifeBoardGlassSurface(cornerRadius: CGFloat = Radius.largeCard, interactive: Bool = false) -> some View {
+        modifier(GlassSurfaceModifier(cornerRadius: cornerRadius, interactive: interactive))
+    }
+}
+
+// MARK: - Widgets above scenic artwork
+
+/// Keep the border geometry when cloud cover changes. Repainting a gradient
+/// stroke in SwiftUI rasterized the entire widget rectangle on the CPU.
+struct ScenicGlassRim: UIViewRepresentable {
+    let radius: CGFloat
+    let palette: DaypartPalette?
+    @Environment(\.ambientActivityClock) private var illumination
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var sky
+    @Environment(\.colorScheme) private var scheme
+
+    final class Rim: UIView {
+        override class var layerClass: AnyClass { CAGradientLayer.self }
+        private let outline = CAShapeLayer()
+        private var lastSize: CGSize = .zero
+        private var corner: CGFloat = 0
+        private var gradient: CAGradientLayer { layer as! CAGradientLayer }
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            accessibilityElementsHidden = true
+            gradient.startPoint = CGPoint(x: 1, y: 0)
+            gradient.endPoint = CGPoint(x: 0, y: 1)
+            gradient.locations = [0, 0.30, 0.54, 0.82, 1]
+            outline.fillColor = nil
+            outline.strokeColor = CGColor(gray: 1, alpha: 1)
+            outline.lineWidth = 1
+            gradient.mask = outline
+        }
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+        func apply(radius: CGFloat, colors: [CGColor]) {
+            if corner != radius {
+                corner = radius
+                lastSize = .zero
+                setNeedsLayout()
+            }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            gradient.colors = colors
+            CATransaction.commit()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard bounds.size != lastSize else { return }
+            lastSize = bounds.size
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            outline.frame = bounds
+            outline.contentsScale = traitCollection.displayScale
+            outline.path = RoundedRectangle(cornerRadius: corner, style: .continuous)
+                .inset(by: 0.5).path(in: outline.bounds).cgPath
+            CATransaction.commit()
+        }
+    }
+
+    func makeUIView(context: Context) -> Rim { Rim(frame: .zero) }
+
+    func updateUIView(_ view: Rim, context: Context) {
+        let light = 1 - (illumination?.cover ?? 0.4)
+        let scene = palette ?? DaypartTokens.appearancePalette(for: sky.semanticDaypart, colorScheme: scheme)
+        func resolve(_ color: Color) -> CGColor {
+            color.resolve(in: context.environment).cgColor
+        }
+        view.apply(radius: radius, colors: [
+            resolve(.white.opacity(0.32 + 0.48 * light)),
+            resolve(scene.color(for: .celestialCore).opacity(0.32)),
+            resolve(.clear),
+            resolve(scene.color(for: .coolMist).opacity(0.28)),
+            resolve(.white.opacity(scheme == .dark ? 0.24 : 0.52))
+        ])
+    }
+}
+
+/// Only the backing changes material. Keeping the foreground outside the
+/// branch preserves focus, gestures and local state as accessibility changes.
+private struct ScenicWidgetMaterial: ViewModifier {
+    let depth: ClayDepth
+    let radius: CGFloat
+    let palette: DaypartPalette?
+    let enabled: Bool
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var widgetScheme
+    @Environment(\.lifeBoardHeroGlassClaimed) private var hasGlassParent
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var usesGlass: Bool {
+        enabled && !hasGlassParent && !reduceTransparency && contrast != .increased
+            && VisualAppearanceFixture.active?.usesReducedTransparency != true
+    }
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let tone = palette?.clayFill(for: depth) ?? Color(SemanticColorTokens.foundationSurfaceSolid)
+        content
+            .environment(\.lifeBoardHeroGlassClaimed, hasGlassParent || usesGlass)
+            .background {
+                Group {
+                    if usesGlass {
+                        // A light wash under the leading text leaves the trailing
+                        // illustration clear. The system owns refraction and rim.
+                        let leading = typeSize.isAccessibilitySize ? 0.60 : (widgetScheme == .dark ? 0.30 : 0.52)
+                        shape.fill(LinearGradient(
+                            stops: [
+                                .init(color: tone.opacity(leading), location: 0),
+                                .init(color: tone.opacity(leading * 0.86), location: 0.43),
+                                .init(color: tone.opacity(typeSize.isAccessibilitySize ? 0.42 : 0.02), location: 0.92)
+                            ], startPoint: .leading, endPoint: .trailing
+                        ))
+                        .lifeBoardSystemGlass(.regular, in: shape)
+                        .overlay { ScenicGlassRim(radius: radius, palette: palette).allowsHitTesting(false) }
+                        #if DEBUG
+                        .onAppear { DepthPreview.record(.glass, "Liquid Glass widget") }
+                        #endif
+                    } else {
+                        Color.clear.lifeBoardClaySurface(
+                            depth, cornerRadius: radius,
+                            fill: enabled ? Color(SemanticColorTokens.foundationSurfaceSolid) : nil
+                        )
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+    }
+}
+
+extension View {
+    func lifeBoardWidgetGlass(_ depth: ClayDepth = .raised,
+                              cornerRadius: CGFloat? = nil,
+                              palette: DaypartPalette? = nil,
+                              enabled: Bool = true) -> some View {
+        modifier(ScenicWidgetMaterial(depth: depth, radius: cornerRadius ?? depth.cornerRadius,
+                                      palette: palette, enabled: enabled))
+    }
+}
+
+public extension View {
+    func lifeBoardRaisedClayCard(
+        palette: DaypartPalette,
+        cornerRadius: CGFloat = 20
+    ) -> some View {
+        lifeBoardClaySurface(
+            .raised,
+            cornerRadius: cornerRadius,
+            fill: palette.clayFill(for: .raised)
+        )
+    }
+
+    func lifeBoardFloatingClayCard(
+        palette: DaypartPalette,
+        cornerRadius: CGFloat = 24
+    ) -> some View {
+        lifeBoardClaySurface(
+            .floating,
+            cornerRadius: cornerRadius,
+            fill: palette.clayFill(for: .floating)
+        )
+    }
+
+    func lifeBoardEmbeddedClayWell(
+        palette: DaypartPalette,
+        cornerRadius: CGFloat = 14
+    ) -> some View {
+        lifeBoardClaySurface(
+            .well,
+            cornerRadius: cornerRadius,
+            fill: palette.clayFill(for: .well)
+        )
     }
 }

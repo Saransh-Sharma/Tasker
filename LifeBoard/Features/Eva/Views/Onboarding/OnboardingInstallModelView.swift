@@ -180,7 +180,7 @@ struct OnboardingInstallModelView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .accessibilityIdentifier("llm.modelPicker.view")
         #if os(iOS) || os(visionOS)
         .toolbar {

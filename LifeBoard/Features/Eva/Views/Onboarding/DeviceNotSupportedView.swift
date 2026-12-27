@@ -43,13 +43,7 @@ struct DeviceNotSupportedView: View {
                     .foregroundStyle(Color.lifeboard(.textSecondary))
             }
             .padding(Theme.Spacing.lg)
-            .lifeboardPremiumSurface(
-                cornerRadius: Theme.CornerRadius.xl,
-                fillColor: Color.lifeboard(.surfacePrimary),
-                strokeColor: Color.lifeboard(.strokeHairline),
-                accentColor: Color.lifeboard(.statusDanger),
-                level: .e1
-            )
+            .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.xl)
             .padding(.horizontal, Theme.Spacing.xl)
 
             if let onDismiss {
@@ -69,7 +63,7 @@ struct DeviceNotSupportedView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
     }
 }
 

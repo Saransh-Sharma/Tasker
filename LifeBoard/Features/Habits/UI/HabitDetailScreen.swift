@@ -297,7 +297,7 @@ struct HabitDetailScreen: View {
                 .accessibilityIdentifier(HabitDetailAccessibilityID.contextSecondary)
         }
         .padding(spacing.s16)
-        .lifeboardPremiumSurface(cornerRadius: Theme.CornerRadius.card, fillColor: Color.lifeboard.surfacePrimary, accentColor: accentColor, level: .e2)
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.card)
     }
 
     private var habitProgressCard: some View {
@@ -343,12 +343,7 @@ struct HabitDetailScreen: View {
             }
         }
         .padding(spacing.s12)
-        .lifeboardPremiumSurface(
-            cornerRadius: Theme.CornerRadius.card,
-            fillColor: Color.lifeboard.surfacePrimary,
-            accentColor: accentColor,
-            level: .e1
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.card)
     }
 
     private var essentialsEditorContent: some View {

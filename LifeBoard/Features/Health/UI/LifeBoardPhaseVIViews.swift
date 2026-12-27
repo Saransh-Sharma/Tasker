@@ -60,7 +60,7 @@ struct NutritionView: View {
         .accessibilityIdentifier("nutrition.timeline")
         // Paper grain, like every sibling feature root. Nutrition was the only
         // one of the three still on a flat canvas fill.
-        .background { GrainedCanvas() }
+        .background { FeatureScenicCanvas(.nutritionSummary) }
         .navigationTitle("Nutrition")
         // Inline only. The large title was drawn over the screen's own hero
         // heading, so "Nutrition" and "Today's nourishment" overprinted each
@@ -649,7 +649,7 @@ private struct NutritionMealSectionView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .homeAmbientArtwork(.recentMeal)
-        .lifeBoardClaySurface(.raised)
+        .lifeBoardWidgetGlass()
     }
 
     private var loggedCalories: Int {
@@ -1044,36 +1044,6 @@ enum WellnessDeletedRecord {
     }
 }
 
-private enum WellnessSection: String, CaseIterable, Identifiable {
-    case body, workouts, sleep, movement
-
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .body: String(localized: "Body")
-        case .workouts: String(localized: "Workouts")
-        case .sleep: String(localized: "Sleep")
-        case .movement: String(localized: "Movement")
-        }
-    }
-    var addTitle: String {
-        switch self {
-        case .body: String(localized: "Add value")
-        case .workouts: String(localized: "Add workout")
-        case .sleep: String(localized: "Add sleep note")
-        case .movement: String(localized: "Add movement")
-        }
-    }
-    var healthDomain: HealthDomain {
-        switch self {
-        case .body: .body
-        case .workouts: .workouts
-        case .sleep: .sleep
-        case .movement: .activity
-        }
-    }
-}
-
 /// Today's state for whichever wellness area is showing, as the screen's hero.
 ///
 /// This replaces two hand-rolled cards — `summaryCard` and `todayCard` — that
@@ -1153,7 +1123,7 @@ struct WellnessView: View {
         }
         .accessibilityIdentifier("wellness.workspace")
         .background {
-            GrainedCanvas()
+            FeatureScenicCanvas(section.artwork)
         }
         .navigationTitle(section.title)
         .searchable(text: $searchText, prompt: "Search \(section.title.lowercased())")

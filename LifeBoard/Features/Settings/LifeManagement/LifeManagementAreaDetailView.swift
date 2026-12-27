@@ -152,7 +152,7 @@ struct LifeManagementAreaDetailView: View {
                     .padding(.vertical, spacing.s16)
                     .lifeboardReadableContent(maxWidth: 920, alignment: .center)
                 }
-                .background(Color.lifeboard(.bgCanvas))
+                .background { FeatureScenicCanvas(.setupChecklist) }
                 .navigationTitle(row.lifeArea.name)
                 .navigationBarTitleDisplayMode(.inline)
             } else {

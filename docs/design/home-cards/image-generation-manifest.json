@@ -3043,32 +3043,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@1x.png",
           "pixels": [
-            220,
+            256,
             256
           ],
-          "sha256": "6da2120ecbe603cedc950ef253e2f9396f8793279023e7f556711ed26a63a3d7",
+          "sha256": "2e4a0260613301f882afe8def7f9e80792195fcfed369fddb4528ff16d425144",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "setupChecklist-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@2x.png",
           "pixels": [
-            439,
+            512,
             512
           ],
-          "sha256": "f92b7084d69744152180ee7c1353e2ec9eee451ad817b40cf0e761f2c4a6e0e4",
+          "sha256": "0b6eccb1b7ce77ac3fc8e69d92e47132db6fc3b92cd32f31d8457b313379e0b6",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "setupChecklist-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@3x.png",
           "pixels": [
-            658,
+            768,
             768
           ],
-          "sha256": "c2dee59d53a097c50d3e02f481050d85ed47e6212f128555b9dc847832154e37",
+          "sha256": "08b4a663c0e7b14d080f1fae14f58c9f6ac3cd7e8a9d0859fee870d0fe2ef575",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "setupChecklist-light-card.png"
         }
       ],
       "source_sha256": "c3f24739ab9f75e949648963e2354e95a0bffc699faebf7286cd5895f37d0e53",
@@ -3221,32 +3224,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@1x.png",
           "pixels": [
-            189,
+            256,
             256
           ],
-          "sha256": "3d00aab7028ae962d1e4991adf83544cd7abde6668cb5548757e7424575dcc42",
+          "sha256": "f65218678dcd1df2df3df07f0a6e6fc1892330316f6b50dbf2b8cc978030e746",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "setupChecklist-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@2x.png",
           "pixels": [
-            378,
+            512,
             512
           ],
-          "sha256": "b0d5aca85ad81a9ff3dc7bd134cdce773d8e66e18bdf5d2e209be60d77957a1c",
+          "sha256": "73d6738ae747cdf8f608e0b4030fbb74758d767976c5f546174a9d52225cb5b9",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "setupChecklist-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@3x.png",
           "pixels": [
-            567,
+            768,
             768
           ],
-          "sha256": "946490ab7d7b50c202ea0bf11491e901e536adece9b86b68f96fd75ef2547bfd",
+          "sha256": "fde40ebcb0563629da81a30393bfc27c0c01642b03e58beef633f37ea8b2e4f8",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "setupChecklist-dark-card.png"
         }
       ],
       "source_sha256": "91d16bebd7e6a0837940b237980bfbd3641192309fd59a9bc7c56b0005125448",
@@ -7807,32 +7813,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@1x.png",
           "pixels": [
-            228,
+            256,
             256
           ],
-          "sha256": "c5a9a0ebe86cba7995d515248625ae4b7edb9a12673ebba38ff5db13c5f70d24",
+          "sha256": "f9904dca153507f06910915523e91257bd6c17a4c5b5928ba84a81176dab1f39",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "focusNow-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@2x.png",
           "pixels": [
-            455,
+            512,
             512
           ],
-          "sha256": "269ab138189dd232d9a7ea0bfdac7bb44838e9dfa1a5cf8991add9c68379d54e",
+          "sha256": "ef1b201bd81fb8dd03735a0efc67252904cb3b87c727442b024a42c51415c779",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "focusNow-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@3x.png",
           "pixels": [
-            683,
+            768,
             768
           ],
-          "sha256": "84564648c739e69329cee46f9d57df368ad4778ffcb4b1cb1bda5b26a5c3793c",
+          "sha256": "a76d219b1e2461ff8d83a1dca7dbec2ba031b9dccffbb226bd5bdaa9df874076",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "focusNow-light-card.png"
         }
       ],
       "source_sha256": "2bb5feffd19a310008722d998c702be1a59bfbcbd13fda500b293b83d2078bab",
@@ -8005,32 +8014,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@1x.png",
           "pixels": [
-            218,
+            256,
             256
           ],
-          "sha256": "824642b5815299b652b50d5e699010e6114f0f41b1a8f32bd59abddcd64368ad",
+          "sha256": "8b64f427b3e95a0d01023295ea4261a4690e686bc6210a086a0b6610ea3d66b5",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "focusNow-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@2x.png",
           "pixels": [
-            436,
+            512,
             512
           ],
-          "sha256": "fd199641fabc4cefb22f35af49715454d0eba126d7bc5163550e5c30c6421a9e",
+          "sha256": "b4524f3c703a35c8815c2c157987866f365601e8099589f8aa80da7e90a1cb7b",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "focusNow-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@3x.png",
           "pixels": [
-            654,
+            768,
             768
           ],
-          "sha256": "585b9c53562c7a884f7fbeba6ed93466f69d0ec44e9ae3084a09cbad2827837a",
+          "sha256": "7b58fd29d78ea3f92c0c2c75937692f459add384a481aaee435267aa2e7ea277",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "focusNow-dark-card.png"
         }
       ],
       "source_sha256": "7d79162f7cdf6b0e5c6ae223e236315e9f7c9e5528f1b678ceade30445c0d1fe",
@@ -13983,32 +13995,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@1x.png",
           "pixels": [
-            223,
+            256,
             256
           ],
-          "sha256": "2d4b2bd59e0f90c1db2c0679ca0b0c8f3aea362ca0ee962f13e57d4726f0f422",
+          "sha256": "16f0b1de11de2130a2adb5fb1c66bec61bcc91c9ec1c6723050f7c226fa6baa7",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeSnapshot-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@2x.png",
           "pixels": [
-            446,
+            512,
             512
           ],
-          "sha256": "fc0fe2bf987fffde906fc00b813e71e2612fa8f5224ff505e37c2b8f1a523af9",
+          "sha256": "9357db08ddb035887f415770bfa0ae38c6c93118c2198b6e07253a8f290a4f8b",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeSnapshot-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@3x.png",
           "pixels": [
-            669,
+            768,
             768
           ],
-          "sha256": "71e807005c7ba304efc0b0efc6c7f5418693bf3f96de79df805cbb545d5fc111",
+          "sha256": "cbe10f1670935c81c8506048b2032ed31127a9623de1a69198868d898d123efb",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeSnapshot-light-card.png"
         }
       ],
       "source_sha256": "fe1fbe60e9ece9952a69b7a0ed921df10df65a8149970c170c097746e581c5ce",
@@ -14201,32 +14216,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@1x.png",
           "pixels": [
-            242,
+            256,
             256
           ],
-          "sha256": "e615f982e96ff2641f125b16bd266518dfe1659cebfdcbb477ea3b084f5b40a0",
+          "sha256": "af6f7d838e6a25b535e51f15a02bb5c607311b6c9dafaa5c3ff613a24b6abdb6",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeSnapshot-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@2x.png",
           "pixels": [
-            483,
+            512,
             512
           ],
-          "sha256": "542853979cdefa37829ed02f8c66f48fd6096a78bde7f9bb716a2e2529cf1888",
+          "sha256": "108da103f1fcf8ac2e149acd3aec5fad9711306d5606de33de6476bcded5c1dd",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeSnapshot-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@3x.png",
           "pixels": [
-            724,
+            768,
             768
           ],
-          "sha256": "d0a554d927879106883cf3c57124c396da4aded626386ad93ec7519e112c635f",
+          "sha256": "b4e0354174af4248d5033829516e8ebf591467904197ba13560f803ef3aba010",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeSnapshot-dark-card.png"
         }
       ],
       "source_sha256": "26a553a0499a792a9941228708c356fc1b9e13d1848929997fd8f4a8a1049139",
@@ -21972,32 +21990,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@1x.png",
           "pixels": [
-            201,
+            256,
             256
           ],
-          "sha256": "11cf47c636ccac8bcb9b7bb2c64a8e354455eb4dc92d963e18783f1a51a472e3",
+          "sha256": "393ea8adb3841253e734d3990fe7e7f7f1da185838b1cf4f9044c73a4d57d7bf",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "care-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@2x.png",
           "pixels": [
-            401,
+            512,
             512
           ],
-          "sha256": "23b4cd5e0a5e97056ac25c3e0f95de0b2b7db2dfa93295db9e1611a041bb70f5",
+          "sha256": "753820fd41a9e81aed0de0fcde1242419e239326bf97d20c7b77e6f4584c9c8c",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "care-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@3x.png",
           "pixels": [
-            602,
+            768,
             768
           ],
-          "sha256": "b1c284e11da8d22cc11a7a6ad35c26637667555f2d23b1942ebf07f546565895",
+          "sha256": "f05634719d128087c38cf3f7dbe28891f00bb3d0ab04f026a9b96e1872e0c44e",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "care-light-card.png"
         }
       ],
       "source_sha256": "c3e67b062e792a8116b5bbafb83d47dcc783df78374604130e0b2549fd7ae2e3",
@@ -22180,32 +22201,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@1x.png",
           "pixels": [
-            186,
+            256,
             256
           ],
-          "sha256": "cd92c17d0e9d82448b49d6b3fb996c12266d912519140d9c65df5fff813231b4",
+          "sha256": "e6427ab0ceff006ac3548303b171a46f0390496480580067f7d1596e381862ee",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "care-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@2x.png",
           "pixels": [
-            371,
+            512,
             512
           ],
-          "sha256": "e31b3a750c1f9e117a469aa93118049ee1924e710792e1d9b28711c572640ee3",
+          "sha256": "337b0116f4b014dab56cd3ea24f88d0ab96c44a184f296c7ec1ddf5948d65b70",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "care-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@3x.png",
           "pixels": [
-            557,
+            768,
             768
           ],
-          "sha256": "d410c46b395b66d046c77260e4f90bb630b788fc772b63e296c5bfe7c65528f8",
+          "sha256": "ef521ec10f4b12d821704185a0fbb39882d641bb6574ec1001ede8bd67d136a7",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "care-dark-card.png"
         }
       ],
       "source_sha256": "57d9fc75e5b2559fdfa645eeff5ddbb0fa215263d6a39852b551adbea404774b",
@@ -30757,32 +30781,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@1x.png",
           "pixels": [
-            228,
+            256,
             256
           ],
-          "sha256": "fd310f2ed4e9bb1c08ad664269fef24017317c74b5ee4a6e99df6473a9d7dc03",
+          "sha256": "f850c49c3378fc0b0cc23e3df4e41f7c337a5745f2f80d2d57f72eeba935562f",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "tasks-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@2x.png",
           "pixels": [
-            456,
+            512,
             512
           ],
-          "sha256": "1f4577ff6419120c62d688f85d63100662fa21301986bfb65cf8d005ab414748",
+          "sha256": "c5d8a8db45e7c69de174dabbf80c85c18348c005f2455737001c3e5a6bb7a72b",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "tasks-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@3x.png",
           "pixels": [
-            684,
+            768,
             768
           ],
-          "sha256": "2d782208c9961d3aa108db9eb743932f6cf762c3fa800ef5792b5c9650cc3a99",
+          "sha256": "074df7af2532983a3fb1fd2d533545b018a5333690f51d0dd8d0df8bb2dd92ad",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "tasks-light-card.png"
         }
       ],
       "source_sha256": "5c45050cffa542b231ba09bb920df12f27244d8c00d13806026dbb8c9ecccbbc",
@@ -30961,32 +30988,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@1x.png",
           "pixels": [
-            219,
+            256,
             256
           ],
-          "sha256": "04c003e897ce14bc9a5493263fc0a86dd4c63b2796483ab31b9c14b29689fe0b",
+          "sha256": "5e02a4869544ca9d6be21937b332d5e2f3f41f00fdc174dcdbdb4923d0918116",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "tasks-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@2x.png",
           "pixels": [
-            437,
+            512,
             512
           ],
-          "sha256": "0e2dbf4b5d3764cdac46f1cedb57d1656755ffcf070ddd4217a0206b156d0e37",
+          "sha256": "e807cc12c415d95c45e8ec59fcdd6a5d0d13a93bd8ca58195f383bc83e73b6e3",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "tasks-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@3x.png",
           "pixels": [
-            656,
+            768,
             768
           ],
-          "sha256": "de8fb68e63598cb8513d75a82df16d423673dd51f04900382e74177382656b8b",
+          "sha256": "2a2afb056bbaa98697813b0448d4ec498a50721204af79648200f97b010f4cc0",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "tasks-dark-card.png"
         }
       ],
       "source_sha256": "b437192b2d3f2a2d98de9a3228ea0f4c34f91c8af313f2d02ac4ce9145ec0f38",
@@ -36289,32 +36319,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@1x.png",
           "pixels": [
-            206,
+            256,
             256
           ],
-          "sha256": "27d360be5199dfdc7326c5be80d914c3fec7a6aafe27a0c5f072211d272ea00a",
+          "sha256": "532a59b308df96e6d89d6c23854eb5939a9012e9d50d8a7bcbb6d57d42cd9ce9",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "routines-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@2x.png",
           "pixels": [
-            412,
+            512,
             512
           ],
-          "sha256": "eaf78ab592a941ebf935848da02350754a2392c462f4fd3936e333b9d2007302",
+          "sha256": "98efd4ea3d2682826220970f3438253363e4612ad6a5764438eddce87773b919",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "routines-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@3x.png",
           "pixels": [
-            617,
+            768,
             768
           ],
-          "sha256": "9cb6379b38ccb42fc970e56b5872eac5ff78f3e87b1ac1e83ff37edbba4fca6f",
+          "sha256": "3ad3d88869dc9fbe6a8c2a818db38d2c829b60177c760f2935d133c26ae593e8",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "routines-light-card.png"
         }
       ],
       "source_sha256": "c5a2665b5437ca38ab2d75ba3d935362c29b9baf52dca10b47bce0146c6bb614",
@@ -36487,32 +36520,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@1x.png",
           "pixels": [
-            212,
+            256,
             256
           ],
-          "sha256": "31cadd08311f21ac2fa8e463a399d229d8db549247867bede70d09a4059c8fe9",
+          "sha256": "bfbf5d789e01a18db4104dc6369b60a85f315fdd64abdfcafb5cd525169c6923",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "routines-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@2x.png",
           "pixels": [
-            424,
+            512,
             512
           ],
-          "sha256": "21db47a31e76eec98ecb8bb01bd9453c6ab59fc4a8ebe47984b621088e81d916",
+          "sha256": "62da2371d0dbee8419c5dab06db672a87412fc9a3520c4471164e3103ea9684d",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "routines-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@3x.png",
           "pixels": [
-            636,
-            769
+            768,
+            768
           ],
-          "sha256": "f811f50efc0fea917399812dbc1759de1044531804d0751c331876a7f957a10d",
+          "sha256": "5734cb2a7810b69722a043e5aa2f0700e96cdb21ec88abac294f6b18f1b17f26",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "routines-dark-card.png"
         }
       ],
       "source_sha256": "8d54d61c09410c00d4292f36da4f6e021c3c231d61df9ca38463ed4ad7d63710",
@@ -40041,32 +40077,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@1x.png",
           "pixels": [
-            215,
+            256,
             256
           ],
-          "sha256": "282399d32300739a722d97bfb69d117cacec2ea05a2d5d58246e130daa1c332b",
+          "sha256": "873f9c64468e616ebdf898730bcb6efa76694ac8d38118a81d7feb11f0215187",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "scheduleCapacity-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@2x.png",
           "pixels": [
-            430,
+            512,
             512
           ],
-          "sha256": "daefbe84c95419f43bd27468c222bcdf59e742a9c4b0d0fd9ed83b6e8acb718c",
+          "sha256": "6b3b296496e0ffd3d87fb68fa1cce15513f72e281d344733a41c3250a1ac23e4",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "scheduleCapacity-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@3x.png",
           "pixels": [
-            645,
+            768,
             768
           ],
-          "sha256": "dffd8c7e2c23c672ee52e747920a9a650aa4743adb1b8969b63e7a3019f25094",
+          "sha256": "31faca5c9ebaabc53e8855e1897778eb3b4423e32ec927b9ff74a5a7ad6bddb8",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "scheduleCapacity-light-card.png"
         }
       ],
       "source_sha256": "1d6ce79ac6a1787589d675858696d2b731c685e9fe3ab1b53aa2e655dfebb7f0",
@@ -40239,32 +40278,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@1x.png",
           "pixels": [
-            201,
+            256,
             256
           ],
-          "sha256": "9dcc9f41361f64e40b0a7693dbea1b8933c758202003d45bb4e49d92ce7ff6d6",
+          "sha256": "184ba8cbb43d92bdcd8aef3a28596193c54d7c312f962636c99edca1116e5e2b",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "scheduleCapacity-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@2x.png",
           "pixels": [
-            401,
+            512,
             512
           ],
-          "sha256": "23c0f60033e89cf413693aee7ad3ca958d17d81d9dfbfe29cff5f8782cd4a77e",
+          "sha256": "22194f30745aeace795cb20a23689462481bdf31261da2bc49d533a5daaedb62",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "scheduleCapacity-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@3x.png",
           "pixels": [
-            601,
+            768,
             768
           ],
-          "sha256": "5993aa941feaabd5b5e7a354b6c1b5d17c7daeecbb5ae7d1c92cbbc0c6f6788b",
+          "sha256": "11a83a5ddede59ffa4bfe1a304ee422af507c2c9da111556c717c7cb948a5fa0",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "scheduleCapacity-dark-card.png"
         }
       ],
       "source_sha256": "97b26f233bea066a3f7c9dcc61528e0085c7f86213d7a1d6ff146f77625e7b4f",
@@ -43545,32 +43587,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@1x.png",
           "pixels": [
-            216,
+            256,
             256
           ],
-          "sha256": "0266ad9b43e3af16dd48ca0087f3efe18ad3bb76502ec3778d1cdfb816f3c2ce",
+          "sha256": "81c08fbf191e2ba4f857238b8050d5798a40e28153d4402645761046053d1abc",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "quickCapture-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@2x.png",
           "pixels": [
-            432,
+            512,
             512
           ],
-          "sha256": "02780074fd3c256258c46862b04a5fe7d95c03bd301e02eccdfccca45b130dbf",
+          "sha256": "24c7de2bcf9dd0d8b734f1b99c5d2fb61f06a629ca67a06d9969d5748eab8080",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "quickCapture-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@3x.png",
           "pixels": [
-            648,
+            768,
             768
           ],
-          "sha256": "eea4cdc651116d8c0f146f5b2573c80394316bd800c485855b6560a60c3f07a3",
+          "sha256": "50ed878149a1252cc8a154f7e52e1605f47b237682873e6e4ade06743a275870",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "quickCapture-light-card.png"
         }
       ],
       "source_sha256": "62b624b69a63609c87f6d6be379048d0a527c54ad9cfa0bd6f8b962f47304f73",
@@ -43734,31 +43779,34 @@
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@1x.png",
           "pixels": [
             256,
-            254
+            256
           ],
-          "sha256": "13585fcff5ad391b99cb287e5a855b7cd2a520fd6a57f114cfb253735eef6910",
+          "sha256": "ca8360ac1c72e0eaa10e9869db97a7f674d9b6a7932e226871283600d46499c0",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "quickCapture-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@2x.png",
           "pixels": [
             512,
-            508
+            512
           ],
-          "sha256": "7398424585dd30b51d4fab2550f51b8bcd783d6bf86b033207a78f4f3193de8d",
+          "sha256": "02deff5d99836dc4678df611ddfe5055ab384b244928b3d5a908a068a76fa801",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "quickCapture-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@3x.png",
           "pixels": [
             768,
-            762
+            768
           ],
-          "sha256": "53bbd5f674dd7552ccd9a0190ed5dd883c31c0f9efa8dc59b6f4ca11cd1f3ada",
+          "sha256": "b50d64b0311722925185dc3f770bc9753bcc3410ac43d98d148400adb4c004f7",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "quickCapture-dark-card.png"
         }
       ],
       "source_sha256": "eff132d22a860bf05251a0712ae08fc52a06d988c341e9f8adfefa2710938a56",
@@ -47922,31 +47970,34 @@
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@1x.png",
           "pixels": [
             256,
-            219
+            256
           ],
-          "sha256": "2c6439bd474480cb549f64786bffef7d0e713c4c63341c2817438f8a347ef02f",
+          "sha256": "666dd13ba7f938266653814fec56522c01ea70dd2259c1714bd5fc195626c342",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "compactTimeline-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@2x.png",
           "pixels": [
             512,
-            438
+            512
           ],
-          "sha256": "3445e93d27b72b5742be63623628944eb1599452788b2642da7a3303d93fdcf3",
+          "sha256": "aa7aed11c8dec5a4e9a34ae1d0bb6d69fe7ca8f409eb60c9add1b231dab6fa9a",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "compactTimeline-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@3x.png",
           "pixels": [
             768,
-            657
+            768
           ],
-          "sha256": "653aff81dd5386029e65faa713753523574dd971879d03804b63814912387786",
+          "sha256": "dc58ac63b6fdfa23cf489638f065e866043a20c199e1c507aa6f46a0f5e2d3bb",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "compactTimeline-light-card.png"
         }
       ],
       "source_sha256": "f49c6157e41480f7ad044a3d7930073fbb1f99519115f70fa977f0951c6738b1",
@@ -48120,31 +48171,34 @@
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@1x.png",
           "pixels": [
             256,
-            247
+            256
           ],
-          "sha256": "0163c8bb35c1b51c4d78ce1e743a99855b64118c1a6a277013476cbdce6b7071",
+          "sha256": "ffa681aba415aba0879b8f4b8c0f6fecf796d98a2dac5fb4247a7ef18d92f26f",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "compactTimeline-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@2x.png",
           "pixels": [
             512,
-            493
+            512
           ],
-          "sha256": "95ff81c695765fc32fbdd4ff852d9d31a8e54f9678055be02d725e82fcc2041e",
+          "sha256": "23134537411c3c2156ceaf43b8f0382a19b2ca400a83525aef8f6b5dfcc8e749",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "compactTimeline-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@3x.png",
           "pixels": [
             768,
-            739
+            768
           ],
-          "sha256": "ad2d8be1fa486f2fec46b3a68e26ec2bfd9b36d8772aa5a271377f52e01adc84",
+          "sha256": "63fc0d3b8f8b4cae86d155627b80ae60621998add13f695bf040565a5b0b3f40",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "compactTimeline-dark-card.png"
         }
       ],
       "source_sha256": "f68eb879667b99409df30aad636f400d9a0dbc9f09abbc69cd7e424aaf5775ef",
@@ -52971,32 +53025,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@1x.png",
           "pixels": [
-            217,
+            256,
             256
           ],
-          "sha256": "d2b79498a19978af970b5299aab3758c51b8e2f2653c38f3bb5262f6c053bcf8",
+          "sha256": "9a2c1a1598378af564745423436395b656c2766494e3e3ebdc8268ec2d774061",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "journal-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@2x.png",
           "pixels": [
-            434,
+            512,
             512
           ],
-          "sha256": "58500cdb94208d2c187e65ca378b722de2c8082987247a7efe58d0682219e915",
+          "sha256": "06193a943d00f31e94955b8f477f5bb126f82dacda5e6ea22a07365eab55800f",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "journal-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@3x.png",
           "pixels": [
-            651,
+            768,
             768
           ],
-          "sha256": "cb8c56be7cfc588f66a60371a7546190ef09166df680b097b8e32c4a768267a8",
+          "sha256": "b07a0fc4f6e705bee5eb0859d1f93563c06385ffd041317e5d23c099aa463a94",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "journal-light-card.png"
         }
       ],
       "source_sha256": "1f1948a341e8c047b6b290845cd884ff1edab80356b9002c96125a0efb58b91b",
@@ -53169,32 +53226,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@1x.png",
           "pixels": [
-            203,
+            256,
             256
           ],
-          "sha256": "dc7389f20a3ef808f5a6efb17c3aa9d67b22229cff42fb07897d82f0e06c716d",
+          "sha256": "e75fe1cc19ba99b91701243ba96d0af3fffd8e6d0ee5b49c37ffc4f3dd081b23",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "journal-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@2x.png",
           "pixels": [
-            405,
+            512,
             512
           ],
-          "sha256": "4bc410017006852c23add664612ffdef050bb6b87bcaa8b65db874732a5ee76e",
+          "sha256": "fce7849453b3b92ec7826399c1452f36e30ce620bc3df72cea410ee53e92c22b",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "journal-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@3x.png",
           "pixels": [
-            607,
+            768,
             768
           ],
-          "sha256": "b1cd73f5cb3805ed0da95a44a014dfe257e135cafb10d64beed1d6e9d29a8c38",
+          "sha256": "88b1f30ae5fb8dd6d87b9923b9f1cbc8e1cdd34ab126e76d7edf61e56e9ac46d",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "journal-dark-card.png"
         }
       ],
       "source_sha256": "ce5e99f300b58468cfbfa5bc2340f4ee42fa5bd0b753c45441f995dcaa0978f4",
@@ -57925,32 +57985,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@1x.png",
           "pixels": [
-            207,
+            256,
             256
           ],
-          "sha256": "11403f71bf0e82a9c6104f9414b82640561454e9e56bdd29dd15c4e6904105dd",
+          "sha256": "f0b60ce55fc8f58d6cd26d3de173bae78a7163759d897ac1e5d5f179e75907bd",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "progressReflection-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@2x.png",
           "pixels": [
-            413,
+            512,
             512
           ],
-          "sha256": "5e7fb196857a32807d0a81726057d0934ea02908eec9bcd99057ac3e0088a214",
+          "sha256": "8a848653d32c3db5bc85409f3f5bebdbe39f7f6762dc7fedcd810a159a103d9c",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "progressReflection-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@3x.png",
           "pixels": [
-            619,
+            768,
             768
           ],
-          "sha256": "7002a3e58c7d0cc64331613c1de103e7d57c9bda6436d9da4a53c09c641319cc",
+          "sha256": "6952802c8dc6e284e46607182549c4af88b070e7abd7d09120b01d343dbad1a9",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "progressReflection-light-card.png"
         }
       ],
       "source_sha256": "491665991414c37678e6ab3aa90a8b1a365a71a21aed94b40493adda70b86ab0",
@@ -58138,32 +58201,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@1x.png",
           "pixels": [
-            218,
+            256,
             256
           ],
-          "sha256": "0b24a709109ddb416ce0bc5fdbe16b76e57af9b0844ef4f8b8e369137b8c5f56",
+          "sha256": "7bca5e1a9efbcb7827c0901cb1c30ee6afd34da5543aea82383461b9914c5b05",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "progressReflection-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@2x.png",
           "pixels": [
-            436,
+            512,
             512
           ],
-          "sha256": "0f96a791c7a15a9e4dd1ebee67b212c08e01ff299f4d33f41da766b3853dfd8a",
+          "sha256": "9078a353c1144447871ef5bc4bad69d77812bd1b7b7eaab67eadb85787a4abda",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "progressReflection-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@3x.png",
           "pixels": [
-            654,
+            768,
             768
           ],
-          "sha256": "a9c1653fa651d715b1ae98d8f9116047bf2b7ff1cc17fb509796e678fff67474",
+          "sha256": "bba0a97f5ded02a8a01036c2e3fc9a99c6951d743331e48d1d2331903b4f0329",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "progressReflection-dark-card.png"
         }
       ],
       "source_sha256": "88db7f801b16d5c933730f600f70f684257fed12721c0f51a8afc313aa202e68",
@@ -62439,32 +62505,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@1x.png",
           "pixels": [
-            206,
+            256,
             256
           ],
-          "sha256": "2e5eff6b9a81340ac79a59b1951da945ca54472d407302e350416a13d6c9233c",
+          "sha256": "cfb63a710d92f0665f9547c921a331d40027689c0278726b3cffed2b9d7bff51",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "fasting-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@2x.png",
           "pixels": [
-            411,
+            512,
             512
           ],
-          "sha256": "1e7da4c8622a371f0be8fbaddf68f2a817c4c8158bf1a8c6adf99ddfcd07fd7f",
+          "sha256": "bb3367fcd3cf1ee30e5e120a7119d8deea6337642e80df7abc6e5b290539c7c9",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "fasting-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@3x.png",
           "pixels": [
-            617,
+            768,
             768
           ],
-          "sha256": "89340081f0691f2497d59ff60e78801c5a3fe2085813c831e93e7859c4f441ab",
+          "sha256": "9ea70f22d7fcfc7c71fa1165ec10461e73df5e0f4b3a3ef26a34ca9179b27499",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "fasting-light-card.png"
         }
       ],
       "source_sha256": "c40746a6da9b209d807a595a2bfdec7ef111de8a8186eb3666ef61adf786dd33",
@@ -62647,32 +62716,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@1x.png",
           "pixels": [
-            216,
+            256,
             256
           ],
-          "sha256": "a8b59df684a9920b227e82b64b12a749b67249a9d3de58693df19388a316b378",
+          "sha256": "34874822d18eeea535fee28f39e02c246fa16aa9eef3965c37f2455c69d24222",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "fasting-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@2x.png",
           "pixels": [
-            432,
+            512,
             512
           ],
-          "sha256": "0a7f014a38112389bbe435d386f7a522bc18ed8f878becba1b10534f2fd216e4",
+          "sha256": "26a01b76e4afa005a3f251f5fe3c055e516cc299942a823bb9865d9b73d875bd",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "fasting-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@3x.png",
           "pixels": [
-            648,
+            768,
             768
           ],
-          "sha256": "8ee2b877d39e8cc66e75ae834be451fd9115cf709d81a75292174f20f39511c0",
+          "sha256": "f1b772e2ecb01d7b1f6bf560036f48463b4593e6e4d2790b3713193f7208fac9",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "fasting-dark-card.png"
         }
       ],
       "source_sha256": "47288795f87a9bafc08b532a2744153679594328b31e8bbfa58f825c1c68e189",
@@ -67019,32 +67091,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@1x.png",
           "pixels": [
-            214,
+            256,
             256
           ],
-          "sha256": "e186fac727ebe57390a2af2ab8abdaf5c478265d4ae54fcdbd750b945b06ef98",
+          "sha256": "66fb52c933fc6f5fe0c441265d0a5686b1ee0b17154b11aae44f9c37ac274d89",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "goals-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@2x.png",
           "pixels": [
-            428,
+            512,
             512
           ],
-          "sha256": "c5a8ba0f9d36fa84e16e1390d4cd85152bed587f69ad7c53c8dff0d390ba4ad5",
+          "sha256": "83c62e259751c1cf35d56991b1262565572007f1637789036b42080a26109e73",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "goals-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@3x.png",
           "pixels": [
-            641,
+            768,
             768
           ],
-          "sha256": "e06432afe481c34aa0e4d744893bb373ff478800092c0f64c476b7246d7929bf",
+          "sha256": "52ade27078ff454ced842c6d58a6706d57530d104525996b40f5d372fbcb7e13",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "goals-light-card.png"
         }
       ],
       "source_sha256": "a7d8170c558f3ab0b5e592e0c4d9db67c986a6034dcbd7acd19dc547531bf484",
@@ -67217,32 +67292,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@1x.png",
           "pixels": [
-            185,
+            256,
             256
           ],
-          "sha256": "cfa1d79e18eeb35f6c4a4f1e8b53b7898f646affffe2bda77c448cb61ec45db9",
+          "sha256": "75e5db55501279ddc82bf91663a66b0ec43ad459d26d148f55a9895367de690f",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "goals-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@2x.png",
           "pixels": [
-            370,
+            512,
             512
           ],
-          "sha256": "99b4ea44dcbc91439d72da97967a95d0b1a0f4f8465564c8fe3c7e2d0e619641",
+          "sha256": "c73dd11a222a050bd9469c8c569803cdf34b90b14b735a599864be15d1518ed0",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "goals-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@3x.png",
           "pixels": [
-            555,
+            768,
             768
           ],
-          "sha256": "3afa6a602d5b758b148a70172192f561f2d2460ccbb863af7caf12a516683b78",
+          "sha256": "b386b7346b2f8a55eb8958bca5825c13e1239e1f9556f8f9f3a7dc256968536f",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "goals-dark-card.png"
         }
       ],
       "source_sha256": "e8442e14721d9161ec2daac0ba7176d4390d75bde860456bac2f4a465cdadb3e",
@@ -69817,32 +69895,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@1x.png",
           "pixels": [
-            208,
+            256,
             256
           ],
-          "sha256": "b7a3ec0b1a05459714b08ea48b4a8f45f5eec5f40a283ef9d2a2d1711db24d63",
+          "sha256": "5eedc19f5a3a8f0605f17f0647178b6aa6afcde48889f50e61b0267165db94a7",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "evaConversation-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@2x.png",
           "pixels": [
-            415,
+            512,
             512
           ],
-          "sha256": "7fea810906412a02521c07b88f867fe09db15d6dd24403cdd9e8985fff5c5fb4",
+          "sha256": "3e6ae9e5d5a2b4c41076f2f065ead3546827c8fe47dc9bfe69484b2649b1cfa0",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "evaConversation-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@3x.png",
           "pixels": [
-            623,
+            768,
             768
           ],
-          "sha256": "3d4f7895adae195ef5a20dacc3a48e547c726082e9dc959cf5618b79a7dce503",
+          "sha256": "ba2d83fca0c42c5eb84544a053430267a54d9794cfd2bcf9269fcdbf0a6e7307",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "evaConversation-light-card.png"
         }
       ],
       "source_sha256": "0b8a275380105de0527d1bfadb123fda8b6651d9d2349b621474bb263a951b68",
@@ -70005,32 +70086,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@1x.png",
           "pixels": [
-            205,
+            256,
             256
           ],
-          "sha256": "a7b0ed893acb1ffd5c8a6e4bff94f78507dc420680381630b419dfcaac66c438",
+          "sha256": "0b9ca1a7e1503769cada6aef29a378b8dd3de9e38e09ebde3e98b70a5237ee4f",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "evaConversation-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@2x.png",
           "pixels": [
-            410,
+            512,
             512
           ],
-          "sha256": "613d92c37238142a37fd1ab253738890a5cc6e66042ef9c4d6cd76d3e15b9c7b",
+          "sha256": "79c0c5137e7b90c2686f47c8f46e1657d81512f7bd7d79df9f78b1f8a5e2de3f",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "evaConversation-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@3x.png",
           "pixels": [
-            614,
+            768,
             768
           ],
-          "sha256": "fedf5b5026c01d988ebd4b1a9da5e737faee41a62b7ece3ccfb366d5d537708b",
+          "sha256": "8882a775b7e5915da5bf57246365c7c4499d7f9e3df012481362a5c5499b22bd",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "evaConversation-dark-card.png"
         }
       ],
       "source_sha256": "686533279822057a4ee4c08d6af2bad945a5c4caac44d670479812006abf2173",
@@ -75395,32 +75479,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@1x.png",
           "pixels": [
-            206,
+            256,
             256
           ],
-          "sha256": "1d0011b1726d52a88e23c2a34af5006b488866ef90620dae4e2ea86de75cf3ea",
+          "sha256": "9c098a285688a0532633cd609819dd96ae443d52eff40920550f616c068c36ce",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "bodyMetric-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@2x.png",
           "pixels": [
-            411,
+            512,
             512
           ],
-          "sha256": "5becc36a667b47456f5b2a119de01507bd01ec5c4d100c1266e4c1fc1935d543",
+          "sha256": "d95569fee7d8a4f07363722695debac2ce0faed608635c8e48f922cbe3d1dbf5",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "bodyMetric-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@3x.png",
           "pixels": [
-            616,
+            768,
             768
           ],
-          "sha256": "c748834cb33e5f1c174936287f0e2bc6b0fab7a1e12ce88b2caaaa15df2c2b3b",
+          "sha256": "66521b5b545e347b01737aa605f8e9e1d0ced9b5e98c8ba4f71667e870d6e2f6",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "bodyMetric-light-card.png"
         }
       ],
       "source_sha256": "ce3bda9d769272aa331422af7e8af7fbdf7e5293328d9382b41b55b8d7dfa4cf",
@@ -75630,32 +75717,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@1x.png",
           "pixels": [
-            231,
+            256,
             256
           ],
-          "sha256": "9ff03dfb60f3aceb1f24802b14d6658952006d4a57e1301b0fd0a3f47f321f6d",
+          "sha256": "ca7bbbaa47d0b41911242a7846ff67ffad484413ff435ba9855f6ba7bc560b40",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "bodyMetric-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@2x.png",
           "pixels": [
-            461,
+            512,
             512
           ],
-          "sha256": "85f42bae0e8da8f651d42122bb480ce6ac66b6353967a9ca01fe4f8a890adffd",
+          "sha256": "001b85003d9be6872200a2941dc0bd15983ef3ee78f25bee305f8ef9a004cd12",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "bodyMetric-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@3x.png",
           "pixels": [
-            691,
+            768,
             768
           ],
-          "sha256": "c59beeb1b21848b63feefdd61945da304ff5cc028b5969cab7b3528e117a8483",
+          "sha256": "26b8786c46ed6f7e84d2a0478e171e95b97aa3a1ea0a349cfba7096ce4416b64",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "bodyMetric-dark-card.png"
         }
       ],
       "source_sha256": "a76875fd64c940ce6abc3990eb95405f7d01018a9840b631eb67bfe57084c01b",
@@ -80518,32 +80608,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@1x.png",
           "pixels": [
-            220,
+            256,
             256
           ],
-          "sha256": "4c6a418a0f0a0b76cc5c8a12c8f13e2a869f4ac6b853414858c0112828afcde7",
+          "sha256": "78f33cb6c88a1a7ddcda3d88b0291d89c1ca4e0e7fd9d00c4d402a4bfe51601c",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "workout-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@2x.png",
           "pixels": [
-            439,
+            512,
             512
           ],
-          "sha256": "314226956b959e302f77b4752e4c20863fbed0a6ae3e952a03d0d884c8c8e0dc",
+          "sha256": "26d0536915e515e4fe349d6c7a870fe12fbb0cc2adda2e6ff19ed4b9dbbc5af7",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "workout-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@3x.png",
           "pixels": [
-            658,
+            768,
             768
           ],
-          "sha256": "dcd4745e91489c6d427cbf611a11a76c6e37d13f3f7b3c56889da43691802d2d",
+          "sha256": "00c5e7baa965513ab3296551a3ad44aea7e7bdcc7c4b8b1b98116e394562c02f",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "workout-light-card.png"
         }
       ],
       "source_sha256": "be253be47b546bf061c89b010b13f23393509e1fbe4e49dce0a3aec8f6d76e15",
@@ -80723,32 +80816,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@1x.png",
           "pixels": [
-            218,
+            256,
             256
           ],
-          "sha256": "e8d25aecd9ef969d3c4181a5a015b4f68851ed853068addc2e90d104cc66b88d",
+          "sha256": "665995e53b77a98df11899d0b25c70d543c8b8f170e2481c1996091806fd966a",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "workout-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@2x.png",
           "pixels": [
-            436,
+            512,
             512
           ],
-          "sha256": "c9514795e29429f71cd2a66fda1b46d3db33988d2bf2cfc481239e36827e6dac",
+          "sha256": "d2bcfbfce533d7d516cf9d042336e38a97b95b6fb26b97d4dda9b9c99aac2e4e",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "workout-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@3x.png",
           "pixels": [
-            654,
+            768,
             768
           ],
-          "sha256": "c4db51df5d5f5882522703d51822c102d589b81e4b1ddd22d2abb8b6beaa1154",
+          "sha256": "c23ca094615ed97511caf9dcc926be7a46e43c50f98b82e0174ae2e504998532",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "workout-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/workout-scene-dark.source.png",
@@ -85489,32 +85585,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@1x.png",
           "pixels": [
-            221,
+            256,
             256
           ],
-          "sha256": "a8303c42ecef6cc78f21584a8b3b082d64f48c6ff2e0870aef9124f1a9a2ddd6",
+          "sha256": "1bfdd350d6e92bfd75e644cea188a336fef5f70686cb429f6f9a9584cbd9ba15",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "sleep-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@2x.png",
           "pixels": [
-            441,
+            512,
             512
           ],
-          "sha256": "25f219fd4fc9b190947d5e1f72af952358fcaf3306f137b819b5ccc50971d0cd",
+          "sha256": "0813aa1e44ec0755c08903105332a168a07b85683cd217b2a7d23a41af39258e",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "sleep-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@3x.png",
           "pixels": [
-            662,
+            768,
             768
           ],
-          "sha256": "6130031d16cab6408d43daa13d1b2dbf6a29bb1b6c8e2b34680b0a691148fa4e",
+          "sha256": "2c6bdb3568ee3e33918ec0dd7d9bca416b9118303695ac2a6d2f461110e98c1c",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "sleep-light-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/sleep-scene-light.source.png",
@@ -85708,32 +85807,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@1x.png",
           "pixels": [
-            215,
+            256,
             256
           ],
-          "sha256": "7fbc53571ca805d09f8e88d7e8cd5963263b3ec105d3834efb70ab7467bdb4fe",
+          "sha256": "0a4fe1fccfb0ad1f01e475a7b2080c317da152935ffdba4675a749b060dd017f",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "sleep-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@2x.png",
           "pixels": [
-            430,
+            512,
             512
           ],
-          "sha256": "3579113ea8f2b540f66cf4b3cabdfe69777a8100c3d857c356fe3e20e49c90c2",
+          "sha256": "0f84e5cad1d450673a3731ad9591d51f90df26ee5496282cadfe84e2693561de",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "sleep-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@3x.png",
           "pixels": [
-            645,
+            768,
             768
           ],
-          "sha256": "dbceab1ec0192a3b18404d5b94e296152645ff3ea3d3d4ae1f4975b7ec545168",
+          "sha256": "c247f2cda14c194d006b625ea02b6b746fb6268364517efe0e3747ac1b31017f",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "sleep-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/sleep-scene-dark.source.png",
@@ -90859,32 +90961,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@1x.png",
           "pixels": [
-            204,
+            256,
             256
           ],
-          "sha256": "d83b1d2993cc60c4696ceeef02135167018ad38c600b5a710d204c44a2cdea1d",
+          "sha256": "f61b1171b6b88370fb20bd41d3dd2bf40205b6aee787ccfc37420719533d8185",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "movement-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@2x.png",
           "pixels": [
-            408,
+            512,
             512
           ],
-          "sha256": "42cacb20c9d18de61a6026097651edeab06a2c6348d5851d898c0749cd61e56d",
+          "sha256": "16e4dfaf58cd724209022f3f89cb7e6fe4011f1cfd169b3e4641687fc67a5152",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "movement-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@3x.png",
           "pixels": [
-            612,
+            768,
             768
           ],
-          "sha256": "057bbcb821c8baa4b4f500613c48654272c8231936fcb79cf2d70bd7721c1546",
+          "sha256": "18faae650f8966dd429e91fe3eb2cc43fcd35faf420bc436b66703c7207d8736",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "movement-light-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/movement-scene-light.source.png",
@@ -91078,32 +91183,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@1x.png",
           "pixels": [
-            179,
+            256,
             256
           ],
-          "sha256": "41a7bde0be9db9851564d66698fb492da821f4c04719f2bc861b0a81ff4398c6",
+          "sha256": "8e147b2523338ce01c7a96516dcc80cb2c2087d4b06896eb414f8cee6eff345d",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "movement-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@2x.png",
           "pixels": [
-            358,
+            512,
             512
           ],
-          "sha256": "85156e956c23f8270820567028c115aaa50a2443fb8ab674e66cddfd58b82f1b",
+          "sha256": "b25534f15adb116c621a1506ce87268aa93d526ee0f8a10069579018509f31e7",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "movement-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@3x.png",
           "pixels": [
-            537,
+            768,
             768
           ],
-          "sha256": "5eb8ddd3599b76cbe817b521622098b43e524257ec1ea1334101caa44594c041",
+          "sha256": "47f20e8446cd2aab7f2b2408b9ab8bdc8d30a42a31bcad6c686757f507b8220c",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "movement-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/movement-scene-dark.source.png",
@@ -95839,32 +95947,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@1x.png",
           "pixels": [
-            220,
+            256,
             256
           ],
-          "sha256": "817119e82b193103f9f9eb9d4e7f969059f024dc9d0e5b77fbd07052b583150a",
+          "sha256": "c5762c18179b64b6cba7e48448f7302f06e8ed374e48f1feec66fa553b90e2bd",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeMoment-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@2x.png",
           "pixels": [
-            439,
+            512,
             512
           ],
-          "sha256": "272a2ac0aee4e96144fc2e35af41f579d5a5c5f0aa6046c211122211dbfad71d",
+          "sha256": "9f87a63cb2903ed7c6e8cf705094e57c0dbebd67d7c0cb568aff942ee76bbe6a",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeMoment-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@3x.png",
           "pixels": [
-            658,
+            768,
             768
           ],
-          "sha256": "6a4cd663cdc14a49a0a00c22d9a26a9b46384d4b88c1a56d26ad50289edd0816",
+          "sha256": "592c492547104d52ad46da370ff705d1245eaaeccd3879997189226b62789d39",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeMoment-light-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/lifeMoment-scene-light.source.png",
@@ -96058,32 +96169,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@1x.png",
           "pixels": [
-            216,
+            256,
             256
           ],
-          "sha256": "9d9a31f03ecbad68a8aef5652db875dd5358a9c1400e0f4e0ce104e3bd4af69e",
+          "sha256": "51db03afea925384737294ceb6e4a5dc61990b597441d66dd348291f44866ba1",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeMoment-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@2x.png",
           "pixels": [
-            432,
+            512,
             512
           ],
-          "sha256": "08f2e3d16853549b01f8f21d80a7992fd2875e7cba4be54e3e2b4c3fdd4a9743",
+          "sha256": "721a5a2f4cfba35f5d0dec986b44cd8495eeb1ea1da175c63b34e03dfd873960",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeMoment-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@3x.png",
           "pixels": [
-            648,
+            768,
             768
           ],
-          "sha256": "23f1fd60bda6afd4bd2007780d609ebf990806f7db5d810218d4717fdfb41707",
+          "sha256": "cc5f5c9bf0c2980112da4fb181892c1aa4cab35a75822304dd726700d5a70312",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "lifeMoment-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/lifeMoment-scene-dark.source.png",
@@ -101229,32 +101343,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@1x.png",
           "pixels": [
-            214,
+            256,
             256
           ],
-          "sha256": "edfd5fdbbe30acaed2d3df2fe77448117d4c0511d739a5aa49ea56507a6a972d",
+          "sha256": "57001a0b6135f39e2d0c045d6d136f217ec3a641ee3efd081f25827e2d7be934",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "nutritionSummary-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@2x.png",
           "pixels": [
-            428,
+            512,
             512
           ],
-          "sha256": "1b7c3dc0f64e590ffd4d5a88819f29b7f2056cfb09a025fcb996eadc9d0b3a69",
+          "sha256": "10fd0d8b590956838d9b516fed18ee5f58e5d4c19c86479de8fed6999356b315",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "nutritionSummary-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@3x.png",
           "pixels": [
-            642,
+            768,
             768
           ],
-          "sha256": "3ad5f19ea0b07a80d7b62115016be6675dda6cca296b0672d0f645cb11f7e45f",
+          "sha256": "96eaf6a8ad71fc52edcc35b992911a14e4a2edcd27382db7d4690f6b42109f25",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "nutritionSummary-light-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/nutritionSummary-scene-light.source.png",
@@ -101448,32 +101565,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@1x.png",
           "pixels": [
-            202,
+            256,
             256
           ],
-          "sha256": "02e2676b83b634311f40e1beebd874e360d49e42ce785ccc86c051932ccbfaae",
+          "sha256": "5b508654a95341041e23332aa6d1283c38802b3a9a4f2362f42497e8fff3553a",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "nutritionSummary-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@2x.png",
           "pixels": [
-            403,
+            512,
             512
           ],
-          "sha256": "26587f10f10fa0373e1571880921e23bae38c2259e04a40f403ea7c56ce19d1d",
+          "sha256": "e73bcc0dfe5c5eff2f0b1691e8aef61f34025d2676a38715a3643a23a12c1b84",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "nutritionSummary-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@3x.png",
           "pixels": [
-            604,
+            768,
             768
           ],
-          "sha256": "aee10dd9303606f8f70f9e9738b051ca0a60640ddf3492aad917357e986f2e68",
+          "sha256": "e5eccad6feccf8e7ad093509ad2720ce1bba1aad69119ff2a4e66ddf7c33b51d",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "nutritionSummary-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/nutritionSummary-scene-dark.source.png",
@@ -105063,32 +105183,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@1x.png",
           "pixels": [
-            248,
+            256,
             256
           ],
-          "sha256": "a3cadbc8f2ab0da5e4ad076e7654ef7f064181643be7a4def5aa78bf907c129a",
+          "sha256": "8162ec35268b7c1eca78ba2f9e45a6338db07ba0731122a9d19f70cf4b9a75cd",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "recentMeal-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@2x.png",
           "pixels": [
-            496,
+            512,
             512
           ],
-          "sha256": "6e1f0c40f87e66ece18a520cce0cdcac1be4b2680c10d4272f1e8d425b829c1c",
+          "sha256": "5a7ad8f1cb482e4d592a7849a75930ec7cf5e6ff6c36664659b3be950fd3247b",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "recentMeal-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@3x.png",
           "pixels": [
-            743,
+            768,
             768
           ],
-          "sha256": "a269de423c6d585408a1063b9fb120bfb47256034e6c9ba7edb1bdb56536e9e4",
+          "sha256": "457428b81fcce8f0af2035d3e29c4fd170f3d14d4dc12a8257ef947d46c01690",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "recentMeal-light-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/recentMeal-scene-light.source.png",
@@ -105272,32 +105395,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@1x.png",
           "pixels": [
-            217,
+            256,
             256
           ],
-          "sha256": "f33e741bcf238f01aa5b34a1292000810539d90f5fd00ca1feed678d1fe35c43",
+          "sha256": "3511f0dc7df64bd96830de87732a52e9f54dbcefc478622feafbdddd62e8abf8",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "recentMeal-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@2x.png",
           "pixels": [
-            433,
+            512,
             512
           ],
-          "sha256": "605788d8a451c0286d335bbb274971e0ad5726f3615f1dfc80b589e577d68b98",
+          "sha256": "38cecd90d678620c2e5cdac6d6d698eeebe5f2ba4f935b158d7e5d5b4c038e3e",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "recentMeal-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@3x.png",
           "pixels": [
-            649,
+            768,
             768
           ],
-          "sha256": "07c1b77752d50c0b2da6711dc1a53ff98bbca3a770a57244a2649705572daa86",
+          "sha256": "b34c68dbe351a75007eba1723e9dfd89b80bb6bbda108f9483f95823f6faa196",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "recentMeal-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/recentMeal-scene-dark.source.png",
@@ -108255,32 +108381,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@1x.png",
           "pixels": [
-            212,
+            256,
             256
           ],
-          "sha256": "4183fc04b4ee7e67778c5bae2c696be0f1ed79a2bafe92dd60d35380d6c23b0a",
+          "sha256": "1c0bbafd02746fe239f73f60d896e2e849bcb41c16ef204a25d8a39d19074287",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "logMeal-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@2x.png",
           "pixels": [
-            423,
+            512,
             512
           ],
-          "sha256": "e8a9b83b4be10f2bb1933a5b849d5d865d3fdd17468832fcc3168164673d1f62",
+          "sha256": "5656b2fdd5af5cac1079d52221b1152b4cfc557b51d6dfe7604b989f240fe246",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "logMeal-light-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@3x.png",
           "pixels": [
-            635,
+            768,
             768
           ],
-          "sha256": "9352fe9424b3b2007187a856bce4be50537f66485ef706a9e26de32d89f0000d",
+          "sha256": "767dd00a29f855cf1ef3ae85b1f5133e27561dc5f2166739637edf67d2bd5181",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "logMeal-light-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/logMeal-scene-light.source.png",
@@ -108454,32 +108583,35 @@
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@1x.png",
           "pixels": [
-            207,
+            256,
             256
           ],
-          "sha256": "88ccc9f86013fee479c5f00aad3221f9e06af39b7d73101122e899246619312d",
+          "sha256": "518cde23466b2d1add2ffa58ee74914431f4e00a805d833c39ebc0e7a684c874",
           "scale": 1,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "logMeal-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@2x.png",
           "pixels": [
-            413,
+            512,
             512
           ],
-          "sha256": "f2841635238d263d07422cfaa0dc285462752d17c9c6c22b6ae0b5e83680cb6d",
+          "sha256": "c96a9196731823823965ae721018f83b691400f155b7f03ad70e0ad675a0e460",
           "scale": 2,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "logMeal-dark-card.png"
         },
         {
           "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@3x.png",
           "pixels": [
-            619,
+            768,
             768
           ],
-          "sha256": "dca7cdfabbc3a97e2975cc295004964764262648a9927aba0fa73e85b23e4eae",
+          "sha256": "0893bb9583703acd16c6cda18cee740394efa8ea1b8b37d93b348fc5e9c23620",
           "scale": 3,
-          "crop_policy": "visible alpha >16 bounds plus 24 source pixels; aspect preserved"
+          "crop_policy": "Blender orthographic square, full canvas",
+          "blender_master": "logMeal-dark-card.png"
         }
       ],
       "source_output": "DesignAssets/Sources/HomeCards/logMeal-scene-dark.source.png",

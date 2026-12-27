@@ -454,21 +454,8 @@ struct EvaActivationStageView<Content: View, Footer: View>: View {
 
     var body: some View {
         ZStack {
-            Color.lifeboard(.bgCanvas)
-                .ignoresSafeArea()
-
-            if showsAmbientBackground {
-                LinearGradient(
-                    colors: [
-                        Color.lifeboard(.bgCanvas),
-                        Color.lifeboard(.accentWash).opacity(layoutClass.isPad ? 0.12 : 0.08),
-                        Color.lifeboard(.bgCanvas)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-            }
+            EvaChatSunriseBackground()
+                .overlay(Color.lifeboard(.bgCanvas).opacity(showsAmbientBackground ? 0.12 : 0.36))
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: spacing.sectionGap) {
@@ -491,11 +478,7 @@ struct EvaActivationStageView<Content: View, Footer: View>: View {
                 .background(
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .fill(Color.lifeboard(.surfacePrimary).opacity(0.001))
-                        .lifeboardChromeSurface(
-                            cornerRadius: 28,
-                            accentColor: Color.lifeboard(.accentSecondary),
-                            level: .e2
-                        )
+                        .lifeBoardWidgetGlass(.floating, cornerRadius: 28)
                 )
                 .padding(.horizontal, horizontalPadding)
                 .padding(.top, spacing.s8)

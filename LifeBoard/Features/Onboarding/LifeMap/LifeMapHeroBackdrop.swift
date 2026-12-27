@@ -117,6 +117,8 @@ enum LifeMapHeroVideo {
 // MARK: - Backdrop
 
 struct LifeMapOnboardingBackground: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(PresentationPreferences.self) private var preferences: PresentationPreferences?
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -136,6 +138,8 @@ struct LifeMapOnboardingBackground: View {
 
     private var playsVideo: Bool {
         LifeMapHeroVideo.isAvailable
+            && preferences?.renderingTier != .static
+            && preferences?.comfortProfile != .calm
             && effectiveReduceMotion == false
             && reduceTransparency == false
             && isEnergyConstrained == false
@@ -151,7 +155,7 @@ struct LifeMapOnboardingBackground: View {
                 } else {
                     posterFallback
                     if playsVideo {
-                        LifeMapHeroVideoView(isPlaying: true)
+                        LifeMapHeroVideoView(isPlaying: scenePhase == .active)
                             .transition(.opacity)
                     }
                     scrim

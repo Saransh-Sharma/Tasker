@@ -61,21 +61,13 @@ struct ChatHeaderView: View {
                     .lineLimit(1)
                     .padding(.horizontal, Theme.Spacing.md)
                     .frame(height: 44)
-                    .lifeboardChromeSurface(
-                        cornerRadius: Radius.card,
-                        accentColor: Color.lifeboard(.accentSecondary),
-                        level: .e1
-                    )
+                    .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
 
                 Image(systemName: "plus.message")
                     .lifeboardFont(.headline)
                     .foregroundStyle(Color.lifeboard(.accentPrimary))
                     .frame(width: 44, height: 44)
-                    .lifeboardChromeSurface(
-                        cornerRadius: Radius.card,
-                        accentColor: Color.lifeboard(.accentSecondary),
-                        level: .e1
-                    )
+                    .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
             }
         }
         .buttonStyle(.plain)
@@ -96,11 +88,7 @@ struct ChatHeaderView: View {
                 .lifeboardFont(.headline)
                 .foregroundStyle(Color.lifeboard(.textSecondary))
                 .frame(width: 44, height: 44)
-                .lifeboardChromeSurface(
-                    cornerRadius: Radius.card,
-                    accentColor: Color.lifeboard(.accentSecondary),
-                    level: .e1
-                )
+                .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)

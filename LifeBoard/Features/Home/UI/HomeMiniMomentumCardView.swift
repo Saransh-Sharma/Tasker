@@ -64,13 +64,7 @@ struct HomeMiniMomentumCardView: View {
             .padding(.horizontal, spacing.s12)
             .padding(.vertical, spacing.s8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .lifeboardPremiumSurface(
-                cornerRadius: corner.card,
-                fillColor: Color.lifeboard.surfaceSecondary,
-                strokeColor: Color.lifeboard.strokeHairline.opacity(0.8),
-                accentColor: Color.lifeboard.accentSecondary,
-                level: .e2
-            )
+            .lifeBoardWidgetGlass(cornerRadius: corner.card)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

@@ -11,6 +11,11 @@ from home_card_manifest_io import atomic_json, manifest_lock
 ROOT = Path(__file__).resolve().parents[1]
 manifest_path = ROOT / 'docs/design/home-cards/image-generation-manifest.json'
 def package():
+    if (ROOT / 'docs/design/blender/runtime.json').is_file():
+        import sys
+        python = ROOT / '.venv/bin/python'
+        subprocess.run([str(python) if python.is_file() else sys.executable, 'scripts/scene_art/package.py', '--catalog', 'HomeCardScenes', '--install'], cwd=ROOT, check=True)
+        return
     m = json.loads(manifest_path.read_text())
     scenes = [e for e in m['entries'] if e['purpose'] == 'production-scene']
     accepted = {e['id']: e for e in scenes if e.get('inspection_status') == 'accepted' and (ROOT / e['output']).is_file()}

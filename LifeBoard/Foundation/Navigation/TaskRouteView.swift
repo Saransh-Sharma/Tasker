@@ -408,7 +408,7 @@ extension TaskRouteView {
             .padding(.vertical, 16)
             .padding(.bottom, 70)
         }
-        .background(Color(SemanticColorTokens.foundationSurfaceSolid).ignoresSafeArea())
+        .background { FeatureScenicCanvas(.tasks) }
     }
 
     private func commitCompletion(_ isComplete: Bool) {

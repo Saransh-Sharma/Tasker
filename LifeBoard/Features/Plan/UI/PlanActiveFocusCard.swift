@@ -107,7 +107,7 @@ struct PlanActiveFocusCard: View {
             }
         }
         .homeAmbientArtwork(.focusNow)
-        .foundationClayCard()
+        .foundationClayCard(floating: true)
         .overlay {
             RoundedRectangle(cornerRadius: Radius.card)
                 .stroke(Color(SemanticColorTokens.foundationFocusRing).opacity(0.25), lineWidth: 1)

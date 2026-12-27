@@ -39,7 +39,7 @@ struct EvaLiveWorkingStatusView: View {
             }
             .padding(.horizontal, Theme.Spacing.md)
             .padding(.vertical, Theme.Spacing.xs)
-            .lifeBoardClaySurface(.resting, cornerRadius: Radius.row)
+            .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.row)
             // Only opacity changes here, which reads as a calm crossfade even
             // with Reduce Motion on, so the role runs regardless of it.
             // Process-level animation switches (UI tests) still turn it off.

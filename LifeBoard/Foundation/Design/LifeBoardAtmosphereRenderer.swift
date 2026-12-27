@@ -16,8 +16,8 @@ private struct AtmosphereScenicPlane: View, Equatable {
             .scaledToFill()
             .frame(width: layout.width)
             .clipped()
-            .saturation(isDark ? 0.5 : 1)
-            .brightness(isDark ? -0.34 : 0)
+            .saturation(isDark ? 1 : 1.10)
+            .brightness(isDark ? -0.065 : 0)
             .id(asset)
             .transition(.opacity)
             .mask {
@@ -54,7 +54,7 @@ private struct AtmospherePhaseWash: View, Equatable {
         let darkBoost = isDark ? 0.20 : 0
         LinearGradient(
             colors: usesInverseHeaderInk
-                ? [Color.black.opacity(scrimStrength + contrastBoost), Color.clear, Color(SemanticColorTokens.foundationCanvas).opacity(0.12 + darkBoost)]
+                ? [Color.black.opacity(scrimStrength + contrastBoost), Color.clear, Color(SemanticColorTokens.foundationCanvas).opacity(0.07 + darkBoost * 0.65)]
                 : [Color(SemanticColorTokens.foundationSurfaceSolid).opacity(scrimStrength + contrastBoost), Color.clear, Color(SemanticColorTokens.foundationCanvas).opacity(darkBoost)],
             startPoint: .top,
             endPoint: .bottom
@@ -107,11 +107,11 @@ public struct AmbientRenderingPolicy: Equatable, Sendable {
         case .balanced:
             maximumParallax = constrained ? 0 : 18
             transitionDuration = 0.24
-            allowsIdleMotion = constrained == false
+            allowsIdleMotion = !reduceMotion && thermalState != .critical && thermalState != .serious
         case .playful:
             maximumParallax = constrained ? 0 : 30
             transitionDuration = 0.28
-            allowsIdleMotion = constrained == false
+            allowsIdleMotion = !reduceMotion && thermalState != .critical && thermalState != .serious
         }
 
         // The rendering tier is what finally decides how much depth the scene
@@ -249,17 +249,17 @@ public struct AtmosphereDescriptor: Equatable, Sendable {
     public static func descriptor(for phase: CelestialPhase) -> Self {
         switch phase {
         case .dawn:
-            .init(phase: phase, backgroundAsset: "CelestialDawnBackground", celestialAsset: "CelestialDawn", fallbackHex: SceneHex.dawnFallback, usesInverseHeaderInk: false, scrimStrength: 0.10, celestialAnchorX: 0.74, celestialAnchorY: 0.15, celestialScale: 0.52, compactStarCount: 0, regularStarCount: 0)
+            .init(phase: phase, backgroundAsset: "CelestialDawnBackground", celestialAsset: "CelestialDawn", fallbackHex: SceneHex.dawnFallback, usesInverseHeaderInk: false, scrimStrength: 0.10, celestialAnchorX: 0.73, celestialAnchorY: 0.15, celestialScale: 0.52, compactStarCount: 0, regularStarCount: 0)
         case .morning:
-            .init(phase: phase, backgroundAsset: "CelestialMorningBackground", celestialAsset: "CelestialMorning", fallbackHex: SceneHex.morningFallback, usesInverseHeaderInk: false, scrimStrength: 0.08, celestialAnchorX: 0.76, celestialAnchorY: 0.13, celestialScale: 0.54, compactStarCount: 0, regularStarCount: 0)
+            .init(phase: phase, backgroundAsset: "CelestialMorningBackground", celestialAsset: "CelestialMorning", fallbackHex: SceneHex.morningFallback, usesInverseHeaderInk: false, scrimStrength: 0.08, celestialAnchorX: 0.73, celestialAnchorY: 0.13, celestialScale: 0.54, compactStarCount: 0, regularStarCount: 0)
         case .midday:
-            .init(phase: phase, backgroundAsset: "CelestialMiddayBackground", celestialAsset: "CelestialMidday", fallbackHex: SceneHex.middayFallback, usesInverseHeaderInk: false, scrimStrength: 0.12, celestialAnchorX: 0.78, celestialAnchorY: 0.11, celestialScale: 0.50, compactStarCount: 0, regularStarCount: 0)
+            .init(phase: phase, backgroundAsset: "CelestialMiddayBackground", celestialAsset: "CelestialMidday", fallbackHex: SceneHex.middayFallback, usesInverseHeaderInk: false, scrimStrength: 0.12, celestialAnchorX: 0.73, celestialAnchorY: 0.11, celestialScale: 0.50, compactStarCount: 0, regularStarCount: 0)
         case .goldenHour:
-            .init(phase: phase, backgroundAsset: "CelestialGoldenHourBackground", celestialAsset: "CelestialGoldenHour", fallbackHex: SceneHex.goldenHourFallback, usesInverseHeaderInk: false, scrimStrength: 0.13, celestialAnchorX: 0.74, celestialAnchorY: 0.17, celestialScale: 0.52, compactStarCount: 0, regularStarCount: 0)
+            .init(phase: phase, backgroundAsset: "CelestialGoldenHourBackground", celestialAsset: "CelestialGoldenHour", fallbackHex: SceneHex.goldenHourFallback, usesInverseHeaderInk: false, scrimStrength: 0.13, celestialAnchorX: 0.73, celestialAnchorY: 0.17, celestialScale: 0.52, compactStarCount: 0, regularStarCount: 0)
         case .twilight:
-            .init(phase: phase, backgroundAsset: "CelestialTwilightBackground", celestialAsset: "CelestialTwilight", fallbackHex: SceneHex.twilightFallback, usesInverseHeaderInk: false, scrimStrength: 0.20, celestialAnchorX: 0.76, celestialAnchorY: 0.15, celestialScale: 0.48, compactStarCount: 8, regularStarCount: 12)
+            .init(phase: phase, backgroundAsset: "CelestialTwilightBackground", celestialAsset: "CelestialTwilight", fallbackHex: SceneHex.twilightFallback, usesInverseHeaderInk: false, scrimStrength: 0.20, celestialAnchorX: 0.73, celestialAnchorY: 0.15, celestialScale: 0.48, compactStarCount: 8, regularStarCount: 12)
         case .night:
-            .init(phase: phase, backgroundAsset: "CelestialNightBackground", celestialAsset: "CelestialNight", fallbackHex: SceneHex.nightFallback, usesInverseHeaderInk: true, scrimStrength: 0.30, celestialAnchorX: 0.78, celestialAnchorY: 0.14, celestialScale: 0.46, compactStarCount: 14, regularStarCount: 22)
+            .init(phase: phase, backgroundAsset: "CelestialNightBackground", celestialAsset: "CelestialNight", fallbackHex: SceneHex.nightFallback, usesInverseHeaderInk: true, scrimStrength: 0.30, celestialAnchorX: 0.73, celestialAnchorY: 0.14, celestialScale: 0.46, compactStarCount: 14, regularStarCount: 22)
         }
     }
 }
@@ -449,25 +449,6 @@ public struct AtmosphereHost<Content: View>: View {
     }
 }
 
-/// A visual phase clock. Pausing this clock never changes domain or calendar time.
-struct AmbientVisualPhase: Sendable {
-    private var pausedAt: Date?
-    private var excludedDuration: TimeInterval = 0
-
-    func time(at date: Date) -> TimeInterval {
-        (pausedAt ?? date).timeIntervalSinceReferenceDate - excludedDuration
-    }
-
-    mutating func setPaused(_ paused: Bool, at date: Date) {
-        if paused {
-            if pausedAt == nil { pausedAt = date }
-        } else if let stopped = pausedAt {
-            excludedDuration += date.timeIntervalSince(stopped)
-            pausedAt = nil
-        }
-    }
-}
-
 public struct AdaptiveAtmosphere: View {
     public let snapshot: AtmosphereSnapshot
     public let placement: AtmospherePlacement
@@ -488,7 +469,8 @@ public struct AdaptiveAtmosphere: View {
     @Environment(\.lifeBoardComposerScrollObserver) var scrollObserver
     @Environment(\.lifeBoardRootActivity) private var rootActivity
     @State private var transitionTrigger = 0
-    @State private var visualPhase = AmbientVisualPhase()
+    @State private var orbit = ScenicOrbit()
+    @Environment(\.ambientActivityClock) private var clock
     @State private var isVisuallyPresent = true
     @State var powerRevision = 0
     public init(
@@ -543,7 +525,7 @@ public struct AdaptiveAtmosphere: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
-            .lifeboardCelestialTide(
+            .sceneTide(enabled: requestedTier != .enhanced3D,
                 center: UnitPoint(x: descriptor.celestialAnchorX, y: descriptor.celestialAnchorY),
                 trigger: transitionTrigger,
                 daypart: snapshot.semanticDaypart
@@ -576,8 +558,8 @@ extension AdaptiveAtmosphere {
         return Image(decorative: preblurredAsset)
             .resizable()
             .scaledToFill()
-            .saturation(colorScheme == .dark ? 0.38 : 0.72)
-            .brightness(colorScheme == .dark ? -0.36 : -0.02)
+            .saturation(colorScheme == .dark ? 0.83 : 0.92)
+            .brightness(colorScheme == .dark ? -0.16 : -0.02)
             .overlay(Color(lifeboardHex: descriptor.fallbackHex).opacity(0.42))
             .id(preblurredAsset)
             .transition(.opacity)
@@ -623,10 +605,10 @@ extension AdaptiveAtmosphere {
             )
             LinearGradient(
                 stops: [
-                    .init(color: canvas.opacity(0.34), location: 0),
-                    .init(color: canvas.opacity(0.62), location: 0.28),
-                    .init(color: canvas.opacity(0.86), location: 0.55),
-                    .init(color: canvas.opacity(0.94), location: 1)
+                    .init(color: canvas.opacity(0.26), location: 0),
+                    .init(color: canvas.opacity(0.46), location: 0.28),
+                    .init(color: canvas.opacity(snapshot.phase == .night ? 0.32 : 0.55), location: 0.55),
+                    .init(color: canvas.opacity(snapshot.phase == .night ? 0.46 : 0.67), location: 1)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -634,29 +616,132 @@ extension AdaptiveAtmosphere {
             .allowsHitTesting(false)
         }
     }
+}
 
+extension AdaptiveAtmosphere {
     @ViewBuilder
     private func motionLayers(
         descriptor: AtmosphereDescriptor,
         layout: ScenicLayout,
         size: CGSize
     ) -> some View {
-        let policy = motionPolicy
-        let paused = isVisuallyPresent == false
-            || policy.allowsIdleMotion == false
-            || placement.allowsIdleDrift == false
-            || scenePhase != .active
-            || rootActivity.performsContinuousWork == false
-            // Settles after 20 s without a touch, and while onboarding
-            // covers the shell. See `AmbientActivityClock`.
-            || AmbientActivityClock.shared.allowsAmbientMotion == false
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: paused)) { context in
-            let time = visualPhase.time(at: context.date)
-            let parallax = sampledParallaxOffset
+        let policy = ambientPolicy
+        let active = isVisuallyPresent && scenePhase == .active && rootActivity.performsContinuousWork
+            && (clock?.isCovered != true || placement == .onboarding)
+        let moving = active && policy.allowsIdleMotion && placement.allowsIdleDrift
+        let paused = HomeReferenceClock.freezesArtwork || !moving
+        let streaming = clock?.streaming == true
+        let quiet = streaming || ProcessInfo.processInfo.isLowPowerModeEnabled
+        let rate: Double = quiet ? 10 : (clock?.isIdle == true || placement.suppressesAmbientDetail ? 20 : 30)
+        let live = moving && policy.effectiveTier == .enhanced3D && !streaming
+            && !ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_DISABLE_SCENE_GPU")
+        let lunar = descriptor.phase == .night || descriptor.phase == .twilight
+        let amplitude = celestialAmplitude * placement.idleDriftScale
+        Group {
+            if live {
+                let count = size.width >= 700 ? descriptor.regularStarCount : descriptor.compactStarCount
+                let stars = placement.suppressesAmbientDetail || count == 0 ? 0 :
+                    (reduceTransparency ? max(4, count / 2) : count)
+                let stage = ScenicStage(
+                    descriptor: descriptor, placement: placement, clock: clock,
+                    scroll: scrollObserver, travel: policy.maximumParallax, amplitude: amplitude,
+                    dark: colorScheme == .dark, lunar: lunar, stars: stars, solid: reduceTransparency,
+                    paused: paused, idle: clock?.isIdle == true || placement.suppressesAmbientDetail,
+                    orbit: orbit
+                )
+                ZStack {
+                    scenicPlane(descriptor: descriptor, layout: layout)
+                        .frame(width: layout.width, height: size.height)
+                    stage
+                        .frame(width: layout.width, height: size.height)
+                        .id(descriptor.backgroundAsset)
+                    atmosphericWash(descriptor)
+                    if showsCelestial {
+                        ScenicOrb(orbit: orbit, descriptor: descriptor, placement: placement,
+                                  opacity: celestialOpacity, lunar: lunar)
+                            .frame(width: layout.width, height: size.height)
+                    }
+                }
+            } else {
+                // The non-Metal fallback retains the same artwork, accessibility
+                // and low-power behaviour, including its reduced update rate.
+                compositeLayers(descriptor: descriptor, layout: layout, size: size, rate: rate,
+                                paused: paused, active: active, quiet: quiet, lunar: lunar, amplitude: amplitude)
+            }
+        }
+        #if DEBUG
+        .onChange(of: active, initial: true) { _, visible in
+            if visible {
+                DepthPreview.record(.rendering, "\(descriptor.backgroundAsset) \(placement.rawValue) \(policy.effectiveTier.rawValue) \(live ? "metal" : "composite")")
+            }
+        }
+        #endif
+        .modifier(VisualTimelineRegistration(isActive: !paused))
+        .onScrollVisibilityChange(threshold: 0.001) { isVisuallyPresent = $0 }
+        .onAppear { isVisuallyPresent = true }
+        .onDisappear { isVisuallyPresent = false }
+    }
+
+    @ViewBuilder
+    private func atmosphericWash(_ descriptor: AtmosphereDescriptor) -> some View {
+        phaseWash(descriptor: descriptor)
+
+        if colorScheme == .light && !descriptor.usesInverseHeaderInk {
+            let paper = Color(SemanticColorTokens.foundationCanvas)
+            LinearGradient(stops: [
+                .init(color: .clear, location: 0.16),
+                .init(color: paper.opacity(0.13), location: 0.35),
+                .init(color: paper.opacity(0.25), location: 0.60),
+                .init(color: paper.opacity(0.35), location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+            // Keep the leading label column clear of the darkest trees.
+            LinearGradient(stops: [
+                .init(color: paper.opacity(0.49), location: 0),
+                .init(color: paper.opacity(0.35), location: 0.24),
+                .init(color: .clear, location: 0.60)
+            ], startPoint: .leading, endPoint: .trailing)
+            .mask {
+                LinearGradient(stops: [
+                    .init(color: .clear, location: 0.18),
+                    .init(color: .black, location: 0.38),
+                    .init(color: .black, location: 0.56),
+                    .init(color: .clear, location: 0.75)
+                ], startPoint: .top, endPoint: .bottom)
+            }
+        }
+        nocturnalVeil()
+    }
+}
+
+extension AdaptiveAtmosphere {
+    private func compositeLayers(descriptor: AtmosphereDescriptor, layout: ScenicLayout,
+                                 size: CGSize, rate: Double, paused: Bool, active: Bool,
+                                 quiet: Bool, lunar: Bool, amplitude: CGFloat) -> some View {
+        let policy = ambientPolicy
+        return TimelineView(.animation(minimumInterval: 1 / rate, paused: paused)) { _ in
+            let time = HomeReferenceClock.freezesArtwork || !policy.allowsIdleMotion
+                ? 0.0 : (clock?.time ?? CACurrentMediaTime())
+            let parallax = min(sampledParallaxOffset, size.height * 0.02)
+            let x = layout.width * descriptor.celestialAnchorX + sin(time / 10.3) * amplitude
+            let anchor = descriptor.celestialAnchorY + placement.celestialAnchorOffset
+            let y = size.height * anchor + sin(time / 13.7) * amplitude * 0.72 + parallax
+            let centre = CGPoint(x: x + layout.minX, y: y)
+            let cover = SkyLight.cover(time)
             ZStack {
                 scenicPlane(descriptor: descriptor, layout: layout)
                     .frame(width: layout.width, height: size.height)
+                    .overlay {
+                        LinearGradient(colors: [.clear, .indigo.opacity(0.13 * cover), .clear],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
                     .position(x: layout.midX, y: size.height / 2 - parallax * 0.35)
+
+                SkyDetails(time: time, lunar: lunar, birds: !placement.suppressesAmbientDetail)
+                    .frame(width: layout.width, height: size.height * 0.24)
+                    .position(x: layout.midX, y: size.height * 0.12 - parallax * 0.35)
+                    .onChange(of: Int(time * (quiet ? 1 : 2)), initial: true) { _, _ in
+                        if active { clock?.updateLight(cover) }
+                    }
 
                 if descriptor.compactStarCount > 0,
                    placement.suppressesAmbientDetail == false {
@@ -665,34 +750,15 @@ extension AdaptiveAtmosphere {
                         layout: layout,
                         size: size,
                         time: time,
-                        paused: policy.allowsIdleMotion == false || placement.allowsIdleDrift == false
+                        paused: paused
                     )
                 }
 
-                phaseWash(descriptor: descriptor)
-
-                nocturnalVeil()
-
+                atmosphericWash(descriptor)
                 if showsCelestial {
-                    celestial(
-                        descriptor: descriptor,
-                        layout: layout,
-                        size: size,
-                        time: time,
-                        parallax: parallax
-                    )
+                    celestial(descriptor: descriptor, layout: layout, position: centre, cover: cover)
                 }
             }
-        }
-        .modifier(VisualTimelineRegistration(isActive: !paused))
-        .onChange(of: paused, initial: true) { _, paused in
-            visualPhase.setPaused(paused, at: Date())
-        }
-        .onScrollVisibilityChange(threshold: 0.001) { isVisuallyPresent = $0 }
-        .onAppear { isVisuallyPresent = true }
-        .onDisappear {
-            visualPhase.setPaused(true, at: Date())
-            isVisuallyPresent = false
         }
     }
 
@@ -708,15 +774,9 @@ extension AdaptiveAtmosphere {
     private func celestial(
         descriptor: AtmosphereDescriptor,
         layout: ScenicLayout,
-        size: CGSize,
-        time: TimeInterval,
-        parallax: CGFloat
+        position: CGPoint,
+        cover: Double
     ) -> some View {
-        let amplitude = celestialAmplitude * placement.idleDriftScale
-        let driftX = CGFloat(sin(time / 4.5)) * amplitude
-        let driftY = CGFloat(cos(time / 6.7)) * amplitude * 0.66
-        let rotation = Double(sin(time / 5.9)) * (comfortProfile == .playful ? 1.6 : 0.9)
-        let breath = 1 + CGFloat(sin(time / 3.8)) * (comfortProfile == .playful ? 0.02 : 0.015)
         let diameter = min(520, max(140, layout.width * descriptor.celestialScale * placement.celestialScaleMultiplier))
 
         return Image(decorative: descriptor.celestialAsset)
@@ -725,15 +785,18 @@ extension AdaptiveAtmosphere {
             .frame(width: diameter, height: diameter)
             // Above the veil now, so dark appearance softens the body by
             // opacity — hue intact — instead of tinting it toward the canvas.
-            .opacity(celestialOpacity)
-            .rotationEffect(.degrees(rotation))
-            .scaleEffect(breath)
-            .position(
-                x: layout.minX + layout.width * descriptor.celestialAnchorX + driftX,
-                y: size.height * (descriptor.celestialAnchorY + placement.celestialAnchorOffset)
-                    + driftY
-                    + parallax
-            )
+            .background {
+                let lunar = descriptor.phase == .night || descriptor.phase == .twilight
+                let halo = SkyDetails.halo(lunar: lunar)
+                RadialGradient(stops: [
+                    .init(color: .white.opacity(lunar ? 0.36 : 0.88), location: 0),
+                    .init(color: halo.opacity((lunar ? 0.24 : 0.42) * (1 - cover * 0.6)), location: 0.24),
+                    .init(color: halo.opacity(lunar ? 0.06 : 0.10), location: 0.62),
+                    .init(color: halo.opacity(0), location: 1)
+                ], center: .center, startRadius: diameter * 0.25, endRadius: diameter * 0.5)
+            }
+            .opacity(celestialOpacity * (1 - cover * 0.14))
+            .position(position)
             .id(descriptor.celestialAsset)
             .transition(.opacity.combined(with: .scale(scale: 0.992)))
     }
@@ -1237,76 +1300,13 @@ public struct StatusSurface: View {
     }
 }
 
-/// The general reading/content surface. Depth geometry lives in
-/// `LifeBoardClaySurface`; this only pins the ink and the card radius.
-public struct GlassSurfaceModifier: ViewModifier {
-    public let cornerRadius: CGFloat
-    public let interactive: Bool
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    public func body(content: Content) -> some View {
-        if reduceTransparency || VisualAppearanceFixture.active?.usesReducedTransparency == true {
-            content.background(
-                Color(SemanticColorTokens.foundationSurfaceSolid),
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
+private extension View {
+    @ViewBuilder @MainActor
+    func sceneTide(enabled: Bool, center: UnitPoint, trigger: Int, daypart: ResolvedDaypart) -> some View {
+        if enabled {
+            lifeboardCelestialTide(center: center, trigger: trigger, daypart: daypart)
         } else {
-            content.lifeBoardSystemGlass(
-                .regular,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
-                interactive: interactive
-            )
+            self
         }
-    }
-}
-
-public extension View {
-    func lifeBoardGlassSurface(cornerRadius: CGFloat = Radius.largeCard, interactive: Bool = false) -> some View {
-        modifier(GlassSurfaceModifier(cornerRadius: cornerRadius, interactive: interactive))
-    }
-}
-
-// MARK: - Clay surface primitives
-
-/// Shared claymorphism surfaces: warm opaque fills, a soft top highlight, and
-/// a low-opacity warm shadow. These are the only sanctioned content
-/// elevations; glass remains reserved for chrome.
-///
-/// All of these now delegate to `LifeBoardClaySurface`, which is where the
-/// depth geometry actually lives. They previously each rolled their own
-/// shadow radius (8, 18, none) and stroke, and none of them implemented the
-/// top highlight this comment has always promised.
-public extension View {
-    func lifeBoardRaisedClayCard(
-        palette: DaypartPalette,
-        cornerRadius: CGFloat = 20
-    ) -> some View {
-        lifeBoardClaySurface(
-            .raised,
-            cornerRadius: cornerRadius,
-            fill: palette.clayFill(for: .raised)
-        )
-    }
-
-    func lifeBoardFloatingClayCard(
-        palette: DaypartPalette,
-        cornerRadius: CGFloat = 24
-    ) -> some View {
-        lifeBoardClaySurface(
-            .floating,
-            cornerRadius: cornerRadius,
-            fill: palette.clayFill(for: .floating)
-        )
-    }
-
-    func lifeBoardEmbeddedClayWell(
-        palette: DaypartPalette,
-        cornerRadius: CGFloat = 14
-    ) -> some View {
-        lifeBoardClaySurface(
-            .well,
-            cornerRadius: cornerRadius,
-            fill: palette.clayFill(for: .well)
-        )
     }
 }

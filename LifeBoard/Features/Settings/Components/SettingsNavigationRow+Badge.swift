@@ -51,10 +51,6 @@ struct SettingsHeroCard: View {
         SettingsMetrics.cardCornerRadius
     }
 
-    private var maxHeroHeight: CGFloat? {
-        dynamicTypeSize.isAccessibilitySize ? nil : (layoutClass.isPad ? 228 : 220)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: spacing.s16) {
             VStack(alignment: .leading, spacing: spacing.s8) {
@@ -77,13 +73,19 @@ struct SettingsHeroCard: View {
             }
 
             if statusItems.isEmpty == false {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(spacing: 12) {
-                        statusChips
+                ViewThatFits(in: .horizontal) {
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(statusItems.prefix(3)) { item in
+                                SettingsStatusChip(descriptor: item)
+                                    .fixedSize(horizontal: true, vertical: true)
+                            }
+                        }
                     }
-                } else {
-                    HStack(spacing: 12) {
-                        statusChips
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(statusItems.prefix(3)) { item in
+                            SettingsStatusChip(descriptor: item, expands: true)
+                        }
                     }
                 }
             }
@@ -91,7 +93,7 @@ struct SettingsHeroCard: View {
         .padding(.top, 24)
         .padding(.horizontal, SettingsMetrics.screenHorizontal)
         .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, minHeight: 208, maxHeight: maxHeroHeight, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 208, alignment: .topLeading)
         .background(heroBackground)
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -123,45 +125,52 @@ struct SettingsHeroCard: View {
         Color(SemanticColorTokens.foundationOnSettingsHero)
     }
 
-    @ViewBuilder
-    private var statusChips: some View {
-        ForEach(Array(statusItems.prefix(3))) { item in
-            SettingsStatusChip(descriptor: item)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
-        }
-    }
 }
 
 struct SettingsStatusChip: View {
     let descriptor: SettingsStatusDescriptor
+    var expands = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var caption: some View {
+        Text(descriptor.title).lifeboardFont(.caption2).foregroundStyle(heroInk)
+    }
+
+    private var value: some View {
+        Text(descriptor.value).lifeboardFont(.bodyStrong).foregroundStyle(heroInk)
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            Image(systemName: descriptor.systemImage)
-                .font(.lifeboard(.caption2))
-                .foregroundStyle(iconColor)
-                .frame(width: 14, height: 14)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(descriptor.title)
-                    .lifeboardFont(.caption2)
-                    .foregroundStyle(heroInk)
-                    .lineLimit(2)
-
-                Text(descriptor.value)
-                    .lifeboardFont(.bodyStrong)
-                    .foregroundStyle(heroInk)
-                    .lineLimit(2)
+            // At accessibility sizes the symbol would expand into the value.
+            // Its adjacent caption already conveys the same information.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: descriptor.systemImage)
+                    .font(.lifeboard(.caption2))
+                    .foregroundStyle(iconColor)
+                    .frame(minWidth: 14)
+                    .accessibilityHidden(true)
             }
-            // The title owns the row's width; trailing values truncate first.
-            // Without this a summary and chevron crushed "Due Soon Nudges" to
-            // three letters a line.
-            .layoutPriority(1)
+
+            ViewThatFits(in: .horizontal) {
+                if expands && !dynamicTypeSize.isAccessibilitySize {
+                    HStack(spacing: 8) {
+                        caption.fixedSize()
+                        Spacer(minLength: 0)
+                        value.fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    caption
+                    value
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .frame(minHeight: SettingsMetrics.chipMinHeight, alignment: .leading)
+        .frame(maxWidth: expands ? .infinity : nil, minHeight: SettingsMetrics.chipMinHeight, alignment: .leading)
+        .accessibilityElement(children: .combine)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color.lifeboard(.surfacePrimary).opacity(0.34))

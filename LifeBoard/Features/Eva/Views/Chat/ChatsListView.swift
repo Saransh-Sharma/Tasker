@@ -95,13 +95,7 @@ struct ChatsListView: View {
                             }
                             .padding(.horizontal, Theme.Spacing.sm)
                             .padding(.vertical, Theme.Spacing.sm)
-                            .lifeboardPremiumSurface(
-                                cornerRadius: Radius.card,
-                                fillColor: EvaChatSunriseGlass.glassFill,
-                                strokeColor: EvaChatSunriseGlass.glassBorder,
-                                accentColor: EvaChatSunriseGlass.primary,
-                                level: .e1
-                            )
+                            .lifeBoardWidgetGlass(cornerRadius: Radius.card)
                             .staggeredAppearance(index: index)
                             #if os(macOS)
                                 .swipeActions {
@@ -153,6 +147,7 @@ struct ChatsListView: View {
                 }
             }
             .navigationTitle("Chats")
+            .observeScenicPanel("evaHistory")
             #if os(iOS) || os(visionOS)
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $search, prompt: "Search chats")
@@ -288,13 +283,7 @@ struct ChatsListView: View {
             }
         }
         .padding(Theme.Spacing.xl)
-        .lifeboardPremiumSurface(
-            cornerRadius: 28,
-            fillColor: EvaChatSunriseGlass.glassFill,
-            strokeColor: EvaChatSunriseGlass.glassBorder,
-            accentColor: EvaChatSunriseGlass.primary,
-            level: .e1
-        )
+        .lifeBoardWidgetGlass(cornerRadius: 28)
         .padding(.horizontal, Theme.Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

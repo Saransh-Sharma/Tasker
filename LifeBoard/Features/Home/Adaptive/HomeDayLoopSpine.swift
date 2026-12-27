@@ -54,7 +54,8 @@ struct HomeDayRitualRow: View {
             }
             .buttonStyle(.plain)
             .padding(16)
-            .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .featureHeaderArtwork(.home, cornerRadius: Radius.card)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.card)
             // The ritual grows out of the row you tapped rather than sliding in
             // from the edge as an unrelated screen — it is the same day, opened.
             // Already gated on Reduce Motion, Catalyst and -UI_TESTING inside.

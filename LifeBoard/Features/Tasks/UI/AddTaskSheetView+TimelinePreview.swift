@@ -76,16 +76,21 @@ struct TaskTimelinePreview: View {
                 }
                 .padding(ClayLayoutMetrics.md)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [role.softSurface, ClayColorTokens.glassStrong],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                )
+                .background(alignment: .bottomTrailing) {
+                    Color.clear
+                        .featureHeaderArtwork(.capture, enabled: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                                              cornerRadius: Radius.card)
+                        // Keep the active time range and duration free of artwork.
+                        .frame(height: 60)
+                        .mask(LinearGradient(stops: [
+                            .init(color: .clear, location: 0.46),
+                            .init(color: .black, location: 0.74)
+                        ], startPoint: .leading, endPoint: .trailing))
+                        .opacity(0.68)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                .lifeBoardWidgetGlass(cornerRadius: Radius.card)
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                         .stroke(role.border.opacity(0.82), lineWidth: 1)

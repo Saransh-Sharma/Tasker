@@ -162,6 +162,7 @@ public struct AddTaskSheetView: View {
         // keep their own identifiers instead of inheriting this one.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("addTask.view")
+        .observeScenicPanel("capture")
         // On the root so it is an ancestor of every field: the Mac's
         // accessibility cancel and VoiceOver's scrub reach Cancel from anywhere.
         .accessibilityAction(.escape, handleCancel)
@@ -171,6 +172,7 @@ public struct AddTaskSheetView: View {
         .presentationDetents([.medium, .large], selection: $selectedDetent)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Radius.modal)
+        .presentationBackground(.clear)
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         .sheet(isPresented: $showTimeEditor) {
             TaskTimeEditorSheet(viewModel: viewModel)
@@ -778,9 +780,19 @@ private struct AddTaskErrorView: View {
     }
 }
 
-/// The sheet's canvas: the semantic page color, not the Sunrise gradient.
+/// Borrow the host's light through the sheet material without starting a
+/// second landscape behind the keyboard or the nested date picker.
 private struct AddTaskBackground: View {
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        let solid = opaque || contrast == .increased || typeSize.isAccessibilitySize
         Color.lifeboard(.bgCanvas)
+            .opacity(solid ? 1 : 0.70)
+            .background(.regularMaterial)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

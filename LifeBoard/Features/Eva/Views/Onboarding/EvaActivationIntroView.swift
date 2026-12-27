@@ -26,7 +26,7 @@ struct EvaActivationIntroView: View {
 
     var body: some View {
         EvaActivationStageView(
-            showsAmbientBackground: false,
+            showsAmbientBackground: true,
             contentHorizontalPaddingOverride: stageHorizontalPaddingOverride,
             contentTopPaddingOverride: 0,
             footer: {
@@ -45,6 +45,7 @@ struct EvaActivationIntroView: View {
             }
         }
         .accessibilityIdentifier("eva.activation.intro")
+        .observeScenicPanel("evaIntro")
     }
 
     private var mediaPanel: some View {
@@ -53,7 +54,7 @@ struct EvaActivationIntroView: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color.lifeboard(.surfacePrimary),
+                            Color.lifeboard(.surfacePrimary).opacity(0.24),
                             Color.lifeboard(.accentWash).opacity(0.62),
                             Color.lifeboard(.surfacePrimary)
                         ],

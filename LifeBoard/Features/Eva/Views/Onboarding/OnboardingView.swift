@@ -130,7 +130,7 @@ struct OnboardingView: View {
                 .padding(.horizontal, Theme.Spacing.xl)
             }
             .padding()
-            .background(Color.lifeboard(.bgCanvas))
+            .background { FeatureScenicCanvas(.evaConversation) }
             .navigationTitle("Welcome")
             .toolbar(.hidden)
         }

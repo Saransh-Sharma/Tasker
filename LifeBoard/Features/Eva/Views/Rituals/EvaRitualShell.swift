@@ -73,7 +73,7 @@ struct EvaRitualShell<Content: View, Footer: View>: View {
                 footer()
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
-                    .background(Color(SemanticColorTokens.foundationSurfaceRaised))
+                    .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
             }
         }
         .animation(MotionProfile.localState.animation(reduceMotion: reduceMotion), value: orientation)

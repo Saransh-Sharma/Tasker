@@ -93,7 +93,7 @@ struct SetupCenterHomeCard: View {
             .padding(SwiftUITokens.spacing.s12)
             // Clay, never glass — this invitation sits on Home, which already
             // owns the screen's hero.
-            .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.card)
             .padding(.vertical, 8)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home.setupCenter.card")
@@ -189,7 +189,7 @@ struct OnboardingFirstActionCard: View {
                     .accessibilityLabel(String(localized: "Dismiss"))
             }
             .padding(16)
-            .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.card)
             .lifeboardFirstLight(trigger: spotlight, tint: Color.lifeboard(.accentPrimary))
             .accessibilityIdentifier("home.onboarding.firstAction")
             .onAppear {

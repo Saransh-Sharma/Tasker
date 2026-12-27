@@ -3,6 +3,11 @@
 import hashlib,json,shutil,subprocess,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+if (ROOT / 'docs/design/blender/runtime.json').is_file():
+    import sys
+    python = ROOT / '.venv/bin/python'
+    subprocess.run([str(python) if python.is_file() else sys.executable, 'scripts/scene_art/package.py', '--catalog', 'AmbientSurfaces', '--install'], cwd=ROOT, check=True)
+    raise SystemExit(0)
 p=ROOT/'docs/design/ambient-surfaces/manifest.json'
 m=json.loads(p.read_text())
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()

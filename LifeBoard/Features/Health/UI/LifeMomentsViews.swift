@@ -215,7 +215,7 @@ struct LifeMomentsView: View {
         }
         .accessibilityIdentifier("lifeMoments.workspace")
         .background {
-            GrainedCanvas()
+            FeatureScenicCanvas(.lifeMoment)
         }
         .navigationTitle("Life moments")
         .searchable(text: $searchText, prompt: "Search moments")
@@ -324,7 +324,7 @@ private struct LifeMomentFocusedDetail: View {
         }
         .padding(20)
         .featureHeaderArtwork(.moment)
-        .lifeBoardClaySurface(.raised, cornerRadius: Radius.largeCard)
+        .lifeBoardWidgetGlass(cornerRadius: Radius.largeCard)
         .accessibilityElement(children: .contain)
     }
 

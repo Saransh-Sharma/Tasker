@@ -126,8 +126,7 @@ struct EvaDestination: View {
     /// the shared root header, which is where a back control belongs and where
     /// it stays legible while the keyboard covers everything below it.
     ///
-    /// Clay rather than glass: `DESIGN.md` allows one hero glass object per
-    /// screen and Eva's composer is it. This is chrome, not a decision surface.
+    /// The badge and its disclosure share one glass background.
     private var evaTopStrip: some View {
         HStack(spacing: Theme.Spacing.xs) {
             privacyBadge
@@ -140,7 +139,7 @@ struct EvaDestination: View {
         }
         .padding(.horizontal, Theme.Spacing.xs)
         .frame(minHeight: 40)
-        .lifeboardChromeSurface(cornerRadius: Theme.CornerRadius.lg, level: .e1, useNativeGlass: false)
+        .lifeBoardGlassSurface(cornerRadius: Theme.CornerRadius.lg)
         .fixedSize(horizontal: isPrivacyDetailExpanded == false, vertical: false)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.Spacing.lg)

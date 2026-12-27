@@ -1236,14 +1236,13 @@ struct ChatContainerView: View {
         )
         .environmentObject(appManager)
         .environment(llm)
-        .background(Color.lifeboard(.bgCanvas))
         .sheet(isPresented: $showChats) {
             ChatsListView(currentThread: $currentThread, isPromptFocused: $isPromptFocused)
                 .environmentObject(appManager)
                 .presentationSizing(.form)
                 .presentationDragIndicator(.hidden)
                 .presentationDetents([.medium, .large])
-                .presentationBackground(Color.lifeboard(.bgElevated))
+                .presentationBackground { EvaSheetPaint() }
                 .presentationCornerRadius(Theme.CornerRadius.modal)
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleChatHistory)) { _ in

@@ -1,0 +1,354 @@
+{
+  "Shade_AmbientSurface_bodyHeader_dark": {
+    "bytes": 108689,
+    "sha256": "c8c0f7eec82b77b7281a5526c0eac26fb6e6995331a405ead351e292693a9a23"
+  },
+  "Shade_AmbientSurface_bodyHeader_light": {
+    "bytes": 111870,
+    "sha256": "ca00baf470d49e5f26335a259c6e7631a70c70ca53ac6a158d30a0c70d0da9dd"
+  },
+  "Shade_AmbientSurface_captureHeader_dark": {
+    "bytes": 116351,
+    "sha256": "462f937ed4903bf8fcf8b991832a2aee2b5a8dbfb4cd17a833942373e933198b"
+  },
+  "Shade_AmbientSurface_captureHeader_light": {
+    "bytes": 119848,
+    "sha256": "e72750761e7a018d9a8108ec43eca109329992fabc2e9e921c607e9e3b14987c"
+  },
+  "Shade_AmbientSurface_careHeader_dark": {
+    "bytes": 139816,
+    "sha256": "7aec87935a5cf08ca54d7ed6d993e9d5db703b481ddbf989a17895761a3b79aa"
+  },
+  "Shade_AmbientSurface_careHeader_light": {
+    "bytes": 144177,
+    "sha256": "d05827a680963a1dab9729d3c7c12d86420d234f77cd79d9d1671a3773df1e58"
+  },
+  "Shade_AmbientSurface_evaHeader_dark": {
+    "bytes": 118820,
+    "sha256": "3d14cf26ba53190ecf5bc2691976401935a64440ba0784b49e4c6a3b7e351309"
+  },
+  "Shade_AmbientSurface_evaHeader_light": {
+    "bytes": 122276,
+    "sha256": "7fe30cdad317aff98daf889df0833bd5c4574c3edb65ef45f67789e48c538efe"
+  },
+  "Shade_AmbientSurface_fastingHeader_dark": {
+    "bytes": 105940,
+    "sha256": "f3f12df0d9002f5567b7372db7ea40f57cb8de0b0f2fcf1f65ab2072d6b8f706"
+  },
+  "Shade_AmbientSurface_fastingHeader_light": {
+    "bytes": 109196,
+    "sha256": "6bcfbe47562490134db2bdfd6572fccd402e9a86068bb483c5241beb039c9d97"
+  },
+  "Shade_AmbientSurface_goalsHeader_dark": {
+    "bytes": 188055,
+    "sha256": "12312bf9966ba2f901a2807838f1ce6bf3aa3958902b1b5480bc76822b838330"
+  },
+  "Shade_AmbientSurface_goalsHeader_light": {
+    "bytes": 215144,
+    "sha256": "83e40c9ab337d2477ecd6296037ee11a5d18b88bb550b7afe59f53d5b9356bc2"
+  },
+  "Shade_AmbientSurface_homeHeader_dark": {
+    "bytes": 122451,
+    "sha256": "d64d21e0dbd4be5e46575c0594ef1842c64f0a5928d4f269ff11b9e9653d16d6"
+  },
+  "Shade_AmbientSurface_homeHeader_light": {
+    "bytes": 129190,
+    "sha256": "b589628fac795bef4e4b1257e04ab0c7bd6efd59aefdfc0127b13bd91ee2c066"
+  },
+  "Shade_AmbientSurface_insightsHeader_dark": {
+    "bytes": 196803,
+    "sha256": "fa284fc6de10368013aa8c563f444f8355c4cc59a3adaef6737cca27ad5e7dcd"
+  },
+  "Shade_AmbientSurface_insightsHeader_light": {
+    "bytes": 225406,
+    "sha256": "d018aa1e557ec4915534c0ef0acf6634895bb21ffbf8be4041e23c140d32a627"
+  },
+  "Shade_AmbientSurface_journalHeader_dark": {
+    "bytes": 107708,
+    "sha256": "fa57aeebf028462cf5ce354b70e14d04f3b7a854cc50c8094b0fc991787451df"
+  },
+  "Shade_AmbientSurface_journalHeader_light": {
+    "bytes": 109290,
+    "sha256": "597768f2059adb32e8a9e9fa9a19fee181471c4e3635ba7c1e8e2cc058a37025"
+  },
+  "Shade_AmbientSurface_momentHeader_dark": {
+    "bytes": 114411,
+    "sha256": "be9c3e544bf8a352287f4ef2205d402d800e0bd3c8f20f01e561a054a52e5754"
+  },
+  "Shade_AmbientSurface_momentHeader_light": {
+    "bytes": 118523,
+    "sha256": "9493e753e795b8f863e7ffea902f00c461f9da6ba3ac362506498e63d0b836e6"
+  },
+  "Shade_AmbientSurface_movementHeader_dark": {
+    "bytes": 202147,
+    "sha256": "d10e3ff34570bde541d12e61b75e2b7ab38eb2d2c3510bee141b9f1c52dd5da0"
+  },
+  "Shade_AmbientSurface_movementHeader_light": {
+    "bytes": 215862,
+    "sha256": "7d5ceb2d6c0260620bf709b53b6029920461f2ba82232fad34053159947fb264"
+  },
+  "Shade_AmbientSurface_nutritionHeader_dark": {
+    "bytes": 111228,
+    "sha256": "db2e015f485a5fabff4e23b4b49398c4bad5c407a60f9bf2b4e2a0a4e0529de8"
+  },
+  "Shade_AmbientSurface_nutritionHeader_light": {
+    "bytes": 114377,
+    "sha256": "e292a027a87b37be5918dcbc9f1e879a564be8f13c6a2029130814027bda638e"
+  },
+  "Shade_AmbientSurface_planHeader_dark": {
+    "bytes": 116225,
+    "sha256": "7a24005a61bf981efdfc4f2a9fd858ef5d89d8146a208857e6efc7461625f469"
+  },
+  "Shade_AmbientSurface_planHeader_light": {
+    "bytes": 119148,
+    "sha256": "63c7bcacaf561ea7a72514df079d879af55695804b7d49c07d0da44c84fe33de"
+  },
+  "Shade_AmbientSurface_routinesHeader_dark": {
+    "bytes": 204449,
+    "sha256": "9993a3abf1a10947cb05ee7530db96fcf5d1d410323843d1f3e9ddac2f18c49f"
+  },
+  "Shade_AmbientSurface_routinesHeader_light": {
+    "bytes": 229732,
+    "sha256": "7f1c4495f8c57613c5341b2cf75c93b56338b2fd879d79d5236a7da55f7f2b25"
+  },
+  "Shade_AmbientSurface_sleepHeader_dark": {
+    "bytes": 115811,
+    "sha256": "64001578a638973710f788b9784c239ef0a77b26c947ef9a6011e8183a0dbc44"
+  },
+  "Shade_AmbientSurface_sleepHeader_light": {
+    "bytes": 120114,
+    "sha256": "de24572b0db91f80f6f0bc461e9cba77667981ea382911f79021cfef2c34be12"
+  },
+  "Shade_AmbientSurface_trackHeader_dark": {
+    "bytes": 109711,
+    "sha256": "3333b9c844e00637a5ce910d15c0955c4b146b0dc9bfbf4382d6fa473b7522e7"
+  },
+  "Shade_AmbientSurface_trackHeader_light": {
+    "bytes": 112480,
+    "sha256": "4ee63dfb14c17702f9b00b4199aae942fcbbd579a139074900a43e8be2e8a589"
+  },
+  "Shade_AmbientSurface_workoutHeader_dark": {
+    "bytes": 109128,
+    "sha256": "99fcffbe059304bcd0979c68fdcca7e67ac65b39b54c6cdfef81021e2aaa800d"
+  },
+  "Shade_AmbientSurface_workoutHeader_light": {
+    "bytes": 113463,
+    "sha256": "453d5792d1ac0f3a83bed350fbfd5377b735cb058e25e81e05d40b0671c9357e"
+  },
+  "Shade_HomeCardScene_bodyMetric_dark": {
+    "bytes": 94986,
+    "sha256": "c3ff03c5d3f9900b34603da53fae3ba90a035d5be24506c36ddd1f94383d08a7"
+  },
+  "Shade_HomeCardScene_bodyMetric_light": {
+    "bytes": 100200,
+    "sha256": "4b7a0e1a0bcb07de3a80377d8b3878cbfd95b44146ada35f80e1b9d481028319"
+  },
+  "Shade_HomeCardScene_care_dark": {
+    "bytes": 124247,
+    "sha256": "8dd9e3ee5af1301eb958912cc520b79f522562d571c2aa47bc7a4c177665a3b3"
+  },
+  "Shade_HomeCardScene_care_light": {
+    "bytes": 129743,
+    "sha256": "a1ad1a7081a0f961a538bbac146a493e072a567fd85b679e17cc5b770cc32555"
+  },
+  "Shade_HomeCardScene_compactTimeline_dark": {
+    "bytes": 200889,
+    "sha256": "ccf4a7768cc2cfaeb9f0e035a155c5aba59127d117a33b4da8fde3aee6142207"
+  },
+  "Shade_HomeCardScene_compactTimeline_light": {
+    "bytes": 216249,
+    "sha256": "e1ef52057567b8c3e76801570c515ed693bae8b101f5653a6a419c5fe6b93270"
+  },
+  "Shade_HomeCardScene_evaConversation_dark": {
+    "bytes": 104377,
+    "sha256": "5ef690dbf67be32360ed91663b9b021ed80aeeeb37cd79efb7706f49224b0147"
+  },
+  "Shade_HomeCardScene_evaConversation_light": {
+    "bytes": 109512,
+    "sha256": "e82925a58e22a56e4b2eb293243536bd214d1a1be273314f2eaf50232d935ea3"
+  },
+  "Shade_HomeCardScene_fasting_dark": {
+    "bytes": 91787,
+    "sha256": "8057396f037d8ca85cc432cca5b0bb4a54f5678bf26b49af162720e3d5159951"
+  },
+  "Shade_HomeCardScene_fasting_light": {
+    "bytes": 95681,
+    "sha256": "ca8586a81ab8c5d9773172a7bf8a01033b6fec200546f5c821497fde72c43fa6"
+  },
+  "Shade_HomeCardScene_focusNow_dark": {
+    "bytes": 103805,
+    "sha256": "de86c00bbe631addf5d2e2323f53daf0a4b7953002eae7a31ee5f5250d159d64"
+  },
+  "Shade_HomeCardScene_focusNow_light": {
+    "bytes": 110053,
+    "sha256": "f2fcab76908385f77aba06c1b80589d0e183ee819c41f335b7acf704e946f358"
+  },
+  "Shade_HomeCardScene_goals_dark": {
+    "bytes": 198680,
+    "sha256": "c73545145b9cad3dc712d44e59993c0f3a9ea998d8568b3505afb415d0b2c54b"
+  },
+  "Shade_HomeCardScene_goals_light": {
+    "bytes": 210928,
+    "sha256": "fc317fc170a2c423cdf9a9053aeea1a4cd98d86de94da0687dc150e8999ef7eb"
+  },
+  "Shade_HomeCardScene_journal_dark": {
+    "bytes": 92259,
+    "sha256": "4b2bcc5ef05ef158041ba4b360068c14e59acea20d8c62f8f81acdccc06cefd4"
+  },
+  "Shade_HomeCardScene_journal_light": {
+    "bytes": 93166,
+    "sha256": "307bbb8f0360b7dd4876d4d68cda2a1f92187144b4e8faeaa153c6c73727a44a"
+  },
+  "Shade_HomeCardScene_lifeMoment_dark": {
+    "bytes": 98017,
+    "sha256": "24a028bea651f404b5a9dc6233de575a544755b631b6f81e83b6d286428fb57a"
+  },
+  "Shade_HomeCardScene_lifeMoment_light": {
+    "bytes": 100542,
+    "sha256": "a079cc4445b9d6d5f527da6f7a728beec4dfe0bd6830072bcea7744a857f326c"
+  },
+  "Shade_HomeCardScene_lifeSnapshot_dark": {
+    "bytes": 211928,
+    "sha256": "085434191bba5d20cbfcb19d5fa62cf71194222d287581d45e9c67a21e1d95b5"
+  },
+  "Shade_HomeCardScene_lifeSnapshot_light": {
+    "bytes": 217966,
+    "sha256": "206690f13b915805a7bb82450c243826a620a2b9b6a116ad2b515d31f780910a"
+  },
+  "Shade_HomeCardScene_logMeal_dark": {
+    "bytes": 92721,
+    "sha256": "f9ed306e6247b7515d932cacb611c629dc61912d7dc82bb51f89e171d3d46b6e"
+  },
+  "Shade_HomeCardScene_logMeal_light": {
+    "bytes": 96937,
+    "sha256": "58a46aa9c72637ba77800fd5368ff0e75b072a70d96dbf74e518a3c3b2ce159e"
+  },
+  "Shade_HomeCardScene_movement_dark": {
+    "bytes": 206950,
+    "sha256": "e9a97c8b4e1bafec5cc5f3f3eb09b924fe8aa6f16d276030e58fc80892f569a0"
+  },
+  "Shade_HomeCardScene_movement_light": {
+    "bytes": 203391,
+    "sha256": "c4ee3bcc3c2119c846624ac8c6eba4e8c376959bfe3f1674438ad359d9f5da09"
+  },
+  "Shade_HomeCardScene_nutritionSummary_dark": {
+    "bytes": 95288,
+    "sha256": "67dcbf8df4591fb99934ed17f189ec03831ac5795d20a5f9c1bcf8cf0aa51e79"
+  },
+  "Shade_HomeCardScene_nutritionSummary_light": {
+    "bytes": 99182,
+    "sha256": "a772368f3e0a9fd9042fe93cc80521df61a3bf737ac37d3b83cdc62f72129d30"
+  },
+  "Shade_HomeCardScene_progressReflection_dark": {
+    "bytes": 194403,
+    "sha256": "653874f188e41616b92598d9a0d0149339499c8c0e83af16b97cfcf6d947e060"
+  },
+  "Shade_HomeCardScene_progressReflection_light": {
+    "bytes": 207556,
+    "sha256": "948c2455b9a2ca1262d0f36f02c3afbd1ffd13991f17770cce3254b8d91e7514"
+  },
+  "Shade_HomeCardScene_quickCapture_dark": {
+    "bytes": 98123,
+    "sha256": "8aca0e52e0778d804cfbfa89d26698439f4003eb620b28a5a5191b033198cb68"
+  },
+  "Shade_HomeCardScene_quickCapture_light": {
+    "bytes": 102720,
+    "sha256": "c9e52a8b86439563c2f1065e8063fdbdfeaebe9578d1b46dd22d97c4b02905c9"
+  },
+  "Shade_HomeCardScene_recentMeal_dark": {
+    "bytes": 93995,
+    "sha256": "583b1232d789615887ca0e7f8ecdefbfc50b4811774ec9b39e76948376ae89fc"
+  },
+  "Shade_HomeCardScene_recentMeal_light": {
+    "bytes": 100837,
+    "sha256": "8d056959d45b7207281b195bc5e2bac2daf77277a5e2fc80d8c0650bb8de7628"
+  },
+  "Shade_HomeCardScene_routines_dark": {
+    "bytes": 109951,
+    "sha256": "178a26cc979aedece1a5e2fcca13e8aa79318bf51dc9436c1988b36501525de6"
+  },
+  "Shade_HomeCardScene_routines_light": {
+    "bytes": 115650,
+    "sha256": "787c7555516b18e30db0b002a8cb1655ec8cbd6483d30a8d6b7a8fd489a596e1"
+  },
+  "Shade_HomeCardScene_scheduleCapacity_dark": {
+    "bytes": 112290,
+    "sha256": "e5aff8ca04931a93f81fca0ae5a94b9a040e065aa74f4012ebf7e80117bdc72d"
+  },
+  "Shade_HomeCardScene_scheduleCapacity_light": {
+    "bytes": 117698,
+    "sha256": "e6b3713b5f3076809e506c1768fe00b17379a9c7ad0546c4b949a7fc29005034"
+  },
+  "Shade_HomeCardScene_setupChecklist_dark": {
+    "bytes": 105786,
+    "sha256": "cf8dfe2000e4efaac13c15152343713536c46f9d5f013e5fca8f885ab4150fd6"
+  },
+  "Shade_HomeCardScene_setupChecklist_light": {
+    "bytes": 110382,
+    "sha256": "214ef0d62001f58c9d6c56710e40415c0f4a102729e9aabcd35b4a9f12491160"
+  },
+  "Shade_HomeCardScene_sleep_dark": {
+    "bytes": 100377,
+    "sha256": "cb36087199c12b6f5ae6ec3c088686ddb6b921bc4d7396ca5a0311172582dabc"
+  },
+  "Shade_HomeCardScene_sleep_light": {
+    "bytes": 105989,
+    "sha256": "c032dc16703c4b788419b6f6ac93a3a34f77cdfa4f93a42e518bb935399dbc01"
+  },
+  "Shade_HomeCardScene_tasks_dark": {
+    "bytes": 89100,
+    "sha256": "d626589621d6da9b58ccfdd7e0b5a65ec00b12a486300ea7776ea9ab9a4fecd6"
+  },
+  "Shade_HomeCardScene_tasks_light": {
+    "bytes": 92316,
+    "sha256": "2856a5481406aa86a777cfa3fa677f272f6cff4b390607b672e1b207552e02ab"
+  },
+  "Shade_HomeCardScene_workout_dark": {
+    "bytes": 88429,
+    "sha256": "36852c3c782c811836849a6ecf504fa3b17e88d5bc39f930c6658f6c40bafb7e"
+  },
+  "Shade_HomeCardScene_workout_light": {
+    "bytes": 94454,
+    "sha256": "84d895fbfe86c63548cb31ec8605d71f93a1aa00ef60462ffcc671c908899cc7"
+  },
+  "SkyCloud": {
+    "bytes": 196608,
+    "sha256": "1462f61f362ebd6508032a26fa82b5a49a9586b3826a90dd5a3d0783dd643572"
+  },
+  "SkyDawn": {
+    "bytes": 4764672,
+    "sha256": "9754142b257a9e01c42a039c5ca0688250f6c0e8121ab9e592f0984053d3fe20"
+  },
+  "SkyFilm": {
+    "bytes": 131072,
+    "sha256": "1ffe990cfd3c7c990f4cfa0b439946fb9af3045688195dccdcb98f370e85be4b"
+  },
+  "SkyGeometry": {
+    "bytes": 4764672,
+    "sha256": "9758019998ca387d0411cede51074cf8037269bfce3c6b8f8d94a78e042c89f4"
+  },
+  "SkyGoldenHour": {
+    "bytes": 4764672,
+    "sha256": "0f1857a86853bab5392d44563a751998fd39d68397bab30211ab960b262b12d5"
+  },
+  "SkyMidday": {
+    "bytes": 4764672,
+    "sha256": "902e81adfce7677e93931902c0892a45cb83183e65bfd8b2d991c2b724441783"
+  },
+  "SkyMorning": {
+    "bytes": 4764672,
+    "sha256": "5dfe819cf061b63c97bc550a95239edf7ae23bb50a724b94f1b42418e9ac3a81"
+  },
+  "SkyNight": {
+    "bytes": 4764672,
+    "sha256": "4dc31aec2c97bff2118c55527c7bc3007673f9b3d12fc82052779d88c5c8d0e9"
+  },
+  "SkyReservoir": {
+    "bytes": 262144,
+    "sha256": "ff07f65b6f4b6bc19566dfe74f93e5de961d7871c3afb74ab2ee6b3b18e4170e"
+  },
+  "SkyTwilight": {
+    "bytes": 4764672,
+    "sha256": "4d2dc9259d316762059fc9ec87597bbd7df5b539e1f969e568f418bd6a7fa967"
+  }
+}

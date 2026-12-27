@@ -490,12 +490,20 @@ struct FoundationPerformanceReadiness: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.scenePhase) private var scenePhase
 
+    // The legacy benchmark explicitly compares Balanced/Atmosphere.
+    // The Depth lane observes the saved preference and never writes it.
+    private var measureDepth: Bool {
+        ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_MEASURE_DEPTH")
+    }
+
     private var policy: FoundationPerformancePolicy {
         let process = ProcessInfo.processInfo
         let motion = !LifeBoardAnimation.animationsDisabled(reduceMotion: reduceMotion) && UIView.areAnimationsEnabled
         let ready = motion && shaderReady && !reduceMotion && !reduceTransparency && !process.isLowPowerModeEnabled
             && process.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue
-            && preferences.comfortProfile == .balanced && preferences.renderingTier == .ambient2D && scenePhase == .active
+            && (measureDepth ? preferences.renderingTier == .enhanced3D && preferences.comfortProfile != .calm
+                             : preferences.comfortProfile == .balanced && preferences.renderingTier == .ambient2D)
+            && scenePhase == .active
         return FoundationPerformancePolicy(ready: ready, description:
             "motion=\(motion);shader=\(shaderReady);comfort=\(preferences.comfortProfile.rawValue);ambient=\(preferences.renderingTier.rawValue);lowPower=\(process.isLowPowerModeEnabled);thermal=\(process.thermalState.rawValue);reduceMotion=\(reduceMotion);reduceTransparency=\(reduceTransparency);maximumHz=\(UIScreen.main.maximumFramesPerSecond)")
     }
@@ -506,6 +514,7 @@ struct FoundationPerformanceReadiness: View {
             .accessibilityIdentifier(policy.ready ? "foundation.performance.ready" : "foundation.performance.blocked")
             .accessibilityLabel(policy.description)
             .task {
+                guard !measureDepth else { return }
                 preferences.comfortProfile = .balanced
                 preferences.renderingTier = .ambient2D
             }

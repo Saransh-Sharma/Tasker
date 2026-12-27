@@ -2224,7 +2224,7 @@ struct GoalsDestinationView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 80)
         }
-        .background { GrainedCanvas() }
+        .background { FeatureScenicCanvas(.goals) }
         .navigationTitle("Goals")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("track.goals.destination")
@@ -2411,7 +2411,7 @@ struct RoutinesDestinationView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 80)
         }
-        .background { GrainedCanvas() }
+        .background { FeatureScenicCanvas(.routines) }
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("track.routines.destination")

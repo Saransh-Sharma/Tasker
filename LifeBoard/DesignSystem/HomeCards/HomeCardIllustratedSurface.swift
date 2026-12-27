@@ -12,13 +12,9 @@ struct HomeCardIllustratedSurface: ViewModifier {
             .tint(palette.color(for: .foreground))
             .frame(maxWidth: .infinity, minHeight: style.minimumHeight, alignment: .topLeading)
             .background {
-                Color.clear.lifeBoardRaisedClayCard(palette: palette, cornerRadius: 24)
-                    .overlay {
-                        if showsScene { HomeCardScene(style: style) }
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                if showsScene { HomeCardScene(style: style) }
             }
             .clipShape(.rect(cornerRadius: 24))
+            .lifeBoardWidgetGlass(cornerRadius: 24, palette: palette)
     }
 }

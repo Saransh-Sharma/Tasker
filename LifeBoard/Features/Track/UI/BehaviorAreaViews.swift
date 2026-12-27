@@ -59,7 +59,7 @@ struct BehaviorNativeAreasView: View {
 
     var body: some View {
         ZStack {
-            Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea()
+            FeatureScenicCanvas(area == .trackers ? .lifeSnapshot : .care).ignoresSafeArea()
             ScrollView {
                 LazyVStack(spacing: dynamicTypeSize.isAccessibilitySize ? 24 : 20) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -451,14 +451,18 @@ extension BehaviorNativeAreasView {
                     .font(.caption)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
-            Spacer()
+            // Draw only in the free space between the label and the control.
+            // The background cannot change how much width either one gets.
+            Spacer(minLength: 0)
+                .frame(height: 44)
+                .featureHeaderArtwork(title == "Trackers" ? .track : .care, cornerRadius: Radius.field)
+                .layoutPriority(-1)
             Button(actionTitle, systemImage: "plus", action: action)
                 .buttonStyle(.lifeBoardChip)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier(title == "Trackers" ? "track.tracker.new" : "track.medication.new")
         }
         .padding(.top, 4)
-        .featureHeaderArtwork(title == "Trackers" ? .track : .care)
     }
 
     private func medicationResolution(

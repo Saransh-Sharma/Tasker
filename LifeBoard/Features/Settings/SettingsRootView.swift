@@ -294,10 +294,9 @@ struct SettingsRootView: View {
                     .padding(.horizontal, spacing.screenHorizontal)
                     .padding(.top, spacing.s16)
                 premiumCategoryContent(route)
-                if route == .dataAndHelp {
-                    SettingsFooterView()
-                }
+                if route == .dataAndHelp { SettingsFooterView() }
             }
+            .containerRelativeFrame(.horizontal)
             .padding(.bottom, premiumBottomClearance)
         }
         .scrollIndicators(.hidden)

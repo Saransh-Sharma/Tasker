@@ -38,11 +38,7 @@ struct HomeOnboardingGuidanceBanner: View {
             Spacer()
         }
         .padding(16)
-        .background(OnboardingTheme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .stroke(OnboardingTheme.border, lineWidth: 1)
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
         .accessibilityIdentifier("home.onboarding.guide")
     }
 }

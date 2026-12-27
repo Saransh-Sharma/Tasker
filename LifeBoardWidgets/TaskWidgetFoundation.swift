@@ -241,6 +241,8 @@ struct TaskWidgetScene<Content: View>: View {
 struct TaskWidgetContainerBackgroundModifier: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorSchemeContrast) private var contrast
     let enabled: Bool
 
     @ViewBuilder
@@ -249,7 +251,7 @@ struct TaskWidgetContainerBackgroundModifier: ViewModifier {
             content
                 .tint(WidgetBrand.actionPrimary)
                 .containerBackground(for: .widget) {
-                    if reduceTransparency {
+                    if reduceTransparency || renderingMode != .fullColor || contrast == .increased {
                         WidgetBrand.canvasWarm
                     } else {
                         LinearGradient(
@@ -262,6 +264,9 @@ struct TaskWidgetContainerBackgroundModifier: ViewModifier {
                             endPoint: .bottomTrailing
                         )
                         .overlay {
+                            RadialGradient(colors: [WidgetBrand.sunriseGold.opacity(0.23), .clear],
+                                           center: UnitPoint(x: 0.72, y: 0.10),
+                                           startRadius: 0, endRadius: 148)
                             LinearGradient(
                                 colors: [
                                     WidgetBrand.sunriseGold.opacity(0.14),

@@ -33,13 +33,7 @@ struct SlashCommandPickerView: View {
                     .padding(.horizontal, Theme.Spacing.md)
                     .padding(.vertical, Theme.Spacing.sm)
                     .tint(EvaChatSunriseGlass.primary)
-                    .lifeboardPremiumSurface(
-                        cornerRadius: Radius.card,
-                        fillColor: EvaChatSunriseGlass.glassFill,
-                        strokeColor: EvaChatSunriseGlass.glassBorder,
-                        accentColor: EvaChatSunriseGlass.primary,
-                        level: .e1
-                    )
+                    .lifeBoardWidgetGlass(cornerRadius: Radius.card)
                     .padding(.horizontal, Theme.Spacing.lg)
                     .accessibilityIdentifier("chat.command_picker.search")
 
@@ -129,13 +123,7 @@ private struct SlashCommandRowView: View {
         .padding(.horizontal, Theme.Spacing.md)
         .padding(.vertical, Theme.Spacing.sm)
         .frame(minHeight: 44)
-        .lifeboardPremiumSurface(
-            cornerRadius: Radius.card,
-            fillColor: EvaChatSunriseGlass.glassFill,
-            strokeColor: EvaChatSunriseGlass.glassBorder,
-            accentColor: EvaChatSunriseGlass.primary,
-            level: .e1
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
     }
 
     private var highlightedCommand: Text {

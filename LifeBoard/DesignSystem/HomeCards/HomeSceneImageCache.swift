@@ -6,6 +6,7 @@ import UIKit
 final class HomeSceneImageCache {
     static let shared = HomeSceneImageCache()
     private let images = NSCache<NSString, UIImage>()
+    private let responses = NSCache<NSString, UIImage>()
     private var pending: [String: Task<UIImage?, Never>] = [:]
     private(set) var preparationCount = 0
     #if DEBUG
@@ -29,6 +30,23 @@ final class HomeSceneImageCache {
     init() {
         images.totalCostLimit = 32 * 1024 * 1024
         images.countLimit = 48
+        responses.totalCostLimit = 16 * 1024 * 1024
+        responses.countLimit = 24
+    }
+
+    func response(_ key: String) async -> UIImage? {
+        let name = "Shade_" + key.replacingOccurrences(of: "|", with: "_")
+        if let cached = responses.object(forKey: name as NSString) { return cached }
+        if let task = pending[name] { return await task.value }
+        let task = Task.detached(priority: .utility) { () -> UIImage? in
+            guard let bytes = NSDataAsset(name: name)?.data, let image = UIImage(data: bytes) else { return nil }
+            return image.preparingForDisplay() ?? image
+        }
+        pending[name] = task
+        defer { pending[name] = nil }
+        guard let image = await task.value, let pixels = image.cgImage else { return nil }
+        responses.setObject(image, forKey: name as NSString, cost: pixels.height * pixels.bytesPerRow)
+        return image
     }
 
     func key(kind: DashboardWidgetKind, dark: Bool, assetName: String? = nil) -> String {

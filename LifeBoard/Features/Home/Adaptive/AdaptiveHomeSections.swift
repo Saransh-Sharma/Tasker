@@ -82,7 +82,8 @@ struct AdaptiveHomeNowSection: View {
                     captureRouter: captureRouter,
                     palette: palette
                 )
-                .lifeBoardFloatingClayCard(palette: palette)
+                .homeAmbientArtwork(.focusNow)
+                .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette)
             } else if let candidate = store.contextSelection.candidates.first {
                 HomeContextCard(
                     candidate: candidate,

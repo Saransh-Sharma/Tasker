@@ -51,7 +51,7 @@ struct HomeNeedsAttentionSection: View {
             }
         }
         .padding(14)
-        .lifeBoardRaisedClayCard(palette: palette)
+        .lifeBoardWidgetGlass(palette: palette)
         .accessibilityIdentifier("home.needsAttention")
     }
 }
@@ -154,7 +154,17 @@ struct HomeContextCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-        .lifeBoardFloatingClayCard(palette: palette)
+        .background {
+            HomeCardScene(style: .init(kind: .tasks, preset: .wide))
+                .padding(.trailing, 40)
+                .mask(LinearGradient(stops: [
+                    .init(color: .clear, location: 0.32),
+                    .init(color: .black, location: 0.68),
+                    .init(color: .black, location: 0.80),
+                    .init(color: .clear, location: 0.92)
+                ], startPoint: .leading, endPoint: .trailing))
+        }
+        .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(candidate.title)
         .accessibilityHint(candidate.reason.message)

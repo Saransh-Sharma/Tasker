@@ -71,7 +71,7 @@ struct PlanCapacityCard: View {
             }
         }
         .homeAmbientArtwork(.scheduleCapacity)
-        .foundationClayCard()
+        .foundationClayCard(floating: true)
         .accessibilityIdentifier("plan.capacity")
     }
 }
