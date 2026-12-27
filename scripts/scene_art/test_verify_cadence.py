@@ -60,7 +60,7 @@ class ScopedCadenceTests(unittest.TestCase):
                 self.verify("settings-eva")
 
     def test_reject_outlier_stale_frames_and_one_slow_window(self):
-        for field, value in (("maxGapMs", 100.001), ("reducedFrames", 1), ("source", "drawable"),
+        for field, value in (("maxGapMs", 100.0004), ("maxGapMs", 100.001), ("reducedFrames", 1), ("source", "drawable"),
                              ("maxDrawableMs", -1)):
             with self.subTest(field=field):
                 data = sample("eva")

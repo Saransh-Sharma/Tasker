@@ -13,11 +13,14 @@ parser.add_argument("--target", type=float, default=20, help="Minimum average an
 parser.add_argument("--max-gap-ms", type=float, default=100, help="Longest permissible gap including edges")
 parser.add_argument("--minimum-marker", type=int, choices=[12,21,65,90],
                     help="Also require this milestone for every included route")
+parser.add_argument("--require-route", action="append", choices=sorted(expected), default=[],
+                    help="Additional required route, repeatable for nonstandard batches")
 parser.add_argument("--scoped", action="store_true", help="Require stable scene-specific measurements")
 args = parser.parse_args()
 if not (0 < args.target <= 120 and 0 < args.max_gap_ms < float("inf")):
     parser.error("Expected a rate in (0, 120] and a finite positive maximum gap")
 required = set(expected) if args.all_routes else standard | sustained
+required.update(args.require_route)
 target = args.target
 data = {}
 failed = []

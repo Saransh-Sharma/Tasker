@@ -32,3 +32,14 @@ class FrameTimingTests(unittest.TestCase):
                         dict(peakAfterUs="0,1,2")):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.sample(**changes)
+
+    def test_timer_and_main_actor_delivery(self):
+        before = "-300,0,1000,2000,3000,4000,4000,600,-250,3100,3200,3300,3400,3500,3900,_,3600,-900,-500,1"
+        after = "10000,11000,132000,132500,133000,134000,134000,100,10500,133001,133002,133003,133004,133005,133006,_,_,_,_,0"
+        trace = self.sample(peakBeforeUs=before, peakAfterUs=after)
+        self.assertEqual(trace["before"]["entered"] - trace["before"]["enqueue"], 400)
+        self.assertIsNone(trace["after"]["deadline"])
+        for bad in (after.replace("133002", "133000"), after[:-1] + "1", after.replace("10500", "12000"),
+                    after.replace("133004", "_"), after.replace("_,_,_,_,0", "135000,_,_,_,0")):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.sample(peakBeforeUs=before, peakAfterUs=bad)

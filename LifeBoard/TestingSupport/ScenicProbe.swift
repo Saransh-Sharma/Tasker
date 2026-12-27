@@ -1,0 +1,197 @@
+#if DEBUG
+import UIKit
+import os
+
+/// Observe the existing main loop only in opted-in measurements. A pulse is
+/// scoped to synchronous driver fan-out. Layout-triggered frames have no pulse.
+@MainActor
+enum ScenicPulse {
+    struct Stamp: Sendable {
+        let deadline, delivered: Double
+        let events: Int
+    }
+    static var current: Stamp?
+    static var sleepAt = 0.0
+    static var wokeAt = 0.0
+    static let log = OSLog(subsystem: "LifeBoard", category: "Scenic")
+    static let profiling = ProcessInfo.processInfo.environment["LIFEBOARD_SCENIC_PROFILE"] == "1"
+    static func event(_ name: StaticString) {
+        if profiling { os_signpost(.event, log: log, name: name) }
+    }
+    static let observe: Void = {
+        let activities = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.afterWaiting.rawValue
+        let observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, 0) { _, activity in
+            MainActor.assumeIsolated {
+                if activity == .beforeWaiting { sleepAt = CACurrentMediaTime() }
+                else { wokeAt = CACurrentMediaTime() }
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+    }()
+}
+
+/// Measure only when explicitly requested. The simulator SDK has no presentation
+/// callback, so its samples are completed frames observed by the main thread.
+nonisolated final class ScenicProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    struct Submission: Sendable {
+        let number: Int
+        let offered: Double
+        var delivery: Delivery?
+    }
+
+    /// Single writer in order: worker -> command callback -> MainActor.
+    /// The presentation handler uses only the immutable submission number.
+    /// Copy the values into the locked path only when observation finishes.
+    final class Delivery: @unchecked Sendable {
+        let pulse: ScenicPulse.Stamp?
+        var worker = 0.0
+        var locked = 0.0
+        var unlocked = 0.0
+        var finish = 0.0
+        var released = 0.0
+        var enqueue = 0.0
+        var entered = 0.0
+        var sleepAt = 0.0
+        var wokeAt = 0.0
+        init(pulse: ScenicPulse.Stamp?) { self.pulse = pulse }
+    }
+
+    private typealias Point = (time: Double, frame: Int?)
+    private struct Path {
+        let offered, requested, acquired, encoded, callback: Double
+        var observed: Double?
+        var gpu: Double?
+        var delivery: [Double]?
+        var events = 0
+    }
+
+    private var shown: [Point] = []
+    private var paths: [Int: Path] = [:]
+    private var acquisitions: [(time: Double, wait: Double)] = []
+    private var busyTicks: [Double] = []
+    private var start: Double?
+    private var finished: [(time: Double, cost: Double, detailed: Bool, frame: Int?)] = []
+    private var cpuStart: (time: Double, cpu: Double)?
+
+    func acquired(at time: Double, requested: Double) {
+        lock.withLock {
+            if acquisitions.count < 4096 { acquisitions.append((time, time - requested)) }
+        }
+    }
+
+    func skipped(at time: Double) {
+        lock.withLock {
+            if busyTicks.count < 4096 { busyTicks.append(time) }
+        }
+    }
+
+    func returned(_ submission: Submission, requested: Double, acquired: Double,
+                  encoded: Double, callback: Double) {
+        lock.withLock {
+            submission.delivery?.locked = CACurrentMediaTime()
+            guard paths.count < 4096 else { return }
+            paths[submission.number] = Path(offered: submission.offered, requested: requested,
+                                            acquired: acquired, encoded: encoded, callback: callback)
+        }
+        submission.delivery?.unlocked = CACurrentMediaTime()
+    }
+
+    func record(presentation: Double, submission: Submission? = nil) {
+        guard presentation > 0 else { return }
+        lock.withLock {
+            if shown.count < 4096 { shown.append((presentation, submission?.number)) }
+        }
+    }
+
+    private var cpu: Double {
+        Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)) / 1e9
+    }
+
+    func complete(at time: Double, cost: Double, detailed: Bool, submission: Submission? = nil) {
+        lock.withLock {
+            if start == nil { start = time }
+            guard let start, time - start <= 91, finished.count < 4096 else { return }
+            if cpuStart == nil && time - start >= 6 { cpuStart = (time, cpu) }
+            finished.append((time, cost, detailed, submission?.number))
+            if let id = submission?.number {
+                paths[id]?.observed = time
+                paths[id]?.gpu = cost
+                if let d = submission?.delivery {
+                    paths[id]?.delivery = [d.worker, d.locked, d.unlocked, d.finish, d.released, d.enqueue,
+                                           d.entered, d.sleepAt, d.wokeAt, d.pulse?.deadline ?? 0, d.pulse?.delivered ?? 0]
+                    paths[id]?.events = d.pulse?.events ?? 0
+                }
+            }
+        }
+    }
+
+    /// Join the actual endpoints, including on hardware where presentation
+    /// handlers can arrive out of order. Only relative microseconds leave
+    /// this probe. A boundary gap has no pair to attribute to a frame.
+    private func peakTrace(_ samples: [Point], first: Double, last: Double) -> String {
+        guard let left = samples.first, let right = samples.last else { return "" }
+        var longest = max(left.time - first, last - right.time)
+        var pair: (Point, Point)?
+        for (a, b) in zip(samples, samples.dropFirst()) where b.time - a.time > longest {
+            longest = b.time - a.time
+            pair = (a, b)
+        }
+        func timing(_ point: Point) -> String? {
+            guard let id = point.frame, let path = lock.withLock({ paths[id] }),
+                  let observed = path.observed, let gpu = path.gpu else { return nil }
+            let times = [path.offered, path.requested, path.acquired, path.encoded, path.callback, observed, point.time]
+            let values = times.map { $0 - first } + [gpu]
+            guard values.allSatisfy({ $0.isFinite && abs($0) < 120 }) else { return nil }
+            var fields = values.map { String(Int(($0 * 1_000_000).rounded())) }
+            if let extra = path.delivery {
+                fields += extra.map { value in
+                    value > 0 && abs(value - first) < 120 ? String(Int(((value - first) * 1e6).rounded())) : "_"
+                }
+                fields.append(String(path.events))
+            }
+            return fields.joined(separator: ",")
+        }
+        guard let (a, b) = pair, let prior = timing(a), let next = timing(b) else { return "" }
+        return " peakBeforeUs=\(prior) peakAfterUs=\(next)"
+    }
+
+    func report(until seconds: Int) -> String {
+        // No sorting, string formatting, or window scans under the render lock.
+        let (start, cpuStart, finished, shown, acquisitions, busyTicks) = lock.withLock {
+            (self.start, self.cpuStart, self.finished, self.shown, self.acquisitions, self.busyTicks)
+        }
+        guard let start, let cpuStart, let end = finished.last?.time,
+              seconds >= 12, end > cpuStart.time else { return "" }
+        // Exclude launch, the five-second interaction burst and the most
+        // recent second, which may still have a pending presentation.
+        let first = start + 6, last = start + Double(seconds - 1)
+        let work = finished.filter { $0.time >= first && $0.time < last }
+        #if targetEnvironment(simulator)
+        let source = "completion"
+        let samples: [Point] = work.map { ($0.time, $0.frame) }
+        #else
+        let source = "drawable"
+        let samples = shown.filter { $0.time >= first && $0.time < last }.sorted { $0.time < $1.time }
+        #endif
+        let points = samples.map { $0.time }
+        let trace = peakTrace(samples, first: first, last: last)
+        let gaps = zip(points + [last], [first] + points).map { ($0 - $1) * 1000 }.sorted()
+        let gpu = work.map { $0.cost * 1000 }.sorted()
+        let bins = stride(from: 6, through: seconds-6, by: 5).map { i -> Int in
+            let left = start + Double(i)
+            return points.filter { $0 >= left && $0 < left + 5 }.count
+        }
+        let pct = 100 * (cpu - cpuStart.cpu) / (end - cpuStart.time)
+        let waits = acquisitions.filter { $0.time >= first && $0.time < last }.map { $0.wait * 1000 }.sorted()
+        let busy = busyTicks.filter { $0 >= first && $0 < last }.count
+        let slow = work.filter { !$0.detailed }.count
+        let p95 = gpu.isEmpty ? 0 : gpu[(gpu.count-1)*95/100]
+        return " source=\(source) idleFrames=\(points.count) idleSeconds=\(seconds-7)" +
+            " fiveSecondCounts=\(bins.map(String.init).joined(separator: ","))" +
+            " gapP95ms=\(gaps[(gaps.count-1)*95/100]) maxGapMs=\(gaps.last ?? 0)" +
+            " skippedBusy=\(busy) maxDrawableMs=\(waits.last ?? 0)" +
+            " gpuP95ms=\(p95) cpuPercent=\(pct)\(trace) reducedFrames=\(slow)"
+    }
+}
+#endif

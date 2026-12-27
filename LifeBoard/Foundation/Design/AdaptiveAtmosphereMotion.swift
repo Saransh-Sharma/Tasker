@@ -390,6 +390,9 @@ final class ScenicDriver {
     private var listeners: [Listener] = []
     private var display: CADisplayLink?
     private var timer: DispatchSourceTimer?
+    #if DEBUG
+    private var nextDeadline = 0.0
+    #endif
 
     init(clock: AmbientActivityClock?) {
         self.clock = clock
@@ -434,10 +437,23 @@ final class ScenicDriver {
         } else {
             let timer = DispatchSource.makeTimerSource(queue: .main)
             let interval = DispatchTimeInterval.milliseconds(45)
-            timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(1))
+            let deadline = DispatchTime.now() + interval
+            #if DEBUG
+            nextDeadline = CACurrentMediaTime() + 0.045
+            #endif
+            timer.schedule(deadline: deadline, repeating: interval, leeway: .milliseconds(1))
             timer.setEventHandler { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self, self.timer != nil else { return }
+                    #if DEBUG
+                    if DepthPreview.collecting {
+                        let count = max(1, Int(self.timer?.data ?? 1))
+                        ScenicPulse.current = .init(deadline: self.nextDeadline, delivered: CACurrentMediaTime(), events: count)
+                        self.nextDeadline += 0.045 * Double(count)
+                        ScenicPulse.event("TimerDelivery")
+                    }
+                    defer { ScenicPulse.current = nil }
+                    #endif
                     self.tick()
                 }
             }

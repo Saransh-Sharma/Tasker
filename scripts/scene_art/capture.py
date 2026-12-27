@@ -180,7 +180,7 @@ for item in args.shots:
                 report['idle'] = dict(source=info['source'],seconds=elapsed,frames=int(info['idleFrames']),
                     fps=round(mean,2),fiveSecondCounts=counts,worstFiveSecondFPS=worst,
                     reducedFrames=int(info['reducedFrames']),skippedBusy=int(info['skippedBusy']),
-                    **{key:round(float(info[key]),3) for key in ('gapP95ms','maxGapMs','gpuP95ms','cpuPercent','maxDrawableMs')})
+                    **{key:float(info[key]) for key in ('gapP95ms','maxGapMs','gpuP95ms','cpuPercent','maxDrawableMs')})
                 if trace := peak_trace(info):
                     report['idle']['peakUs'] = trace
                 print(route,report['idle'],flush=True)

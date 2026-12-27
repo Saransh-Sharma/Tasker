@@ -872,6 +872,7 @@
 		AAB000000000000000000013 /* SunriseRecurringTaskDeleteConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000012 /* SunriseRecurringTaskDeleteConfirmationView.swift */; };
 		AAB000000000000000000015 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */; };
 		744359EF0C5741708E2227A9 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */; };
+		C6585C31C9AE05D068135438 /* LifeBoard/TestingSupport/ScenicProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BEDB53DD64F0890C19EE837 /* LifeBoard/TestingSupport/ScenicProbe.swift */; };
 		4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB45F46B62CDF4F612D97CC5 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */; };
 		AAB000000000000000000019 /* NeedsReplanTrayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000018 /* NeedsReplanTrayView.swift */; };
 		AAB00000000000000000001B /* NeedsReplanLauncherSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB00000000000000000001A /* NeedsReplanLauncherSheet.swift */; };
@@ -2212,6 +2213,7 @@
 		AAB000000000000000000012 /* SunriseRecurringTaskDeleteConfirmationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SunriseRecurringTaskDeleteConfirmationView.swift; path = LifeBoard/Features/Home/UI/Modals/RecurringTaskDeleteConfirmationView.swift; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift; sourceTree = SOURCE_ROOT; };
 		C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/HomeProductionEvidence.swift; sourceTree = SOURCE_ROOT; };
+		8BEDB53DD64F0890C19EE837 /* LifeBoard/TestingSupport/ScenicProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/ScenicProbe.swift; sourceTree = SOURCE_ROOT; };
 		EB45F46B62CDF4F612D97CC5 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift"; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000018 /* NeedsReplanTrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanTrayView.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanTrayView.swift; sourceTree = SOURCE_ROOT; };
 		AAB00000000000000000001A /* NeedsReplanLauncherSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanLauncherSheet.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanLauncherSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4704,6 +4706,7 @@
 			children = (
 				AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */,
 				C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */,
+				8BEDB53DD64F0890C19EE837 /* LifeBoard/TestingSupport/ScenicProbe.swift */,
 				EB45F46B62CDF4F612D97CC5 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */,
 				AAC000000000000000000001 /* LifeBoard/TestingSupport/MarketingScreenshotScenarioSeeder.swift */,
 			);
@@ -5447,6 +5450,7 @@
 				AAB000000000000000000013 /* SunriseRecurringTaskDeleteConfirmationView.swift in Sources */,
 				AAB000000000000000000015 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift in Sources */,
 				744359EF0C5741708E2227A9 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift in Sources */,
+				C6585C31C9AE05D068135438 /* LifeBoard/TestingSupport/ScenicProbe.swift in Sources */,
 				4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */,
 				AAC000000000000000000002 /* LifeBoard/TestingSupport/MarketingScreenshotScenarioSeeder.swift in Sources */,
 				AAB000000000000000000019 /* NeedsReplanTrayView.swift in Sources */,

@@ -156,10 +156,20 @@ private final class ScenicRenderer: @unchecked Sendable {
     private func enqueue(_ job: Job) {
         worker.async { [self] in
             guard !mailbox.isRetired else { return }
+            #if DEBUG
+            job.frame.submission?.delivery?.worker = CACurrentMediaTime()
+            #endif
             draw(job.frame, height: job.height, detailed: job.detailed) { [self] cost in
                 // Release at GPU completion, independent of UIKit callback latency.
+                #if DEBUG
+                job.frame.submission?.delivery?.finish = CACurrentMediaTime()
+                #endif
                 if cost == nil { mailbox.retire() }
-                if let newest = mailbox.finish() { enqueue(newest) }
+                let newest = mailbox.finish()
+                #if DEBUG
+                job.frame.submission?.delivery?.released = CACurrentMediaTime()
+                #endif
+                if let newest { enqueue(newest) }
                 job.completion(cost)
             }
         }
@@ -219,9 +229,10 @@ private final class ScenicRenderer: @unchecked Sendable {
         #endif
         buffer.addCompletedHandler { command in
             #if DEBUG
+            let callback = CACurrentMediaTime()
             if let submission = frame.submission {
                 timing?.returned(submission, requested: requested, acquired: acquired,
-                                 encoded: encoded, callback: CACurrentMediaTime())
+                                 encoded: encoded, callback: callback)
             }
             #endif
             completion(command.status == .completed ? command.gpuEndTime - command.gpuStartTime : nil)
@@ -352,7 +363,17 @@ final class ScenicView: UIView {
         let frame = tagged
         #endif
         renderer.submit(frame, height: bounds.height, detailed: detailed) { [weak self, weak renderer] cost in
+            #if DEBUG
+            frame.submission?.delivery?.enqueue = CACurrentMediaTime()
+            #endif
             Task { @MainActor in
+                #if DEBUG
+                if let delivery = frame.submission?.delivery {
+                    delivery.entered = CACurrentMediaTime()
+                    delivery.sleepAt = ScenicPulse.sleepAt
+                    delivery.wokeAt = ScenicPulse.wokeAt
+                }
+                #endif
                 guard let self, let renderer, self.renderer === renderer else { return }
                 guard let cost else { self.drop(); return }
                 if self.isHidden { self.isHidden = false }
@@ -591,6 +612,9 @@ struct ScenicStage: UIViewRepresentable {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        #if DEBUG
+        ScenicPulse.event("SkyLayout")
+        #endif
         guard bounds.width > 0, bounds.height > 0 else { return }
         landscape.bounds = bounds
         edgeFade.frame = bounds
@@ -633,6 +657,9 @@ struct ScenicStage: UIViewRepresentable {
             translation: translation, highQuality: true, disc: CGPoint(x: x/w, y: (y-translation)/h),
             lunar: stage.lunar, dark: stage.dark, responseAge: stage.paused ? -1 : stage.clock?.responseAge(at: time) ?? -1))
         let cover = SkyLight.cover(time)
+        #if DEBUG
+        ScenicPulse.event("SkyTransactionBegin")
+        #endif
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let centre = CGPoint(x: w/2, y: h/2 + translation)
@@ -654,6 +681,9 @@ struct ScenicStage: UIViewRepresentable {
         }
         stage.orbit.move(to: CGPoint(x: x, y: y), cover: cover)
         CATransaction.commit()
+        #if DEBUG
+        ScenicPulse.event("SkyTransactionEnd")
+        #endif
         let sample = Int(time * 2)
         if lastLight != sample {
             lastLight = sample

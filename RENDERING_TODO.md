@@ -90,3 +90,14 @@
 - [x] Sign a separate arm64 preview and verify the app, Share and Widgets. Keep the submitted archive and personal installation intact.
 - [ ] Isolate the 96.903 ms callback-to-main interval in the [failed Eva repeat](docs/design/blender/eva-starters.md#a-failed-repeat-on-eva). Check actual presentation on hardware before tuning.
 - [ ] Exercise starter selection from the guide during sheet dismissal with an unfinished command. Verify VoiceOver and real translations.
+
+## Home relevance, glass and pacing follow-up
+
+- [x] Confirm the rendering branch, review status, disposable simulator and preserved baseline.
+- [ ] Split frame delivery, lock, mailbox and main actor timing. Verify exact thresholds and complete workloads.
+- [ ] Compare unchanged, instrumented and optimized workloads. Retain failures and limits.
+- [ ] Remove decorative Home tile art, preserve native content and check the glass across phases.
+- [ ] Resolve empty Home content before packing. Reproduce a closed day with unscheduled work.
+- [ ] Protect guide selections through dismissal and test accessible prompts.
+- [ ] Verify trials, interactions, assets, guards and previews. Publish sanitized evidence.
+- [ ] Qualify physical presentation, power, recovery, gestures and offline inference before any default change.
