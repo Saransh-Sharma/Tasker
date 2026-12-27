@@ -177,6 +177,20 @@ previous signed preview. The original preview remains separate.
   their limits, and six frozen contract digests differ. The snapshots,
   package pins and limits are unchanged.
 
+### CI checks
+
+SwiftLint 0.65.1 reported 58 findings against the old exact count of 70.
+We ran the same rules on the Swift sources at \`27fd568\` and found 53.
+The five additional matches are conversions from SwiftUI colors for the
+cloud fill, halo, highlight, stars and flock in the original renderer.
+The separate token guard checks new literal constructors and passes.
+We tightened the recorded counts from 19/32/19 to 17/23/18 for fonts,
+shadows and UIKit color calls. The rules and their scope are unchanged.
+
+The iOS workflow stops at the existing project and workspace lockfile
+conflict. The EVA Cloud workflow fails its high-severity dependency audit.
+No dependency, lockfile or cloud deployment changed in this pass.
+
 ## Longer simulator measurements
 
 Version 2.3.0 (8) used the standalone Debug app from `710a214` on the

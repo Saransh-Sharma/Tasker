@@ -45,6 +45,12 @@
 #             deleted (LifeBoardDesign/HomeScreen.swift, TaskRowView/ListView/
 #             SectionView and twelve LifeBoardDesign/Components files); no live
 #             view instantiated them, and they carried these five.
-token_law_font_system	19
-token_law_shadow_usage	32
-token_law_uicolor_constructor	19
+# 2026-12-27  SwiftLint 0.65.1 counted 17 fonts, 23 shadows and 13 UIColor
+#             calls on 27fd568. Adaptive Depth adds five SwiftUI color
+#             conversions for cloud fill, halo, highlight, stars and flock.
+#             These use SkyDetails and SceneHex. The literal constructor
+#             guard in token-law-guardrails.sh passes. Keep counting all
+#             conversions here so the next new call triggers review.
+token_law_font_system	17
+token_law_shadow_usage	23
+token_law_uicolor_constructor	18
