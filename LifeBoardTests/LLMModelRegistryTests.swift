@@ -292,6 +292,40 @@ final class LLMModelRegistryTests: XCTestCase {
         )
     }
 
+    #if DEBUG
+    func testSmokePinsOfflineModelWithoutWritingPreferences() throws {
+        let suiteName = "LLMModelRegistryTests.Smoke.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let catalog = [qwenPointSixName, unsupportedModelName, qwenOptiQName, qwenOptiQName]
+        LLMPersistedModelSelection.persistInstalledModels(catalog, defaults: defaults)
+        defaults.set(qwenPointSixName, forKey: LLMPersistedModelSelection.currentModelKey)
+
+        let matches = LLMDebugSmokeRunner.installedModels(defaults: defaults, requested: qwenOptiQName)
+        XCTAssertEqual(matches.map(\.name), [qwenOptiQName])
+        let runtime = EvaTurnRuntime.offline(model: try XCTUnwrap(matches.first), route: .debugSmoke)
+        XCTAssertFalse(runtime.usesCloud)
+        XCTAssertTrue(runtime.grants.isEmpty)
+        XCTAssertEqual(runtime.modelName, qwenOptiQName)
+        XCTAssertTrue(LLMDebugSmokeRunner.installedModels(defaults: defaults, requested: unsupportedModelName).isEmpty)
+        XCTAssertEqual(LLMPersistedModelSelection.loadInstalledModels(defaults: defaults), catalog)
+        XCTAssertEqual(defaults.string(forKey: LLMPersistedModelSelection.currentModelKey), qwenPointSixName)
+    }
+
+    func testSmokeMeasuresFirstCallbackAndRequiresCompleteSample() {
+        let sample = LLMDebugSmokeRunner.Sample(start: 10)
+        XCTAssertNil(sample.throughput(tokens: 1, end: 12))
+        sample.firstToken(at: 9)
+        XCTAssertNil(sample.firstTokenMs)
+        sample.firstToken(at: 10.250)
+        sample.firstToken(at: 10.500)
+        XCTAssertEqual(sample.firstTokenMs, 250)
+        XCTAssertNil(sample.throughput(tokens: 2, end: 10.1))
+        XCTAssertNil(sample.throughput(tokens: 0, end: 12))
+        XCTAssertEqual(sample.throughput(tokens: 30, end: 12), 15)
+    }
+    #endif
+
     func testSmokeTesterRunCapturesSuccessMetrics() async throws {
         let result = await LLMRuntimeSmokeTester.run(
             model: try XCTUnwrap(ModelConfiguration.getModelByName(qwenOptiQName))

@@ -86,21 +86,28 @@ struct EvaTurnRuntime: Sendable {
                     String(localized: "Download a model in Settings first.")
                 )
             }
-            return EvaTurnRuntime(
-                provider: .offline,
-                modelName: localModelName,
-                route: route,
-                configurationVersion: nil,
-                contractVersion: 0,
-                consentRevision: nil,
-                grants: [],
-                creditReady: true,
-                contextBudget: .offline(model: model),
-                contextRenderMode: .compactOffline,
-                outputProcessingPolicy: .mlxSanitized,
-                timeoutPolicy: .init(firstByteSeconds: 0, inactivitySeconds: 0, resourceSeconds: 0)
-            )
+            return offline(model: model, route: route)
         }
+    }
+
+    /// Freeze the registered local model before prompt assembly. Synthetic
+    /// probes share this path without consulting the account or changing it.
+    @MainActor
+    static func offline(model: ModelConfiguration, route: EvaCloudRoute) -> EvaTurnRuntime {
+        return EvaTurnRuntime(
+            provider: .offline,
+            modelName: model.name,
+            route: route,
+            configurationVersion: nil,
+            contractVersion: 0,
+            consentRevision: nil,
+            grants: [],
+            creditReady: true,
+            contextBudget: .offline(model: model),
+            contextRenderMode: .compactOffline,
+            outputProcessingPolicy: .mlxSanitized,
+            timeoutPolicy: .init(firstByteSeconds: 0, inactivitySeconds: 0, resourceSeconds: 0)
+        )
     }
 
     @MainActor
