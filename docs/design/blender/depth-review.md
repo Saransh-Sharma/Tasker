@@ -158,8 +158,8 @@ previous signed preview. The original preview remains separate.
   static composite on Home and Eva. Explicit GPU disablement retained the
   enhanced composite. Reduce Transparency and increased contrast were
   reviewed separately, including the quick-log controls.
-- Six offline tests cover acceptance boundaries, malformed or mixed sessions,
-  pressure changes, incorrect dimensions and a single slow window. The
+- Ten offline tests cover acceptance boundaries, malformed or mixed sessions,
+  pressure changes, incorrect dimensions, short samples and a single slow window. The
   original 61 captures still pass the historical verifier settings.
 - The Watch scheme rejected its destination because the platform was
   unavailable. Both Watch app and complication sources compiled and linked as
@@ -200,6 +200,13 @@ All three signatures passed local verification. Xcode's App Store validation
 succeeded with a future SDK warning for April 2027. This is the existing
 iOS scheme. The Watch target is separate.
 
+### App Review
+
+Xcode uploaded version 2.3.0 (8) on 27 December 2026. App Store Connect
+processed the build. After associating it with the version and adding test
+instructions, we submitted one item. Apple showed **Waiting for Review**.
+The version uses manual release after approval. The production default remains Atmosphere.
+
 ## App Store update
 
 The view changes with your day. From the first light on the mountains to moonlight on the lake, a new landscape connects Home, Plan, Track, Insights, and Eva.
@@ -208,6 +215,40 @@ The view changes with your day. From the first light on the mountains to moonlig
 • Home and Track are easier to read at larger text sizes, and quick capture stays within reach.
 • Eva’s welcome screen, privacy controls, and message field now make better use of small screens.
 • Switching between sections on iPad is more reliable.
+
+## First phone check
+
+On 27 December 2026 we verified the signed Debug 2.3.0 (8) preview, installed
+it in place on the paired iPhone 15 Plus running iOS 27.2.1 and opened Home.
+The app listing query returned no matching rows. The installation URL matched
+the running executable's directory. The launch and process identifiers
+matched the three fresh receipts. The temporary Depth launch bypassed
+onboarding and left saved detail intact. We did not seed, reset or record
+the phone screen.
+
+The first receipt set showed the Night landscape in light appearance,
+a native Liquid Glass widget and Metal drawing at **607 × 1316** from a
+430 × 932 point viewport at 3×. This is the predicted full size, 798,812
+pixels within the 800,000 pixel budget. The earlier 430 × 932 result
+remains unexplained.
+
+| Home, 12 s marker | Measured value |
+|---|---:|
+| Presented frames in seconds 6–11 | 129 |
+| Mean and only five-second window | 25.8 fps |
+| Presentation gap, p95 / maximum | 49.944 / 66.584 ms |
+| GPU p95 / maximum drawable wait | 10.794 / 0.446 ms |
+| Process CPU | 37.685% of one core |
+| Replaced poses / reduced frames / detail changes | 0 / 0 / 0 |
+
+The [short sample](phone-home-2.3.0.json) fails the 90-second requirement.
+A later read showed a different screen and no matching active process.
+No continuous idle claim follows from these five seconds. The GPU tail
+exceeded 8 ms, but the receipt does not establish eight slow frames in
+a twelve-frame window. Low Power Mode was off and the reported thermal
+state was nominal at the marker. Brightness and battery cost were not
+measured. This was a wired development run. We still need fresh,
+uninterrupted Home and Eva runs and a separate visual check.
 
 ## Hardware runbook
 
@@ -234,7 +275,10 @@ Only nonzero drawable presentation timestamps on hardware can qualify.
 A simulator completion receipt, mismatched launch, interrupted run, wrong
 screen, inset, non-Metal path, quality change or missing milestone fails
 validation. Keep failed trials separately. Retain only anonymous measurement
-summaries for publication.
+summaries for publication. The verifier emits a diagnostic JSON summary
+for a matched 12, 21 or 65 second milestone and exits unsuccessfully.
+Only the full 90 second milestone can pass. Save intermediate receipts
+separately before changing screens. A later surface can replace them.
 
 Before changing the default, compare three cold and three warm trials per main
 workload. Measure unplugged energy and thermals against the verified preceding

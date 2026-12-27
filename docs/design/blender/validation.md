@@ -43,6 +43,12 @@ The Run Tests action passed all 10 selected XCTest cases on iOS Simulator. These
 
 ## Physical preview
 
+For version 2.3.0 (8), see the [first phone check](depth-review.md#first-phone-check).
+It records the full-size landscape, the short presentation sample and the
+missing sustained measurements.
+
+### Earlier preview
+
 The signed development preview installed and launched on the paired iPhone 15 Plus. The app reported a native glass widget and a Metal completion at 26.68 seconds with 309 frames in one run. The phone selected the smaller 430 × 932 surface. Subsequent checks could not establish uninterrupted rendering at 65 or 90 seconds. Preview receipts count scene drawing and widget appearance. They do not capture private phone screenshots or prove that the user was still looking at the app. The simulator is the source of both videos.
 
 The iPhone became unavailable to Xcode before the editor and settings refinements could be installed. The signed Debug product passed deep signature and checksum verification. The local install and launch command (`build/Alive/Install and Open LifeBoard.command`) targets the paired phone. It checks the build hashes and bundle ID before installing, then opens the Depth preview. It neither resets the app nor seeds the device with the simulator workspace. The command depends on the current local build directory and a valid development profile.
@@ -60,8 +66,9 @@ Cycles produces the camera-matched terrain, glossy surfaces, shadows and direct 
    The preview override lasts for the launch and leaves the saved detail intact.
 2. Run Home and Eva separately. Start a fresh launch for each, open the target
    promptly and leave the screen untouched for at least 90 seconds. Confirm
-   the active screen and watch for interruptions. The preview counters are
-   local to the process, so exclude mixed-screen runs.
+   the active screen and watch for interruptions. Match the launch, process
+   and scene. Use a single session for the full measurement. The inset
+   preview has separate receipts.
 3. Check the new `Library/Caches/LifeBoard-frames.txt` receipt. Require a fresh
    timestamp, the expected phase, a full 90-second milestone and `source=drawable`.
    On a phone, the idle frame count comes from nonzero presentation timestamps.

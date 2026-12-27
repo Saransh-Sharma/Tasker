@@ -68,7 +68,9 @@
 - [x] Verify the iPad root switcher and the edge blend after reproducing the Plan tap failure twice.
 - [x] Recheck light-appearance foregrounds on the Night plate and compare the full set of root captures.
 - [ ] Measure extended idle windows, verify the non-Metal paths and run separate visible-motion checks.
-- [ ] Verify extension packaging, prepare a new signed preview, document results and update PR #94.
+- [x] Verify the two iOS extensions and prepare a new signed preview. Keep the original build.
+- [x] Install and launch 2.3.0 (8) in place on the paired iPhone. Verify the new surface size and retain the failed duration check.
+- [ ] Document the extended measurements and update PR #94.
 - [ ] Later, run hardware presentation, energy, thermals, local-model latency, gestures, VoiceOver, iPad and installed Watch validation. Keep release on Atmosphere.
 
 ## App Store update
@@ -76,4 +78,4 @@
 - [x] Confirm LifeBoard 2.2.2 (7) is Ready for Distribution and select 2.3.0 (8) for review.
 - [x] Prepare the App Store draft and release notes for 2.3.0. Select manual release after approval.
 - [x] Verify Release settings and validate the 2.3.0 (8) archive with Apple.
-- [ ] Upload the new build, check processing, associate it with the update and submit for App Review.
+- [x] Upload the new build, check processing, associate it with the update and submit for App Review. Apple confirmed Waiting for Review.
