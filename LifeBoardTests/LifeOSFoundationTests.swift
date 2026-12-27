@@ -1757,7 +1757,71 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(frames.offer(2), .retired)
     }
 
+    func testScenicDrawableRespectsPixelLimitAfterRounding() {
+        func surface(_ w: CGFloat, _ h: CGFloat, _ scale: CGFloat, detailed: Bool = true) -> CGSize {
+            ScenicBudget.drawableSize(for: CGSize(width: w, height: h), displayScale: scale, detailed: detailed)
+        }
+        XCTAssertEqual(surface(393, 852, 3), CGSize(width: 590, height: 1278))
+        XCTAssertEqual(surface(430, 932, 3), CGSize(width: 607, height: 1316))
+        XCTAssertEqual(surface(430, 932, 3, detailed: false), CGSize(width: 430, height: 932))
+        for width in stride(from: 300, through: 1040, by: 7) {
+            for height in stride(from: 320, through: 1400, by: 13) {
+                let size = surface(CGFloat(width), CGFloat(height), 3)
+                XCTAssertLessThanOrEqual(size.width * size.height, 800_000)
+            }
+        }
+    }
+
+    @MainActor
+    func testScenicDriverSharesOnePulseAndStopsWhenEmpty() {
+        let clock = AmbientActivityClock()
+        let driver = clock.scenicDriver
+        let primary = ScenicSkyView(frame: .zero)
+        let preview = ScenicSkyView(frame: .zero)
+        driver.update(primary, idle: true)
+        driver.update(preview, idle: true)
+        driver.update(preview, idle: true)
+        XCTAssertEqual(driver.surfaceCount, 2)
+        XCTAssertTrue(driver.isIdling)
+        XCTAssertFalse(driver.isInteractive)
+        driver.update(primary, idle: false)
+        XCTAssertTrue(driver.isInteractive)
+        XCTAssertFalse(driver.isIdling)
+        driver.remove(primary)
+        XCTAssertTrue(driver.isIdling)
+        XCTAssertFalse(driver.isInteractive)
+        driver.remove(preview)
+        XCTAssertEqual(driver.surfaceCount, 0)
+        XCTAssertFalse(driver.isInteractive || driver.isIdling)
+        XCTAssertFalse(driver === AmbientActivityClock().scenicDriver)
+    }
+
     #if DEBUG
+    @MainActor
+    func testScenicMeasurementDoesNotMixScreensOrHidePressure() {
+        let size = CGSize(width: 393, height: 852)
+        func target(_ placement: AtmospherePlacement, inset: Bool = false) -> ScenicMeasurement.Target {
+            let frame = ScenicFrame(asset: "CelestialMorningBackground", placement: placement, inset: inset,
+                                    time: 100, translation: 0, highQuality: true, disc: .zero,
+                                    lunar: false, dark: false, responseAge: -1)
+            return .init(frame: frame, viewport: size, scale: 3)
+        }
+        let home = ScenicMeasurement(target: target(.home))
+        for i in 0...240 {
+            home.completed(at: 100 + Double(i) / 20, size: size, cost: 0.001, detailed: i != 150)
+        }
+        XCTAssertEqual(home.changes, 2)
+        XCTAssertEqual(home.milestone, 2)
+        XCTAssertTrue(home.probe.report(until: 12).hasSuffix("reducedFrames=1"))
+        let eva = ScenicMeasurement(target: target(.eva))
+        XCTAssertNotEqual(eva.target, home.target)
+        XCTAssertNotEqual(eva.id, home.id)
+        XCTAssertEqual(eva.milestone, 0)
+        home.probe.record(presentation: 115)
+        XCTAssertEqual(eva.probe.report(until: 12), "")
+        XCTAssertNotEqual(target(.focusedPresentation), target(.focusedPresentation, inset: true))
+    }
+
     func testScenicProbeReportsSingleFiveSecondWindow() {
         let probe = ScenicProbe()
         for frame in 0...240 {

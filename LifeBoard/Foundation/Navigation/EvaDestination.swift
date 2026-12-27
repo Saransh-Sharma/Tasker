@@ -8,6 +8,7 @@ struct EvaDestination: View {
     @Environment(\.evaComposerBottomClearance) private var composerBottomClearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isPrivacyDetailExpanded = false
     /// The badge must say where Eva's context actually goes: when cloud Eva is
     /// active, "on-device" is false.
@@ -155,18 +156,19 @@ struct EvaDestination: View {
         } label: {
             HStack(spacing: Theme.Spacing.xs) {
                 Image(systemName: usesCloudEva ? "cloud" : "lock.shield")
-                    .font(.lifeboard(.caption1))
+                    .font(.caption)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 if isPrivacyDetailExpanded {
                     Text(privacyBadgeTitle)
                         .font(.lifeboard(.caption1))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
                 }
             }
             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             .padding(.horizontal, Theme.Spacing.sm)
-            .frame(minWidth: 40, minHeight: 40)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -188,6 +190,19 @@ struct EvaDestination: View {
         usesCloudEva ? String(localized: "Cloud · only what you allow") : String(localized: "On \(DeviceNoun.this)")
     }
 
+    private struct SharingLabelStyle: LabelStyle {
+        let compact: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            if compact {
+                configuration.icon.font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(minWidth: 44)
+            } else {
+                Label(configuration)
+            }
+        }
+    }
+
     private var evidenceSharingMenu: some View {
         Menu {
             Toggle("Body data", isOn: $sharingPolicy.permitsBody)
@@ -197,6 +212,7 @@ struct EvaDestination: View {
             Text("Journal access is in Journal settings.")
         } label: {
             Label("Sharing", systemImage: "checkmark.shield")
+                .labelStyle(SharingLabelStyle(compact: typeSize.isAccessibilitySize))
                 .font(.lifeboard(.caption1))
                 .padding(.horizontal, Theme.Spacing.sm)
                 .frame(minHeight: 44)

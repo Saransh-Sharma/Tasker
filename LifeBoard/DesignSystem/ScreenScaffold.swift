@@ -161,15 +161,19 @@ public struct AppRootHeader: View {
                         .lineLimit(usesAccessibilityLayout ? 2 : 1)
                         .fixedSize(horizontal: false, vertical: true)
                         .modifier(OptionalKineticGreeting(isEnabled: model.titleRespondsToTouch))
+                    if usesAccessibilityLayout && contextAccessory == nil {
+                        Spacer(minLength: 0)
+                        trailingActions
+                    }
                 }
                 if let context = model.context {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(context)
-                            .font(usesAccessibilityLayout ? .body : .subheadline)
+                            .font(usesAccessibilityLayout ? .callout : .subheadline)
                             .foregroundStyle(secondaryInk)
                             .lineLimit(usesAccessibilityLayout ? nil : 2)
                             .fixedSize(horizontal: false, vertical: true)
-                        if let contextAccessory {
+                        if !usesAccessibilityLayout, let contextAccessory {
                             contextAccessory
                                 .foregroundStyle(primaryInk)
                         }
@@ -182,41 +186,53 @@ public struct AppRootHeader: View {
             if usesAccessibilityLayout == false {
                 Spacer(minLength: 8)
             }
-            GlassEffectContainer(spacing: 8) {
+            if !usesAccessibilityLayout {
+                trailingActions
+            } else if let contextAccessory {
                 HStack(spacing: 8) {
-                    if let secondaryActions {
-                        secondaryActions
-                    }
-                    if model.captureAvailable {
-                        Button(action: onCapture) {
-                            Image(systemName: captureExpanded ? "xmark" : "plus")
-                                .contentTransition(.symbolEffect(.replace))
-                                // Scales with Dynamic Type up to the point the
-                                // glyph would crowd its 44pt glass button.
-                                .font(.body.weight(.semibold))
-                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        // Same ground as the "More" control beside it: a
-                        // surface backing under the glass, so the glyph reads
-                        // when the sun or moon sits behind the header controls.
-                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                        .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
-                        .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
-                        .lifeBoardGlassIdentity(.capture)
-                        .accessibilityLabel(captureExpanded ? "Close capture" : "Capture")
-                        .accessibilityIdentifier("foundation.capture")
-                    }
+                    contextAccessory
+                        .foregroundStyle(primaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    trailingActions
                 }
+                .frame(maxWidth: .infinity)
             }
-            .frame(
-                maxWidth: usesAccessibilityLayout ? .infinity : nil,
-                alignment: .trailing
-            )
         }
         .frame(minHeight: 52)
         .accessibilityElement(children: .contain)
+    }
+
+    private var trailingActions: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                if let secondaryActions {
+                    secondaryActions
+                }
+                if model.captureAvailable {
+                    Button(action: onCapture) {
+                        Image(systemName: captureExpanded ? "xmark" : "plus")
+                            .contentTransition(.symbolEffect(.replace))
+                            // Scales with Dynamic Type up to the point the
+                            // glyph would crowd its 44pt glass button.
+                            .font(.body.weight(.semibold))
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    // Same ground as the "More" control beside it: a
+                    // surface backing under the glass, so the glyph reads
+                    // when the sun or moon sits behind the header controls.
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                    .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
+                    .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
+                    .lifeBoardGlassIdentity(.capture)
+                    .accessibilityLabel(captureExpanded ? "Close capture" : "Capture")
+                    .accessibilityIdentifier("foundation.capture")
+                }
+            }
+        }
+        .fixedSize()
     }
 }
 
@@ -392,6 +408,9 @@ public struct ScreenScaffold<Content: View>: View {
             canvas
             content
                 .environment(\.lifeBoardScreenScaffoldIsHosted, true)
+                #if DEBUG
+                .environment(\.previewPlacement, mode == .ambient ? placement : .secondary)
+                #endif
                 // Nested EVA and presentation content must never create a
                 // second producer. Critical pages deliberately have no scene.
                 .environment(\.lifeBoardAtmosphereIsHosted, true)

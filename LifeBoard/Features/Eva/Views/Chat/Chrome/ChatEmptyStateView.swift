@@ -10,6 +10,7 @@ struct ChatEmptyStateView: View {
     let onOpenEvaGuide: () -> Void
     var onReviewContext: (() -> Void)? = nil
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lifeBoardMotionContext) private var motionContext
 
@@ -143,13 +144,14 @@ struct ChatEmptyStateView: View {
                                       assetName: FeatureHeaderScene.eva.assetName)
                             .frame(height: 62)
                             .offset(y: -5)
+                            .opacity(typeSize.isAccessibilitySize ? 0.14 : 1)
                             .allowsHitTesting(false)
                     }
 
                     Text("What do you need to plan?")
                         .lifeboardFont(.title1)
                         .foregroundStyle(EvaChatSunriseGlass.navy)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     // What the assistant can see and change, said once, with
@@ -160,7 +162,10 @@ struct ChatEmptyStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("chat.emptyState.scope")
 
-                    HStack(spacing: Theme.Spacing.sm) {
+                    let actions = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.sm))
+                        : AnyLayout(HStackLayout(spacing: Theme.Spacing.sm))
+                    actions {
                         guideButton
                         if let onReviewContext {
                             Button("What \(identity.displayName) sees", action: onReviewContext)
@@ -240,6 +245,7 @@ struct ChatEmptyStateView: View {
             HStack(alignment: .top, spacing: Theme.Spacing.sm) {
                 Image(systemName: chip.icon)
                     .lifeboardFont(.caption1)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(EvaChatSunriseGlass.primary)
                     .frame(width: 32, height: 32)
                     .background(EvaChatSunriseGlass.assistantSurface, in: Circle())
@@ -247,12 +253,12 @@ struct ChatEmptyStateView: View {
                     Text(chip.prompt.title)
                         .lifeboardFont(.callout)
                         .foregroundStyle(EvaChatSunriseGlass.navy)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(chip.prompt.submissionText)
                         .lifeboardFont(.caption1)
                         .foregroundStyle(EvaChatSunriseGlass.navyMuted)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

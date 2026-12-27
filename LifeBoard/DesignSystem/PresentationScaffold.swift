@@ -37,10 +37,13 @@ public struct PresentationScaffold<Content: View>: View {
         // re-derives its own layout class instead of inheriting the window's.
         .lifeboardLiveLayoutEnvironment(initial: presenterLayoutClass)
         .presentationBackground {
-            if mode == .critical || reduceTransparency || contrast == .increased || typeSize.isAccessibilitySize {
+            if mode == .critical || reduceTransparency || contrast == .increased || typeSize.isAccessibilitySize
+                || VisualAppearanceFixture.active?.usesReducedTransparency == true {
                 Color.lifeboard(.bgElevated)
             } else {
-                Rectangle().fill(.thinMaterial)
+                // A sheet carries reading surfaces and its own floating controls.
+                // Tint the semantic canvas without adding another pane of glass.
+                Color.lifeboard(.bgElevated).opacity(0.82)
                     .overlay {
                         let canvas = Color.lifeboard(.bgElevated)
                         let light = DaypartTokens.appearancePalette(for: sky.semanticDaypart, colorScheme: scheme)
@@ -52,6 +55,7 @@ public struct PresentationScaffold<Content: View>: View {
                         ], startPoint: .topTrailing, endPoint: .bottomLeading)
                     }
                     .ignoresSafeArea()
+                    .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
         }

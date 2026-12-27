@@ -34,7 +34,7 @@ extension FoundationShell {
         atmosphereSnapshot: AtmosphereSnapshot
     ) -> some View {
         NavigationStack(path: pathBinding(for: destination)) {
-            ZStack {
+            ZStack(alignment: .top) {
                 activeAtmosphere(for: destination, snapshot: atmosphereSnapshot)
                 ScreenScaffold(mode: .ambient, placement: .root(destination)) {
                     VStack(spacing: 0) {

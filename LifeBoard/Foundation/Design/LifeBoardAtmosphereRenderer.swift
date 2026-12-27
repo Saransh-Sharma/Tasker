@@ -470,6 +470,7 @@ public struct AdaptiveAtmosphere: View {
     @Environment(\.lifeBoardRootActivity) private var rootActivity
     @State private var transitionTrigger = 0
     @State private var orbit = ScenicOrbit()
+    @Environment(\.scenicInset) private var inset
     @Environment(\.ambientActivityClock) private var clock
     @State private var isVisuallyPresent = true
     @State var powerRevision = 0
@@ -670,10 +671,9 @@ extension AdaptiveAtmosphere {
             }
         }
         #if DEBUG
-        .onChange(of: active, initial: true) { _, visible in
-            if visible {
-                DepthPreview.record(.rendering, "\(descriptor.backgroundAsset) \(placement.rawValue) \(policy.effectiveTier.rawValue) \(live ? "metal" : "composite")")
-            }
+        .onChange(of: active ? "\(descriptor.backgroundAsset) \(placement.rawValue) \(policy.effectiveTier.rawValue) \(live ? "metal" : "composite")" : nil,
+                  initial: true) { _, detail in
+            if let detail { DepthPreview.record(.rendering, detail, inset: inset) }
         }
         #endif
         .modifier(VisualTimelineRegistration(isActive: !paused))

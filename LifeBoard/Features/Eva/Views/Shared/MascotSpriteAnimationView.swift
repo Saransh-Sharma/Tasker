@@ -64,6 +64,8 @@ private struct MascotFrames: UIViewRepresentable {
     let images: [CGImage]
     let interval: Double?
 
+    private static let animationKey = "pose"
+
     final class Player: UIView {
         var first: CGImage?
         var interval: Double?
@@ -82,7 +84,7 @@ private struct MascotFrames: UIViewRepresentable {
         guard view.first !== images.first || view.interval != interval else { return }
         view.first = images.first
         view.interval = interval
-        view.layer.removeAnimation(forKey: "pose")
+        view.layer.removeAnimation(forKey: Self.animationKey)
         view.layer.contents = images.first
         guard let interval else { return }
         let poses = CAKeyframeAnimation(keyPath: "contents")
@@ -90,11 +92,11 @@ private struct MascotFrames: UIViewRepresentable {
         poses.calculationMode = .discrete
         poses.duration = interval * Double(images.count)
         poses.repeatCount = .infinity
-        view.layer.add(poses, forKey: "pose")
+        view.layer.add(poses, forKey: Self.animationKey)
     }
 
     static func dismantleUIView(_ view: Player, coordinator: ()) {
-        view.layer.removeAnimation(forKey: "pose")
+        view.layer.removeAnimation(forKey: Self.animationKey)
         view.layer.contents = nil
     }
 }

@@ -6626,7 +6626,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = LifeBoardWatch/LifeBoardWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LifeBoardWatch/Info.plist;
@@ -6652,7 +6652,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = LifeBoardWatchWidgets/LifeBoardWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LifeBoardWatchWidgets/Info.plist;
@@ -6680,7 +6680,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = LifeBoardWidgets/LifeBoardWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				INFOPLIST_FILE = LifeBoardWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -6707,7 +6707,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = LifeBoardShareExtension/LifeBoardShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LifeBoardShareExtension/Info.plist;
@@ -6735,7 +6735,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = LifeBoardShareExtension/LifeBoardShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LifeBoardShareExtension/Info.plist;
@@ -6764,7 +6764,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = LifeBoardWatchWidgets/LifeBoardWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LifeBoardWatchWidgets/Info.plist;
@@ -6838,7 +6838,8 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LIFEBOARD_MARKETING_VERSION = 2.1.0;
+				LIFEBOARD_BUILD_VERSION = 6;
+				LIFEBOARD_MARKETING_VERSION = 2.2.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -6894,7 +6895,8 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LIFEBOARD_MARKETING_VERSION = 2.1.0;
+				LIFEBOARD_BUILD_VERSION = 6;
+				LIFEBOARD_MARKETING_VERSION = 2.2.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -6911,7 +6913,7 @@
 				CODE_SIGN_ENTITLEMENTS = LifeBoard.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = LifeBoard/LifeBoardCatalyst.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				EVA_APP_ATTEST_ENVIRONMENT = development;
 				EVA_CLOUD_BASE_URL = "https://eva-cloud-staging.saransh1337.workers.dev";
@@ -6925,7 +6927,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = "$(LIFEBOARD_MARKETING_VERSION)";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-Wl,-no_warn_duplicate_libraries",
@@ -6950,7 +6952,7 @@
 				CODE_SIGN_ENTITLEMENTS = LifeBoard.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = LifeBoard/LifeBoardCatalyst.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				EVA_APP_ATTEST_ENVIRONMENT = production;
 				EVA_CLOUD_BASE_URL = "https://api.getlifeboard.app";
@@ -6964,7 +6966,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.2.1;
+				MARKETING_VERSION = "$(LIFEBOARD_MARKETING_VERSION)";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-Wl,-no_warn_duplicate_libraries",
@@ -7077,7 +7079,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = LifeBoardWidgets/LifeBoardWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				INFOPLIST_FILE = LifeBoardWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -7102,7 +7104,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = LifeBoardWatch/LifeBoardWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
 				DEVELOPMENT_TEAM = CJ43UNM3AR;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = LifeBoardWatch/Info.plist;

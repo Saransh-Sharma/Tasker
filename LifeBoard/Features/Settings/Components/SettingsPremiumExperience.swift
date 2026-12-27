@@ -460,6 +460,7 @@ struct SettingsLookAndFeelView: View {
                         requestedTier: preferences.renderingTier,
                         comfortProfile: preferences.comfortProfile
                     )
+                    .environment(\.scenicInset, true)
                     .lifeboardDaypartCrossDissolve(trigger: daypartTrigger, daypart: resolvedDaypart)
 
                     HStack(spacing: 8) {

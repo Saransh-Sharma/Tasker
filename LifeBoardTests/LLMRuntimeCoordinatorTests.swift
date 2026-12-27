@@ -383,21 +383,27 @@ final class LLMRuntimeCoordinatorTests: XCTestCase {
     func testBackgroundUnloadTriggersAfterDelay() async {
         let center = NotificationCenter()
         var unloadCount = 0
+        let started = ContinuousClock.now
+        let unloaded = expectation(description: "Background timer unloads the model")
 
         let coordinator = LLMRuntimeCoordinator(
             notificationCenter: center,
-            unloadHandler: { _ in
+            unloadHandler: { reason in
+                XCTAssertEqual(reason, "background_timeout")
+                XCTAssertGreaterThanOrEqual(started.duration(to: .now), .milliseconds(40))
                 unloadCount += 1
+                unloaded.fulfill()
             },
             backgroundUnloadDelayNanoseconds: 40_000_000,
             registerLifecycleObservers: true
         )
 
         center.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
-        try? await _Concurrency.Task.sleep(nanoseconds: 90_000_000)
+        await fulfillment(of: [unloaded], timeout: 2)
 
-        _ = coordinator
-        XCTAssertEqual(unloadCount, 1)
+        withExtendedLifetime(coordinator) {
+            XCTAssertEqual(unloadCount, 1)
+        }
     }
 
     func testReleaseSessionSchedulesIdleUnload() async {

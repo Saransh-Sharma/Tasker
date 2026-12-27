@@ -3,6 +3,8 @@ import SwiftUI
 
 struct ScenicFrame: Sendable {
     let asset: String
+    let placement: AtmospherePlacement
+    let inset: Bool
     let time: TimeInterval
     let translation: CGFloat
     let highQuality: Bool
@@ -227,9 +229,7 @@ final class ScenicView: UIView {
     private var failures = 0
     private var healthySince: TimeInterval?
     #if DEBUG
-    private let probe = HomeReferenceClock.recordsMotion || DepthPreview.enabled ? ScenicProbe() : nil
-    private var completed = 0
-    private var firstFrame: TimeInterval?
+    private var measurement: ScenicMeasurement?
     #endif
     private var lastTick: TimeInterval?
     private var latest: ScenicFrame?
@@ -265,6 +265,9 @@ final class ScenicView: UIView {
     required init?(coder: NSCoder) { fatalError("Use init(frame:)") }
 
     @objc private func releaseMemory(_ note: Notification) {
+        #if DEBUG
+        measurement = nil
+        #endif
         renderer = nil
         isHidden = true
         lastTick = nil
@@ -276,6 +279,10 @@ final class ScenicView: UIView {
     }
 
     private func drop() {
+        #if DEBUG
+        measurement?.interrupt(reason: "gpuFailure")
+        measurement = nil
+        #endif
         renderer = nil
         isHidden = true
         healthySince = nil
@@ -285,6 +292,9 @@ final class ScenicView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        #if DEBUG
+        measurement = nil
+        #endif
         renderer = nil
         isHidden = true
         failures = 0
@@ -299,15 +309,24 @@ final class ScenicView: UIView {
         guard window != nil, bounds.width > 1, bounds.height > 1,
               CACurrentMediaTime() >= retryAfter, let device = gpu else { return }
         let detailed = frame.highQuality && !budget.reduced
-        let scale = min(traitCollection.displayScale * (detailed ? 0.5 : 1.0/3.0),
-                        sqrt(800_000 / (bounds.width*bounds.height)))
-        let size = CGSize(width: max(1,(bounds.width*scale).rounded()),
-                          height: max(1,(bounds.height*scale).rounded()))
+        let size = ScenicBudget.drawableSize(for: bounds.size, displayScale: traitCollection.displayScale,
+                                             detailed: detailed)
+        #if DEBUG
+        if DepthPreview.collecting {
+            let target = ScenicMeasurement.Target(frame: frame, viewport: bounds.size, scale: traitCollection.displayScale)
+            if measurement?.target != target {
+                // Retire the old worker too. Its presentation handlers keep
+                // their original probe, even if both scenes use the same art.
+                renderer = nil
+                measurement = ScenicMeasurement(target: target)
+            }
+        }
+        #endif
         if renderer?.asset != frame.asset || renderer?.size != size {
             surface.drawableSize = size
             renderer = ScenicRenderer(surface,device: device,asset: frame.asset,size: size)
             #if DEBUG
-            renderer?.probe = probe
+            renderer?.probe = measurement?.probe
             #endif
             lastTick = nil
         }
@@ -328,48 +347,12 @@ final class ScenicView: UIView {
                 }
                 if self.budget.observe(seconds: cost, at: now, canPromote: frame.highQuality) { self.drop() }
                 #if DEBUG
-                self.completed += 1
-                if self.firstFrame == nil { self.firstFrame = now }
-                self.probe?.complete(at: now, cost: cost, detailed: detailed)
-                DepthPreview.observe(count: self.completed, elapsed: now-(self.firstFrame ?? now),
-                                     size: size, cost: cost, asset: frame.asset, probe: self.probe)
+                self.measurement?.completed(at: now, size: size, cost: cost, detailed: detailed)
                 #endif
             }
         }
     }
 }
-
-#if DEBUG
-/// Opt-in hardware smoke test, once per milestone. Contains no user content.
-@MainActor
-enum DepthPreview: String {
-    case glass, frames, panel, rendering
-    static let enabled = ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_PREVIEW_DEPTH")
-    private static var recorded: Set<DepthPreview> = []
-
-    private static var milestone = 0
-
-    static func observe(count: Int, elapsed: TimeInterval, size: CGSize, cost: Double, asset: String, probe: ScenicProbe?) {
-        guard enabled || HomeReferenceClock.freezesArtwork || HomeReferenceClock.recordsMotion else { return }
-        guard count >= 3 || HomeReferenceClock.freezesArtwork else { return }
-        let thresholds = [0, 12, 21, 65, 90]
-        guard milestone < thresholds.count, elapsed >= Double(thresholds[milestone]) else { return }
-        let extra = probe?.report(until: thresholds[milestone]) ?? ""
-        milestone += 1
-        recorded.remove(.frames)
-        record(.frames, "\(asset) \(Int(size.width))x\(Int(size.height)) frames=\(count) elapsed=\(elapsed) gpuSeconds=\(cost)\(extra)")
-    }
-
-    static func record(_ milestone: DepthPreview, _ detail: String) {
-        guard enabled || HomeReferenceClock.freezesArtwork || HomeReferenceClock.recordsMotion, recorded.insert(milestone).inserted else { return }
-        let url = URL.cachesDirectory.appending(path: "LifeBoard-\(milestone.rawValue).txt")
-        let proof = "\(detail) \(Date().timeIntervalSince1970)"
-        Task.detached(priority: .utility) {
-            try? proof.write(to: url, atomically: true, encoding: String.Encoding.utf8)
-        }
-    }
-}
-#endif
 
 extension View {
     @ViewBuilder
@@ -477,6 +460,7 @@ struct ScenicOrb: UIViewRepresentable {
 }
 
 struct ScenicStage: UIViewRepresentable {
+    @Environment(\.scenicInset) var inset
     let descriptor: AtmosphereDescriptor
     let placement: AtmospherePlacement
     let clock: AmbientActivityClock?
@@ -497,11 +481,6 @@ struct ScenicStage: UIViewRepresentable {
 }
 
 @MainActor final class ScenicSkyView: UIView {
-    @MainActor private final class ScenicLinkTarget: NSObject {
-        weak var view: ScenicSkyView?
-        @objc func refresh(_ link: CADisplayLink) { view?.tick() }
-    }
-
     private let landscape = ScenicView()
     private let sky = CALayer()
     private let skyFade = CAGradientLayer()
@@ -510,16 +489,13 @@ struct ScenicStage: UIViewRepresentable {
     private let flock = CAShapeLayer()
     private var stars: [(dot: CALayer, period: Double)] = []
     private var stage: ScenicStage?
-    private let target = ScenicLinkTarget()
-    private var display: CADisplayLink?
-    private var idleTimer: DispatchSourceTimer?
+    private var driver: ScenicDriver?
     private var lastLight = -1
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         backgroundColor = .clear
-        target.view = self
         addSubview(landscape)
         layer.addSublayer(sky)
         sky.masksToBounds = true
@@ -574,38 +550,18 @@ struct ScenicStage: UIViewRepresentable {
     }
 
     func stop() {
-        display?.invalidate()
-        display = nil
-        idleTimer?.cancel()
-        idleTimer = nil
+        driver?.remove(self)
+        driver = nil
     }
 
     private func schedule() {
         guard window != nil, let stage, !stage.paused else { stop(); return }
-        if stage.idle {
-            guard idleTimer == nil else { return }
+        let owner = stage.clock?.scenicDriver ?? driver ?? ScenicDriver(clock: nil)
+        if driver !== owner {
             stop()
-            // A display link is advisory and slows down with the idle UI.
-            // Leave a small margin for compositor jitter without running
-            // the 30 Hz interaction clock. A delayed timer samples one pose.
-            let timer = DispatchSource.makeTimerSource(queue: .main)
-            let interval = DispatchTimeInterval.milliseconds(45)
-            timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(1))
-            timer.setEventHandler { [weak self] in
-                MainActor.assumeIsolated {
-                    guard let self, self.idleTimer != nil else { return }
-                    self.tick()
-                }
-            }
-            idleTimer = timer
-            timer.resume()
-        } else if display == nil {
-            stop()
-            let link = CADisplayLink(target: target, selector: #selector(ScenicLinkTarget.refresh(_:)))
-            link.preferredFramesPerSecond = 30
-            link.add(to: .main, forMode: .common)
-            display = link
+            driver = owner
         }
+        owner.update(self, idle: stage.idle)
     }
 
     private func noise(_ seed: Int) -> CGFloat {
@@ -639,9 +595,9 @@ struct ScenicStage: UIViewRepresentable {
         tick()
     }
 
-    func tick() {
+    func tick(at instant: TimeInterval? = nil) {
         guard let stage, window != nil, bounds.width > 1, bounds.height > 1 else { return }
-        let time = stage.paused ? 0 : (stage.clock?.time ?? CACurrentMediaTime())
+        let time = stage.paused ? 0 : (instant ?? stage.clock?.time ?? CACurrentMediaTime())
         let w = bounds.width, h = bounds.height
         let offset = stage.paused ? 0 : stage.scroll?.sampledParallaxContentOffset ?? 0
         let travel = min(1, max(0, offset / 420)) * stage.travel * stage.placement.idleDriftScale
@@ -650,7 +606,8 @@ struct ScenicStage: UIViewRepresentable {
         let x = w * stage.descriptor.celestialAnchorX + sin(time / 10.3) * stage.amplitude
         let anchor = stage.descriptor.celestialAnchorY + stage.placement.celestialAnchorOffset
         let y = h * anchor + sin(time / 13.7) * stage.amplitude * 0.72 + parallax
-        landscape.render(ScenicFrame(asset: stage.descriptor.backgroundAsset, time: time,
+        landscape.render(ScenicFrame(asset: stage.descriptor.backgroundAsset,
+            placement: stage.placement, inset: stage.inset, time: time,
             translation: translation, highQuality: true, disc: CGPoint(x: x/w, y: (y-translation)/h),
             lunar: stage.lunar, dark: stage.dark, responseAge: stage.paused ? -1 : stage.clock?.responseAge(at: time) ?? -1))
         let cover = SkyLight.cover(time)

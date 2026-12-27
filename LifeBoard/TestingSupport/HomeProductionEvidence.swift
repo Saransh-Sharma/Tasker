@@ -222,6 +222,90 @@ struct HomeProductionEvidenceModifier: ViewModifier {
     }
 }
 
+/// Monotonic within one active surface. Never carry Home time or a late
+/// drawable callback into Eva, the settings inset or a resized viewport.
+@MainActor
+final class ScenicMeasurement {
+    struct Target: Equatable {
+        let asset: String
+        let placement: AtmospherePlacement
+        let inset: Bool
+        let viewport: CGSize
+        let scale: CGFloat
+        let dark: Bool
+
+        init(frame: ScenicFrame, viewport: CGSize, scale: CGFloat) {
+            asset = frame.asset
+            placement = frame.placement
+            inset = frame.inset
+            self.viewport = viewport
+            self.scale = scale
+            dark = frame.dark
+        }
+    }
+
+    let target: Target
+    let id = UUID()
+    let probe = ScenicProbe()
+    private var start: Double?
+    private var frames = 0
+    private var wasDetailed: Bool?
+    private(set) var changes = 0
+    private(set) var milestone = 0
+    private static let thresholds = [0, 12, 21, 65, 90]
+
+    init(target: Target) { self.target = target }
+
+    func completed(at time: Double, size: CGSize, cost: Double, detailed: Bool) {
+        guard milestone < Self.thresholds.count else { return }
+        if start == nil { start = time }
+        let elapsed = time - (start ?? time)
+        frames += 1
+        probe.complete(at: time, cost: cost, detailed: detailed)
+        let changed = wasDetailed.map { $0 != detailed } ?? false
+        if changed { changes += 1 }
+        wasDetailed = detailed
+        let threshold = Self.thresholds[milestone]
+        let reached = elapsed >= Double(threshold) && (frames >= 3 || HomeReferenceClock.freezesArtwork)
+        guard reached || changed else { return }
+        if reached { milestone += 1 }
+        guard DepthPreview.collecting else { return }
+        let state = ProcessInfo.processInfo
+        let detail = "\(target.asset) \(Int(size.width))x\(Int(size.height)) frames=\(frames) elapsed=\(elapsed)" +
+            " gpuSeconds=\(cost) scene=\(target.placement.rawValue) session=\(id.uuidString)" +
+            " viewport=\(target.viewport.width)x\(target.viewport.height) scale=\(target.scale) dark=\(target.dark)" +
+            " quality=\(detailed ? "full" : "reduced") changes=\(changes) thermal=\(state.thermalState.rawValue)" +
+            " lowPower=\(state.isLowPowerModeEnabled) marker=\(reached ? threshold : -1)"
+        DepthPreview.record(.frames, detail + (reached ? probe.report(until: threshold) : ""), inset: target.inset)
+    }
+
+    func interrupt(reason: String) {
+        DepthPreview.record(.frames, "\(target.asset) interrupted=\(reason) scene=\(target.placement.rawValue) session=\(id.uuidString)",
+                            inset: target.inset)
+    }
+}
+
+@MainActor
+enum DepthPreview: String {
+    case glass, frames, panel, rendering
+    static let enabled = ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_PREVIEW_DEPTH")
+    static let collecting = enabled || HomeReferenceClock.freezesArtwork || HomeReferenceClock.recordsMotion
+    private static let launch = UUID().uuidString
+    private static let writer = DispatchQueue(label: "LifeBoard.preview.receipts", qos: .utility)
+
+    static func record(_ kind: DepthPreview, _ detail: String, inset: Bool = false) {
+        guard collecting else { return }
+        let filename = "LifeBoard-\(inset ? "inset-" : "")\(kind.rawValue).txt"
+        let url = URL.cachesDirectory.appending(path: filename)
+        let identity = enabled || kind == .frames ? " launch=\(launch) pid=\(ProcessInfo.processInfo.processIdentifier)" : ""
+        let proof = "\(detail)\(identity) \(Date().timeIntervalSince1970)"
+        // Serial writes prevent a delayed initial marker replacing a later one.
+        writer.async {
+            try? proof.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+}
+
 /// Measure only when explicitly requested. The simulator SDK has no presentation
 /// callback, so its samples are completed frames observed by the main thread.
 nonisolated final class ScenicProbe: @unchecked Sendable {

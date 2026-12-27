@@ -58,6 +58,21 @@ extension AdaptiveAtmosphere {
 }
 
 struct ScenicBudget {
+    /// Preserve the native half/third-scale rounding unless it would exceed
+    /// the allocation limit (608 × 1317 is 736 pixels over on a Plus).
+    static func drawableSize(for bounds: CGSize, displayScale: CGFloat, detailed: Bool) -> CGSize {
+        let limit: CGFloat = 800_000
+        let scale = min(displayScale * (detailed ? 0.5 : 1.0 / 3.0),
+                        sqrt(limit / (bounds.width * bounds.height)))
+        var width = max(1, (bounds.width * scale).rounded())
+        var height = max(1, (bounds.height * scale).rounded())
+        if width * height > limit {
+            width = max(1, (bounds.width * scale).rounded(.down))
+            height = max(1, (bounds.height * scale).rounded(.down))
+        }
+        return CGSize(width: width, height: height)
+    }
+
     private(set) var reduced = false
     private var pressure: UInt16 = 0
     private var stableSince: Double?
@@ -124,6 +139,10 @@ nonisolated final class ScenicMailbox<Value: Sendable>: @unchecked Sendable {
 
 extension EnvironmentValues {
     @Entry var ambientActivityClock: AmbientActivityClock? = nil
+    @Entry var scenicInset = false
+    #if DEBUG
+    @Entry var previewPlacement: AtmospherePlacement? = nil
+    #endif
 }
 
 /// Each window owns its visibility, cadence and shared card lighting.
@@ -132,6 +151,7 @@ extension EnvironmentValues {
 @Observable
 final class AmbientActivityClock {
     static let idleInterval: Duration = .seconds(5)
+    @ObservationIgnored lazy var scenicDriver = ScenicDriver(clock: self)
     private(set) var cover = SkyLight.cover(0)
     private(set) var streaming = false
     @ObservationIgnored private var streams = Set<UUID>()
@@ -344,5 +364,98 @@ extension AmbientRenderingTier {
         #else
         return .ambient2D
         #endif
+    }
+}
+
+
+/// Window-local scheduling for all visible Metal surfaces. An embedded
+/// settings preview shares the background's pulse, never its history.
+@MainActor
+final class ScenicDriver {
+    private struct Listener {
+        weak var view: ScenicSkyView?
+        var idle: Bool
+    }
+
+    private final class Target: NSObject {
+        weak var driver: ScenicDriver?
+        @MainActor @objc func refresh(_ link: CADisplayLink) {
+            guard let driver else { link.invalidate(); return }
+            driver.tick()
+        }
+    }
+
+    private weak var clock: AmbientActivityClock?
+    private let target = Target()
+    private var listeners: [Listener] = []
+    private var display: CADisplayLink?
+    private var timer: DispatchSourceTimer?
+
+    init(clock: AmbientActivityClock?) {
+        self.clock = clock
+        target.driver = self
+    }
+
+    var surfaceCount: Int { listeners.count }
+    var isIdling: Bool { timer != nil }
+    var isInteractive: Bool { display != nil }
+
+    func update(_ view: ScenicSkyView, idle: Bool) {
+        if let index = listeners.firstIndex(where: { $0.view === view }) {
+            guard listeners[index].idle != idle else { return }
+            listeners[index].idle = idle
+        } else {
+            listeners.append(Listener(view: view, idle: idle))
+        }
+        schedule()
+    }
+
+    func remove(_ view: ScenicSkyView) {
+        listeners.removeAll { $0.view == nil || $0.view === view }
+        schedule()
+    }
+
+    private func schedule() {
+        let interactive = listeners.contains { !$0.idle }
+        if !interactive {
+            display?.invalidate()
+            display = nil
+        }
+        if interactive || listeners.isEmpty {
+            timer?.cancel()
+            timer = nil
+        }
+        guard !listeners.isEmpty, display == nil, timer == nil else { return }
+        if interactive {
+            let link = CADisplayLink(target: target, selector: #selector(Target.refresh(_:)))
+            link.preferredFramesPerSecond = 30
+            link.add(to: .main, forMode: .common)
+            display = link
+        } else {
+            let timer = DispatchSource.makeTimerSource(queue: .main)
+            let interval = DispatchTimeInterval.milliseconds(45)
+            timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(1))
+            timer.setEventHandler { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.timer != nil else { return }
+                    self.tick()
+                }
+            }
+            self.timer = timer
+            timer.resume()
+        }
+    }
+
+    private func tick() {
+        let instant = clock?.time ?? CACurrentMediaTime()
+        var expired = false
+        for listener in listeners {
+            guard let view = listener.view else { expired = true; continue }
+            view.tick(at: instant)
+        }
+        if expired {
+            listeners.removeAll { $0.view == nil }
+            schedule()
+        }
     }
 }

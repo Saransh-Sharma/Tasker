@@ -97,7 +97,7 @@ struct LitArtwork: View {
                 }
             }
             .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
-            .task(id: load ? key : "") {
+            .task(id: load ? key : nil) {
                 guard load else { response = nil; currentKey = nil; return }
                 let shade = await HomeSceneImageCache.shared.response(key)
                 guard !Task.isCancelled else { return }

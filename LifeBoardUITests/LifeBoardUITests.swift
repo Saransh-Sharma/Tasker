@@ -180,6 +180,7 @@ class LifeBoardUITests: XCTestCase {
         let capture = app.buttons["foundation.capture"]
         XCTAssertTrue(capture.waitForExistence(timeout: 5))
         XCTAssertTrue(capture.isHittable, "Header capture must remain reachable.")
+        let closedFrame = capture.frame
         capture.tap()
         if app.buttons["Capture Task"].waitForExistence(timeout: 5) == false {
             // The header is still settling its accessibility layout right
@@ -192,8 +193,12 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Capture Tracker"].exists)
         XCTAssertTrue(app.buttons["Capture Mood"].exists)
         XCTAssertTrue(capture.isHittable, "The header control must remain anchored while its tray is open.")
+        XCTAssertEqual(capture.frame.midY, closedFrame.midY, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(app.buttons["Capture Task"].frame.minY, capture.frame.maxY)
+        attachScreenshot(named: "Full-size capture palette with an unobscured Close control")
         capture.tap()
         XCTAssertFalse(app.buttons["Capture Task"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Close must not start a new task.")
 
         assertFoundationDestination("plan", rootIdentifier: "plan.header", in: app)
         let tools = app.buttons["lifeThread.composer.toolsToggle"]
@@ -205,6 +210,42 @@ class LifeBoardUITests: XCTestCase {
 
     /// Tap through the real chrome. No reset or launch fixtures on a physical device.
     #if targetEnvironment(simulator)
+    func testDepthLargeTextHeaderAndEvaPrivacy() throws {
+        let app = launchFoundationApp(
+            accessibilityCategory: "UICTContentSizeCategoryAccessibilityXXXL",
+            seedEstablishedWorkspace: true,
+            evaActivationCompleted: true,
+            additionalArguments: ["-LIFEBOARD_MEASURE_DEPTH", "-LIFEBOARD_CELESTIAL_PHASE=morning"]
+        )
+        defer { app.terminate() }
+        let mode = app.buttons["home.mode"].firstMatch
+        XCTAssertTrue(mode.waitForExistence(timeout: 12))
+        XCTAssertTrue(mode.isHittable)
+        let header = app.descendants(matching: .any)["home.header"].firstMatch
+        XCTAssertTrue(header.exists)
+        let status = app.statusBars.firstMatch
+        if status.exists {
+            XCTAssertGreaterThanOrEqual(header.frame.minY, status.frame.maxY - 1)
+        }
+        let capture = app.buttons["foundation.capture"].firstMatch
+        XCTAssertTrue(capture.isHittable)
+        XCTAssertFalse(mode.frame.intersects(capture.frame))
+        XCTAssertLessThan(mode.frame.height, 80, "Smart should fit without splitting its last letter.")
+        assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
+        let badge = app.buttons["eva.privacy.badge"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 8))
+        let card = app.descendants(matching: .any)["chat.cloudAccess.card"].firstMatch
+        if card.waitForExistence(timeout: 3) {
+            XCTAssertLessThanOrEqual(badge.frame.maxY, card.frame.minY + 1)
+        }
+        XCTAssertTrue(badge.isHittable)
+        badge.tap()
+        XCTAssertTrue(badge.waitForExistence(timeout: 4))
+        badge.tap()
+        _ = assertFoundationEvaRestingLayout(in: app)
+        attachScreenshot(named: "Eva privacy and composer at accessibility XXXL")
+    }
+
     func testDepthNavigationAndEvaReturnToPlan() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",

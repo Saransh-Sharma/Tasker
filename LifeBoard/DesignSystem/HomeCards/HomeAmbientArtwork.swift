@@ -87,7 +87,7 @@ struct FeatureScenicCanvas: View {
             }
             .accessibilityHidden(true)
             .allowsHitTesting(false)
-            .task(id: enabled ? key : "plain") {
+            .task(id: enabled ? key : nil) {
                 guard enabled else { loaded = nil; loadedKey = nil; return }
                 let requested = key
                 let image = await HomeSceneImageCache.shared.load(kind: kind, dark: dark, assetName: nil)

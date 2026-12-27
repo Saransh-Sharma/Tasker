@@ -35,118 +35,106 @@ struct ChatScaffoldView: View {
     @State private var showsContextSettings = false
 
     @StateObject var assistantIdentity = AssistantIdentityModel()
-
     let showsCloudAccessCard: Bool
-
     let hasPendingCloudSend: Bool
-
     @Binding var currentThread: Thread?
-
     let transcriptSnapshot: ChatTranscriptSnapshot
-
     let liveOutput: ChatLiveOutputState
-
     let presentationMode: ChatPresentationMode
-
     let prompt: Binding<String>
-
     let isPromptFocused: FocusState<Bool>.Binding
-
     let isProjectFieldFocused: FocusState<Bool>.Binding
-
     let showChats: Binding<Bool>
-
     let showSettings: Binding<Bool>
-
     let showSlashPicker: Binding<Bool>
-
     let showClearConfirmation: Binding<Bool>
-
     let slashDraft: Binding<SlashCommandInvocation?>
-
     let slashPickerQuery: Binding<String>
-
     let commandFeedback: String?
-
     let storageDegradedReason: String?
-
     let projectQuery: Binding<String>
-
     let commandSuggestions: [SlashCommandDescriptor]
-
     let recentCommands: [SlashCommandDescriptor]
-
     let popularCommands: [SlashCommandDescriptor]
-
     let allCommands: [SlashCommandDescriptor]
-
     let isGenerationInFlight: Bool
-
     let canSubmit: Bool
-
     let llmCancelled: Bool
-
     let chatTitle: String
-
     let showsHistoryAction: Bool
-
     let onOpenTaskDetail: ((TaskDefinition) -> Void)?
-
     let onOpenHabitDetail: ((UUID) -> Void)?
-
     let onOpenRecordFromCard: ((EvaRecordReference) -> Void)?
-
     let onOpenNavigationTargetFromCard: ((EvaNavigationTarget) -> Void)?
-
     let onPerformDayTaskAction: EvaDayTaskActionHandler?
-
     let onPerformDayHabitAction: EvaDayHabitActionHandler?
-
     let onEditResend: ((UUID) -> Void)?
-
     let starterPrompts: [EvaStarterPrompt]
-
     let activeAttachments: [ThreadContextAttachmentRecord]
-
     let onOpenSlashPicker: () -> Void
-
     let onSelectStarterPrompt: (EvaStarterPrompt) -> Void
-
     let onSelectSuggestion: (SlashCommandDescriptor) -> Void
-
     let onStartNewChat: () -> Void
-
     let onCancelDraft: () -> Void
-
     let onRemoveAttachment: (ThreadContextAttachmentRecord) -> Void
-
     let onActivateCloud: () -> Void
-
     let onRetryCloud: () -> Void
-
     let onReconnectApple: () -> Void
-
     let onUseOffline: () -> Void
-
     let onGenerate: () -> Void
-
     let onStop: () -> Void
-
     let onSubmitPrompt: () -> Void
-
     let onClearCurrentThread: () -> Void
-
     let generationFailure: ChatGenerationFailure?
-
     let canUseOfflineForFailure: Bool
-
     let onRetryFailedGeneration: () -> Void
-
     let onUseOfflineForFailedGeneration: () -> Void
-
     let onDiscardFailedGeneration: () -> Void
-
     let onNavigationChromeChange: ((EvaChatNavigationChromeState) -> Void)?
+
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var scrollsWelcome: Bool {
+        transcriptSnapshot.threadID == nil && !isActivationPresentation &&
+            (dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact)
+    }
+
+    private var inlineCloudCard: some View {
+        cloudCard.padding(.horizontal, Theme.Spacing.lg)
+    }
+
+    private var cloudCard: some View {
+        EvaCloudAccessCard(
+            state: cloudAccess.state,
+            errorMessage: cloudAccess.errorMessage,
+            hasPendingSend: hasPendingCloudSend,
+            selectedGrants: $cloudAccess.selectedGrants,
+            offlineModelReady: appManager.currentModelName.map { appManager.installedModels.contains($0) } ?? false,
+            onActivate: onActivateCloud,
+            onRetry: onRetryCloud,
+            onReconnectApple: onReconnectApple,
+            onReviewContext: { showsCloudContextReview = true },
+            onUseOffline: onUseOffline
+        )
+    }
+
+    private var welcome: some View {
+        ChatEmptyStateView(
+            identity: assistantIdentity.snapshot,
+            presentationMode: presentationMode,
+            starterPrompts: starterPrompts,
+            commandSuggestions: commandSuggestions,
+            onSelectStarterPrompt: onSelectStarterPrompt,
+            onSelectSuggestion: onSelectSuggestion,
+            onOpenEvaGuide: {
+                Haptic.pick.play()
+                showEvaGuide = true
+            },
+            onReviewContext: {
+                showsContextSettings = true
+            }
+        )
+    }
 
     var body: some View {
         // A `maxHeight: .infinity` frame still grows with a child that wants
@@ -174,21 +162,20 @@ struct ChatScaffoldView: View {
                     onEditResend: onEditResend
                 )
             } else {
-                ChatEmptyStateView(
-                    identity: assistantIdentity.snapshot,
-                    presentationMode: presentationMode,
-                    starterPrompts: starterPrompts,
-                    commandSuggestions: commandSuggestions,
-                    onSelectStarterPrompt: onSelectStarterPrompt,
-                    onSelectSuggestion: onSelectSuggestion,
-                    onOpenEvaGuide: {
-                        Haptic.pick.play()
-                        showEvaGuide = true
-                    },
-                    onReviewContext: {
-                        showsContextSettings = true
+                if scrollsWelcome {
+                    // A single reading order avoids two competing scroll areas and
+                    // keeps the consent buttons reachable above the anchored draft.
+                    ScrollView {
+                        VStack(spacing: Theme.Spacing.md) {
+                            if showsCloudAccessCard && hasPendingCloudSend { inlineCloudCard }
+                            welcome
+                            if showsCloudAccessCard && !hasPendingCloudSend { inlineCloudCard }
+                        }
                     }
-                )
+                    .scrollDismissesKeyboard(.interactively)
+                } else {
+                    welcome
+                }
             }
         }
         // The shell hides the compact dock while this composer is focused, and
@@ -213,10 +200,7 @@ struct ChatScaffoldView: View {
         // offered and the composer inset drifts down with it.
         .padding(.bottom, composerBottomClearance > 0 ? composerBottomClearance + Theme.Spacing.md : 0)
         .frame(width: viewport.size.width, height: viewport.size.height)
-        // A frame sizes but does not clip. At accessibility sizes the empty
-        // state is taller than the viewport, overflowed symmetrically, and its
-        // top half ("Hi there!") printed over the root header's subtitle and
-        // controls. Clip to the viewport; the content scrolls within it.
+        // Clip scrolling content at the header and composer edges.
         .clipped()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -225,26 +209,10 @@ struct ChatScaffoldView: View {
                     // Bounded clay above the composer: `DESIGN.md`'s Eva
                     // composition gives receipts and Undo clay, never prose.
                     EvaChatReceiptSlot()
-                    if showsCloudAccessCard {
-                        let cloudCard = EvaCloudAccessCard(
-                            state: cloudAccess.state,
-                            errorMessage: cloudAccess.errorMessage,
-                            hasPendingSend: hasPendingCloudSend,
-                            selectedGrants: $cloudAccess.selectedGrants,
-                            offlineModelReady: appManager.currentModelName.map { appManager.installedModels.contains($0) } ?? false,
-                            onActivate: onActivateCloud,
-                            onRetry: onRetryCloud,
-                            onReconnectApple: onReconnectApple,
-                            onReviewContext: { showsCloudContextReview = true },
-                            onUseOffline: onUseOffline
-                        )
-                        // At accessibility sizes the card alone is half the
-                        // screen; it and the composer share one inset, so the
-                        // composer slid under the dock. The card scrolls
-                        // inside a bounded height instead.
-                        if dynamicTypeSize.isAccessibilitySize {
+                    if showsCloudAccessCard && !scrollsWelcome {
+                        if dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact {
                             ScrollView { cloudCard }
-                                .frame(maxHeight: 200)
+                                .frame(maxHeight: isPromptFocused.wrappedValue ? 96 : 168)
                         } else {
                             cloudCard
                         }
@@ -438,6 +406,7 @@ struct ChatScaffoldView: View {
 }
 
 private struct EvaCloudAccessCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let state: EvaCloudAccessState
     let errorMessage: String?
     let hasPendingSend: Bool
@@ -452,10 +421,12 @@ private struct EvaCloudAccessCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             HStack(alignment: .top, spacing: Theme.Spacing.sm) {
-                Image(systemName: symbolName)
-                    .foregroundStyle(Color.lifeboard(.accentPrimary))
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: symbolName)
+                        .foregroundStyle(Color.lifeboard(.accentPrimary))
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(title)
                         .font(.lifeboard(.bodyStrong))
@@ -477,7 +448,7 @@ private struct EvaCloudAccessCard: View {
 
             if showsActions {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Theme.Spacing.sm) { actions }
+                    HStack(spacing: Theme.Spacing.sm) { actions }.fixedSize(horizontal: true, vertical: false)
                     VStack(alignment: .leading, spacing: Theme.Spacing.sm) { actions }
                 }
             }

@@ -332,6 +332,10 @@ private struct HeroGlassSettleModifier: ViewModifier {
 public struct GlassSurfaceModifier: ViewModifier {
     public let cornerRadius: CGFloat
     public let interactive: Bool
+    #if DEBUG
+    @Environment(\.previewPlacement) private var previewPlacement
+    @Environment(\.lifeBoardRootActivity) private var activity
+    #endif
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -343,6 +347,14 @@ public struct GlassSurfaceModifier: ViewModifier {
             // Apply directly to the content. A separate transparent glass
             // sibling can sample the dock's own icons on iOS.
             content.lifeBoardSystemGlass(.regular, in: shape, interactive: interactive)
+                #if DEBUG
+                .onChange(of: activity.performsContinuousWork, initial: true) { _, active in
+                    // Populated conversations can have no illustrated widget.
+                    if #available(iOS 26, *), active, previewPlacement == .eva {
+                        DepthPreview.record(.glass, "Liquid Glass control scene=eva")
+                    }
+                }
+                #endif
         }
     }
 }
@@ -440,6 +452,10 @@ private struct ScenicWidgetMaterial: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var widgetScheme
+    #if DEBUG
+    @Environment(\.previewPlacement) private var previewPlacement
+    @Environment(\.lifeBoardRootActivity) private var activity
+    #endif
     @Environment(\.lifeBoardHeroGlassClaimed) private var hasGlassParent
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -469,7 +485,11 @@ private struct ScenicWidgetMaterial: ViewModifier {
                         .lifeBoardSystemGlass(.regular, in: shape)
                         .overlay { ScenicGlassRim(radius: radius, palette: palette).allowsHitTesting(false) }
                         #if DEBUG
-                        .onAppear { DepthPreview.record(.glass, "Liquid Glass widget") }
+                        .onChange(of: activity.performsContinuousWork, initial: true) { _, active in
+                            if #available(iOS 26, *), active, let previewPlacement {
+                                DepthPreview.record(.glass, "Liquid Glass widget scene=\(previewPlacement.rawValue)")
+                            }
+                        }
                         #endif
                     } else {
                         Color.clear.lifeBoardClaySurface(

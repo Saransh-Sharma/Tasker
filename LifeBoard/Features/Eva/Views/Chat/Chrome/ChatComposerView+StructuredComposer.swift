@@ -58,8 +58,10 @@ extension ChatComposerView {
                 structuredPromptField
                 if dynamicTypeSize.isAccessibilitySize {
                     HStack(spacing: Theme.Spacing.xs) {
+                        Spacer(minLength: 0)
                         structuredComposerActions
                     }
+                    .padding(.horizontal, Theme.Spacing.sm)
                 } else {
                     structuredComposerActions
                 }
@@ -220,7 +222,8 @@ extension ChatComposerView {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .lifeboardFont(.sectionTitle)
+                .font(.title3.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Color.lifeboard(.link, on: .dockChrome))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
