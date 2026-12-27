@@ -4,6 +4,8 @@ import json
 import math
 from pathlib import Path
 
+from scene_timing import peak_trace
+
 
 def require(condition, message):
     if not condition:
@@ -78,6 +80,8 @@ def inspect_sample(folder, scene, asset, started, pid):
                   dark=frame["dark"] == "true", marker=marker, seconds=seconds, frames=count,
                   fps=round(count / seconds, 2), fiveSecondCounts=bins, worstFiveSecondFPS=min(bins) / 5,
                   failures=failures)
+    if trace := peak_trace(frame):
+        result["peakUs"] = trace
     for key in ("gpuP95ms", "cpuPercent", "maxDrawableMs", "gapP95ms", "maxGapMs"):
         value = float(frame[key])
         require(math.isfinite(value) and value >= 0, f"Invalid {key}")

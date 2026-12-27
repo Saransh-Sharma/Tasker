@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, time, subprocess, argparse, json, signal
 from scene_routes import expected, variant
+from scene_timing import peak_trace
 parser = argparse.ArgumentParser()
 parser.add_argument('udid')
 parser.add_argument('output', type=Path)
@@ -180,6 +181,8 @@ for item in args.shots:
                     fps=round(mean,2),fiveSecondCounts=counts,worstFiveSecondFPS=worst,
                     reducedFrames=int(info['reducedFrames']),skippedBusy=int(info['skippedBusy']),
                     **{key:round(float(info[key]),3) for key in ('gapP95ms','maxGapMs','gpuP95ms','cpuPercent','maxDrawableMs')})
+                if trace := peak_trace(info):
+                    report['idle']['peakUs'] = trace
                 print(route,report['idle'],flush=True)
                 if args.minimum_idle_fps and min(mean,worst) < args.minimum_idle_fps:
                     failures.append(item)

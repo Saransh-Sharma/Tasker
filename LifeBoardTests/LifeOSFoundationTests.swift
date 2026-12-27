@@ -1829,6 +1829,32 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertNotEqual(target(.focusedPresentation), target(.focusedPresentation, inset: true))
     }
 
+    func testScenicPeakJoinsTheTwoFramesAroundTheGap() {
+        let probe = ScenicProbe()
+        probe.complete(at: 100, cost: 0.001, detailed: true)
+        // Leave a 150 ms gap inside the window. An unrelated frame has
+        // a longer wait and must not be reported as one of the endpoints.
+        var samples: [(Double, ScenicProbe.Submission)] = []
+        for i in 0..<100 where i != 21 && i != 22 {
+            let observed = 106 + Double(i) / 20
+            let wait = i == 50 ? 0.035 : 0.002
+            let submission = ScenicProbe.Submission(number: i, offered: observed - wait - 0.008)
+            probe.acquired(at: observed - 0.006, requested: observed - 0.006 - wait)
+            probe.returned(submission, requested: observed - 0.006 - wait, acquired: observed - 0.006,
+                           encoded: observed - 0.004, callback: observed - 0.002)
+            probe.complete(at: observed, cost: 0.001, detailed: true, submission: submission)
+            samples.append((observed, submission))
+        }
+        for (time, submission) in samples.reversed() {
+            probe.record(presentation: time, submission: submission)
+        }
+        probe.complete(at: 112, cost: 0.001, detailed: true)
+        let report = probe.report(until: 12)
+        XCTAssertTrue(report.contains("peakBeforeUs=990000,992000,994000,996000,998000,1000000,1000000,1000"))
+        XCTAssertTrue(report.contains("peakAfterUs=1140000,1142000,1144000,1146000,1148000,1150000,1150000,1000"))
+        XCTAssertTrue(report.contains("idleFrames=98"))
+    }
+
     func testScenicProbeReportsSingleFiveSecondWindow() {
         let probe = ScenicProbe()
         for frame in 0...240 {

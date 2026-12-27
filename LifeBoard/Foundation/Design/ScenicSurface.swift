@@ -12,6 +12,9 @@ struct ScenicFrame: Sendable {
     let lunar: Bool
     let dark: Bool
     let responseAge: Float
+    #if DEBUG
+    var submission: ScenicProbe.Submission?
+    #endif
 }
 
 /// Metal textures are immutable once published. Only the draw queue enters
@@ -170,7 +173,8 @@ private final class ScenicRenderer: @unchecked Sendable {
         #endif
         let next = layer.nextDrawable()
         #if DEBUG
-        probe?.acquired(at: CACurrentMediaTime(), requested: requested)
+        let acquired = CACurrentMediaTime()
+        probe?.acquired(at: acquired, requested: requested)
         #endif
         guard !mailbox.isRetired, let drawable = next, drawable.texture.width == Int(size.width),
               drawable.texture.height == Int(size.height),
@@ -204,12 +208,22 @@ private final class ScenicRenderer: @unchecked Sendable {
         #if DEBUG && !targetEnvironment(simulator)
         if let probe {
             drawable.addPresentedHandler { drawable in
-                probe.record(presentation: drawable.presentedTime)
+                probe.record(presentation: drawable.presentedTime, submission: frame.submission)
             }
         }
         #endif
         buffer.present(drawable)
+        #if DEBUG
+        let encoded = CACurrentMediaTime()
+        let timing = probe
+        #endif
         buffer.addCompletedHandler { command in
+            #if DEBUG
+            if let submission = frame.submission {
+                timing?.returned(submission, requested: requested, acquired: acquired,
+                                 encoded: encoded, callback: CACurrentMediaTime())
+            }
+            #endif
             completion(command.status == .completed ? command.gpuEndTime - command.gpuStartTime : nil)
         }
         buffer.commit()
@@ -332,6 +346,11 @@ final class ScenicView: UIView {
         }
         guard let renderer, lastTick != frame.time else { return }
         lastTick = frame.time
+        #if DEBUG
+        var tagged = frame
+        tagged.submission = measurement?.submission()
+        let frame = tagged
+        #endif
         renderer.submit(frame, height: bounds.height, detailed: detailed) { [weak self, weak renderer] cost in
             Task { @MainActor in
                 guard let self, let renderer, self.renderer === renderer else { return }
@@ -347,7 +366,8 @@ final class ScenicView: UIView {
                 }
                 if self.budget.observe(seconds: cost, at: now, canPromote: frame.highQuality) { self.drop() }
                 #if DEBUG
-                self.measurement?.completed(at: now, size: size, cost: cost, detailed: detailed)
+                self.measurement?.completed(at: now, size: size, cost: cost, detailed: detailed,
+                                            submission: frame.submission)
                 #endif
             }
         }

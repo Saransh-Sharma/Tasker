@@ -256,12 +256,21 @@ final class ScenicMeasurement {
 
     init(target: Target) { self.target = target }
 
-    func completed(at time: Double, size: CGSize, cost: Double, detailed: Bool) {
+    private var nextFrame = 0
+
+    func submission() -> ScenicProbe.Submission? {
+        guard milestone < Self.thresholds.count else { return nil }
+        nextFrame += 1
+        return .init(number: nextFrame, offered: CACurrentMediaTime())
+    }
+
+    func completed(at time: Double, size: CGSize, cost: Double, detailed: Bool,
+                   submission: ScenicProbe.Submission? = nil) {
         guard milestone < Self.thresholds.count else { return }
         if start == nil { start = time }
         let elapsed = time - (start ?? time)
         frames += 1
-        probe.complete(at: time, cost: cost, detailed: detailed)
+        probe.complete(at: time, cost: cost, detailed: detailed, submission: submission)
         let changed = wasDetailed.map { $0 != detailed } ?? false
         if changed { changes += 1 }
         wasDetailed = detailed
@@ -310,11 +319,24 @@ enum DepthPreview: String {
 /// callback, so its samples are completed frames observed by the main thread.
 nonisolated final class ScenicProbe: @unchecked Sendable {
     private let lock = NSLock()
-    private var shown: [Double] = []
+    struct Submission: Sendable {
+        let number: Int
+        let offered: Double
+    }
+
+    private typealias Point = (time: Double, frame: Int?)
+    private struct Path {
+        let offered, requested, acquired, encoded, callback: Double
+        var observed: Double?
+        var gpu: Double?
+    }
+
+    private var shown: [Point] = []
+    private var paths: [Int: Path] = [:]
     private var acquisitions: [(time: Double, wait: Double)] = []
     private var busyTicks: [Double] = []
     private var start: Double?
-    private var finished: [(time: Double, cost: Double, detailed: Bool)] = []
+    private var finished: [(time: Double, cost: Double, detailed: Bool, frame: Int?)] = []
     private var cpuStart: (time: Double, cpu: Double)?
 
     func acquired(at time: Double, requested: Double) {
@@ -329,10 +351,19 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
         }
     }
 
-    func record(presentation: Double) {
+    func returned(_ submission: Submission, requested: Double, acquired: Double,
+                  encoded: Double, callback: Double) {
+        lock.withLock {
+            guard paths.count < 4096 else { return }
+            paths[submission.number] = Path(offered: submission.offered, requested: requested,
+                                            acquired: acquired, encoded: encoded, callback: callback)
+        }
+    }
+
+    func record(presentation: Double, submission: Submission? = nil) {
         guard presentation > 0 else { return }
         lock.withLock {
-            if shown.count < 4096 { shown.append(presentation) }
+            if shown.count < 4096 { shown.append((presentation, submission?.number)) }
         }
     }
 
@@ -340,13 +371,40 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
         Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)) / 1e9
     }
 
-    func complete(at time: Double, cost: Double, detailed: Bool) {
+    func complete(at time: Double, cost: Double, detailed: Bool, submission: Submission? = nil) {
         lock.withLock {
             if start == nil { start = time }
             guard let start, time - start <= 91, finished.count < 4096 else { return }
             if cpuStart == nil && time - start >= 6 { cpuStart = (time, cpu) }
-            finished.append((time, cost, detailed))
+            finished.append((time, cost, detailed, submission?.number))
+            if let id = submission?.number {
+                paths[id]?.observed = time
+                paths[id]?.gpu = cost
+            }
         }
+    }
+
+    /// Join the actual endpoints, including on hardware where presentation
+    /// handlers can arrive out of order. Only relative microseconds leave
+    /// this probe. A boundary gap has no pair to attribute to a frame.
+    private func peakTrace(_ samples: [Point], first: Double, last: Double) -> String {
+        guard let left = samples.first, let right = samples.last else { return "" }
+        var longest = max(left.time - first, last - right.time)
+        var pair: (Point, Point)?
+        for (a, b) in zip(samples, samples.dropFirst()) where b.time - a.time > longest {
+            longest = b.time - a.time
+            pair = (a, b)
+        }
+        func timing(_ point: Point) -> String? {
+            guard let id = point.frame, let path = paths[id],
+                  let observed = path.observed, let gpu = path.gpu else { return nil }
+            let times = [path.offered, path.requested, path.acquired, path.encoded, path.callback, observed, point.time]
+            let values = times.map { $0 - first } + [gpu]
+            guard values.allSatisfy({ $0.isFinite && abs($0) < 120 }) else { return nil }
+            return values.map { String(Int(($0 * 1_000_000).rounded())) }.joined(separator: ",")
+        }
+        guard let (a, b) = pair, let prior = timing(a), let next = timing(b) else { return "" }
+        return " peakBeforeUs=\(prior) peakAfterUs=\(next)"
     }
 
     func report(until seconds: Int) -> String {
@@ -359,11 +417,13 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
             let work = finished.filter { $0.time >= first && $0.time < last }
             #if targetEnvironment(simulator)
             let source = "completion"
-            let points = work.map(\.time)
+            let samples: [Point] = work.map { ($0.time, $0.frame) }
             #else
             let source = "drawable"
-            let points = shown.filter { $0 >= first && $0 < last }.sorted()
+            let samples = shown.filter { $0.time >= first && $0.time < last }.sorted { $0.time < $1.time }
             #endif
+            let points = samples.map { $0.time }
+            let trace = peakTrace(samples, first: first, last: last)
             let gaps = zip(points + [last], [first] + points).map { ($0 - $1) * 1000 }.sorted()
             let gpu = work.map { $0.cost * 1000 }.sorted()
             let bins = stride(from: 6, through: seconds-6, by: 5).map { i -> Int in
@@ -379,7 +439,7 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
                 " fiveSecondCounts=\(bins.map(String.init).joined(separator: ","))" +
                 " gapP95ms=\(gaps[(gaps.count-1)*95/100]) maxGapMs=\(gaps.last ?? 0)" +
                 " skippedBusy=\(busy) maxDrawableMs=\(waits.last ?? 0)" +
-                " gpuP95ms=\(p95) cpuPercent=\(pct) reducedFrames=\(slow)"
+                " gpuP95ms=\(p95) cpuPercent=\(pct)\(trace) reducedFrames=\(slow)"
         }
     }
 }
