@@ -119,11 +119,7 @@ struct TrackFoundationRootView: View {
 
             ScrollView {
                 LazyVStack(spacing: 16) {
-                    // `DESIGN.md`: "Scrolling is not a quiet moment. Content
-                    // entering the viewport rises, focuses, and settles." Track
-                    // was one of three roots with no scroll entrance at all.
-                    // Applied to the root's own children so each section is
-                    // treated once, rather than every row inside it.
+                    // Apply the entrance once per section, above individual rows.
                     if let minimizedRun = store.minimizedRoutineRun {
                         TrackRoutineResumeBanner(run: minimizedRun) { store.reopenRoutine() }
                     }
@@ -144,6 +140,7 @@ struct TrackFoundationRootView: View {
                     categoryRail
                         .lifeBoardScrollEntrance(intensity: 0.55)
                     categoryContent
+                        .environment(\.sectionTitlesOnScenery, true)
                         // First load only (`isLoading` is false on refreshes):
                         // placeholder shapes rather than empty-state copy that
                         // flips to data a moment later.
@@ -679,23 +676,28 @@ private struct TrackQuickLogButton: View {
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    /// Opaque under Reduce Transparency, with the same geometry. Glass is the
-    /// enhancement; the capture affordance is not.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// The control keeps its shape and tap target with opaque surfaces.
     @ViewBuilder
     private var quickLogSurface: some View {
-        if reduceTransparency {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        if reduceTransparency || contrast == .increased
+            || VisualAppearanceFixture.active?.usesReducedTransparency == true {
+            shape
                 .fill(Color.lifeboard(.bgElevated))
                 .overlay(
                     RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                         .stroke(Color.lifeboard(.strokeStrong), lineWidth: 1)
                 )
         } else {
-            Color.clear.lifeBoardSystemGlass(
-                .regular,
-                in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
-                interactive: true
-            )
+            // Keep the paper outside the glass effect. The system can
+            // change its content's appearance over a dark mountain.
+            Color.clear.lifeBoardSystemGlass(.regular, in: shape, interactive: true)
+                .overlay {
+                    shape.fill(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.84))
+                        .allowsHitTesting(false)
+                }
         }
     }
 
@@ -1006,30 +1008,17 @@ private func trackOfferHealthConnect() async {
 // MARK: - Track modules
 
 private struct TrackQuickLogStrip: View {
-    @Environment(\.lifeBoardAtmosphereSnapshot) private var atmosphereSnapshot
     let store: TrackFoundationStore
     @Binding var showsMood: Bool
     @Binding var editingMood: MoodEnergyCheckInValue?
     @Binding var showsSleep: Bool
     @Binding var editingSleep: SleepContextRecord?
     let onOpenSleep: (() -> Void)?
-    @Environment(PresentationPreferences.self) private var preferences
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let palette = DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme)
         VStack(alignment: .leading, spacing: 12) {
-            // The first heading under the shared root header, so at twilight
-            // and night it sits on the dark sky: cocoa ink there vanished once
-            // Track's own greeting (which used to sit above it) moved up.
-            if AtmosphereDescriptor.usesInverseHeaderInk(for: atmosphereSnapshot.phase) {
-                Label("Quick log", systemImage: "bolt")
-                    .lifeboardFont(.sectionTitle)
-                    .foregroundStyle(Color(SemanticColorTokens.foundationOnScenicDark))
-                    .accessibilityAddTraits(.isHeader)
-            } else {
-                SectionHeader("Quick log", symbol: "bolt")
-            }
+            SectionHeader("Quick log", symbol: "bolt")
+                .environment(\.sectionTitlesOnScenery, true)
 
             ScrollView(.horizontal) {
                 HStack(spacing: 12) {

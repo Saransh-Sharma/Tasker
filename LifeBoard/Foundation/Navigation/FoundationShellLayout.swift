@@ -98,6 +98,16 @@ extension FoundationShell {
             }
             .toolbarBackground(.hidden, for: .navigationBar)
             .background(Color.clear)
+            .overlay(alignment: .top) {
+                // Like the compact dock, the switcher owns a single set of
+                // hit targets outside the retained tabs and their transitions.
+                if usesExpandedShell, router.path(for: router.selectedDestination).isEmpty {
+                    expandedRootSwitcher(router: router)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            if height > 0 { measuredSwitcherHeight = height }
+                        }
+                }
+            }
             .overlay(alignment: .bottom) {
                 // Composer and dock share one GlassEffectContainer so the two
                 // chrome layers refract and morph as a single surface rather
@@ -376,7 +386,9 @@ extension FoundationShell {
         // which expands to the full sentence and the sharing controls on
         // tap. Repeating it here spent two wrapped lines of a chat screen
         // restating something that never changes.
-        case .eva: String(localized: "Ask \(AssistantIdentityText.currentSnapshot().displayName) or type /")
+        case .eva:
+            // At AX sizes the hint travels with the scrollable welcome.
+            dynamicTypeSize.isAccessibilitySize ? "" : String(localized: "Ask \(AssistantIdentityText.currentSnapshot().displayName) or type /")
         }
     }
 
@@ -464,6 +476,7 @@ extension FoundationShell {
         .overlay {
             RoundedRectangle(cornerRadius: Radius.dock, style: .continuous)
                 .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
+                .allowsHitTesting(false)
         }
         .padding(.horizontal, 20)
         .padding(.top, 4)

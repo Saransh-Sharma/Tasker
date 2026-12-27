@@ -20,22 +20,24 @@ private struct AtmosphereScenicPlane: View, Equatable {
             .brightness(isDark ? -0.065 : 0)
             .id(asset)
             .transition(.opacity)
-            .mask {
-                if layout.width >= 500 {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black, location: 0.16),
-                            .init(color: .black, location: 0.84),
-                            .init(color: .clear, location: 1)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                } else {
-                    Color.black
-                }
+            .scenicEdges(width: layout.width)
+    }
+}
+
+private extension View {
+    @ViewBuilder func scenicEdges(width: CGFloat) -> some View {
+        if width >= 500 {
+            mask {
+                LinearGradient(stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .black, location: 0.16),
+                    .init(color: .black, location: 0.84),
+                    .init(color: .clear, location: 1)
+                ], startPoint: .leading, endPoint: .trailing)
             }
+        } else {
+            self
+        }
     }
 }
 
@@ -222,21 +224,10 @@ public struct AtmosphereDescriptor: Equatable, Sendable {
         descriptor(for: phase).usesInverseHeaderInk
     }
 
-    /// How far down the screen, in points from the top of the window, the
-    /// night sky stays dark enough that only the inverse ink reads.
-    ///
-    /// Measured 2026-09-18 down the leading margin of every root in light
-    /// appearance: the sky holds at 0.03–0.09 relative luminance to ~280pt,
-    /// then climbs through 0.22–0.39 as the hills fade to paper. In that band
-    /// cocoa and the inverse ink both clear the 3:1 large-text floor, so only
-    /// copy *above* this line is forced inverse. Dark appearance veils the
-    /// whole scene, where the inverse ink reads everywhere.
-    public static let nightSkyInkBoundary: CGFloat = 290
-
-    /// Whether copy drawn straight on the scene at `globalMinY` needs the
-    /// fixed inverse ink rather than the appearance's own ink.
-    public static func needsInverseInk(for phase: CelestialPhase, atGlobalMinY globalMinY: CGFloat) -> Bool {
-        usesInverseHeaderInk(for: phase) && globalMinY < nightSkyInkBoundary
+    /// The Night plate stays dark down to the lake. The previous painted
+    /// sky faded into light paper at 290 pt and needed a position cutoff.
+    public static func needsInverseInk(for phase: CelestialPhase, atGlobalMinY _: CGFloat) -> Bool {
+        usesInverseHeaderInk(for: phase)
     }
 
     /// Celestial anchors deliberately sit in the trailing-top corner across
@@ -358,29 +349,16 @@ extension EnvironmentValues {
     }
 }
 
-/// Ink for copy drawn straight on the daypart scene (section headings, not
-/// card content): `base` normally, the fixed inverse ink wherever the view
-/// actually sits on the dark night sky. Decided by position, not by which
-/// heading happens to come first, so the answer survives Home's stage and
-/// arrangement changes. See `AtmosphereDescriptor.nightSkyInkBoundary`.
+/// Only for ink drawn directly on the landscape. Text on paper cards
+/// continues to use its own appearance. No scroll-position observer is needed.
 struct NightSkyAwareForeground: ViewModifier {
     let base: Color
     let inverse: Color
-    @Environment(\.lifeBoardAtmosphereSnapshot) private var atmosphereSnapshot
-    @State private var globalMinY: CGFloat = .infinity
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var snapshot
 
     func body(content: Content) -> some View {
-        let onNightSky = AtmosphereDescriptor.needsInverseInk(
-            for: atmosphereSnapshot.phase,
-            atGlobalMinY: globalMinY
-        )
-        content
-            .foregroundStyle(onNightSky ? inverse : base)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.frame(in: .global).minY
-            } action: { minY in
-                globalMinY = minY
-            }
+        let darkScene = AtmosphereDescriptor.usesInverseHeaderInk(for: snapshot.phase)
+        content.foregroundStyle(darkScene ? inverse : base)
     }
 }
 
@@ -733,11 +711,13 @@ extension AdaptiveAtmosphere {
                     .overlay {
                         LinearGradient(colors: [.clear, .indigo.opacity(0.13 * cover), .clear],
                                        startPoint: .top, endPoint: .bottom)
+                            .scenicEdges(width: layout.width)
                     }
                     .position(x: layout.midX, y: size.height / 2 - parallax * 0.35)
 
                 SkyDetails(time: time, lunar: lunar, birds: !placement.suppressesAmbientDetail)
                     .frame(width: layout.width, height: size.height * 0.24)
+                    .scenicEdges(width: layout.width)
                     .position(x: layout.midX, y: size.height * 0.12 - parallax * 0.35)
                     .onChange(of: Int(time * (quiet ? 1 : 2)), initial: true) { _, _ in
                         if active { clock?.updateLight(cover) }

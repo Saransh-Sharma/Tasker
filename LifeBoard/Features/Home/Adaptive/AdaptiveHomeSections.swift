@@ -16,11 +16,7 @@ struct HomeSectionHeading: View {
         self.palette = palette
     }
 
-    // Headings are drawn straight on the scene, so whichever one lands on the
-    // night sky takes the fixed inverse ink. Only "Now" used to be flagged,
-    // and in light appearance "Start today" rendered cocoa on the night sky at
-    // 1.9:1; a forced flag also turned "Now" light when it sat lower, on the
-    // paper band, at 2.4:1.
+    // Section headings sit on the landscape, outside the cards.
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)

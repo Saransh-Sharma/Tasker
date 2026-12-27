@@ -162,6 +162,12 @@ struct ChatEmptyStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("chat.emptyState.scope")
 
+                    if typeSize.isAccessibilitySize {
+                        Text("Type / for commands")
+                            .lifeboardFont(.callout)
+                            .foregroundStyle(EvaChatSunriseGlass.navy)
+                    }
+
                     let actions = typeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.sm))
                         : AnyLayout(HStackLayout(spacing: Theme.Spacing.sm))
@@ -185,14 +191,20 @@ struct ChatEmptyStateView: View {
 
             Spacer(minLength: Theme.Spacing.xl)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Spacing.md) {
-                    ForEach(promptChips) { chip in
-                        structuredExampleChip(chip)
-                    }
+            // A horizontal scroller inside the AX welcome can inherit the
+            // shortest chip height and clip the other example prompts.
+            let examples = ForEach(promptChips) { chip in
+                structuredExampleChip(chip)
+            }
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: Theme.Spacing.md) { examples }
+                    .padding(.horizontal, Theme.Spacing.xl)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Theme.Spacing.md) { examples }
+                        .padding(.horizontal, Theme.Spacing.xl)
+                        .padding(.bottom, Theme.Spacing.sm)
                 }
-                .padding(.horizontal, Theme.Spacing.xl)
-                .padding(.bottom, Theme.Spacing.sm)
             }
         }
         .accessibilityElement(children: .contain)
@@ -266,7 +278,8 @@ struct ChatEmptyStateView: View {
             .padding(.vertical, Theme.Spacing.md)
             // Was a hard 236pt, which clipped its own two lines at large text
             // sizes. A minimum lets the chip grow with the words in it.
-            .frame(minWidth: 236, maxWidth: 320, alignment: .leading)
+            .frame(minWidth: typeSize.isAccessibilitySize ? nil : 236,
+                   maxWidth: typeSize.isAccessibilitySize ? .infinity : 320, alignment: .leading)
             .frame(minHeight: 78, alignment: .leading)
             // Clay, not glass: `DESIGN.md` reserves glass for the composer, the
             // privacy bar and the one hero, and these chips are content.

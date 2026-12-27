@@ -574,7 +574,9 @@ struct ScenicStage: UIViewRepresentable {
         guard bounds.width > 0, bounds.height > 0 else { return }
         landscape.bounds = bounds
         edgeFade.frame = bounds
-        landscape.layer.mask = bounds.width >= 500 ? edgeFade : nil
+        // Blend the whole wide stage into the daypart bed. Masking the
+        // landscape alone leaves two vertical cuts in the cloud layer.
+        layer.mask = bounds.width >= 500 ? edgeFade : nil
         sky.bounds = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height * 0.24)
         skyFade.frame = sky.bounds
         flock.contentsScale = traitCollection.displayScale

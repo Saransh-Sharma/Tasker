@@ -38,18 +38,13 @@ extension FoundationShell {
                 activeAtmosphere(for: destination, snapshot: atmosphereSnapshot)
                 ScreenScaffold(mode: .ambient, placement: .root(destination)) {
                     VStack(spacing: 0) {
-                        // The regular-width root switcher is the first row of the
-                        // root's own column. As a `safeAreaInset` on the TabView
-                        // (and then on each tab) it never reached inside the
-                        // navigation stack, and floated over every root header:
-                        // "Go…", "Pla", Eva's title hidden entirely.
-                        //
-                        // Keeps the five roots directly reachable to touch,
-                        // pointer, keyboard, VoiceOver, and Switch Control at
-                        // every regular width. Detail and ritual routes keep
-                        // their own navigation bar and need no second switcher.
+                        // TabView safe-area insets do not reach the inner
+                        // stack. Reserve the switcher's actual height in the
+                        // root column so its glass can never cover the header.
                         if usesExpandedShell, router.path(for: destination).isEmpty {
-                            expandedRootSwitcher(router: router)
+                            Color.clear.frame(height: measuredSwitcherHeight)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
                         }
                         if V2FeatureFlags.lifeBoardPremiumIAV5Enabled,
                            router.path(for: destination).isEmpty {

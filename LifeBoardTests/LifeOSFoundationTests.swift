@@ -1757,6 +1757,13 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(frames.offer(2), .retired)
     }
 
+    func testNightInkTracksTheWholeLakeAtEveryScrollPosition() {
+        for position: CGFloat in [20, 289, 290, 385, 560, 900] {
+            XCTAssertTrue(AtmosphereDescriptor.needsInverseInk(for: .night, atGlobalMinY: position))
+            XCTAssertFalse(AtmosphereDescriptor.needsInverseInk(for: .morning, atGlobalMinY: position))
+        }
+    }
+
     func testScenicDrawableRespectsPixelLimitAfterRounding() {
         func surface(_ w: CGFloat, _ h: CGFloat, _ scale: CGFloat, detailed: Bool = true) -> CGSize {
             ScenicBudget.drawableSize(for: CGSize(width: w, height: h), displayScale: scale, detailed: detailed)

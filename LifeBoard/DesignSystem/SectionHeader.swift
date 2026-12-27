@@ -2,6 +2,11 @@ import LifeBoardTokens
 import LifeBoardUI
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Opt in only for section titles printed directly on the landscape.
+    @Entry var sectionTitlesOnScenery = false
+}
+
 /// A title, an optional count, and at most one trailing action.
 ///
 /// `DESIGN.md` asks for one type size and one spacing across the product, and
@@ -21,6 +26,8 @@ public struct SectionHeader<Trailing: View>: View {
     private let trailing: Trailing
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.sectionTitlesOnScenery) private var onScenery
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var sky
 
     public init(
         _ title: String,
@@ -35,6 +42,7 @@ public struct SectionHeader<Trailing: View>: View {
     }
 
     public var body: some View {
+        let inverse = onScenery && AtmosphereDescriptor.usesInverseHeaderInk(for: sky.phase)
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
@@ -43,20 +51,20 @@ public struct SectionHeader<Trailing: View>: View {
             if let symbol {
                 Image(systemName: symbol)
                     .lifeboardFont(.support)
-                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .foregroundStyle(inverse ? Color(SemanticColorTokens.foundationOnScenicDark) : Color.lifeboard(.textSecondary))
                     .accessibilityHidden(true)
             }
 
             Text(title)
                 .lifeboardFont(.sectionTitle)
-                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .foregroundStyle(inverse ? Color(SemanticColorTokens.foundationOnScenicDark) : Color.lifeboard(.textPrimary))
                 .fixedSize(horizontal: false, vertical: true)
 
             if let count {
                 Text(count.formatted())
                     .lifeboardFont(.meta)
                     .monospacedDigit()
-                    .foregroundStyle(Color.lifeboard(.textTertiary))
+                    .foregroundStyle(inverse ? Color(SemanticColorTokens.foundationOnScenicDark) : Color.lifeboard(.textTertiary))
             }
 
             if dynamicTypeSize.isAccessibilitySize == false {

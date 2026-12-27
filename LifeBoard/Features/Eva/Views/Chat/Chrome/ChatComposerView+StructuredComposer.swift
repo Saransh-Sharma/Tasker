@@ -125,6 +125,7 @@ extension ChatComposerView {
         TextField(composerPlaceholder, text: $prompt, prompt: Text(composerPlaceholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
             .focused($isPromptFocused)
             .accessibilityIdentifier("eva.structured.composer")
+            .accessibilityHint("Type / for commands")
             .textFieldStyle(.plain)
             .lifeboardFont(.body)
             .foregroundStyle(Color.lifeboard(.textPrimary))

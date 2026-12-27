@@ -224,7 +224,7 @@ struct PlanActionsMenu: View {
         } label: {
             Image(systemName: "ellipsis.circle")
                 .lifeboardFont(.headline)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

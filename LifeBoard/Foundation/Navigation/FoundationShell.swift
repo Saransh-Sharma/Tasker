@@ -89,6 +89,8 @@ public struct FoundationShell: View {
     @Environment(\.scenePhase) var scenePhase
     @State var compactCaptureState = CaptureOrbPresentationState()
     @State var measuredChromeHeight: CGFloat = 132
+    // First layout includes the 44 pt control and both sets of padding.
+    @State var measuredSwitcherHeight: CGFloat = 72
     /// Distance from the dock's top edge to the bottom of the shell.
     ///
     /// `measuredChromeHeight` covers the whole compact container, which on most
