@@ -6,6 +6,7 @@ import math
 FIELDS = ("offered", "requested", "acquired", "encoded", "callback", "observed", "point", "gpuDuration")
 
 
+LANDMARKS = ("priorSleep", "priorWake", "priorBody", "priorLayout", "priorCommit")
 DELIVERY = ("worker", "locked", "unlocked", "finish", "released", "enqueue", "entered",
             "sleepAt", "wokeAt", "deadline", "delivered", "events")
 
@@ -39,11 +40,17 @@ def peak_trace(receipt):
             raise ValueError("Completion timestamp mismatch")
         extra = raw[len(FIELDS):]
         if extra:
-            if len(extra) != len(DELIVERY):
+            if len(extra) not in (len(DELIVERY), len(DELIVERY) + len(LANDMARKS)):
                 raise ValueError("Incomplete frame delivery trace")
             values = [None if part == "_" else int(part) for part in extra]
             if any(abs(n) > 120_000_000 for n in values if n is not None):
                 raise ValueError("Invalid frame delivery timestamp")
+            if len(values) > len(DELIVERY):
+                stamps = values[len(DELIVERY)-1:-1]
+                if any(t is not None and (values[10] is None or t > values[10]) for t in stamps):
+                    raise ValueError("Main loop landmark after timer delivery")
+                fields.update(zip(LANDMARKS, stamps))
+                values = values[:len(DELIVERY)-1] + values[-1:]
             worker, *steps = values[:7]
             if worker is None or not fields["offered"] <= worker <= fields["requested"]:
                 raise ValueError("Worker outside submission")
@@ -69,3 +76,22 @@ def peak_trace(receipt):
     if delta <= 0 or not math.isfinite(gap) or abs(delta - gap * 1000) > 1.001:
         raise ValueError("Timing pair does not match the peak gap")
     return {"before": before, "after": after}
+
+
+def peak_intervals(trace):
+    """Intervals for the second endpoint, in microseconds. These can overlap."""
+    first, last = trace["before"], trace["after"]
+    durations = {"offerGap": last["offered"] - first["offered"],
+                 "observationGap": last["observed"] - first["observed"],
+                 "eventGap": last["point"] - first["point"]}
+    for name, start, end in (
+        ("timerLateness", "deadline", "delivered"), ("timerToOffer", "delivered", "offered"),
+        ("workerWait", "offered", "worker"), ("drawableWait", "requested", "acquired"),
+        ("encoding", "acquired", "encoded"), ("completion", "encoded", "callback"),
+        ("probeWait", "callback", "locked"), ("probeHold", "locked", "unlocked"),
+        ("mailbox", "finish", "released"), ("actorWait", "enqueue", "entered"),
+        ("observation", "callback", "observed"), ("eventMinusCallback", "callback", "point"),
+    ):
+        if last.get(start) is not None and last.get(end) is not None:
+            durations[name] = last[end] - last[start]
+    return durations

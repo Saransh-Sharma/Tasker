@@ -9,6 +9,35 @@ enum ScenicPulse {
     struct Stamp: Sendable {
         let deadline, delivered: Double
         let events: Int
+        let previousSleep, previousWake, lastBody, lastLayout, lastCommit: Double
+
+        @MainActor init(deadline: Double, delivered: Double, events: Int) {
+            self.deadline = deadline
+            self.delivered = delivered
+            self.events = events
+            previousSleep = ScenicPulse.sleepAt
+            previousWake = ScenicPulse.wokeAt
+            lastBody = ScenicPulse.lastBody
+            lastLayout = ScenicPulse.lastLayout
+            lastCommit = ScenicPulse.lastCommit
+        }
+    }
+    // These are prior main-thread landmarks, not exclusive CPU durations.
+    // Never capture dynamic strings or view contents.
+    private static var lastBody = 0.0
+    private static var lastLayout = 0.0
+    private static var lastCommit = 0.0
+    static func bodyEvaluated(_ name: StaticString) {
+        if DepthPreview.collecting { lastBody = CACurrentMediaTime() }
+        event(name)
+    }
+    static func layout() {
+        if DepthPreview.collecting { lastLayout = CACurrentMediaTime() }
+        event("SkyLayout")
+    }
+    static func committed() {
+        if DepthPreview.collecting { lastCommit = CACurrentMediaTime() }
+        event("SkyTransactionEnd")
     }
     static var current: Stamp?
     static var sleepAt = 0.0
@@ -119,7 +148,9 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
                 paths[id]?.gpu = cost
                 if let d = submission?.delivery {
                     paths[id]?.delivery = [d.worker, d.locked, d.unlocked, d.finish, d.released, d.enqueue,
-                                           d.entered, d.sleepAt, d.wokeAt, d.pulse?.deadline ?? 0, d.pulse?.delivered ?? 0]
+                                           d.entered, d.sleepAt, d.wokeAt, d.pulse?.deadline ?? 0, d.pulse?.delivered ?? 0,
+                                           d.pulse?.previousSleep ?? 0, d.pulse?.previousWake ?? 0,
+                                           d.pulse?.lastBody ?? 0, d.pulse?.lastLayout ?? 0, d.pulse?.lastCommit ?? 0]
                     paths[id]?.events = d.pulse?.events ?? 0
                 }
             }

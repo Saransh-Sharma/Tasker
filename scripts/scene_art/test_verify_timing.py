@@ -2,7 +2,7 @@
 
 import unittest
 
-from scene_timing import peak_trace
+from scene_timing import peak_intervals, peak_trace
 
 
 class FrameTimingTests(unittest.TestCase):
@@ -39,7 +39,26 @@ class FrameTimingTests(unittest.TestCase):
         trace = self.sample(peakBeforeUs=before, peakAfterUs=after)
         self.assertEqual(trace["before"]["entered"] - trace["before"]["enqueue"], 400)
         self.assertIsNone(trace["after"]["deadline"])
+        intervals = peak_intervals(trace)
+        self.assertEqual(intervals["offerGap"], 10300)
+        self.assertEqual(intervals["actorWait"], 1)
+        self.assertEqual(intervals["mailbox"], 1)
+        self.assertNotIn("timerLateness", intervals)
+        annotated = before[:-1] + "-3000,-510,-4600,-5000,-6000,1"
+        inactive = after[:-1] + "_,_,_,_,_,0"
+        newer = self.sample(peakBeforeUs=annotated, peakAfterUs=inactive)
+        self.assertEqual(newer["before"]["priorWake"], -510)
+        with self.assertRaises(ValueError):
+            self.sample(peakBeforeUs=annotated.replace("-510", "-400"), peakAfterUs=inactive)
         for bad in (after.replace("133002", "133000"), after[:-1] + "1", after.replace("10500", "12000"),
                     after.replace("133004", "_"), after.replace("_,_,_,_,0", "135000,_,_,_,0")):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.sample(peakBeforeUs=before, peakAfterUs=bad)
+
+    def test_drawable_timing_is_independent_of_observation(self):
+        trace = self.sample(source="drawable", peakAfterUs="10000,11000,132000,132500,135000,139000,134000,100")
+        times = peak_intervals(trace)
+        self.assertEqual(times["eventMinusCallback"], -1000)
+        self.assertEqual(times["eventGap"], 130000)
+        self.assertEqual(times["observationGap"], 135000)
+        self.assertNotIn("actorWait", times)

@@ -379,6 +379,21 @@ final class ScenicDriver {
 
     private final class Target: NSObject {
         weak var driver: ScenicDriver?
+        @MainActor @objc func idle(_ timer: Timer) {
+            guard let driver, driver.timer === timer else { timer.invalidate(); return }
+            #if DEBUG
+            if DepthPreview.collecting {
+                let now = CACurrentMediaTime()
+                let count = 1 + max(0, Int((now - driver.nextDeadline) / timer.timeInterval))
+                ScenicPulse.current = .init(deadline: driver.nextDeadline, delivered: now, events: count)
+                driver.nextDeadline += timer.timeInterval * Double(count)
+                ScenicPulse.event("TimerDelivery")
+            }
+            defer { ScenicPulse.current = nil }
+            #endif
+            driver.tick()
+        }
+
         @MainActor @objc func refresh(_ link: CADisplayLink) {
             guard let driver else { link.invalidate(); return }
             driver.tick()
@@ -389,7 +404,7 @@ final class ScenicDriver {
     private let target = Target()
     private var listeners: [Listener] = []
     private var display: CADisplayLink?
-    private var timer: DispatchSourceTimer?
+    private var timer: Timer?
     #if DEBUG
     private var nextDeadline = 0.0
     #endif
@@ -425,7 +440,7 @@ final class ScenicDriver {
             display = nil
         }
         if interactive || listeners.isEmpty {
-            timer?.cancel()
+            timer?.invalidate()
             timer = nil
         }
         guard !listeners.isEmpty, display == nil, timer == nil else { return }
@@ -435,30 +450,19 @@ final class ScenicDriver {
             link.add(to: .main, forMode: .common)
             display = link
         } else {
-            let timer = DispatchSource.makeTimerSource(queue: .main)
-            let interval = DispatchTimeInterval.milliseconds(45)
-            let deadline = DispatchTime.now() + interval
+            // Join the same common modes as the interactive display link.
+            // The run loop can deliver directly, without first draining the
+            // main dispatch queue. A delayed wake renders only the latest pose.
+            let interval = 0.045
             #if DEBUG
-            nextDeadline = CACurrentMediaTime() + 0.045
+            nextDeadline = CACurrentMediaTime() + interval
             #endif
-            timer.schedule(deadline: deadline, repeating: interval, leeway: .milliseconds(1))
-            timer.setEventHandler { [weak self] in
-                MainActor.assumeIsolated {
-                    guard let self, self.timer != nil else { return }
-                    #if DEBUG
-                    if DepthPreview.collecting {
-                        let count = max(1, Int(self.timer?.data ?? 1))
-                        ScenicPulse.current = .init(deadline: self.nextDeadline, delivered: CACurrentMediaTime(), events: count)
-                        self.nextDeadline += 0.045 * Double(count)
-                        ScenicPulse.event("TimerDelivery")
-                    }
-                    defer { ScenicPulse.current = nil }
-                    #endif
-                    self.tick()
-                }
-            }
+            let timer = Timer(timeInterval: interval, target: target,
+                              selector: #selector(Target.idle(_:)), userInfo: nil, repeats: true)
+            timer.fireDate = Date(timeIntervalSinceNow: interval)
+            timer.tolerance = 0.001
             self.timer = timer
-            timer.resume()
+            RunLoop.main.add(timer, forMode: .common)
         }
     }
 

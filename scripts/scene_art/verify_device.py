@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-from scene_timing import peak_trace
+from scene_timing import peak_intervals, peak_trace
 
 
 def require(condition, message):
@@ -82,10 +82,11 @@ def inspect_sample(folder, scene, asset, started, pid):
                   failures=failures)
     if trace := peak_trace(frame):
         result["peakUs"] = trace
+        result["peakIntervalsUs"] = peak_intervals(trace)
     for key in ("gpuP95ms", "cpuPercent", "maxDrawableMs", "gapP95ms", "maxGapMs"):
         value = float(frame[key])
         require(math.isfinite(value) and value >= 0, f"Invalid {key}")
-        result[key] = round(value, 3)
+        result[key] = value
     for key in ("skippedBusy", "reducedFrames", "thermal"):
         result[key] = int(frame[key])
         require(result[key] >= 0, f"Invalid {key}")

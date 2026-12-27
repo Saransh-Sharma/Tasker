@@ -613,7 +613,7 @@ struct ScenicStage: UIViewRepresentable {
     override func layoutSubviews() {
         super.layoutSubviews()
         #if DEBUG
-        ScenicPulse.event("SkyLayout")
+        ScenicPulse.layout()
         #endif
         guard bounds.width > 0, bounds.height > 0 else { return }
         landscape.bounds = bounds
@@ -682,7 +682,7 @@ struct ScenicStage: UIViewRepresentable {
         stage.orbit.move(to: CGPoint(x: x, y: y), cover: cover)
         CATransaction.commit()
         #if DEBUG
-        ScenicPulse.event("SkyTransactionEnd")
+        ScenicPulse.committed()
         #endif
         let sample = Int(time * 2)
         if lastLight != sample {
