@@ -1180,6 +1180,25 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(historyHeader.frame.minX, window.minX - 1)
     }
 
+    func testBacklogSearchCanRecoverFromNoMatches() {
+        let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL", seedEstablishedWorkspace: true)
+        defer { app.terminate() }
+        assertFoundationDestination("plan", rootIdentifier: "plan.header", in: app)
+        openBacklog(in: app)
+        let task = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "plan.task.")).firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        let field = app.textFields["plan.backlog.search"]
+        field.tap()
+        field.typeText("zznomatchzz")
+        let clear = app.buttons["Clear filters"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        XCTAssertFalse(task.exists)
+        if !clear.isHittable { app.swipeUp() }
+        clear.tap()
+        XCTAssertTrue(task.waitForExistence(timeout: 5))
+        XCTAssertFalse(clear.exists)
+    }
+
     func testFoundationBacklogDeletionConfirmsUndoesAndPersistsAcrossRelaunch() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
