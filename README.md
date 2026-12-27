@@ -75,6 +75,15 @@ The [follow-up review](docs/design/blender/depth-review.md) covers the shared
 render scheduler, independent preview measurements and the [maximum-text and
 Night comparisons](docs/design/blender/large-text/README.md).
 
+**LifeBoard 2.3.0 (8).** The [longer simulator sweep](docs/design/blender/depth-review.md#longer-simulator-measurements)
+covered 1,613 measured seconds. 49 of 61 configurations passed on the
+first try. Eleven of the 12 misses passed on repeat. Home and Eva both
+averaged 22.22 fps on repeat, although Eva had a 121.9 ms gap above the
+100 ms limit. A further Eva check peaked at 132.5 ms.
+The [iPhone 15 Plus sample](docs/design/blender/depth-review.md#first-phone-check)
+confirms full 607 × 1316 rendering and 129 presentations in five seconds on
+Home. Sustained device pacing, battery use and heat remain open.
+
 In the [original iPhone 16 Simulator comparison](docs/design/blender/idle.md),
 Home and Eva each averaged **22.23 completed frames per
 second** over 83 idle seconds. Eva’s longest gap fell from 217.3 to 71.1 ms. All

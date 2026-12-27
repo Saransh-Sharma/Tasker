@@ -67,10 +67,12 @@
 - [x] Exercise Eva and task interactions at normal and accessibility sizes. Inspect compact, wide and mirrored layouts.
 - [x] Verify the iPad root switcher and the edge blend after reproducing the Plan tap failure twice.
 - [x] Recheck light-appearance foregrounds on the Night plate and compare the full set of root captures.
-- [ ] Measure extended idle windows, verify the non-Metal paths and run separate visible-motion checks.
+- [x] Extend the sweep across all 61 fixtures, verify the non-Metal paths and run separate visible-motion checks.
+- [x] Compare builds 6 and 8 under host contention and rerun the 12 misses at their original durations.
+- [ ] Resolve the intermittent Eva gap with matched device traces. Keep the original and repeat failures visible.
 - [x] Verify the two iOS extensions and prepare a new signed preview. Keep the original build.
 - [x] Install and launch 2.3.0 (8) in place on the paired iPhone. Verify the new surface size and retain the failed duration check.
-- [ ] Document the extended measurements and update PR #94.
+- [x] Document the extended measurements and update PR #94.
 - [ ] Later, run hardware presentation, energy, thermals, local-model latency, gestures, VoiceOver, iPad and installed Watch validation. Keep release on Atmosphere.
 
 ## App Store update

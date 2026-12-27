@@ -177,7 +177,164 @@ previous signed preview. The original preview remains separate.
   their limits, and six frozen contract digests differ. The snapshots,
   package pins and limits are unchanged.
 
-## Measurement caveats
+## Longer simulator measurements
+
+Version 2.3.0 (8) used the standalone Debug app from `710a214` on the
+iOS 26.5 iPhone 16 Simulator. The camera was 393 × 852 points and the
+Metal background was 590 × 1278. The [measurements](depth-results.json)
+include the per-screen windows, phase, placement, size, costs, rejected runs,
+repeat results and the binary, shader and catalog hashes. The previous
+build and this build share the same shader and catalog. These timings count
+completions observed on the main thread. Only the [phone check](#first-phone-check)
+measures physical presentation.
+
+We extended the original 506 measured seconds to **1,613 seconds**. Eleven
+launches used a 90 second marker and 50 used 21 seconds. The two durations
+yield 83 and 14 measured seconds respectively. We skipped startup and
+the initial interaction interval, and left one second at the end for
+pending presentations. The mean includes the final partial interval.
+We required 20 fps on average and 100 frames in every complete five-second
+window, with no gap above 100 ms, no lost detail and the intended scene.
+The simulator ran without recording or screenshots during timing.
+
+**First pass.** 49 of 61 routes passed. The run produced 32,312 frames across 276 full
+windows and the remaining partial intervals. No frame used reduced detail. The renderer replaced 3,493 waiting
+poses. Even the largest per-screen GPU p95 was only 0.209 ms. Long waits
+for a drawable accompanied large gaps, but the two maxima may describe
+different frames. Capture's 830 ms gap exceeds the longest recorded drawable
+wait by a wide margin. Its run also spanned the opening of Simulator's
+window. We cannot attribute that entire gap to waiting for a drawable.
+
+Each row below covers 83 measured seconds. Gaps, GPU p95 and maximum
+drawable wait are milliseconds. CPU is percent of a single host core.
+Replacements count a newer pose superseding a queued one.
+
+| Screen | Mean fps | Lowest 5 s | Gap p95 | Peak gap | GPU p95 | CPU % | Peak wait | Replaced |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Home | 14.59 | 10.2 | 116.305 | 198.407 | 0.162 | 3.640 | 157.100 | 632 |
+| Eva | 20.27 | 12.4 | 85.707 | 170.668 | 0.170 | 3.918 | 168.392 | 163 |
+| Eva history | 14.46 | 11.6 | 117.636 | 190.916 | 0.166 | 4.934 | 175.359 | 643 |
+| Look & feel | 10.49 | 8.6 | 181.967 | 220.852 | 0.143 | 3.832 | 208.404 | 975 |
+| Eva settings | 20.73 | 16.0 | 85.969 | 180.691 | 0.186 | 10.766 | 142.389 | 118 |
+| Quick capture | 10.98 | 6.0 | 169.917 | 830.314 | 0.135 | 6.014 | 241.678 | 904 |
+| Plan | 22.22 | 22.2 | 54.277 | 89.278 | 0.182 | 10.117 | 58.543 | 0 |
+| Track | 22.22 | 22.0 | 55.024 | 86.916 | 0.186 | 3.454 | 72.043 | 1 |
+| Insights | 22.22 | 22.0 | 53.506 | 64.405 | 0.193 | 3.794 | 1.674 | 0 |
+| Care | 22.12 | 21.6 | 60.722 | 192.968 | 0.189 | 3.818 | 78.771 | 6 |
+| Plan day | 22.22 | 22.0 | 55.637 | 112.070 | 0.189 | 12.141 | 59.794 | 0 |
+
+The first six trials started with Simulator running without its window.
+We opened the window during Capture. The next five long runs all averaged
+over 22 fps. Care and Plan day still failed the maximum-gap limit.
+Look & feel's separate inset used 482 × 276, averaged 10.64 fps and had a
+231.220 ms maximum gap. Its pattern closely followed the background,
+including 43 frames in the weakest complete window. We did not substitute
+the inset for the screen or count it as a separate route.
+
+### Matched controls
+
+The Mac reported 100% GPU utilization even with LifeBoard terminated.
+In two consecutive five-second samples with the app stopped, changes in
+the driver’s accumulated GPU time attributed about 82% of wall time to
+WindowServer. These are host diagnostics from the IORegistry. They do
+not estimate phone battery use. We did not close other apps or change
+power settings.
+
+We installed the preserved simulator build 6 and then reinstalled build 8.
+Each used the same camera, mixed fixture, phase and appearance. Build 6 ran
+Home then Eva. Build 8 ran Eva then Home. Both matched their respective
+manifests. Each control covers 14 measured seconds with the simulator
+window open.
+
+| Screen | Build | Mean fps | Lowest 5 s | Gap p95 | Peak gap | GPU p95 | CPU % | Peak wait | Replaced |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Home | 6 | 18.71 | 18.6 | 85.395 | 116.788 | 0.173 | 4.990 | 106.917 | 49 |
+| Home | 8 | 18.00 | 17.6 | 89.093 | 106.125 | 0.181 | 4.092 | 92.815 | 58 |
+| Eva | 6 | 22.21 | 22.2 | 54.835 | 74.495 | 0.181 | 4.367 | 20.571 | 0 |
+| Eva | 8 | 22.21 | 22.0 | 54.120 | 93.202 | 0.181 | 4.031 | 49.536 | 0 |
+
+Both builds missed on Home and passed on Eva. This comparison shows that
+the previous build is also susceptible. A single pair under load does
+not resolve the performance difference between builds.
+
+### Repeat trials
+
+We switched the simulator window into full screen during Movement, the
+twelfth of the 50 shorter fixtures. Movement missed by 4.596 ms. All 38
+short trials started after the switch passed, with a minimum mean of 22.14
+fps, a lowest complete window of 22.0 fps and a largest gap of 76.488 ms.
+The host GPU still reported high utilization. Foreground visibility,
+compositing and background load can all vary. There is no isolated causal
+estimate here. We kept the artwork, timer, texture quality and thresholds
+unchanged.
+
+Fresh launches repeated each of the 12 misses once, with the same durations
+and settings. Eleven passed. All 12 met the average and five-second floor
+with zero reduced frames and zero waiting poses replaced. The Look & feel
+inset recovered to 22.22 fps with an 80.107 ms peak gap. Rows without a
+duration cover 83 measured seconds.
+
+Eva had a 121.851 ms gap despite 22.22 fps overall, a 35.303 ms maximum
+drawable wait and a GPU p95 of 0.176 ms. The main-thread observation
+combines timer scheduling, drawable acquisition, encoding, GPU execution
+and delivery of completion. The summary cannot assign that gap to one
+stage. This remains a failed run. We did not raise the clock or remove
+effects to compensate.
+
+| Screen | Mean fps | Lowest 5 s | Gap p95 | Peak gap | GPU p95 | CPU % | Peak wait | Replaced |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Home | 22.22 | 22.0 | 59.109 | 72.239 | 0.167 | 3.987 | 4.979 | 0 |
+| Eva | 22.22 | 22.0 | 58.462 | 121.851 | 0.176 | 4.015 | 35.303 | 0 |
+| Eva history | 22.22 | 22.2 | 56.605 | 96.504 | 0.159 | 4.755 | 58.289 | 0 |
+| Look & feel | 22.22 | 22.2 | 58.289 | 71.359 | 0.177 | 4.698 | 0.245 | 0 |
+| Eva settings | 22.23 | 22.2 | 60.398 | 78.016 | 0.183 | 3.992 | 8.752 | 0 |
+| Quick capture | 22.23 | 22.0 | 56.040 | 66.559 | 0.159 | 3.666 | 8.259 | 0 |
+| Care | 22.22 | 22.2 | 60.187 | 75.667 | 0.183 | 3.623 | 19.147 | 0 |
+| Plan day | 22.23 | 22.0 | 59.432 | 80.154 | 0.172 | 11.174 | 15.285 | 0 |
+| Body (14 s) | 22.21 | 22.2 | 58.878 | 70.651 | 0.167 | 3.246 | 0.129 | 0 |
+| Goals (14 s) | 22.21 | 22.2 | 58.330 | 68.096 | 0.177 | 3.389 | 13.088 | 0 |
+| Movement (14 s) | 22.21 | 22.2 | 59.082 | 66.689 | 0.182 | 3.506 | 9.509 | 0 |
+| Model settings (14 s) | 22.21 | 22.2 | 60.338 | 70.220 | 0.180 | 4.125 | 4.120 | 0 |
+
+### Eva follow-up
+
+A further unrecorded 90-second Eva check averaged 22.20 fps and never
+dropped below 22.0 fps in a five-second window. A 132.481 ms gap still
+exceeded the limit. The longest drawable wait was 22.738 ms, GPU p95
+was 0.177 ms and no pose was replaced. The probe does not timestamp
+individual stalls. It would be unsafe to assume that a higher timer rate
+or lower resolution would fix these outliers.
+
+A separate attempt to attach Time Profiler yielded no usable trace.
+We stopped the stalled recorder. The concurrent 122.931 ms peak is
+excluded from the unrecorded results. A later 70-second process sample
+found the main thread in its run loop's Mach message wait in 16,976 of
+17,374 samples. That aggregate cannot identify the cause of a specific
+gap. Further investigation needs a correlated device trace of the timer,
+drawable wait, command completion, presentation and main-thread work in
+the same interval. The full device gate remains open.
+
+### Visible motion and fallbacks
+
+We recorded Home and Eva apart from the idle trials. The first set showed
+motion but failed the timestamp ordering check on Eva. Four of 266 samples
+were excluded, above the one percent limit. A fresh pair of 26-second
+recordings passed with the same validation rules. At 19, 21 and 25 seconds
+the flock, celestial disc and lake changed in both scenes. The sampled
+dark title pixels stayed registered.
+
+The [water-pixel check](depth-visible.json) found 21.2–22.2 changes per
+second for Eva and 22.2–22.4 for Home across four five-second bins at the
+0.5 luminance threshold. It excluded three samples on Home and none on
+Eva. The estimate depends on the codec and threshold. At 0.75 the Home
+values ranged from 6.6 to 14.6. These counts describe visible differences
+in one small patch of water.
+
+On the same binary, forcing the GPU off yielded the enhanced composite
+on Home, Eva and Look & feel. Reduce Motion yielded the static composite
+on all three. Neither check produced a new Metal frame receipt.
+
+### Preliminary measurements
 
 One preliminary 21 second Look & feel trial failed on a development build.
 The full surface averaged 19.50 fps and its slower five-second window had
