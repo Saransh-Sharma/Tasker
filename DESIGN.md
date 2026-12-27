@@ -1,12 +1,12 @@
 ---
-version: "1.1"
+version: "1.2"
 name: "LifeBoard Warm Intelligence"
 description: "Target design contract for a calm, personal, premium life operating system on iPhone and iPad."
 classification: "Canonical visual and interaction contract"
 audience: "Product, design, engineering, and QA"
 capability_status: "Current workspace design authority"
 source_authority: "Swift semantic tokens and current design-system implementation"
-last_verified: "2026-08-13"
+last_verified: "2026-12-27"
 colors:
   primary: "#2B2118"
   primary-pressed: "#4A3A2A"
@@ -503,13 +503,13 @@ Depth communicates interaction and ownership, not decoration. Use five visual pl
 2. **Recessed well:** tonal inset with a fine semantic boundary; use for fields, progress tracks, and embedded controls.
 3. **Raised clay:** one shallow warm shadow, a hairline, and a specular rim; use for rows, supporting cards, charts, draggable objects, proposals, and receipts. This is the default material for content.
 4. **Hero glass:** Regular Liquid Glass over the scenic atmosphere, for the single dominant object on a screen.
-5. **Floating chrome:** Regular Liquid Glass for navigation, capture, lens rails, compact menus, and approved toolbar controls.
+5. **Floating chrome:** Regular Liquid Glass for navigation, capture, lens rails, compact menus, independent floating widgets and toolbar controls.
 
-Clay is the material of content and glass is the material of decision and control. The two are not interchangeable, and a screen that reaches for glass a second time has stopped having a hero.
+Use clay for reading and evidence. Give the primary decision the strongest visual weight. Separate controls and floating widgets may share the landscape through regular glass, with one material per silhouette.
 
 ### The hero rule
 
-Exactly one object per screen may be hero glass. It is the object the screen exists to present: the Now decision, today's recorded state, the one interpretation, the invitation to begin. Everything else on that screen is clay.
+At most one object per screen may claim hero glass. It is the object the screen exists to present: the Now decision, today's recorded state, the one interpretation, the invitation to begin. Independent floating widgets may use regular glass when their scene remains visible. Keep rows and reading surfaces on stable backgrounds.
 
 Four constraints make the privilege safe, and all four are normative:
 
@@ -530,7 +530,7 @@ Never place glass on ordinary rows, prose, charts, Journal entries, or assistant
 
 Raised and floating clay carry a thin light edge along the lit side, angled to the current daypart. It is what makes clay read as a soft solid catching light rather than a flat tinted rectangle, and it is the quiet half of "claymorphic liquid glass" — the half that appears on every card rather than once per screen.
 
-The rim is a static gradient stroke. It does not animate, does not consume the ambient motion budget, and does not survive Increase Contrast, where the semantic hairline takes over and boundary clarity outranks material character.
+The clay rim is static. On floating glass a one-point gradient outline follows cloud cover. Its path changes only when the bounds or corner radius changes. The outline ignores input and accessibility focus. Increase Contrast replaces this treatment with a semantic boundary.
 
 ## Shapes
 
@@ -559,9 +559,9 @@ The decision surface is the single dominant object on a screen. It contains one 
 
 ### Hero surface
 
-The hero surface is the decision surface rendered in glass over the scenic atmosphere, and it is the only content in the product permitted that material. Its content budget is the decision surface's budget, unchanged: title, one line of context, one metric or truthful status, one primary action, at most one quiet alternative.
+The hero presents the main decision in glass over the scene. Limit it to a title, one line of context, one metric or truthful status, one primary action and at most one quiet alternative. Floating widgets remain visually subordinate.
 
-It owns the exclusive per-screen claim, the contrast floor, and the opaque fallback described in Elevation & Depth. A screen with no obvious single dominant object does not get a hero — it gets clay throughout, which is a legitimate and common outcome. History, evidence, settings, and browsing surfaces have no hero.
+It owns the exclusive per-screen claim, the contrast floor, and the opaque fallback described in Elevation & Depth. Screens without a single dominant decision may omit the hero and keep reading surfaces on clay. History, evidence, settings, and browsing surfaces have no hero.
 
 When a hero is reached from a card elsewhere in the product, the card and the hero share a silhouette and the transition preserves it, so the object appears to open rather than to be replaced.
 
@@ -652,7 +652,7 @@ Use the motion grammar **source → travel → settle**. Source establishes orig
 
 Concentrate rich motion at five boundaries: capture, navigation, commitment, replanning, and reflection. Most microinteractions complete within 120–280 milliseconds; spatial transitions complete within 280–500 milliseconds; signature moments remain below roughly 800 milliseconds and never block the next action.
 
-Scrolling is not a quiet moment. Content entering the viewport rises, focuses, and settles; repeated row actions stay restrained but never silent. A surface the person is reading may carry ambient life, and the atmosphere behind every screen is always in motion.
+Content entering the viewport can rise, focus and settle. Repeated row actions stay restrained. The underlying landscape continues to move while it is visible and motion is permitted. Text baselines and touch targets remain stationary relative to the scrolling content.
 
 #### Two tiers of motion
 
@@ -664,17 +664,17 @@ Motion in LifeBoard belongs to one of two tiers, and the tier decides the rules:
 Ambient motion is a privilege with a budget, and the budget is normative:
 
 - At most **one** ambient timeline per screen. Ambient surfaces share it; they do not each start their own.
-- **30 frames per second or fewer.**
+- Limit the scene to **30 updates per second**. Use the [idle budget](#motion-budget) after interaction. Native scrolling, text editing and keyboard animations follow the system.
 - Amplitude **at or below 2%** of the affected element's dimension, and never enough to shift a reading position or a touch target.
 - Never behind body text, charts, evidence, or sensitive content. Ambient motion belongs to atmosphere, hero surfaces, and live indicators.
-- Always paused when the scene is inactive, under Low Power Mode, or under thermal pressure — and absent entirely under the Calm comfort profile or the Still rendering tier.
+- Pause hidden or inactive scenes, serious or critical thermal states, Calm, Still, Reduce Motion and disabled app motion. Low Power Mode keeps the lightweight sky moving at a reduced cadence.
 
 Ambient motion that cannot state its envelope is not ambient motion; it is a distraction, and it does not ship.
 
 Comfort profiles change expression, not capability:
 
 - **Calm:** crossfades and short state changes; no elastic or spatial flourish.
-- **Balanced:** the premium default; restrained spring, depth, and one-shot effects.
+- **Balanced:** restrained spring, depth, and one-shot effects.
 - **Playful:** slightly stronger elasticity, shimmer, and haptic texture without longer waits or changed outcomes.
 
 Use the existing signature-effect vocabulary only:
@@ -697,7 +697,7 @@ Use the existing signature-effect vocabulary only:
 - `paperGrain` as a static texture; it never animates.
 - `ambientDrift` and `ambientBreath` as the ambient tier, subject to the budget above.
 
-Effects mount behind text, charts, evidence, and sensitive content. Every **boundary** effect returns to a settled state; **ambient** effects instead stay within their stated envelope and come to rest whenever the budget withdraws them. Reduce Transparency, Low Power Mode, thermal pressure, inactive scenes, unsupported platforms, or shader failure replaces effects with short semantic crossfades or immediate state changes without removing content or delaying input.
+Mount effects on the decorative layer of the changing surface. Keep text, charts, evidence and sensitive content on stable planes. Boundary effects settle. Ambient scenery follows the visibility, comfort and power rules in [Motion budget](#motion-budget). If an effect becomes unavailable, preserve the state change and allow the next input immediately.
 
 Reduce Motion is honoured the same way, and the system setting always wins (`MotionOverride.resolve`). LifeBoard's own motion setting can only ask for *less* motion: turning it off takes the complete Reduce Motion path everywhere at once, even when iOS Reduce Motion is off. It can never restore motion the system has reduced. Energy and thermal limits are never overridable — they are not comfort preferences.
 
@@ -712,8 +712,8 @@ Haptics confirm commit, selection, lift, threshold, settle, decline, and failure
 - **Do** present one dominant decision; **don't** make unrelated modules compete at equal weight.
 - **Do** use open canvas, rows, and negative space; **don't** wrap every section in a card.
 - **Do** reserve raised clay for independent objects; **don't** nest cards or build glossy stacks.
-- **Do** use Regular Liquid Glass for navigation and control chrome; **don't** stack glass surfaces or use glass for ordinary content.
-- **Do** give a screen exactly one hero and let everything else be clay; **don't** let a hero accumulate a second metric until it becomes a dashboard.
+- **Do** use Regular Liquid Glass for navigation, control chrome and floating widgets; **don't** stack glass surfaces or use glass for ordinary content.
+- **Do** choose at most one hero. Keep ordinary content on paper or clay and reserve floating glass for independent surfaces.
 - **Do** put glass on the decision and the controls; **don't** put it behind a chart, a table, an evidence list, prose, or an assistant message.
 - **Do** keep the hero's glass and its opaque fallback identical in geometry and reading order; **don't** let a comfort or accessibility setting reflow the screen.
 - **Do** use semantic colors and Dynamic Type; **don't** hardcode appearance, use light font weights, or shrink text to preserve a layout.
@@ -739,7 +739,7 @@ Seven rules every surface follows. They restate the principles above as checks, 
 4. **One name per concept.** "Where does this go" always uses the same words and symbols: Today, Later today, Tomorrow, Pick a day…, Someday, Let it go, Already done. The assistant is called by its persona name, "Eva" by default, never "EVA" in new copy.
 5. **Voice.** Say what the thing does and what happens next. Reassurance ("not a score", "non-clinical") appears at most once on a screen, and only where a real worry exists. No raw enum values, identifiers, or storage terms in the interface. The full rules, budgets, and glossary are in [Voice and copy](#voice-and-copy-2026-09-28).
 6. **States.** Loading, empty, filtered-to-nothing, denied, unavailable, and failed are different screens. An empty state offers one action and never shows a row of zeros. Unknown data is never drawn as 0.
-7. **Motion and haptics.** Animation comes from `MotionProfile` / `.lifeBoardMotion`, haptics from `Haptic` intents. `completionBurst` marks completions only; a reversible log gets lighter feedback. A screen runs at most one ambient loop, and it settles when nobody is interacting.
+7. **Motion and haptics.** Animation comes from `MotionProfile` / `.lifeBoardMotion`, haptics from `Haptic` intents. `completionBurst` marks completions only; a reversible log gets lighter feedback. One shared scenic clock slows between interactions and pauses when the scene is hidden.
 
 ## Voice and copy (2026-09-28)
 
@@ -814,15 +814,88 @@ Extends contract 4. Shared words live in `LifeBoardGlossary.swift`.
 
 LLM prompt files are exempt: they instruct a model, not a person.
 
-## Ambient illustration contract (2026-09-16)
+## Adaptive Depth
 
-Current working-tree artwork uses static painterly layers within existing native surfaces. Home cards use 22 appearance-paired scene families; 17 feature-header families have separate panoramic assets. Generated UI references are design evidence and must never replace native cards.
+LifeBoard uses a single valley to orient people across the app. The sun, moon,
+clouds and reflected light can change without moving the interface. Illustrated
+objects give a feature a recognizable silhouette. A plant, notebook or cup is
+decoration. It must never imply a recorded event, progress, mood or health state.
 
-- Native content determines intrinsic height; preset minimum heights are floors. Artwork adds no row, footer, or reserved text column.
-- Crop visible painted bounds for runtime packaging, scale proportionally, and clip to the owning surface. Protect the reading field with the shared directional mask; suppress decoration before compromising content.
-- Retain shared section-header typography and spacing. Feature identity comes from subject and supporting palette, not arbitrary fonts or header heights.
-- Native values/actions, privacy messages, recovery controls, and supported user media take precedence. Suppress scenes for protected, unresolved, degraded, or unavailable content.
-- Appearance remains independent of daypart. Eva violet/persona boundaries remain in force. Static artwork adds no ambient timers or per-card animation loops.
-- Load optimized appearance-paired catalog assets through the prepared-image cache; never load generation originals or UI references at runtime.
+### Composition and materials
 
-The detailed [implemented artwork guide](docs/design/home-cards/IMPLEMENTED_DESIGN_SYSTEM.md) defines layering, row budgets, operations, and evidence limits. [Creative directions](docs/design/home-cards/FUTURE_CREATIVE_DIRECTIONS.md) are explicitly unimplemented proposals. This section documents source-level implementation; [release validation](docs/design/home-cards/VALIDATION.md) remains incomplete.
+1. **Keep the valley recognizable.** Dawn, morning, midday, golden hour, twilight
+   and night share one orthographic view. Preserve the horizon, shoreline and
+   leading reading field. Let distance soften contrast in the mountains. Keep
+   the strongest glints around the celestial body and its reflection.
+2. **Ground each subject.** Use rounded forms, restrained variation in roughness,
+   directional highlights and visible contact shadows. Leave space around the
+   tallest object and the shadow at the base. A clipped shadow makes the object
+   appear to float. Check the silhouette at card size in both appearances.
+3. **Protect the reading field.** A stable wash separates the sky from native
+   content. Use the trailing edge for illustration. Mirror directional framing
+   in right-to-left layouts. Daypart can influence the canvas and highlights.
+   Semantic text, status, chart and persona colors keep their own roles.
+4. **Keep effects inside the scene.** Bloom belongs to highlights in the
+   landscape. Temporal sampling and motion blur end at the landscape boundary.
+   Avoid full-window filters, refraction of labels and scroll blur on charts.
+   A light change must never restart a transition or alter layout.
+
+### Placement by task
+
+The values below multiply the shared drift amplitude. They come from
+[AtmospherePlacement](LifeBoard/Foundation/Design/AtmospherePlacement.swift).
+A smaller value leaves the reader a steadier reference. Placement stays distinct
+from the chosen level of visual detail.
+
+| Surface | Drift | Composition and interaction |
+|---|---:|---|
+| Home | 1.00 | Keep a clear flight path near the greeting, a top-trailing disc and a visible reflection below the cards. The next action has priority over the illustration. |
+| Plan | 1.00 | Leave the sky at the header. Keep times, event edges, the current-time line and drag targets fixed to the native schedule. |
+| Track and Insights | 1.00 | Use an illustrated header to identify the area. Give history, chart axes, sources and evidence a stable field. |
+| Eva | 0.70 | Use the smaller disc and a desk illustration in the welcome state. Keep privacy choices and the composer legible. Messages, selection, citations and receipts use stable native surfaces. |
+| Secondary screens | 0.55 | Offset the celestial anchor by 14% of scene height. Suppress flock and stars, and leave space for the toolbar and back affordance. |
+| Focused presentations | 0.26 | Simplify the sky and keep editing, confirmation and dismissal independent of the backdrop. |
+| Onboarding | 1.00 | Suppress flock and stars on scenic onboarding surfaces. Where the welcome movie owns the background, the Life Map moves only in response to interaction. |
+
+### Motion budget
+
+- Share one window-local clock. Use elapsed time for clouds, the small change
+  in the birds’ posture, celestial drift and the water response. Scrolling
+  changes parallax. A tap may briefly disturb the reflection. Neither action
+  may delay the native control or create a new repeating timer.
+- Request 30 Hz on interactive roots. After five quiet seconds, use the
+  45 ms Depth interval. Simplified placements can start at that interval.
+  Continuous motion has no 20-second cutoff. Sample lighting for illustrations
+  and glass at most twice a second. Use a single latest waiting pose when
+  the compositor is busy.
+- Target at least 20 completed scene frames per second during normal Depth
+  idle checks. Check complete five-second windows and the largest gap separately.
+  Investigate any gap over 100 ms even when the mean passes. The [timing
+  protocol](docs/design/blender/idle.md) separates simulator completion,
+  visible changes in recordings and on-device presentation.
+- Atmosphere requests 20 Hz at idle. Low Power Mode and streaming Eva replies
+  use the lighter 10 Hz path when motion is allowed. Pause continuous work
+  for Still, Calm, effective Reduce Motion, disabled motion, serious or critical
+  heat, inactive windows and covered scenes. Respect any saved visual detail
+  when conditions improve.
+
+### Ambient illustration contract
+
+Use the 22 paired Home subjects and 17 paired feature panoramas from the
+[Blender artwork library](docs/design/blender/README.md). Content establishes
+the minimum height. Fit the object group and its grounding shadow inside the
+available bounds, mask toward the reading edge and clip to the owner. Never
+reserve a footer or a permanent empty text column for the art.
+
+Suppress decorative card imagery at accessibility text sizes, under Reduce
+Transparency or Increase Contrast, and for private, unavailable or unresolved
+content. Supported user media takes precedence. Keep native text, action order,
+focus, dismissal, and the ability to retry identical in every material state.
+
+For a new surface, review [current screen captures](docs/design/blender/current/README.md)
+and follow the [card and header guide](docs/design/home-cards/IMPLEMENTED_DESIGN_SYSTEM.md).
+Check the route with and without content, in both appearances, with long
+translations, the keyboard, increased text size and motion disabled. Compare
+the settled frame and the moving scene from the same position. Record any
+outstanding [hardware and accessibility checks](docs/design/blender/validation.md)
+separately from visual approval.

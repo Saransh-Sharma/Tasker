@@ -1,0 +1,36 @@
+Apple M4 Morning spatial 590×1278 60 GPU samples · median 0.253 ms · p95 1.362 ms
+Apple M4 Morning spatial 393×852 60 GPU samples · median 0.155 ms · p95 0.520 ms
+Apple M4 Morning temporal 590×1278 60 GPU samples · median 0.312 ms · p95 1.288 ms
+Apple M4 Morning temporal 393×852 60 GPU samples · median 0.222 ms · p95 0.877 ms
+Apple M4 Morning temporal + scroll shutter 590×1278 60 GPU samples · median 0.277 ms · p95 1.471 ms
+Apple M4 Morning temporal + scroll shutter 393×852 60 GPU samples · median 0.232 ms · p95 1.354 ms
+Apple M4 Night spatial 590×1278 60 GPU samples · median 0.384 ms · p95 1.687 ms
+Apple M4 Night spatial 393×852 60 GPU samples · median 0.237 ms · p95 0.770 ms
+Apple M4 Night temporal 590×1278 60 GPU samples · median 0.477 ms · p95 1.343 ms
+Apple M4 Night temporal 393×852 60 GPU samples · median 0.397 ms · p95 1.410 ms
+Apple M4 Night temporal + scroll shutter 590×1278 60 GPU samples · median 0.333 ms · p95 0.996 ms
+Apple M4 Night temporal + scroll shutter 393×852 60 GPU samples · median 0.207 ms · p95 0.994 ms
+Apple M4 Dawn spatial 590×1278 60 GPU samples · median 0.233 ms · p95 0.639 ms
+Apple M4 Dawn spatial 393×852 60 GPU samples · median 0.151 ms · p95 0.885 ms
+Apple M4 Dawn temporal 590×1278 60 GPU samples · median 0.283 ms · p95 1.336 ms
+Apple M4 Dawn temporal 393×852 60 GPU samples · median 0.191 ms · p95 0.924 ms
+Apple M4 Dawn temporal + scroll shutter 590×1278 60 GPU samples · median 0.364 ms · p95 1.711 ms
+Apple M4 Dawn temporal + scroll shutter 393×852 60 GPU samples · median 0.197 ms · p95 0.976 ms
+Apple M4 Midday spatial 590×1278 60 GPU samples · median 0.235 ms · p95 0.710 ms
+Apple M4 Midday spatial 393×852 60 GPU samples · median 0.176 ms · p95 0.359 ms
+Apple M4 Midday temporal 590×1278 60 GPU samples · median 0.291 ms · p95 1.425 ms
+Apple M4 Midday temporal 393×852 60 GPU samples · median 0.211 ms · p95 0.731 ms
+Apple M4 Midday temporal + scroll shutter 590×1278 60 GPU samples · median 0.317 ms · p95 1.121 ms
+Apple M4 Midday temporal + scroll shutter 393×852 60 GPU samples · median 0.212 ms · p95 1.417 ms
+Apple M4 GoldenHour spatial 590×1278 60 GPU samples · median 0.238 ms · p95 1.287 ms
+Apple M4 GoldenHour spatial 393×852 60 GPU samples · median 0.167 ms · p95 4.088 ms
+Apple M4 GoldenHour temporal 590×1278 60 GPU samples · median 0.351 ms · p95 2.798 ms
+Apple M4 GoldenHour temporal 393×852 60 GPU samples · median 0.226 ms · p95 4.156 ms
+Apple M4 GoldenHour temporal + scroll shutter 590×1278 60 GPU samples · median 0.335 ms · p95 1.623 ms
+Apple M4 GoldenHour temporal + scroll shutter 393×852 60 GPU samples · median 0.230 ms · p95 0.945 ms
+Apple M4 Twilight spatial 590×1278 60 GPU samples · median 0.239 ms · p95 0.459 ms
+Apple M4 Twilight spatial 393×852 60 GPU samples · median 0.189 ms · p95 0.512 ms
+Apple M4 Twilight temporal 590×1278 60 GPU samples · median 0.289 ms · p95 1.142 ms
+Apple M4 Twilight temporal 393×852 60 GPU samples · median 0.235 ms · p95 0.923 ms
+Apple M4 Twilight temporal + scroll shutter 590×1278 60 GPU samples · median 0.313 ms · p95 2.042 ms
+Apple M4 Twilight temporal + scroll shutter 393×852 60 GPU samples · median 0.238 ms · p95 1.089 ms

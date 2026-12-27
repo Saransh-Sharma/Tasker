@@ -1,0 +1,78 @@
+[
+  {
+    "camera": "eva-dawn-light-mixed.mp4",
+    "frames": 1327,
+    "excludedInMeasuredWindow": 4,
+    "crop": [
+      806,
+      2044,
+      330,
+      144
+    ],
+    "binStartSeconds": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "updatesPerSecondByLumaThreshold": {
+      "0.25": [
+        23.0,
+        23.0,
+        23.2,
+        23.6
+      ],
+      "0.5": [
+        22.6,
+        21.6,
+        22.4,
+        23.2
+      ],
+      "0.75": [
+        21.6,
+        21.4,
+        22.0,
+        22.2
+      ]
+    },
+    "description": "Mean absolute 8-bit luminance change from the previous decoded frame."
+  },
+  {
+    "camera": "home-morning-light-mixed.mp4",
+    "frames": 1058,
+    "excludedInMeasuredWindow": 3,
+    "crop": [
+      806,
+      1558,
+      330,
+      144
+    ],
+    "binStartSeconds": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "updatesPerSecondByLumaThreshold": {
+      "0.25": [
+        22.8,
+        22.8,
+        23.0,
+        23.2
+      ],
+      "0.5": [
+        22.8,
+        22.6,
+        22.2,
+        22.4
+      ],
+      "0.75": [
+        7.2,
+        6.4,
+        12.4,
+        9.6
+      ]
+    },
+    "description": "Mean absolute 8-bit luminance change from the previous decoded frame."
+  }
+]

@@ -73,7 +73,12 @@ Historical TODOs, phase handoffs, completion audits, legacy roadmaps, and supers
 Every living product document includes classification, audience, capability status, source authority, and last verified date. Update the catalog and at least one user journey when a capability changes. A public claim also requires an entry in the capability matrix, and a website visual must satisfy the marketing guide and screenshot manifest. Run `scripts/check-documentation-current.sh` before merging documentation changes.
 
 
-### Ambient Home and feature artwork
+### Adaptive Depth and illustrated surfaces
+
+- [Blender and Metal rendering guide](design/blender/README.md) explains lighting, material maps, the frame lifecycle and asset regeneration.
+- [Screen review](design/blender/current/README.md) shows the five roots, night, medication and Eva settings.
+- [Frame pacing and test procedure](design/blender/idle.md) includes the 61 simulator fixtures and links to physical-device checks.
+- [Interaction matrix](design/blender/interaction-matrix.md) covers navigation, motion, accessibility and interruptions.
 
 - [Implemented design system and extension guide](design/home-cards/IMPLEMENTED_DESIGN_SYSTEM.md) — current working-tree design, source authority, and evidence limits.
 - [Generated/reference/native comparison gallery](design/home-cards/index.html) — image types and acceptance are labeled separately.

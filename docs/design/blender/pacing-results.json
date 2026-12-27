@@ -1,0 +1,595 @@
+{
+  "platform": "iPhone 16 Simulator",
+  "method": "Completed Metal command buffers observed on the app main thread from second 6 to one second before the milestone. Consecutive complete five-second intervals. No recording or screenshots. CPU is a percentage of one simulator host core. No physical device measurements.",
+  "targetFPS": 15,
+  "missingOrFailed": [],
+  "scenes": {
+    "care": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 55.604,
+      "maxGapMs": 59.255,
+      "gpuP95ms": 0.131,
+      "cpuPercent": 2.823,
+      "maxDrawableMs": 0.064
+    },
+    "insights": {
+      "asset": "CelestialGoldenHourBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 56.985,
+      "maxGapMs": 60.239,
+      "gpuP95ms": 0.134,
+      "cpuPercent": 2.767,
+      "maxDrawableMs": 2.437
+    },
+    "plan": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 56.647,
+      "maxGapMs": 65.034,
+      "gpuP95ms": 0.145,
+      "cpuPercent": 9.251,
+      "maxDrawableMs": 0.066
+    },
+    "settings-eva": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 58.462,
+      "maxGapMs": 61.678,
+      "gpuP95ms": 0.111,
+      "cpuPercent": 2.814,
+      "maxDrawableMs": 0.067
+    },
+    "track": {
+      "asset": "CelestialTwilightBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 56.682,
+      "maxGapMs": 59.779,
+      "gpuP95ms": 0.138,
+      "cpuPercent": 2.746,
+      "maxDrawableMs": 0.125
+    },
+    "eva": {
+      "asset": "CelestialDawnBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1660,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 71.557,
+      "maxGapMs": 83.31,
+      "gpuP95ms": 0.128,
+      "cpuPercent": 6.765,
+      "maxDrawableMs": 0.526
+    },
+    "home": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1660,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 66.463,
+      "maxGapMs": 87.038,
+      "gpuP95ms": 0.133,
+      "cpuPercent": 5.934,
+      "maxDrawableMs": 11.97
+    }
+  },
+  "baseline": {
+    "LifeBoard.debug.dylib": "71a0891b85f82f22313a4ee2e2677280510990405e4e71ddeee536f49a54e87e",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "measured": {
+    "LifeBoard.debug.dylib": "91c60c24aa090327532fd0d525fa479c5fab70490093f77837ec36f8785c7656",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "after": {
+    "LifeBoard.debug.dylib": "91c60c24aa090327532fd0d525fa479c5fab70490093f77837ec36f8785c7656",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "preview": {
+    "LifeBoard.debug.dylib": "0736ddf1109d41604475421315ecab91efa197eb46b03afeb6120d3f1aaac9eb",
+    "Assets.car": "3f7c61c52b6ec43035978b4daa0ac9c96cd61dba02ff3f5deeda33bd5a228667",
+    "default.metallib": "b3ff21b1d53b0d7548fa4e249117c05c2da0c4239c4c865b7bce6b1e0a9a3c18"
+  },
+  "matchingStills": 14,
+  "scenesVerifiedByRouteReceipt": 63,
+  "uniqueRouteCases": 39,
+  "settingsDestinations": 13,
+  "roots": [
+    "home",
+    "plan",
+    "track",
+    "insights",
+    "eva"
+  ],
+  "fallback": [
+    "CelestialDawnBackground eva enhanced3D composite",
+    "CelestialMorningBackground home enhanced3D composite"
+  ],
+  "polished": {
+    "LifeBoard.debug.dylib": "6e0f9b4277e8e63f0064e1c79861c8bc9eeee9f5a5a8a2a173f2240ec55c52ad",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "layoutChanges": [
+    "capture-morning-light-mixed",
+    "care-morning-light-mixed",
+    "dayClose-night-dark-mixed",
+    "dayOpen-morning-light-mixed"
+  ],
+  "layoutCheck": {
+    "eva": {
+      "source": "completion",
+      "seconds": 14,
+      "frames": 277,
+      "fps": 19.79,
+      "fiveSecondCounts": [
+        99,
+        99
+      ],
+      "worstFiveSecondFPS": 19.8,
+      "reducedFrames": 0,
+      "skippedBusy": 4,
+      "gapP95ms": 74.217,
+      "maxGapMs": 112.153,
+      "gpuP95ms": 0.824,
+      "cpuPercent": 5.441,
+      "maxDrawableMs": 65.637
+    },
+    "care": {
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 51.55,
+      "maxGapMs": 61.369,
+      "gpuP95ms": 0.128,
+      "cpuPercent": 2.568,
+      "maxDrawableMs": 0.085
+    },
+    "home": {
+      "source": "completion",
+      "seconds": 14,
+      "frames": 280,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 70.551,
+      "maxGapMs": 74.619,
+      "gpuP95ms": 0.131,
+      "cpuPercent": 5.792,
+      "maxDrawableMs": 0.068
+    }
+  },
+  "visualEstimate": [
+    {
+      "camera": "eva-dawn-light-mixed.mp4",
+      "frames": 1158,
+      "excludedInMeasuredWindow": 0,
+      "crop": [
+        806,
+        2044,
+        330,
+        144
+      ],
+      "binStartSeconds": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "updatesPerSecondByLumaThreshold": {
+        "0.25": [
+          19.6,
+          20.6,
+          19.6,
+          20.8
+        ],
+        "0.5": [
+          19.0,
+          19.4,
+          18.4,
+          19.2
+        ],
+        "0.75": [
+          18.6,
+          19.4,
+          18.4,
+          19.2
+        ]
+      },
+      "description": "Mean absolute 8-bit luminance change from the previous decoded frame.",
+      "videoSHA256": "438c0bc9e15e14a1165472ea041cae0352e360cee10126082d45e896c40b1340",
+      "samples": [
+        {
+          "end": 21,
+          "regions": {
+            "sky": {
+              "mean": 0.457,
+              "over8": 0
+            },
+            "flock": {
+              "mean": 3.546,
+              "over8": 949
+            },
+            "disc": {
+              "mean": 0.679,
+              "over8": 379
+            },
+            "lake": {
+              "mean": 13.455,
+              "over8": 18659
+            },
+            "title": {
+              "mean": 0.384,
+              "over8": 0
+            },
+            "menu": {
+              "mean": 0.008,
+              "over8": 0
+            }
+          },
+          "titleInkRetention": 1.0
+        },
+        {
+          "end": 25,
+          "regions": {
+            "sky": {
+              "mean": 0.781,
+              "over8": 2
+            },
+            "flock": {
+              "mean": 4.127,
+              "over8": 1021
+            },
+            "disc": {
+              "mean": 1.208,
+              "over8": 777
+            },
+            "lake": {
+              "mean": 14.658,
+              "over8": 20112
+            },
+            "title": {
+              "mean": 0.67,
+              "over8": 0
+            },
+            "menu": {
+              "mean": 0.016,
+              "over8": 0
+            }
+          },
+          "titleInkRetention": 1.0
+        }
+      ]
+    },
+    {
+      "camera": "home-morning-light-mixed.mp4",
+      "frames": 1097,
+      "excludedInMeasuredWindow": 3,
+      "crop": [
+        806,
+        1558,
+        330,
+        144
+      ],
+      "binStartSeconds": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "updatesPerSecondByLumaThreshold": {
+        "0.25": [
+          20.2,
+          20.2,
+          20.0,
+          21.0
+        ],
+        "0.5": [
+          20.2,
+          19.6,
+          19.6,
+          20.2
+        ],
+        "0.75": [
+          19.4,
+          19.0,
+          18.4,
+          15.8
+        ]
+      },
+      "description": "Mean absolute 8-bit luminance change from the previous decoded frame.",
+      "videoSHA256": "9e9027a2dbe9969bca76d83de4e318ec965549687537447a8d375f0261b75f92",
+      "samples": [
+        {
+          "end": 21,
+          "regions": {
+            "sky": {
+              "mean": 0.357,
+              "over8": 0
+            },
+            "flock": {
+              "mean": 3.321,
+              "over8": 899
+            },
+            "disc": {
+              "mean": 0.639,
+              "over8": 347
+            },
+            "lake": {
+              "mean": 7.735,
+              "over8": 25374
+            },
+            "title": {
+              "mean": 0.264,
+              "over8": 0
+            },
+            "menu": {
+              "mean": 0.042,
+              "over8": 0
+            }
+          },
+          "titleInkRetention": 1.0
+        },
+        {
+          "end": 25,
+          "regions": {
+            "sky": {
+              "mean": 0.599,
+              "over8": 0
+            },
+            "flock": {
+              "mean": 4.523,
+              "over8": 1111
+            },
+            "disc": {
+              "mean": 1.1,
+              "over8": 1029
+            },
+            "lake": {
+              "mean": 7.859,
+              "over8": 24468
+            },
+            "title": {
+              "mean": 0.457,
+              "over8": 0
+            },
+            "menu": {
+              "mean": 0.084,
+              "over8": 0
+            }
+          },
+          "titleInkRetention": 1.0
+        }
+      ]
+    }
+  ],
+  "finalSustained": {
+    "eva": {
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1617,
+      "fps": 19.48,
+      "fiveSecondCounts": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        89,
+        86,
+        90,
+        100,
+        92,
+        101,
+        99,
+        100
+      ],
+      "worstFiveSecondFPS": 17.2,
+      "reducedFrames": 0,
+      "skippedBusy": 39,
+      "gapP95ms": 76.062,
+      "maxGapMs": 217.293,
+      "gpuP95ms": 0.155,
+      "cpuPercent": 6.377,
+      "maxDrawableMs": 93.096
+    },
+    "home": {
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1660,
+      "fps": 20.0,
+      "fiveSecondCounts": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "worstFiveSecondFPS": 20.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 63.934,
+      "maxGapMs": 74.9,
+      "gpuP95ms": 0.144,
+      "cpuPercent": 6.004,
+      "maxDrawableMs": 0.28
+    }
+  },
+  "testsPassed": [
+    "-[LifeBoardTests.ComposerCompressionPolicyTests testAmbientVisualPhasePreservesPositionThroughRepeatedVisibilityChanges]",
+    "-[LifeBoardTests.EvaActivationTests testEvaMascotAssetsAreBundled]",
+    "-[LifeBoardTests.EvaActivationTests testEvaMascotPlacementResolverMapsCoreProductStates]",
+    "-[LifeBoardTests.EvaActivationTests testEvaMascotPlacementResolverMapsOnboardingAndCoachingStates]",
+    "-[LifeBoardTests.EvaActivationTests testEvaMascotPlacementResolverMapsRiskTimelineAndMilestoneStates]",
+    "-[LifeBoardTests.EvaActivationTests testEvaMascotSizeTiersStayInExpectedRanges]",
+    "-[LifeBoardTests.EvaActivationTests testMascotPersonaCatalogContainsEvaAndSpritePersonas]",
+    "-[LifeBoardTests.EvaActivationTests testMascotPlacementResolverMapsSpriteAnimations]",
+    "-[LifeBoardTests.EvaActivationTests testMascotSpriteAssetsAreBundled]",
+    "-[LifeBoardTests.EvaActivationTests testMascotSpriteProviderClearsDecodedCaches]",
+    "-[LifeBoardTests.EvaActivationTests testMascotSpriteSheetContract]",
+    "-[LifeBoardTests.EvaClayStyleTests testEvaClayActionColorsReadInBothAppearances]",
+    "-[LifeBoardTests.EvaClayStyleTests testEvaClayIncreasedContrastKeepsCardsDarkAndSeparated]",
+    "-[LifeBoardTests.EvaClayStyleTests testEvaClaySurfacesResolveDarkAndReadable]",
+    "-[LifeBoardTests.HabitDetailStyleTests testHabitDetailBackgroundStopsResolveDark]",
+    "-[LifeBoardTests.HabitDetailStyleTests testHabitDetailDarkSeparatorsAndSelectionRingsRemainVisible]",
+    "-[LifeBoardTests.HabitDetailStyleTests testHabitDetailEditorSurfacesMaintainTextContrast]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testAmbientClockIsWindowLocalAndHandlesOverlappingEvaStreams]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testEvaIsEvictedOnTheWayOutAndStillRendersWhileSelected]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testFocusedPresentationDoesNotDisableShadersButStillStopsIdleMotion]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testFullMotionOverrideDoesNotDefeatLowPowerOrThermalGates]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testIdleMeasurementExcludesLaunchAndCountsMissedFrames]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testMotionPreferenceRespectsReduceMotionAcrossThePolicyLayer]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testMovingLightRejectsImperceptibleChanges]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testPresentationPreferencesDefaultToPlayfulWithFullMotionEnabled]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testRenderingPolicyHonorsComfortAndAccessibility]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testScenicBudgetMaintainsHysteresis]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testScenicInteractionExpiresAndDoesNotReplayAfterInterruption]",
+    "-[LifeBoardTests.LifeOSFoundationContractTests testSkyLightIsContinuousAtWaterAndWindWraps]",
+    "-[LifeBoardTests.SunriseHeaderAssetTests testCelestialAssetsHaveTransparentOuterCorners]",
+    "-[LifeBoardTests.SunriseHeaderAssetTests testCelestialDescriptorAndAssetManifestIsComplete]",
+    "-[LifeBoardTests.SunriseHeaderAssetTests testCelestialPhaseFixtureParsesEveryPhaseAndRejectsUnknownValues]",
+    "-[LifeBoardTests.SunriseHeaderAssetTests testPressScaleAndCelebrationTimingHonorMotionContract]",
+    "-[LifeBoardTests.SunriseHeaderAssetTests testSixCelestialPhaseBoundaries]",
+    "-[LifeBoardTests.SunriseHeaderAssetTests testSunriseTokensResolveDarkModeGlassAwayFromNearWhite]",
+    "-[LifeBoardTests.TaskDetailStyleTests testTaskDetailBackgroundStopsResolveDark]",
+    "-[LifeBoardTests.TaskDetailStyleTests testTaskDetailCapsuleAndTaskFitTonesRemainReadable]",
+    "-[LifeBoardTests.TaskDetailStyleTests testTaskDetailHeroAndDisclosureSurfacesMaintainTextContrast]",
+    "-[LifeBoardTests.TaskDetailStyleTests testTaskDetailMetricTilesAndEditorRowsMaintainContrast]",
+    "-[LifeBoardUITests.LifeBoardUITests testDepthNavigationAndEvaReturnToPlan]",
+    "-[LifeBoardUITests.LifeBoardUITests testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture]",
+    "-[LifeBoardUITests.LifeBoardUITests testFoundationEvaComposerClearsDockAndKeyboard]",
+    "-[LifeBoardUITests.LifeBoardUITests testFoundationEvaKeyboardBarAndCommandDraft]",
+    "-[LifeBoardUITests.LifeWeaveOnboardingUITests testEvaDataUseIsOneTapFromReady]"
+  ],
+  "testsSuccessful": true
+}

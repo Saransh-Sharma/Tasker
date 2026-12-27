@@ -1,0 +1,332 @@
+[
+  {
+    "file": "insights-goldenHour-light-mixed.png",
+    "route": "insights",
+    "phase": "goldenHour",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "48eed146cb1149cde7d91f411a1d81a276f9d5b49d7ffc30e52469b6f9aff26f",
+    "after": "b7540e6c686e8d2bc437db1c27d7cc66b8da2420fd6a103d6f19cdad3d18c3fb",
+    "changedPercent": 51.0,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-morning-light-mixed.png",
+    "route": "home",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "8c60a44361fde5f78471fd8e060eafb82e706626de1f78ceedf167109505f04f",
+    "after": "d29c3a5a2bc09ed52400fc0bc16865c9fb74742e9341d7d1b4fbaaad2114d7b3",
+    "changedPercent": 38.1,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-morning-dark-mixed.png",
+    "route": "home",
+    "phase": "morning",
+    "appearance": "dark",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "5f7796cb3e8b24450c5d5b95cf74a6b81d182b8b43342070e9822bc7cbfb7796",
+    "after": "f0662a0c8f9cc1eac078c92e0772e943db3bf4def627acc61c74f219888f3d8e",
+    "changedPercent": 16.0,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-dawn-light-mixed.png",
+    "route": "home",
+    "phase": "dawn",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "17d10ecf88702d617ff105eb7ffe1d31ecb647bb2cc95900f0348e03e61c2b1e",
+    "after": "5ac51649550844b7503b2a667096a6100fb6a0ea55da3511c34610fb26e999bb",
+    "changedPercent": 48.7,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-goldenHour-light-mixed.png",
+    "route": "home",
+    "phase": "goldenHour",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "5e3619fa8612279807248c0e8d967c14baec9b58db573724c887b7cf6da2e1ff",
+    "after": "437d9eae6ecd6cdb3519007e5e7c65dc51ba5e013cfa19642a2291186879cfb9",
+    "changedPercent": 42.9,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-midday-light-paired.png",
+    "route": "home",
+    "phase": "midday",
+    "appearance": "light",
+    "layout": "paired",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "5c33e8467ec67425dc8e17b752c4a65dcdf8f5ff9fe6abb89eb91f6a55ebe069",
+    "after": "d2e7d536003c1bd0e92469e088e660eb058cdf20ed81684318cbd9f271b861bf",
+    "changedPercent": 52.2,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-twilight-light-mixed.png",
+    "route": "home",
+    "phase": "twilight",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "6bdbb4371dc7b1cb40d2f702e59635edd4ace3c790aa5ff14c69855cc21c33e4",
+    "after": "d867d1a9f6f9374a053b611ce6a809427020fb260abd5134e0adeaee382b7427",
+    "changedPercent": 17.6,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "home-night-dark-mixed.png",
+    "route": "home",
+    "phase": "night",
+    "appearance": "dark",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "be652730d3795d7aa60df60bf4e1687e7ea098f649d48f483e8480dcf86df40e",
+    "after": "191797739a1401869c39ebf388492aeb71eb5f6e31d632d103d8e1351b3f2d92",
+    "changedPercent": 14.6,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "body-morning-light-mixed.png",
+    "route": "body",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "4d00069f224aa68938170c16f716b2559d4f3306c8178a49743999e878aa571f",
+    "after": "3f4dd4a8f90c5a87a2937674c3f36433c2c7cb7742cb317f1cf3c725865656e4",
+    "changedPercent": 2.3,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "care-morning-light-mixed.png",
+    "route": "care",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "e5f3f58d57e9003e9a9b4d4c59b3ed435e15ad6504ab9ecfc3e5d1a0b9fe6569",
+    "after": "8a129d09726a215af997fefc8daa9c8d16834bfb1f502e2ce568ae1b40f8c654",
+    "changedPercent": 10.5,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "fasting-morning-light-mixed.png",
+    "route": "fasting",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "f4a2675b73b8c10566973c950a52d35c4c8afe87367ce2492d485dd28e3c55dc",
+    "after": "033bc192a4325e1cea2c4954060371b59f88e7618be9d0224151e4e0d0e944b3",
+    "changedPercent": 11.7,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "goals-morning-light-mixed.png",
+    "route": "goals",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "6a772b81187c39a2d33b9648d729de2f8e71644f1a881389bd0810897c767b09",
+    "after": "59c935672bb78897ceb0f4c05f0bd62aae0a66dc360af2e3d3666f9edfad60ff",
+    "changedPercent": 24.1,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "journal-morning-light-mixed.png",
+    "route": "journal",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "10c34b658150c4542c4aa5cb66a750cb783db9708717fcb7d00335eda161ac1d",
+    "after": "aae25ef677db9f69056d49aea9e2fb38dd717528d7fe0a2bc63e8fbfa31d15cd",
+    "changedPercent": 39.9,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "moment-morning-light-mixed.png",
+    "route": "moment",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "f26adbd3b96d687f4ad5fd8ccc2ee0a50d9f9e9a5549f4808369015dd8cd5b43",
+    "after": "2d02f027bbe8e71f2fe09f66be93ee26d7cbe16290d91b0e80f1c4e826057b0d",
+    "changedPercent": 11.6,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "movement-morning-light-mixed.png",
+    "route": "movement",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "65fde23d2fe2586f068fe2e82e8987cf4ecf2aa302f6051cf54a861443fba162",
+    "after": "3bd2d3e73db490a771df9220959cd9b6b610ec50fca791e3008f538b5589ebe5",
+    "changedPercent": 18.8,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "nutrition-morning-light-mixed.png",
+    "route": "nutrition",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "8bf646bd0f59c6d31b4957ec1c2d11cc1df54c31e5e8179dad0ee446d0ab2db5",
+    "after": "058769e6562c7c96ad10d25e82bbf636a289fd2d8343b350e83b3b636f2e6939",
+    "changedPercent": 4.0,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "plan-morning-light-mixed.png",
+    "route": "plan",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "1d78bdd58934a0b023472f048e2256daa55f9be10f834c12e2a7e414abbea423",
+    "after": "1175cb09d9adc2b24e4be9f22ccdea61d047ea091c1e095603a11cdc9846bf8e",
+    "changedPercent": 27.9,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "routines-morning-light-mixed.png",
+    "route": "routines",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "32b81c141eb939b4d1a43664c75b007536e3ea149f17ed5668d0ece8022235a1",
+    "after": "c65ac66474974a96b6467d1df349c1ebf9b2f8d4bd0df3be88687bb05784c09f",
+    "changedPercent": 14.1,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "sleep-morning-light-mixed.png",
+    "route": "sleep",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "64a1b62a41e342ccbbc612fc4816b470a499d8c2e4dd02e4684aeb31c5937380",
+    "after": "c02956c712793404e9931c48d3af709f3af2d3bacc0e245db72270a58aa46df6",
+    "changedPercent": 12.8,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "workout-morning-light-mixed.png",
+    "route": "workout",
+    "phase": "morning",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "63609eb2d786b926e888416970d52624055073edc9bbc3d2e090a5323debf19d",
+    "after": "374fd928d17dc728a7a2f6847d8f28b902c6bcad49cd26301346c169e835dbd8",
+    "changedPercent": 10.0,
+    "installedHashFile": "polish.sha256"
+  },
+  {
+    "file": "eva-dawn-light-mixed.png",
+    "route": "eva",
+    "phase": "dawn",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "8947aeafe69da7715d855f89dce43f0d9d1e83b48e6a1ce7fff8f99d040c6ba0",
+    "after": "dc67faf28f774bf6c0763f167d9f7bd69784f4f19c9fb5cac9b3644e1a7adb83",
+    "changedPercent": 11.8,
+    "installedHashFile": "after.sha256"
+  },
+  {
+    "file": "track-twilight-light-mixed.png",
+    "route": "track",
+    "phase": "twilight",
+    "appearance": "light",
+    "layout": "mixed",
+    "size": [
+      1179,
+      2556
+    ],
+    "before": "077035d7198a6cc31e293c667b2e8a6e0c4d6a4b7bdcebdf1f7d66c1b444f504",
+    "after": "bc91f8170aba8dd6273ceef5ea4dd0a67dbdad455f8de383b1455e0b839fba76",
+    "changedPercent": 13.3,
+    "installedHashFile": "after.sha256"
+  }
+]

@@ -5,13 +5,13 @@
 **Audience:** Product, design, iOS engineering, and QA
 **Capability status:** Implemented in the working tree; release validation incomplete
 **Source authority:** Runtime symbols linked below, asset manifests, and explicitly identified native evidence
-**Last verified:** 2026-09-16 (source audit and representative adapter export; not release certification)
+**Last verified:** 2026-12-27 for Blender assets and runtime composition. The older adapter export remains dated 2026-09-16.
 
 ## 1. Rationale and visual hierarchy
 
 The first illustration treatment placed small scenes beside or below card content. Transparent source padding made the painted objects occupy a much smaller area than their image frame. A separate scene row also increased the height of the smallest cards without adding useful information.
 
-The current treatment gives the existing native surface an ambient painted background. The text and controls determine the card's height. Artwork fills those bounds proportionally and is clipped to the owning surface. It neither reserves a reading column nor inserts a footer. Recognition comes from the subject, color relationships, and broad shapes. The primary value, next action, and any privacy or recovery message retain priority.
+The card places a Blender still life in the background of its native surface. A matching shade render follows the light in the valley. The text and controls determine the card's height. Artwork fills those bounds proportionally and is clipped to the owning surface. It neither reserves a reading column nor inserts a footer. Recognition comes from the subject, color relationships, and broad shapes. The primary value, next action, and any privacy or recovery message retain priority.
 
 This is a layering change, not a change to what a card knows. A larger scene cannot imply a completed task, a healthier body, an achieved goal, a logged meal, or a recorded memory. Typography, navigation, control behavior, and shared section-header spacing remain consistent across features. Feature identity does not authorize a special font scale for each header.
 
@@ -89,11 +89,32 @@ See [HomeAmbientArtwork](../../../LifeBoard/DesignSystem/HomeCards/HomeAmbientAr
 
 ### Layer order and masks
 
-[HomeCardIllustratedSurface](../../../LifeBoard/DesignSystem/HomeCards/HomeCardIllustratedSurface.swift) composes native content over the existing raised clay surface and the scene. [HomeCardScene](../../../LifeBoard/DesignSystem/HomeCards/HomeCardScene.swift) uses proportional `scaledToFill`, trailing alignment, clipping, and a directional opacity mask. The mask's alpha stops are 0.08 at the leading edge, 0.20 at 35%, and 1.0 at the trailing edge. RTL reverses reading protection.
+[HomeCardIllustratedSurface](../../../LifeBoard/DesignSystem/HomeCards/HomeCardIllustratedSurface.swift)
+sets a minimum height, places the subject behind native content, clips both to a
+24-point continuous corner and adds the widget material. The background changes
+between glass and an opaque fallback without replacing the interactive subtree.
+A nested surface inherits the parent’s glass claim.
 
-Final scene opacity is 0.18 for Glance, otherwise 0.24 in light appearance and 0.28 in dark appearance, multiplied by that mask. These values describe runtime compositing, not permission for an image generator to paint a darker full-opacity scene into a reference. Compare the resulting image to the native structural capture.
+[HomeCardScene](../../../LifeBoard/DesignSystem/HomeCards/HomeCardScene.swift)
+fits the subject to the available bounds. Let `W` and `H` be the actual card
+dimensions after text and controls have been laid out.
 
-Correct usage: attach a scene to an existing surface, preserve its intrinsic sizing, mask behind reading, and clip to the owner. Incorrect usage: use a transparent 1024-square source with `scaledToFit` as a small trailing thumbnail; add a decorative row to Glance; render the generated UI reference as a flattened card; add decoration at both root and inner header.
+| Source | Width | Height | Starting opacity |
+|---|---|---|---|
+| Square subject | `min(W, 1.10 × H)` | `min(H, 1.08 × width)` | 0.98, or 0.74 when `H > 1.22 × W` |
+| Panoramic header | `min(W, 2.80 × H)` | `min(H, 0.36 × width)` | 0.98 |
+
+Place the result at the bottom trailing edge. The first mask protects the leading
+reading area and the second softens the top and bottom. Preserve the desk, contact
+shadow and tallest object. Mirror the subject for right-to-left reading order.
+At XX Large and above, multiply opacity by 0.62. At accessibility sizes hide the
+illustration entirely. A feature header can reuse this sizing with an explicit
+panorama asset. Its title and any primary action still own layout.
+
+The response layer uses the same masks and blends at `0.78 × cloud cover`. Only
+the shade observes changes in lighting. The prepared base image, masks and
+foreground controls stay in place. See the [current screenshots](../blender/current/README.md)
+for an example of this treatment on Home and a secondary screen.
 
 ## 4. Native content, privacy, and previews
 
@@ -131,18 +152,30 @@ Submissions are immutable files; the manifest uses a shared filesystem lock and 
 
 ### Add or replace production artwork
 
-1. Define a purpose-specific subject without text, numbers, progress marks, charts, buttons, or UI chrome. Author both appearances. Keep Eva violet in assistant contexts.
-2. Preserve the original tool output under `DesignAssets/Sources/…`; normalize a separate canonical PNG with true alpha. Inspect alpha edges and the actual painted area, not only the image dimensions.
-3. Home sources use a documented 1024-square canonical canvas; runtime exports crop visible alpha bounds with 24 source pixels of clearance. Scale the painted crop proportionally to 256/512/768-pixel maximum edges. Do not stretch it.
-4. Feature sources use panoramic canonical 1536×512 exports, then proportional 512×171, 1024×342, and 1536×513 runtime images. Fractional aspect differences are accommodated by transparent padding.
-5. Run the corresponding packager. Home packaging exposes only complete accepted appearance pairs and rebuilds its owned directory. Validate source/runtime hashes and reproduce the runtime bytes in a second run. Preserve unrelated asset catalogs.
-6. Check the actual route or card, including privacy/media precedence and dark appearance. An attractive isolated illustration is insufficient evidence of a readable header.
-
-Production artwork was previously accepted, but ongoing composition review can reveal missed constraints. Checklist-like marks found in the Tasks dark source were removed in a 2026-09-16 revision; the original and inspection evidence remain archived. Historic acceptance must not conceal a newly identified problem.
+1. Define the subject in [the studio scene generator](../../../scripts/scene_art/studio.py).
+   Use an object group that reads at card scale in both appearances. Keep typography,
+   quantities, progress marks, commands and health status in native views.
+2. Review the lit and shaded versions with the same camera and alpha coverage.
+   Preserve clear space toward the reading edge and the contact shadow at the base.
+   Use [the Blender guide](../blender/README.md#regenerate) to regenerate the masters
+   and the associated response data together.
+3. Install the correct catalog. Home exports are 256, 512 and 768 pixels square.
+   Feature panoramas are 512 × 171, 1024 × 342 and 1536 × 513 pixels. Keep the
+   established asset key and the matching light and dark variants.
+4. Verify the [runtime manifest](../blender/runtime.json) and [lighting manifest](../blender/lighting.json).
+   A changed response must line up with its base under the same masks. Keep the
+   previous generation and approval records as design history.
+5. Open the live route with an empty state, real content, privacy redaction,
+   supported user media and a long localized label. Confirm that the action and
+   label remain available without artwork.
 
 ### Loading and performance
 
-[HomeSceneImageCache](../../../LifeBoard/DesignSystem/HomeCards/HomeSceneImageCache.swift) coalesces in-flight preparation and reuses prepared images by asset and appearance. Its `NSCache` has a 32 MiB cost limit and 48-object count limit. These are eviction policies, not a hard bound on total process memory: mounted views and in-flight tasks can retain images separately.
+[HomeSceneImageCache](../../../LifeBoard/DesignSystem/HomeCards/HomeSceneImageCache.swift)
+coalesces preparation by asset and appearance. The base cache allows 48 images
+with a 32 MiB cost limit. The shade cache allows 24 with a 16 MiB cost limit.
+These are eviction hints. Offscreen cards stop requesting responses and clear
+their local references. A late result must still match the current key.
 
 The runtime loads optimized asset names, never original generation paths or generated UI mockups. Do not decode source PNGs during body recomputation, introduce blur/offscreen effects for every card, or attach an independent animation loop to decoration. When adding collections, budget decoded pixels and mounted-image retention as well as compressed download size.
 

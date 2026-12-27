@@ -4,7 +4,7 @@
 **Audience:** Users, product, design, engineering, QA, and support
 **Capability status:** Current workspace; individual features may still require device or release validation
 **Source authority:** [Product handbook](docs/product/README.md), [public capability matrix](docs/product/PUBLIC_CAPABILITY_MATRIX.md), and [completion status](docs/life-os/LIFEBOARD_UNIFIED_COMPLETION_STATUS.md)
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-27 for rendering and simulator evidence. The wider product review is dated 2026-08-13.
 
 > One place to run the life you actually have.
 
@@ -22,7 +22,69 @@ The app is built for iPhone and iPad, includes Mac Catalyst, widgets, Live
 Activities, App Intents and Shortcuts, Spotlight and notification routes, a
 share extension, and a Watch companion with complications and durable capture.
 
+## Adaptive Depth
+
+Home opens onto a mountain lake. Birds shift above the treeline, clouds pass the sun,
+and its reflection breaks across the water. At night the same ridge sits under a
+textured moon. The landscape stays in place as you switch tabs, while the amount of
+movement changes with the work on screen.
+
+| Home in morning light | Eva at dawn |
+|---|---|
+| ![Home with a morning sun above the lake, illustrated task card and translucent capture bar](docs/design/blender/current/home-morning-light-mixed.png) | ![Eva at dawn with a small desk illustration, privacy choices and a glass composer above the water](docs/design/blender/current/eva-dawn-light-mixed.png) |
+
+These are seeded iPhone 16 Simulator captures. [See the five main tabs, night appearance and supporting screens](docs/design/blender/current/README.md).
+
+### Choose how the scene moves
+
+Open **Settings → Look & feel → Visual detail**. A saved choice survives app updates
+and temporary changes in device conditions. Light and dark appearance are independent
+of the time of day.
+
+| Setting | What you see |
+|---|---|
+| **Still** | The same composition with ambient motion paused. |
+| **Atmosphere** | A rendered landscape with moving sky layers and gentle scroll depth. |
+| **Depth** | On supported devices, live water, changing light, reflected sky and a brief response to interaction. |
+
+Debug builds start with Depth when there is no saved choice. Release builds still
+start with Atmosphere while physical-device checks are open. Calm and Reduce Motion
+pause ambient movement. Low Power Mode and streaming Eva replies use a lighter
+animation path. Reduce Transparency and Increase Contrast replace glass with stable
+opaque surfaces. The controls retain their positions and reading order.
+
+### How the 3D artwork works
+
+- **Blender builds the scene.** Six views of one valley share a camera and horizon.
+  HDR environment lighting, material roughness, surface normals, bounced light and
+  contact shadows give the landscape and illustrated objects their depth. The app
+  ships the rendered images and lighting data. Building LifeBoard in Xcode needs no
+  Blender installation.
+- **Metal animates the lake.** On the Depth path, a compute pass reads the lighting,
+  masks and wave field. It adjusts the reflected sky, stabilizes ripples across
+  frames, applies motion blur to moving scenery and rolls bright highlights into
+  the display range with a Blender AgX lookup table.
+- **The interface stays native.** Floating controls use Liquid Glass. A shared light
+  signal shades the 22 Home illustration families and 17 feature-header families.
+  The renderer leaves labels, charts, messages, photos and the keyboard outside
+  the scene effects. Native content determines the height of each card.
+
+### What has been measured
+
+On the iPhone 16 Simulator, Home and Eva each averaged **22.23 completed frames per
+second** over 83 idle seconds. Eva’s longest gap fell from 217.3 to 71.1 ms. All
+61 tested screen configurations met the 20 fps threshold in their measured windows
+at full scenic detail. The 54 shortest checks covered five seconds each. These
+measurements count Metal completions on the simulator. Physical display cadence,
+battery use and sustained thermal behavior still need device validation.
+
+Read the [design rules](DESIGN.md#adaptive-depth), [Blender and Metal guide](docs/design/blender/README.md),
+[screen-by-screen review](docs/design/blender/interaction-matrix.md) and
+[repeatable timing checks](docs/design/blender/idle.md).
+
 ## See the Life OS in action
+
+The examples below illustrate product workflows from the earlier design. The [Depth gallery](docs/design/blender/current/README.md) shows the current rendering build.
 
 | Orient and act | Plan around reality |
 |---|---|
@@ -172,6 +234,8 @@ Watch, notification, Spotlight, or lock-screen disclosure.
 - [Product Requirements](PRODUCT_REQUIREMENTS_DOCUMENT.md)
 - [Current Architecture](docs/architecture/LIFEBOARD_V2_ARCHITECTURE_GUIDE.md)
 - [Design Contract](DESIGN.md)
+- [Adaptive Depth artwork, material authoring and scene pipeline](docs/design/blender/README.md)
+- [Simulator measurements and device acceptance](docs/design/blender/idle.md)
 - [Implementation and Release Status](docs/life-os/LIFEBOARD_UNIFIED_COMPLETION_STATUS.md)
 
 ## Build and verify
@@ -216,6 +280,8 @@ npm run check:marketing
 | `LifeBoardWidgets/`, `LifeBoardWatch/`, `LifeBoardWatchWidgets/` | Privacy-safe system and wearable surfaces |
 | `LifeBoardShareExtension/` | Share-sheet capture |
 | `LifeBoardTests/`, `LifeBoardUITests/` | Unit, integration, accessibility, performance, and seeded journeys |
+| `DesignAssets/Blender/` | Editable Blender scenes and rendered masters for the landscape, brand and illustrations |
+| `scripts/scene_art/` | Offline generation, packaging, shader checks and simulator comparisons |
 | `docs/` | Current product, user, design, architecture, status, evidence, research, and legal documentation |
 | `src/` | React marketing site |
 

@@ -1,0 +1,59 @@
+# LifeBoard rendering upgrade
+
+- [x] Pin 27fd5681 in an isolated checkout, keep the original working tree intact.
+- [x] Record the original iPhone 16 app before replacing runtime assets.
+- [x] Review still-life and mountain pilots at phone width. Re-render all six dayparts.
+- [x] Package 22 card families, 17 panorama families, six skies, beds, celestial layers and the remaining bundled art.
+- [x] Validate scale files, runtime checksums, pose masks, embedded animation frames and vector dimensions.
+- [x] Compile the app and Metal pipeline. Compare temporal sampling, motion blur and history invalidation on the host GPU.
+- [x] Capture the four combinations of original and revised catalog and presentation. Record Depth and the explicit fallback.
+- [x] Verify the pre-existing large-type Home layout issue against the original app.
+- [x] Inspect the last secondary-screen revision and publish the comparison gallery.
+
+## Continuous motion and Adaptive Depth
+
+- [x] Replace the baked flock and fixed disc reflection with moving layers. Use the same light signal for the sky, lake and illustrated subjects.
+- [x] Bake and validate the six lighting fields, water and sky masks, film lookup, and lit and shaded subject pairs.
+- [x] Remove the 20-second cutoff. Exercise policy and thermal recovery, explicit tier preferences and window activity.
+- [x] Apply native glass to floating controls. Inspect the editor, EVA, settings, dashboard and secondary screen treatments at phone width.
+- [x] Compare matched views and check motion on Home and EVA beyond 90 seconds in the simulator.
+- [x] Install and launch a signed Depth preview on iPhone 15 Plus and verify fresh widget and GPU receipts.
+- [ ] Sign off the remaining physical phone and accessibility measurements in [validation](docs/design/blender/validation.md) before changing the release default.
+
+## Release checks still open
+
+- [ ] Physical phone and iPad performance, 3 cold and 3 warm sessions, sustained frame time, energy, memory and thermal behavior.
+- [ ] Full placement coverage, actual navigation and VoiceOver interactions, privacy states, Reduce Motion, low power and GPU fault injection. Confirm the largest text setting after a separate root header layout fix.
+- [ ] Review outstanding legacy UI design reference approvals. They are independent of the runtime scene files.
+
+## Adaptive Depth follow-up
+
+- [x] Publish the [execution record](docs/design/blender/execution.md) and [route and interaction checklist](docs/design/blender/interaction-matrix.md).
+- [x] Bake six celestial masters and the packed wave map. Check the 444 runtime assets, 88 lighting datasets and transparent studio pairs.
+- [x] Measure cold and warm texture setup, GPU time, motion, isolated ripple expiry, temporal reset and fallback.
+- [x] Capture all five roots, 39 navigation route cases and 13 settings selections. Classify absent, empty and restored states separately.
+- [x] Build and sign the local iPhone preview without a device install. Compile and link Watch and complication executables against the watchOS SDK.
+- [x] Pass the selected [16 unit and five UI tests](docs/design/blender/test-results.json), including onboarding disclosure, EVA and Plan return.
+- [ ] Sign and exercise the Watch targets in an installed destination.
+- [ ] Repeat the physical and accessibility gates from the [validation plan](docs/design/blender/validation.md). Include sustained energy, latency while streaming and smaller-resolution p95 timing.
+
+## Sustained idle cadence
+- [x] Profile the existing Home and EVA timelines on the isolated simulator and pin visuals and rendering quality.
+- [x] Remove repeated view-tree work and decouple display pacing from UI and GPU callbacks, preserving current quality and lifecycle limits.
+- [x] Refresh shared glass, card artwork, feature backgrounds, EVA and settings, with opaque fallbacks for accessibility.
+- [x] Measure steady-state cadence and the cost of Home, EVA, other tabs and secondary settings. Verify pixel fidelity, reduced effects and pressure handling.
+- [x] Run 39 unit and five UI checks, verify the signed iPhone preview, and [record simulator results](docs/design/blender/pacing.md) separately from the remaining device checks.
+
+## Twenty-frame idle pacing
+
+- [x] Isolate the EVA hitch and compare it with Home under the same workload.
+- [x] Bound pending work and remove main-thread dependencies in shared scene pacing. Keep visual effects and accessibility and power policies intact.
+- [x] Check sustained throughput, five-second lows, longest gap, costs and fidelity across the active scenes. Check recorded movement separately.
+- [x] Exercise lifecycle and rendering tests and package a signed iOS preview.
+- [ ] Verify actual display timing and battery draw on the phone when available.
+
+## Rendering branch review
+
+- [x] Document the scene system, screen treatments, authoring workflow, motion and validation in the README and design guides.
+- [x] Verify the staged source files, generated assets, repository links and simulator evidence.
+- [x] Prepare the renderer and documentation commits for review against `master`.

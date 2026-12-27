@@ -1,0 +1,106 @@
+{
+  "scope": "iPhone 16 Simulator with seeded data. These measurements do not describe physical phone performance.",
+  "before": {
+    "LifeBoard.debug.dylib": "7f11bb3bedbd49bfab691d4e4b600ae7663b7170478da0484285128d1f2c065f",
+    "Assets.car": "a4df421c676ec6ac5a6fc987c442216918f94aefd127a03a81e8cc9db186b3d5",
+    "default.metallib": "f52d18d59cd1edca8a5497f864203ec916dc8bba4eff2cd5e9925667dd04eff5",
+    "runtime.json": "1666e88ae74321978ca228f733451fc8bf946af361f790acea89e3b190e35f10"
+  },
+  "after": {
+    "LifeBoard.debug.dylib": "84af674ce3897a393b1a916791bfd8064281395612d0dabc6efbce14fc84146a",
+    "Assets.car": "7d1b386ea4ce07d483082880648336b900ea6459252e514f6e107ee99a7a7812",
+    "default.metallib": "cd3e400e66818e8c512b8647c7ee0b678c36b25c6405f1d0783914300845fdb1"
+  },
+  "routes": [
+    "body",
+    "capture",
+    "care",
+    "eva",
+    "fasting",
+    "goals",
+    "home",
+    "insights",
+    "journal",
+    "moment",
+    "movement",
+    "nutrition",
+    "plan",
+    "routines",
+    "sleep",
+    "track",
+    "workout"
+  ],
+  "pairs": 32,
+  "dark": 10,
+  "supplementaryBuild": {
+    "LifeBoard.debug.dylib": "debdf1971deb7db63a5424cc1692af5c5caa7fcda9619f78664bb5447f9a9970",
+    "Assets.car": "7d1b386ea4ce07d483082880648336b900ea6459252e514f6e107ee99a7a7812",
+    "default.metallib": "cd3e400e66818e8c512b8647c7ee0b678c36b25c6405f1d0783914300845fdb1"
+  },
+  "additionalCaptures": 17,
+  "settings": [
+    "calendarAndHealth",
+    "chats",
+    "dataAndHelp",
+    "eva",
+    "lifeManagement",
+    "llm",
+    "lookAndFeel",
+    "models",
+    "notices",
+    "planAndOrganize",
+    "recovery",
+    "reminders",
+    "setupCenter"
+  ],
+  "motion": {
+    "home": {
+      "frames": 1338,
+      "seconds": 90.034,
+      "presentationsPerSecond": 14.85,
+      "videoSHA256": "e2feb30392375a50f4645ce475c1146b650088737417c808742d8cff49dcc6fe",
+      "glass": true,
+      "titleInkRetention": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "movingRegionsAt21Seconds": {
+        "flock": 1000,
+        "disc": 605,
+        "lake": 816
+      }
+    },
+    "eva": {
+      "frames": 1348,
+      "seconds": 90.032,
+      "presentationsPerSecond": 14.96,
+      "videoSHA256": "f91a12459666b3f66225a7858be9ff099c4cb0791770d17b85c0308a8cfb2c76",
+      "glass": true,
+      "titleInkRetention": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "movingRegionsAt21Seconds": {
+        "flock": 896,
+        "disc": 1127,
+        "lake": 0
+      }
+    }
+  }
+}

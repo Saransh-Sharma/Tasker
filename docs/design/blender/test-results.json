@@ -1,0 +1,102 @@
+{
+  "scope": "Selected simulator tests from the settings layout build, before hiding the decorative status icon at accessibility text sizes. Values are elapsed test seconds.",
+  "passed": 21,
+  "failed": 0,
+  "tests": {
+    "LifeBoardTests.ComposerCompressionPolicyTests": {
+      "testAmbientVisualPhasePreservesPositionThroughRepeatedVisibilityChanges": 0.001
+    },
+    "LifeBoardTests.LifeOSFoundationContractTests": {
+      "testAmbientClockIsWindowLocalAndHandlesOverlappingEvaStreams": 0.002,
+      "testEvaIsEvictedOnTheWayOutAndStillRendersWhileSelected": 0.001,
+      "testFocusedPresentationDoesNotDisableShadersButStillStopsIdleMotion": 0.001,
+      "testFullMotionOverrideDoesNotDefeatLowPowerOrThermalGates": 0.001,
+      "testMotionPreferenceRespectsReduceMotionAcrossThePolicyLayer": 0.0,
+      "testPresentationPreferencesDefaultToPlayfulWithFullMotionEnabled": 0.007,
+      "testRenderingPolicyHonorsComfortAndAccessibility": 0.001,
+      "testScenicBudgetMaintainsHysteresis": 0.001,
+      "testScenicInteractionExpiresAndDoesNotReplayAfterInterruption": 0.001,
+      "testSkyLightIsContinuousAtWaterAndWindWraps": 0.001
+    },
+    "LifeBoardTests.SunriseHeaderAssetTests": {
+      "testCelestialAssetsHaveTransparentOuterCorners": 0.04,
+      "testCelestialDescriptorAndAssetManifestIsComplete": 0.005,
+      "testCelestialPhaseFixtureParsesEveryPhaseAndRejectsUnknownValues": 0.001,
+      "testPressScaleAndCelebrationTimingHonorMotionContract": 0.001,
+      "testSixCelestialPhaseBoundaries": 0.0
+    },
+    "LifeBoardUITests.LifeBoardUITests": {
+      "testDepthNavigationAndEvaReturnToPlan": 53.97,
+      "testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture": 48.677,
+      "testFoundationEvaComposerClearsDockAndKeyboard": 40.499,
+      "testFoundationEvaKeyboardBarAndCommandDraft": 35.33
+    },
+    "LifeBoardUITests.LifeWeaveOnboardingUITests": {
+      "testEvaDataUseIsOneTapFromReady": 18.389
+    }
+  },
+  "signedPreview": {
+    "LifeBoard.debug.dylib": "f5b9d6ab85c1dc22bc108488a1b2e587b7d2023a21055d9b4dbf3fe060c6d971",
+    "Assets.car": "3f7c61c52b6ec43035978b4daa0ac9c96cd61dba02ff3f5deeda33bd5a228667",
+    "default.metallib": "b3ff21b1d53b0d7548fa4e249117c05c2da0c4239c4c865b7bce6b1e0a9a3c18"
+  },
+  "simulatorBeforeAccessibilityChange": {
+    "LifeBoard.debug.dylib": "09e88ffdf46c397c0ecc4c96fbab74da70f4fe12042e6a63a7bdf0660dbbbb53",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "sourceLog": "2af324970e75f24fc76317d6339e02f8db5ff9951576297c81df0deadba34021",
+  "idleSamples": [
+    {
+      "root": "eva",
+      "path": "",
+      "variant": "",
+      "requested": "eva",
+      "requestedTier": "enhanced3D",
+      "rendering": "CelestialDawnBackground eva enhanced3D metal",
+      "firstFrame": "CelestialDawnBackground 590x1278 frames=3 elapsed=0.3411143333360087 gpuSeconds=8.433332550339401e-05 1798370649.983002",
+      "milestones": [
+        {
+          "seconds": 0.3411143333360087,
+          "frames": 3,
+          "size": "590x1278"
+        },
+        {
+          "seconds": 21.2282893750089,
+          "frames": 102,
+          "size": "590x1278"
+        }
+      ],
+      "measuredWithoutRecording": true,
+      "presentationsPerSecond": 4.76
+    },
+    {
+      "path": "",
+      "requested": "home",
+      "variant": "",
+      "requestedTier": "enhanced3D",
+      "root": "home",
+      "rendering": "CelestialMorningBackground home enhanced3D metal",
+      "firstFrame": "CelestialMorningBackground 590x1278 frames=3 elapsed=0.3459358749969397 gpuSeconds=8.675000572111458e-05 1798370621.88301",
+      "milestones": [
+        {
+          "seconds": 0.3459358749969397,
+          "frames": 3,
+          "size": "590x1278"
+        },
+        {
+          "seconds": 21.048051874997327,
+          "frames": 198,
+          "size": "590x1278"
+        }
+      ],
+      "measuredWithoutRecording": true,
+      "presentationsPerSecond": 9.36
+    }
+  ],
+  "accessibilitySimulator": {
+    "LifeBoard.debug.dylib": "71a0891b85f82f22313a4ee2e2677280510990405e4e71ddeee536f49a54e87e",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  }
+}
