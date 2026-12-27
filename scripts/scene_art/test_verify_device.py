@@ -1,9 +1,12 @@
 """Offline contract tests. All values here are synthetic, never device evidence."""
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
-from verify_device import full_size, validate
+from verify_device import full_size, inspect_sample, validate
 
 
 class PreviewReceiptTests(unittest.TestCase):
@@ -49,6 +52,38 @@ class PreviewReceiptTests(unittest.TestCase):
                        dict(fiveSecondCounts="99," + ",".join(["100"] * 15))):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.verify(**change)
+
+    def test_short_sample_is_reportable_but_never_passes(self):
+        for marker in (12, 21, 65):
+            seconds = marker - 7
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "Missing 90-second"):
+                self.verify(marker=marker, elapsed=marker + .01, idleSeconds=seconds,
+                            idleFrames=seconds * 20, fiveSecondCounts=",".join(["100"] * (seconds // 5)))
+            result = inspect_sample(self.folder, "eva", self.asset, 999, 41)
+            self.assertEqual(result["fps"], 20)
+            self.assertEqual(result["failures"], ["Missing 90-second milestone"])
+            self.assertTrue({"pid", "session", "launch"}.isdisjoint(result))
+
+    def test_short_sample_command_reports_and_exits_unsuccessfully(self):
+        with self.assertRaises(ValueError):
+            self.verify(marker=12, elapsed=12.1, idleSeconds=5, idleFrames=129, fiveSecondCounts="129")
+        attempt = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("verify_device.py")), str(self.folder),
+             "--scene", "eva", "--asset", self.asset, "--started", "999", "--pid", "41"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(attempt.returncode, 1)
+        self.assertEqual(json.loads(attempt.stdout)["fps"], 25.8)
+        self.assertIn("Missing 90-second milestone", attempt.stderr)
+
+    def test_failures_use_unrounded_measurements(self):
+        with self.assertRaisesRegex(ValueError, "Cadence missed, Presentation gap missed"):
+            self.verify(idleFrames=1659, maxGapMs="100.0001")
+
+    def test_reject_duplicate_fields_and_interruptions(self):
+        for extras in ("pid=41", "interrupted=inactive"):
+            with self.assertRaises(ValueError):
+                self.verify(session=f"scene-a {extras}")
 
     def test_reject_earlier_screen_or_stale_glass(self):
         self.write("glass", "Liquid Glass widget scene=home launch=sample pid=41 1001")

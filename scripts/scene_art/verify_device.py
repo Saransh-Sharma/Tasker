@@ -14,14 +14,16 @@ def read_receipt(path, started, pid):
     fields = path.read_text().split()
     require(len(fields) >= 4 and math.isfinite(float(fields[-1])) and float(fields[-1]) >= started,
             f"Stale or missing {path.name}")
-    info = dict(part.split("=", 1) for part in fields if "=" in part)
+    pairs = [part.split("=", 1) for part in fields if "=" in part]
+    info = dict(pairs)
+    require(len(info) == len(pairs) and "interrupted" not in info, f"Ambiguous or interrupted {path.name}")
     require(info.get("pid") == str(pid) and info.get("launch"), f"Wrong launch in {path.name}")
     return fields, info
 
 
 def full_size(viewport, scale):
     w, h = map(float, viewport.split("x"))
-    require(w > 1 and h > 1 and scale > 0, "Invalid viewport")
+    require(all(math.isfinite(n) for n in (w, h, scale)) and w > 1 and h > 1 and scale > 0, "Invalid viewport")
     factor = min(scale / 2, math.sqrt(800_000 / (w * h)))
     width, height = (math.floor(n * factor + .5) for n in (w, h))
     if width * height > 800_000:
@@ -29,7 +31,13 @@ def full_size(viewport, scale):
     return f"{width}x{height}"
 
 
-def validate(folder, scene, asset, started, pid):
+def inspect_sample(folder, scene, asset, started, pid):
+    """Summarize matched receipts, retaining failed gates without exporting identifiers."""
+    require(math.isfinite(started) and started > 0 and pid > 0, "Invalid launch")
+    require(scene in {"home", "eva"} and asset in {
+        f"Celestial{phase}Background" for phase in ("Dawn", "Morning", "Midday", "GoldenHour", "Twilight", "Night")
+    }, "Unknown target")
+
     def read(kind):
         return read_receipt(folder / f"LifeBoard-{kind}.txt", started, pid)
 
@@ -41,8 +49,10 @@ def validate(folder, scene, asset, started, pid):
     require(path[:4] == [asset, scene, "enhanced3D", "metal"], "Wrong active rendering path")
     require(glass_fields[:2] == ["Liquid", "Glass"] and glass.get("scene") == scene, "Missing target glass")
     elapsed = float(frame["elapsed"])
-    require(frame.get("marker") == "90" and 90 <= elapsed <= float(fields[-1]) - started + 1,
-            "Missing or implausible 90-second milestone")
+    marker = int(frame.get("marker", 0))
+    require(marker in (12, 21, 65, 90) and marker <= elapsed <= float(fields[-1]) - started + 1,
+            "Missing or implausible milestone")
+    seconds = marker - 7
     require(frame["dark"] in ("true", "false"), "Invalid appearance")
     require(frame.get("source") == "drawable", "Only hardware presentation timestamps qualify")
     require(fields[0] == asset and fields[1] == full_size(frame["viewport"], float(frame["scale"])),
@@ -52,14 +62,22 @@ def validate(folder, scene, asset, started, pid):
     require(frame["lowPower"] == "false" and int(frame["thermal"]) in (0, 1), "Constrained run")
     count = int(frame["idleFrames"])
     bins = [int(n) for n in frame["fiveSecondCounts"].split(",")]
-    require(int(frame["idleSeconds"]) == 83 and len(bins) == 16 and 0 <= count - sum(bins) <= 360,
-            "Incomplete five-second windows")
-    require(min(bins) >= 100 and max(bins) <= 600 and 20 <= count / 83 <= 120, "Cadence missed")
+    require(int(frame["idleSeconds"]) == seconds and len(bins) == seconds // 5
+            and 0 <= count - sum(bins) <= 120 * (seconds % 5), "Incomplete five-second windows")
+    require(0 <= min(bins) and max(bins) <= 600, "Invalid presentation counts")
     require(int(frame["frames"]) >= count, "More presentations than completed frames")
-    require(0 < float(frame["gapP95ms"]) <= float(frame["maxGapMs"]) <= 100, "Presentation gap missed")
+    require(0 < float(frame["gapP95ms"]) <= float(frame["maxGapMs"]), "Invalid presentation gaps")
+    failures = []
+    if marker != 90:
+        failures.append("Missing 90-second milestone")
+    if min(bins) < 100 or count < seconds * 20:
+        failures.append("Cadence missed")
+    if float(frame["maxGapMs"]) > 100:
+        failures.append("Presentation gap missed")
     result = dict(source="drawable", scene=scene, asset=asset, size=fields[1], viewport=frame["viewport"],
-                  dark=frame["dark"] == "true", seconds=83, frames=count, fps=round(count / 83, 2),
-                  fiveSecondCounts=bins, worstFiveSecondFPS=min(bins) / 5)
+                  dark=frame["dark"] == "true", marker=marker, seconds=seconds, frames=count,
+                  fps=round(count / seconds, 2), fiveSecondCounts=bins, worstFiveSecondFPS=min(bins) / 5,
+                  failures=failures)
     for key in ("gpuP95ms", "cpuPercent", "maxDrawableMs", "gapP95ms", "maxGapMs"):
         value = float(frame[key])
         require(math.isfinite(value) and value >= 0, f"Invalid {key}")
@@ -67,6 +85,12 @@ def validate(folder, scene, asset, started, pid):
     for key in ("skippedBusy", "reducedFrames", "thermal"):
         result[key] = int(frame[key])
         require(result[key] >= 0, f"Invalid {key}")
+    return result
+
+
+def validate(folder, scene, asset, started, pid):
+    result = inspect_sample(folder, scene, asset, started, pid)
+    require(not result["failures"], ", ".join(result["failures"]))
     return result
 
 
@@ -78,4 +102,10 @@ if __name__ == "__main__":
     parser.add_argument("--started", type=float, required=True, help="Unix time just before the observed launch")
     parser.add_argument("--pid", type=int, required=True, help="Current app process identifier")
     args = parser.parse_args()
-    print(json.dumps(validate(args.folder, args.scene, args.asset, args.started, args.pid), indent=2))
+    try:
+        result = inspect_sample(args.folder, args.scene, args.asset, args.started, args.pid)
+    except (OSError, KeyError, ValueError, OverflowError) as error:
+        raise SystemExit(f"Invalid device receipts ({error})") from None
+    print(json.dumps(result, indent=2))
+    if result["failures"]:
+        raise SystemExit(", ".join(result["failures"]))
