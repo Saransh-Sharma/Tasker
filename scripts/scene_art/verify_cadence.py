@@ -1,6 +1,7 @@
 """Verify the standard iPhone 16 simulator pass without a screen recorder."""
 import argparse
 import json
+import math
 from pathlib import Path
 from scene_routes import dayparts, duration, expected, standard, sustained, variant
 
@@ -45,6 +46,11 @@ for directory in args.runs:
         phase, _, style = dayparts.get(scene, 'morning').partition(':')
         if args.scoped and not (
             asset.lower() == 'celestial' + phase.lower() + 'background'
+            and type(surface.get('marker')) is int and surface['marker'] in (12, 21, 65, 90)
+            and capture['milestones'][-1]['frames'] >= idle['frames']
+            and 0 < mean <= 120 and max(counts) <= 600
+            and all(math.isfinite(idle[k]) and idle[k] >= 0
+                    for k in ('gpuP95ms', 'maxDrawableMs', 'cpuPercent', 'skippedBusy'))
             and surface.get('dark') == str(style == 'dark').lower()
             and surface.get('marker') == idle['seconds'] + 7
             and surface.get('scene') == placement

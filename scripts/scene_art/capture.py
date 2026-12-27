@@ -20,6 +20,8 @@ parser.add_argument('--verify',action='store_true',help='Require fresh route and
 parser.add_argument('--text-size',default='UICTContentSizeCategoryL')
 parser.add_argument('--language', default='en', help="Language of the disposable simulator fixture")
 parser.add_argument('--locale', default='en_US')
+parser.add_argument('--right-to-left', action='store_true',
+                    help='Mirror layout even when the app falls back to English strings')
 comfort = parser.add_mutually_exclusive_group()
 comfort.add_argument('--reduced-transparency', action='store_true')
 comfort.add_argument('--reduced-motion', action='store_true')
@@ -82,6 +84,8 @@ for item in args.shots:
         '-LIFEBOARD_ENABLE_DAY_CLOSE_V1' if route in ('dayOpen','dayClose') else '-LIFEBOARD_DISABLE_DAY_CLOSE_V1',
         '-AppleLanguages',f'({args.language})','-AppleLocale',args.locale,'-AppleInterfaceStyle',style.title(),
         '-UIPreferredContentSizeCategoryName',args.text_size,'-LIFEBOARD_VISUAL_APPEARANCE='+appearance,
+        *(['-AppleTextDirection','YES','-NSForceRightToLeftWritingDirection','YES']
+          if args.right_to_left else []),
         *(['-LIFEBOARD_DISABLE_SCENE_GPU'] if args.fallback else []),
         *['-LIFEBOARD_ENABLE_'+feature for feature in features],env=env)
     time.sleep(args.wait)
@@ -161,6 +165,8 @@ for item in args.shots:
             report.update(milestones=milestones,measuredWithoutRecording=True,
                           completionsPerSecond=round((last['frames']-1)/last['seconds'],2))
             if session:
+                if info.get('lowPower') not in ('true', 'false'):
+                    raise RuntimeError('Missing power state for '+item)
                 report['surface'].update(marker=int(info['marker']), quality=info['quality'],
                     changes=int(info['changes']), thermal=int(info['thermal']), lowPower=info['lowPower']=='true')
             if 'source' in info:
