@@ -40,11 +40,18 @@ def peak_trace(receipt):
             raise ValueError("Completion timestamp mismatch")
         extra = raw[len(FIELDS):]
         if extra:
-            if len(extra) not in (len(DELIVERY), len(DELIVERY) + len(LANDMARKS)):
+            annotated = len(DELIVERY) + len(LANDMARKS)
+            if len(extra) not in (len(DELIVERY), annotated, annotated + 1):
                 raise ValueError("Incomplete frame delivery trace")
             values = [None if part == "_" else int(part) for part in extra]
             if any(abs(n) > 120_000_000 for n in values if n is not None):
                 raise ValueError("Invalid frame delivery timestamp")
+            if len(values) == annotated + 1:
+                end = values.pop(-2)
+                fields["gpuEnd"] = end
+                if end is not None and (end > fields["callback"] or
+                                        end - fields["gpuDuration"] < fields["encoded"] - 1):
+                    raise ValueError("GPU interval outside submission")
             if len(values) > len(DELIVERY):
                 stamps = values[len(DELIVERY)-1:-1]
                 if any(t is not None and (values[10] is None or t > values[10]) for t in stamps):
@@ -88,10 +95,14 @@ def peak_intervals(trace):
         ("timerLateness", "deadline", "delivered"), ("timerToOffer", "delivered", "offered"),
         ("workerWait", "offered", "worker"), ("drawableWait", "requested", "acquired"),
         ("encoding", "acquired", "encoded"), ("completion", "encoded", "callback"),
+        ("gpuEndToCallback", "gpuEnd", "callback"),
         ("probeWait", "callback", "locked"), ("probeHold", "locked", "unlocked"),
         ("mailbox", "finish", "released"), ("actorWait", "enqueue", "entered"),
         ("observation", "callback", "observed"), ("eventMinusCallback", "callback", "point"),
     ):
         if last.get(start) is not None and last.get(end) is not None:
             durations[name] = last[end] - last[start]
+    if last.get("gpuEnd") is not None:
+        # Duration and offsets round separately to whole microseconds.
+        durations["encodedToGpuStart"] = max(0, last["gpuEnd"] - last["gpuDuration"] - last["encoded"])
     return durations

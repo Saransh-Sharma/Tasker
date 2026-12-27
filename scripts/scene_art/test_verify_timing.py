@@ -48,6 +48,14 @@ class FrameTimingTests(unittest.TestCase):
         inactive = after[:-1] + "_,_,_,_,_,0"
         newer = self.sample(peakBeforeUs=annotated, peakAfterUs=inactive)
         self.assertEqual(newer["before"]["priorWake"], -510)
+        older = annotated[:-1] + "_,1"
+        split = self.sample(peakBeforeUs=older, peakAfterUs=inactive[:-1] + "132820,0")
+        self.assertIsNone(split["before"]["gpuEnd"])
+        self.assertEqual(peak_intervals(split)["gpuEndToCallback"], 180)
+        self.assertEqual(peak_intervals(split)["encodedToGpuStart"], 220)
+        for end in (132598, 133001):
+            with self.assertRaises(ValueError):
+                self.sample(peakBeforeUs=older, peakAfterUs=inactive[:-1] + f"{end},0")
         with self.assertRaises(ValueError):
             self.sample(peakBeforeUs=annotated.replace("-510", "-400"), peakAfterUs=inactive)
         for bad in (after.replace("133002", "133000"), after[:-1] + "1", after.replace("10500", "12000"),

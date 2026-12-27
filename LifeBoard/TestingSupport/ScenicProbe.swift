@@ -89,6 +89,7 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
     private typealias Point = (time: Double, frame: Int?)
     private struct Path {
         let offered, requested, acquired, encoded, callback: Double
+        let gpuEnd: Double
         var observed: Double?
         var gpu: Double?
         var delivery: [Double]?
@@ -116,12 +117,12 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
     }
 
     func returned(_ submission: Submission, requested: Double, acquired: Double,
-                  encoded: Double, callback: Double) {
+                  encoded: Double, callback: Double, gpuEnd: Double = 0) {
         lock.withLock {
             submission.delivery?.locked = CACurrentMediaTime()
             guard paths.count < 4096 else { return }
             paths[submission.number] = Path(offered: submission.offered, requested: requested,
-                                            acquired: acquired, encoded: encoded, callback: callback)
+                                            acquired: acquired, encoded: encoded, callback: callback, gpuEnd: gpuEnd)
         }
         submission.delivery?.unlocked = CACurrentMediaTime()
     }
@@ -178,6 +179,13 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
             if let extra = path.delivery {
                 fields += extra.map { value in
                     value > 0 && abs(value - first) < 120 ? String(Int(((value - first) * 1e6).rounded())) : "_"
+                }
+                // Only correlate Metal timestamps when the clocks agree. Keep
+                // the original completion gap on unsupported devices.
+                if path.gpuEnd <= path.callback, path.gpuEnd - gpu >= path.encoded {
+                    fields.append(String(Int(((path.gpuEnd - first) * 1e6).rounded())))
+                } else {
+                    fields.append("_")
                 }
                 fields.append(String(path.events))
             }

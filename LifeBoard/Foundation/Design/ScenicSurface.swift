@@ -232,7 +232,7 @@ private final class ScenicRenderer: @unchecked Sendable {
             let callback = CACurrentMediaTime()
             if let submission = frame.submission {
                 timing?.returned(submission, requested: requested, acquired: acquired,
-                                 encoded: encoded, callback: callback)
+                                 encoded: encoded, callback: callback, gpuEnd: command.gpuEndTime)
             }
             #endif
             completion(command.status == .completed ? command.gpuEndTime - command.gpuStartTime : nil)
@@ -303,9 +303,9 @@ final class ScenicView: UIView {
         DispatchQueue.global(qos: .utility).async { ScenicRenderer.pool?.purge() }
     }
 
-    private func drop() {
+    private func drop(sustainedPressure: Bool = false) {
         #if DEBUG
-        measurement?.interrupt(reason: "gpuFailure")
+        measurement?.interrupt(reason: sustainedPressure ? "sustainedPressure" : "gpuFailure")
         measurement = nil
         #endif
         renderer = nil
@@ -385,7 +385,9 @@ final class ScenicView: UIView {
                         self.healthySince = nil
                     }
                 }
-                if self.budget.observe(seconds: cost, at: now, canPromote: frame.highQuality) { self.drop() }
+                if self.budget.observe(seconds: cost, at: now, canPromote: frame.highQuality) {
+                    self.drop(sustainedPressure: true)
+                }
                 #if DEBUG
                 self.measurement?.completed(at: now, size: size, cost: cost, detailed: detailed,
                                             submission: frame.submission)
