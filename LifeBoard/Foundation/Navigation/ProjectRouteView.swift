@@ -186,6 +186,8 @@ struct ProjectRouteView: View {
                     milestoneTitle = ""
                     showsMilestoneComposer = true
                 }
+                .tint(Color(SemanticColorTokens.foundationSunInk))
+                .frame(minHeight: 44)
                 .font(.subheadline.weight(.semibold))
             }
             if snapshot.milestones.isEmpty {

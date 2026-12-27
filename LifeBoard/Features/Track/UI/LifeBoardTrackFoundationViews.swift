@@ -521,7 +521,7 @@ private struct TrackHydrationTile: View {
             if let amount = store.snapshot.hydrationAmountMilliliters, let target = store.snapshot.hydrationTargetMilliliters, target > 0 {
                 ProgressView(value: min(1, amount / target)).tint(Color(SemanticColorTokens.foundationSageInk))
                 Button("Edit target") { showsHydrationTarget = true }
-                    .font(.caption.weight(.semibold))
+                    .font(.subheadline.weight(.semibold)).tint(Color(SemanticColorTokens.foundationSunInk))
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("track.hydration.target")
             } else {
@@ -531,7 +531,7 @@ private struct TrackHydrationTile: View {
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                     Spacer(minLength: 0)
                     Button("Set target") { showsHydrationTarget = true }
-                        .font(.caption.weight(.semibold))
+                        .font(.subheadline.weight(.semibold)).tint(Color(SemanticColorTokens.foundationSunInk))
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("track.hydration.target")
                 }
@@ -2194,12 +2194,6 @@ struct GoalsDestinationView: View {
                         title: String(localized: "No goals yet"),
                         message: String(localized: "Link tasks and habits to see progress.")
                     )
-                    Button("Add goal") {
-                        editingGoal = nil
-                        showsComposer = true
-                    }
-                    .buttonStyle(.lifeBoardPrimaryCompact)
-                    .frame(maxWidth: .infinity, minHeight: 48)
                 } else {
                     ForEach(groupedGoals, id: \.status) { group in
                         Text(group.status.displayName)

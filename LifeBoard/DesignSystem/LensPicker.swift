@@ -58,18 +58,17 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
     private let minimumHeight: CGFloat = 44
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                // Scroll rather than truncate. At AX sizes four lens titles
-                // cannot share one screen width, and the system control's
-                // answer — "…" on every segment — leaves the person unable to
-                // tell the lenses apart at exactly the sizes they most need to.
+        // Fit the actual localized labels, including split view and long titles.
+        ViewThatFits(in: .horizontal) {
+            if !dynamicTypeSize.isAccessibilitySize { track }
+            ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
-                    track
+                    track.fixedSize(horizontal: true, vertical: false)
                 }
                 .scrollIndicators(.hidden)
-            } else {
-                track
+                .onChange(of: selection, initial: true) { _, value in
+                    proxy.scrollTo(value.id, anchor: .center)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -128,12 +127,14 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
             Text(title(value))
                 // Weight carries selection alongside the thumb, so the state
                 // survives Differentiate Without Colour and a greyscale screen.
-                .font(.lifeboard(selected ? .bodyStrong : .body))
+                .font(values.count > 4 ? .subheadline.weight(selected ? .semibold : .regular) : .lifeboard(selected ? .bodyStrong : .body))
                 .foregroundStyle(
                     Color(selected ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary)
                 )
                 .lineLimit(1)
-                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, values.count > 4 ? 5 : 8)
+                .frame(minWidth: 44, maxWidth: .infinity)
                 .frame(minHeight: minimumHeight)
                 .background {
                     if selected {

@@ -51,9 +51,9 @@ struct AddTaskCreateButton: View {
                         .font(.lifeboard(.button))
                         .contentTransition(.opacity)
                 }
-                .foregroundColor(isEnabled ? Color.lifeboard.accentOnPrimary : Color.lifeboard.textQuaternary)
+                .foregroundColor(isEnabled ? Color.lifeboard.accentOnPrimary : Color.lifeboard.textTertiary)
                 .frame(maxWidth: .infinity)
-                .frame(height: spacing.buttonHeight)
+                .frame(minHeight: spacing.buttonHeight)
                 .background(
                     RoundedRectangle(cornerRadius: corner.r2, style: .continuous)
                         .fill(successFlash

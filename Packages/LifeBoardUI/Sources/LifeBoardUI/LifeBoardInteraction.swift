@@ -223,15 +223,9 @@ public extension View {
 
 // MARK: - Scroll-driven entrance
 
-/// Cards rise, focus and fade in as they enter the viewport.
-///
-/// This is the app's first use of `scrollTransition` — before it, every list
-/// and dashboard grid appeared with SwiftUI's default instant insert, which is
-/// the single biggest reason the product read as static.
-///
-/// The effect is deliberately asymmetric: content is treated only on the way
-/// *in* from the bottom. Applying it to the top edge as well makes scrolling up
-/// feel like the interface is dissolving behind you.
+/// Keep the rise at the lower edge. A tall card can remain in the entering
+/// phase while its title and first rows are already fully visible. Applying
+/// opacity to the whole card also fades its reading surface into the scene.
 private struct ScrollEntrance: ViewModifier {
     let intensity: CGFloat
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -254,8 +248,7 @@ private struct ScrollEntrance: ViewModifier {
             content.scrollTransition(.interactive, axis: .vertical) { view, phase in
                 let entering = max(0, phase.value)
                 return view
-                    .opacity(1 - entering * 0.5 * intensity)
-                    .scaleEffect(1 - entering * 0.045 * intensity, anchor: .top)
+                    .scaleEffect(1 - entering * 0.02 * intensity, anchor: .top)
                     .offset(y: entering * 16 * intensity)
             }
         }

@@ -239,16 +239,10 @@ struct JournalModuleView: View {
 
     private func journalSurface(palette: DaypartPalette) -> some View {
         VStack(spacing: 0) {
-            // Five lenses do not fit one iPhone row at larger text sizes; the
-            // row scrolls rather than truncating "Calendar" to "Calen…".
-            ViewThatFits(in: .horizontal) {
-                sectionPicker
-                ScrollView(.horizontal) { sectionPicker.fixedSize(horizontal: true, vertical: false) }
-                    .scrollIndicators(.hidden)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .featureHeaderArtwork(.journal, enabled: privacy.state == .unlocked)
+            sectionPicker
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .featureHeaderArtwork(.journal, enabled: privacy.state == .unlocked)
 
             if let receipt {
                 ReceiptBar(
@@ -839,7 +833,6 @@ struct JournalModuleView: View {
                         .textFieldStyle(.plain)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)
-                        .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                         .accessibilityLabel("Search journal")
                     Button { showsVoiceSearch = true } label: {
                         Image(systemName: "mic.circle").frame(width: 44, height: 44)
@@ -866,6 +859,8 @@ struct JournalModuleView: View {
                     .accessibilityLabel("Journal filters")
                     .accessibilityValue(filterAccessibilityValue)
                 }
+                .tint(palette.color(for: .foreground))
+                .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                 searchStatus(palette: palette)
                 if store.days.isEmpty {
                     // "Try another search" is wrong advice when nothing was

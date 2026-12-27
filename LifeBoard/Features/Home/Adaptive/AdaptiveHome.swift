@@ -601,10 +601,7 @@ extension AdaptiveHome {
         guard store.isCustomizing == false else { return 0 }
         let isExpandedTaskCard = renderPlanner.resolvedWidgetKind(for: placement, daypart: daypart) == .tasks
             && expandedTaskWidgetIDs.contains(placement.id)
-        // The shared entrance transition blurs an entire widget while its
-        // bottom edge enters the viewport. An expanded task card can be taller
-        // than that viewport, so it never reaches the identity phase and its
-        // already-visible header and rows stay blurred during normal scrolling.
+        // Preserve registration while an expanded list spans several viewports.
         return isExpandedTaskCard ? 0 : 1
     }
 
