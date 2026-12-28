@@ -171,7 +171,7 @@ struct ScreenRootHeader: View {
                             }
                             if destination == .journal {
                                 Button("Journal privacy", systemImage: "lock.shield") {
-                                    NotificationCenter.default.post(name: .openJournalPrivacy, object: nil)
+                                    runtime.router.journalPrivacyRequestID += 1
                                 }
                                 .accessibilityIdentifier("foundation.journal.privacy")
                                 Divider()

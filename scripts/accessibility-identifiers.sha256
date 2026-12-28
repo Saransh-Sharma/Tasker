@@ -380,6 +380,6 @@
 # 2026-12-29  Four tabs, streak and journal fixes: additions only. foundation.openEva.<tab>,
 # foundation.track.insights, foundation.journal.privacy, track.history.insights,
 # journal.privacy.eva, journal.dayFacts(.write), home.welcomeBack(.setAside,
-# .next, .close). No identifier was renamed or removed.
-count=992
-sha256=a7efabfa28cc1465380b2010ef87b5f62837a468ceddc22edf9b968ab3481876
+# .next, .close), plan.inbox.review.reminder. No identifier was renamed or removed.
+count=993
+sha256=64f2aff3d4a662742799988e964633ca3f4595c941f7ef30bc46c96fd089c47e

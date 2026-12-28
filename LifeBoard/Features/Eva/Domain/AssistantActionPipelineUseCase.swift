@@ -20,7 +20,7 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
     private let commandTimeoutSeconds: TimeInterval = 10
     private let runTimeoutSeconds: TimeInterval = 90
     private let repository: AssistantActionRepositoryProtocol
-    private let taskRepository: TaskDefinitionRepositoryProtocol
+    let taskRepository: TaskDefinitionRepositoryProtocol
     private let commandExecutor: AssistantCommandExecutor
 
     /// Initializes a new instance.
@@ -567,7 +567,7 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
             task.updatedAt = Date()
             let taskForUpdate = task
             let updated = try await withTimeout(seconds: commandTimeoutSeconds) {
-                try await self.updateTaskAsync(taskForUpdate)
+                try await self.updateTaskAsync(taskForUpdate, plan: dueDate == nil ? .keep : .move(nil))
             }
             taskMap[taskID] = updated
             touchedTaskIDs.insert(taskID)
@@ -787,7 +787,7 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
             task.updatedAt = Date()
             let taskForUpdate = task
             let updated = try await withTimeout(seconds: commandTimeoutSeconds) {
-                try await self.updateTaskAsync(taskForUpdate)
+                try await self.updateTaskAsync(taskForUpdate, plan: .move(targetDate))
             }
             taskMap[taskID] = updated
             touchedTaskIDs.insert(taskID)
@@ -816,7 +816,7 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
             task.updatedAt = Date()
             let taskForUpdate = task
             let updated = try await withTimeout(seconds: commandTimeoutSeconds) {
-                try await self.updateTaskAsync(taskForUpdate)
+                try await self.updateTaskAsync(taskForUpdate, plan: .move(nil))
             }
             taskMap[taskID] = updated
             touchedTaskIDs.insert(taskID)
@@ -885,7 +885,7 @@ extension AssistantActionPipelineUseCase {
     }
 
     /// Executes updateTaskAsync.
-    private func updateTaskAsync(_ task: TaskDefinition) async throws -> TaskDefinition {
+    func updateTaskAsync(_ task: TaskDefinition) async throws -> TaskDefinition {
         try await withCheckedThrowingContinuation { continuation in
             taskRepository.update(task) { result in
                 continuation.resume(with: result)

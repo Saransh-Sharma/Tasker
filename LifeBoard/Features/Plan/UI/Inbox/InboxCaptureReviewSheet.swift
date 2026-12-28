@@ -170,6 +170,15 @@ struct InboxCaptureReviewSheet: View {
     @ViewBuilder
     private var metadataSection: some View {
         Section("Details") {
+            if let reminder = draft.reminderTime {
+                HStack {
+                    Label(reminder.formatted(date: .abbreviated, time: .shortened), systemImage: "bell")
+                    Spacer(minLength: 8)
+                    Button("Remove") { draft.reminderTime = nil }.buttonStyle(.lifeBoardChip)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("plan.inbox.review.reminder")
+            }
             Toggle("Include date", isOn: Binding(
                 get: { draft.dueDate != nil },
                 set: { includesDate in

@@ -330,4 +330,13 @@ final class TaskCaptureParserTests: XCTestCase {
     func testBareRemindMeKeepsItsWords() {
         XCTAssertEqual(parse("remind me").cleanTitle, "remind me")
     }
+
+    /// Siri and the Control capture to Inbox; filing it must not lose the alert.
+    func testReminderSurvivesTheInbox() {
+        let raw = "Remind me to call the bank tomorrow"
+        let draft = InboxCaptureReviewDraft(captureID: UUID(), parsed: TaskCaptureParser.parse(raw), fallbackTitle: raw)
+        XCTAssertEqual(draft.commitRequest.title, "Call the bank")
+        XCTAssertNotNil(draft.commitRequest.reminderTime)
+        XCTAssertNil(InboxCaptureReviewDraft(captureID: UUID(), parsed: parse("Call the bank tomorrow"), fallbackTitle: raw).commitRequest.reminderTime)
+    }
 }

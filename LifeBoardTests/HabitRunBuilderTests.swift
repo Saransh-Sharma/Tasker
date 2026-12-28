@@ -118,4 +118,21 @@ final class HabitRunBuilderTests: XCTestCase {
             scheduledAt: date, state: state, isGenerated: true, createdAt: date, updatedAt: date, recordedValue: amount
         )
     }
+
+    /// Resuming a paused habit fills in the last two weeks. Nobody was asked on
+    /// those days, so they cannot end a streak.
+    func testDaysRecordedAfterTheyWereOverAreIgnored() {
+        let habit = habit()
+        let paused = (1...5).map { daysAgo -> OccurrenceDefinition in
+            var late = occurrence(habit, daysAgo: daysAgo, .pending)
+            late.createdAt = date(daysAgo: 0)
+            return late
+        }
+        let run = HabitRunBuilder.run(
+            for: habit, occurrences: (6..<16).map { occurrence(habit, daysAgo: $0, .completed) } + paused,
+            referenceDate: today, calendar: calendar
+        )
+        XCTAssertEqual(run.current, 10)
+        XCTAssertEqual(run.coversLeft, HabitRun.maximumCover)
+    }
 }

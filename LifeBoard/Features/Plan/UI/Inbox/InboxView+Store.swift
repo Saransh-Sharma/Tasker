@@ -176,6 +176,9 @@ final class InboxStore {
             commitUndoState = CommitUndoState(mutation: mutation, capture: capture)
             lastReceipt = nil
             lastSummary = mutation.summary
+            if editedRequest.reminderTime != nil {
+                NotificationCenter.default.post(name: .lifeboardReminderSaved, object: nil)
+            }
             await load()
             return true
         } catch {

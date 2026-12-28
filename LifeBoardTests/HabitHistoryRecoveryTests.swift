@@ -37,9 +37,28 @@ final class HabitHistoryRecoveryTests: XCTestCase {
         XCTAssertEqual(run.current, 120)
     }
 
-    func testDaysNobodyDidStayNotDone() {
-        let restored = recover(daysAgo: [120, 119, 115, 114], existing: [stored(daysAgo: 80, .completed)])
-        XCTAssertEqual(restored.map(\.state), [.completed, .completed, .missed, .missed, .missed, .completed, .completed])
+    /// A day without a completion may have been missed, paused, or done on
+    /// another device, so nothing is written for it.
+    func testOnlyKnownDaysAreWrittenAndGapsStillCount() {
+        let kept = [stored(daysAgo: 110, .completed)]
+        let restored = recover(daysAgo: [120, 119, 114, 113], existing: kept)
+        XCTAssertTrue(restored.allSatisfy { $0.state == .completed })
+        XCTAssertEqual(restored.map { RestoredHabitGap(stored: $0.generationWindow) },
+                       [.init(), .init(), .init(before: 4), .init(after: 2)])
+
+        let run = HabitRunBuilder.run(for: habit(), occurrences: restored + kept, referenceDate: date(daysAgo: 110), calendar: calendar)
+        XCTAssertEqual(run.shownUp, 5)
+        XCTAssertLessThan(run.current, 5, "Four empty days are not bridged silently")
+    }
+
+    /// The iPad has the four days the phone could not account for.
+    func testAnotherDeviceFillsTheGap() {
+        let phone = recover(daysAgo: [120, 119, 114, 113], existing: [])
+        let tablet = recover(daysAgo: [118, 117, 116, 115], existing: phone)
+        XCTAssertEqual(tablet.count, 4)
+        let run = HabitRunBuilder.run(for: habit(), occurrences: phone + tablet, referenceDate: date(daysAgo: 113), calendar: calendar)
+        XCTAssertEqual(run.current, 8)
+        XCTAssertEqual(run.coversLeft, HabitRun.maximumCover)
     }
 
     func testRunningAgainAddsNothingAndStoredDaysWin() {

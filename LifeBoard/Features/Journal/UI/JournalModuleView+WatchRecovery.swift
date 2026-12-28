@@ -34,6 +34,10 @@ extension JournalModuleView {
 }
 
 extension JournalModuleView {
+    func openPrivacy() {
+        Task { if await privacy.canOpenSettings() { showsPrivacy = true } }
+    }
+
     var journalPrivacyGate: some View {
         ZStack {
             Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea()
@@ -71,7 +75,7 @@ extension JournalModuleView {
                     .buttonStyle(.lifeBoardPrimaryCompact)
                     .controlSize(.large)
                 }
-                if case .recoveryRequired = privacy.state {
+                if case .recoveryRequired = privacy.state, privacy.canAuthenticate == false {
                     Button("Privacy settings", systemImage: "gearshape") { showsPrivacy = true }
                         .buttonStyle(.lifeBoardChip)
                         .accessibilityHint("Opens Journal privacy")

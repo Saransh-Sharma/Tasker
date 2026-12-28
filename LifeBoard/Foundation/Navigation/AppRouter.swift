@@ -265,6 +265,7 @@ public final class AppRouter {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let journalDefaults: UserDefaults
     @ObservationIgnored var journalLibraryIsRequested = false
+    var journalPrivacyRequestID = 0 // bumped by the Journal header
     @ObservationIgnored private let restorationWriter: RestorationWriter
     @ObservationIgnored private var restorationSequence: UInt64 = 0
     @ObservationIgnored private var restorationHandoff: Task<Void, Never>?

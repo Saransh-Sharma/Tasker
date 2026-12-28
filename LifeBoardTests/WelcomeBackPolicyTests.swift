@@ -65,4 +65,11 @@ final class WelcomeBackPolicyTests: XCTestCase {
             )
         )
     }
+
+    func testTasksSetAsideAreNotLateOnWidgets() {
+        let late = TaskDefinition(title: "Late", dueDate: day(-9)), aside = TaskDefinition(title: "Aside", dueDate: day(-9))
+        let ahead = TaskDefinition(title: "Aside, due later", dueDate: day(4))
+        let left = SetAsideTasks.removing(from: [late, aside, ahead], setAside: [aside.id, ahead.id], now: now, calendar: calendar)
+        XCTAssertEqual(left.map(\.title), ["Late", "Aside, due later"])
+    }
 }

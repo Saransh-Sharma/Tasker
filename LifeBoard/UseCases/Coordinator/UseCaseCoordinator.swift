@@ -343,7 +343,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
         )
         let pauseHabit = PauseHabitUseCase(
             habitRepository: v2Dependencies.habitRepository,
-            scheduleRepository: v2Dependencies.scheduleRepository,
+            scheduleRepository: v2Dependencies.scheduleRepository, scheduleEngine: v2Dependencies.scheduleEngine,
             maintainHabitRuntimeUseCase: maintainHabitRuntime
         )
         self.pauseHabit = pauseHabit

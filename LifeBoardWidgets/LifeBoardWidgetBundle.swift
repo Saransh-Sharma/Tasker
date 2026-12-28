@@ -751,9 +751,7 @@ struct TaskListProvider: TimelineProvider {
                 )
             )
         }
-        var snapshot = TaskListWidgetSnapshot.load()
-        snapshot.habit = snapshot.habit.applying(HabitAmountActionQueue.read())
-        return snapshot
+        return TaskListWidgetSnapshot.loadWithWaitingTaps()
     }
 }
 

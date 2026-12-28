@@ -125,6 +125,7 @@ extension OverdueRescueViewModel {
                 id: card.id,
                 dueDate: schedule.dueDate,
                 clearDueDate: schedule.dueDate == nil,
+                plannedDate: targetDate,
                 scheduledStartAt: schedule.scheduledStartAt,
                 clearScheduledStartAt: schedule.clearScheduledStartAt,
                 scheduledEndAt: schedule.scheduledEndAt,
@@ -156,6 +157,7 @@ extension OverdueRescueViewModel {
                 id: card.id,
                 dueDate: schedule.dueDate,
                 clearDueDate: schedule.dueDate == nil,
+                plannedDate: dueDate,
                 scheduledStartAt: schedule.scheduledStartAt,
                 clearScheduledStartAt: schedule.clearScheduledStartAt,
                 scheduledEndAt: schedule.scheduledEndAt,
@@ -178,6 +180,7 @@ extension OverdueRescueViewModel {
                 projectID: draft.projectID == card.task.projectID ? nil : draft.projectID,
                 dueDate: draft.dueDate,
                 clearDueDate: draft.dueDate == nil,
+                plannedDate: draft.dueDate == card.task.dueDate ? nil : draft.dueDate,
                 priority: draft.priority == card.task.priority ? nil : draft.priority,
                 estimatedDuration: draft.duration,
                 clearEstimatedDuration: draft.duration == nil

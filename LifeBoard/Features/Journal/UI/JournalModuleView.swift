@@ -78,6 +78,7 @@ struct JournalModuleView: View {
     // on the dark canvas; the palette has to follow the appearance.
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.lifeBoardRootActivity) private var rootActivity
 
     private let initialText: String?
 
@@ -204,7 +205,7 @@ struct JournalModuleView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showsPrivacy = true } label: { Image(systemName: "lock.shield") }
+                Button(action: openPrivacy) { Image(systemName: "lock.shield") }
                     .accessibilityLabel("Journal privacy")
             }
         }
@@ -283,7 +284,11 @@ struct JournalModuleView: View {
         .overlay {
             if privacy.state != .unlocked { journalPrivacyGate }
         }
-        .task {
+        // Runs again each time the tab comes back: the lock may have been
+        // turned on, or have closed, while the journal was out of sight.
+        .task(id: rootActivity.isSelected) {
+            guard rootActivity.isSelected else { return }
+            privacy.refresh(isUnlocked: router?.isJournalAccessUnlocked ?? (privacy.state == .unlocked))
             await privacy.authenticateIfNeeded()
             guard privacy.state == .unlocked else { return }
             router?.journalDidUnlock()
@@ -342,8 +347,8 @@ struct JournalModuleView: View {
         }
         // As a tab the journal has no navigation bar for its privacy button,
         // so the shared header asks for the sheet.
-        .onReceive(NotificationCenter.default.publisher(for: .openJournalPrivacy)) { _ in
-            showsPrivacy = true
+        .onChange(of: router?.journalPrivacyRequestID) { _, _ in
+            if rootActivity.isSelected { openPrivacy() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .lifeboardJournalWatchCaptureNeedsAttention)) { _ in
             Task { await store.loadWatchRecovery() }

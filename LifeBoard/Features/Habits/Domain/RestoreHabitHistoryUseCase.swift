@@ -22,10 +22,13 @@ enum HabitHistoryRecovery {
         return Set(net.filter { $0.value > 0 }.keys)
     }
 
-    /// The days to add for one habit, oldest first.
+    /// The days to add for one habit, oldest first: completions only.
     ///
-    /// A scheduled day between restored ones with no completion comes back as
-    /// not done. Leaving it out would join two runs and claim days nobody did.
+    /// A day without one may have been missed, paused, or done on another
+    /// device whose log this one cannot see, so nothing is written for it. The
+    /// restored day notes how many scheduled days beside it are unaccounted
+    /// for, and the streak rule reads those as not done unless another
+    /// device fills them in.
     static func occurrences(
         for habit: HabitDefinitionRecord,
         template: ScheduleTemplateDefinition,
@@ -38,25 +41,31 @@ enum HabitHistoryRecovery {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = template.timezoneID.flatMap(TimeZone.init(identifier:)) ?? baseCalendar.timeZone
         let today = calendar.startOfDay(for: now)
-        let done = Set(completedDays.compactMap { date(from: $0, calendar: calendar) }).filter { $0 < today }
-        guard let first = done.min(), let last = done.max() else { return [] }
         let kept = Set(existing.map { calendar.startOfDay(for: HabitRuntimeSupport.occurrenceDate($0)) })
+        let days = Set(completedDays.compactMap { date(from: $0, calendar: calendar) })
+            .filter { $0 < today && kept.contains($0) == false }
+            .sorted()
         let cadence = HabitRuntimeSupport.cadence(from: template, rules: rules)
-        let restoresGaps = marksGaps(for: habit, cadence: cadence)
-        let gapEnd = min(last, kept.min() ?? last)
-
-        var restored: [OccurrenceDefinition] = []
-        var day = first
-        while day <= last {
-            defer { day = calendar.date(byAdding: .day, value: 1, to: day) ?? .distantFuture }
-            guard kept.contains(day) == false else { continue }
-            let isDone = done.contains(day)
-            let isGap = restoresGaps && day < gapEnd
-                && HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: cadence, calendar: calendar)
-            guard isDone || isGap else { continue }
-            restored.append(occurrence(for: habit, template: template, rules: rules, day: day, state: isDone ? .completed : .missed, now: now))
+        let notesGaps = marksGaps(for: habit, cadence: cadence)
+        func unaccounted(from start: Date, to end: Date) -> Int {
+            guard notesGaps else { return 0 }
+            var count = 0
+            var day = calendar.date(byAdding: .day, value: 1, to: start) ?? end
+            while day < end {
+                if kept.contains(day) == false, HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: cadence, calendar: calendar) { count += 1 }
+                day = calendar.date(byAdding: .day, value: 1, to: day) ?? end
+            }
+            return count
         }
-        return restored
+        let known = kept.union(days).sorted()
+        return days.map { day in
+            let index = known.firstIndex(of: day) ?? 0
+            let before = index > 0 ? unaccounted(from: known[index - 1], to: day) : 0
+            // Only a stored neighbour needs this side noted; a restored one notes its own.
+            let next = index + 1 < known.count ? known[index + 1] : nil
+            let after = next.map { kept.contains($0) ? unaccounted(from: day, to: $0) : 0 } ?? 0
+            return occurrence(for: habit, template: template, rules: rules, day: day, gap: .init(before: before, after: after), now: now)
+        }
     }
 
     /// Weekly goals have no missed days, and an every-few-days schedule cannot
@@ -72,7 +81,7 @@ enum HabitHistoryRecovery {
         template: ScheduleTemplateDefinition,
         rules: [ScheduleRuleDefinition],
         day: Date,
-        state: OccurrenceState,
+        gap: RestoredHabitGap,
         now: Date
     ) -> OccurrenceDefinition {
         let made = ResolveHabitOccurrenceUseCase.makeMaterializedOccurrence(
@@ -87,9 +96,9 @@ enum HabitHistoryRecovery {
             sourceID: habit.id,
             scheduledAt: made.scheduledAt,
             dueAt: made.dueAt,
-            state: state,
+            state: .completed,
             isGenerated: true,
-            generationWindow: "restored_history",
+            generationWindow: gap.stored,
             createdAt: now,
             updatedAt: now
         )
@@ -101,6 +110,28 @@ enum HabitHistoryRecovery {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
             .map(calendar.startOfDay(for:))
     }
+}
+
+/// How many scheduled days beside a restored one have no record.
+struct RestoredHabitGap: Equatable {
+    var before = 0
+    var after = 0
+
+    private static let prefix = "restored_history"
+
+    init(before: Int = 0, after: Int = 0) {
+        self.before = before
+        self.after = after
+    }
+
+    /// Nil for days that were not restored.
+    init?(stored: String?) {
+        guard let parts = stored?.split(separator: "|"), parts.first == Self.prefix[...] else { return nil }
+        before = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+        after = parts.count > 2 ? Int(parts[2]) ?? 0 : 0
+    }
+
+    var stored: String { "\(Self.prefix)|\(before)|\(after)" }
 }
 
 /// Puts back habit days that upkeep deleted. Safe to run again: days that are

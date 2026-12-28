@@ -737,16 +737,37 @@ public final class UpdateHabitUseCase: @unchecked Sendable {
 public final class PauseHabitUseCase: @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let scheduleRepository: ScheduleRepositoryProtocol
+    private let scheduleEngine: SchedulingEngineProtocol?
     private let maintainHabitRuntimeUseCase: MaintainHabitRuntimeUseCase
 
     public init(
         habitRepository: HabitRepositoryProtocol,
         scheduleRepository: ScheduleRepositoryProtocol,
+        scheduleEngine: SchedulingEngineProtocol? = nil,
         maintainHabitRuntimeUseCase: MaintainHabitRuntimeUseCase
     ) {
         self.habitRepository = habitRepository
         self.scheduleRepository = scheduleRepository
+        self.scheduleEngine = scheduleEngine
         self.maintainHabitRuntimeUseCase = maintainHabitRuntimeUseCase
+    }
+
+    /// Days are made 30 ahead. Left in place through a pause, each one passed
+    /// as a day not done and the streak ended. Removed here, they come back on
+    /// resume as records nobody was offered, which the streak rule ignores.
+    private func clearUpcomingDays(of habit: HabitDefinitionRecord, then next: @escaping @Sendable () -> Void) {
+        guard habit.isPaused, let scheduleEngine else { return next() }
+        scheduleRepository.fetchTemplates { result in
+            guard let template = (try? result.get())?.first(where: { $0.sourceType == .habit && $0.sourceID == habit.id }) else { return next() }
+            let calendar = Calendar.current
+            let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
+            scheduleEngine.rebuildFutureOccurrences(templateID: template.id, effectiveFrom: tomorrow) { result in
+                if case .failure(let error) = result {
+                    logWarning(event: "habit_pause_clear_failed", message: "Upcoming habit days could not be cleared", fields: ["error": error.localizedDescription])
+                }
+                next()
+            }
+        }
     }
 
     public func execute(
@@ -778,6 +799,7 @@ public final class PauseHabitUseCase: @unchecked Sendable {
                                     completion(.failure(error))
                                 }
                             case .success:
+                                self.clearUpcomingDays(of: updatedHabit) {
                                 self.maintainHabitRuntimeUseCase.execute(anchorDate: Date()) { maintainResult in
                                     switch maintainResult {
                                     case .failure(let error):
@@ -790,6 +812,7 @@ public final class PauseHabitUseCase: @unchecked Sendable {
                                         TaskNotificationDispatcher.postOnMain(name: .homeHabitMutation, object: updatedHabit)
                                         completion(.success(updatedHabit))
                                     }
+                                }
                                 }
                             }
                         }

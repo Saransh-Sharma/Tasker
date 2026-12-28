@@ -41,6 +41,7 @@ extension AppDelegate {
             reconcileDebounceInterval: 0.35
         )
         orchestrator.startObservingMutations()
+        askForPermissionWhenAReminderIsSaved(with: notificationService)
         notificationOrchestrator = orchestrator
         NotificationCoordinator.orchestrator = orchestrator
 
@@ -73,6 +74,17 @@ extension AppDelegate {
                 orchestrator.reconcile(reason: "app_launch_authorized")
             case .denied:
                 break
+            }
+        }
+    }
+
+    /// A saved reminder is the moment the question makes sense. Without it,
+    /// the time showed on the task and no alert ever came.
+    private func askForPermissionWhenAReminderIsSaved(with service: NotificationServiceProtocol) {
+        NotificationCenter.default.addObserver(forName: .lifeboardReminderSaved, object: nil, queue: .main) { [weak self] _ in
+            service.requestPermission { granted in
+                guard granted else { return }
+                Task { @MainActor in self?.reconcileNotifications(reason: "reminder_saved") }
             }
         }
     }

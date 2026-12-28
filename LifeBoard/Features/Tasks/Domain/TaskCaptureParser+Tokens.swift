@@ -52,6 +52,11 @@ extension TaskCaptureParser {
     }
 }
 
+extension Notification.Name {
+    /// A task was saved with a reminder, from any screen.
+    static let lifeboardReminderSaved = Notification.Name("lifeboard.task.reminderSaved")
+}
+
 extension ParsedCapture {
     /// When the reminder should go off, or nil when none was asked for.
     ///

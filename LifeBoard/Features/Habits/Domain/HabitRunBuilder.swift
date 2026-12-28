@@ -37,15 +37,34 @@ enum HabitRunBuilder {
         .compactMapValues { entries in
             entries.max { HabitRuntimeSupport.occurrenceDate($0) < HabitRuntimeSupport.occurrenceDate($1) }
         }
-        return latest
-            .filter { $0.key <= today }
-            .sorted { $0.key < $1.key }
-            .map { date, occurrence in
-                if occurrence.state != .completed, isOff(date, policy: policy, calendar: calendar) {
-                    return (date, .off)
+        let ordered = latest.filter { $0.key <= today }.sorted { $0.key < $1.key }
+        var days: [(date: Date, day: HabitRunDay)] = []
+        var trailingGap = 0
+        for (date, occurrence) in ordered {
+            let gap = RestoredHabitGap(stored: occurrence.generationWindow)
+            if let last = days.last?.date {
+                // Never more than the days that are really empty: another
+                // device may have restored some of them since.
+                let empty = max(0, HabitRun.dayNumber(for: date, calendar: calendar) - HabitRun.dayNumber(for: last, calendar: calendar) - 1)
+                for offset in 0..<min(empty, max(trailingGap, gap?.before ?? 0)) {
+                    if let missing = calendar.date(byAdding: .day, value: offset + 1, to: last) { days.append((missing, .notDone)) }
                 }
-                return (date, day(for: occurrence, isToday: date == today, target: target, minimum: minimum))
             }
+            trailingGap = gap?.after ?? 0
+            if occurrence.state != .completed, isOff(date, policy: policy, calendar: calendar) || wasNeverOffered(occurrence, on: date, calendar: calendar) {
+                days.append((date, .off))
+            } else {
+                days.append((date, day(for: occurrence, isToday: date == today, target: target, minimum: minimum)))
+            }
+        }
+        return days
+    }
+
+    /// An open day whose record was made after the day was over: the habit was
+    /// paused then, or the app was away. Nobody could have checked in.
+    private static func wasNeverOffered(_ occurrence: OccurrenceDefinition, on date: Date, calendar: Calendar) -> Bool {
+        guard occurrence.state == .pending, let end = calendar.date(byAdding: .day, value: 1, to: date) else { return false }
+        return occurrence.createdAt >= end
     }
 
     private static func day(

@@ -3,6 +3,61 @@ import XCTest
 
 final class HabitLastCellRuntimeTests: XCTestCase {
 
+    /// Trying a widget tap again after an error must not add it twice.
+    func testFailedCompletionPutsTheAmountBack() async throws {
+        let habitID = UUID(), occurrenceID = UUID(), date = Self.date("2026-04-09")
+        var habit = Self.makeHabit(id: habitID, kind: .positive)
+        habit.targetConfig = HabitTargetConfig(target: .quantitative(value: 3, unit: "glasses"))
+        var occurrence = Self.makeOccurrence(id: occurrenceID, habitID: habitID, date: date, state: .pending)
+        occurrence.recordedValue = 2
+        let habits = HabitRepositoryStub(habits: [habit])
+        let occurrences = OccurrenceRepositoryStub(occurrences: [occurrence])
+        let engine = SchedulingEngineStub()
+        engine.resolveError = NSError(domain: "test", code: 1)
+        let recompute = RecomputeHabitStreaksUseCase(habitRepository: habits, occurrenceRepository: occurrences)
+        let xp = GamificationService(repository: InMemoryGamificationRepositoryStub())
+        let useCase = LogHabitAmountUseCase(
+            habitRepository: habits,
+            occurrenceRepository: occurrences,
+            resolveUseCase: ResolveHabitOccurrenceUseCase(
+                habitRepository: habits, scheduleRepository: ScheduleRepositoryStub(), occurrenceRepository: occurrences,
+                scheduleEngine: engine, recomputeHabitStreaksUseCase: recompute, gamificationEngine: xp
+            ),
+            resetUseCase: ResetHabitOccurrenceUseCase(
+                habitRepository: habits, occurrenceRepository: occurrences, recomputeHabitStreaksUseCase: recompute, gamificationEngine: xp
+            )
+        )
+
+        do {
+            _ = try await useCase.execute(habitID: habitID, occurrenceID: occurrenceID, change: .add(1), on: date)
+            XCTFail("The completion failed")
+        } catch {}
+        XCTAssertEqual(occurrences.occurrences.first?.recordedValue, 2)
+    }
+
+    func testPausingClearsTheDaysAheadAndResumingDoesNot() async throws {
+        let habit = Self.makeHabit(id: UUID(), kind: .positive)
+        let habits = HabitRepositoryStub(habits: [habit])
+        let occurrences = OccurrenceRepositoryStub(occurrences: [])
+        let schedules = ScheduleRepositoryStub()
+        let template = ScheduleTemplateDefinition(sourceType: .habit, sourceID: habit.id)
+        schedules.templates = [template]
+        let engine = SchedulingEngineStub()
+        let useCase = PauseHabitUseCase(
+            habitRepository: habits, scheduleRepository: schedules, scheduleEngine: engine,
+            maintainHabitRuntimeUseCase: MaintainHabitRuntimeUseCase(syncHabitScheduleUseCase: SyncHabitScheduleUseCase(
+                habitRepository: habits, scheduleRepository: schedules, scheduleEngine: engine, occurrenceRepository: occurrences,
+                recomputeHabitStreaksUseCase: RecomputeHabitStreaksUseCase(habitRepository: habits, occurrenceRepository: occurrences)
+            ))
+        )
+        for (isPaused, expected) in [(true, [template.id]), (false, [template.id])] {
+            let _: HabitDefinitionRecord = try await withCheckedThrowingContinuation { continuation in
+                useCase.execute(id: habit.id, isPaused: isPaused) { continuation.resume(with: $0) }
+            }
+            XCTAssertEqual(engine.rebuiltTemplates.read(), expected)
+        }
+    }
+
     func testResetHabitOccurrenceReturnsCompletedOccurrenceToPendingAndRecordsCompensation() {
         let habitID = UUID()
         let occurrenceID = UUID()
@@ -741,6 +796,15 @@ private final class OccurrenceRepositoryStub: OccurrenceRepositoryProtocol {
         completion(.success(()))
     }
 
+    func setRecordedValue(occurrenceID: UUID, value: Double?, updatedAt: Date, completion: @escaping @Sendable (Result<Void, Error>) -> Void) {
+        state.withValue { state in
+            for index in state.occurrences.indices where state.occurrences[index].id == occurrenceID {
+                state.occurrences[index].recordedValue = value
+            }
+        }
+        completion(.success(()))
+    }
+
     func resolve(_ resolution: OccurrenceResolutionDefinition, completion: @escaping @Sendable (Result<Void, Error>) -> Void) {
         completion(.success(()))
     }
@@ -799,6 +863,7 @@ private final class ScheduleRepositoryStub: ScheduleRepositoryProtocol {
 
 private final class SchedulingEngineStub: SchedulingEngineProtocol {
     private let resolveErrorState = LockedTestState<Error?>(nil)
+    let rebuiltTemplates = LockedTestState<[UUID]>([])
 
     var resolveError: Error? {
         get { resolveErrorState.read() }
@@ -818,6 +883,7 @@ private final class SchedulingEngineStub: SchedulingEngineProtocol {
     }
 
     func rebuildFutureOccurrences(templateID: UUID, effectiveFrom: Date, completion: @escaping @Sendable (Result<Void, Error>) -> Void) {
+        rebuiltTemplates.withValue { $0.append(templateID) }
         completion(.success(()))
     }
 

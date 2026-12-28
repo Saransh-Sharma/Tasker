@@ -111,12 +111,35 @@ public final class CoreDataTaskDependencyRepository: TaskDependencyRepositoryPro
 }
 
 extension TaskDefinitionMutationApplier {
+    /// Call before the new deadline is written; it is compared with the old one.
     static func applyPlannedDay(of request: UpdateTaskDefinitionRequest, to entity: NSManagedObject) {
         if request.clearPlannedDate == true {
             setPlannedDay(nil, on: entity)
         } else if let plannedDate = request.plannedDate {
             setPlannedDay(plannedDate, on: entity)
+            // Giving a task a day takes it back out of Someday. The stored
+            // names of `UnscheduledDisposition`, which lives above this module.
+            let disposition = "unscheduledDispositionRaw"
+            if entity.entity.attributesByName[disposition] != nil, entity.value(forKey: disposition) as? String == "someday" {
+                setAttribute(disposition, value: "inbox", on: entity)
+            }
+        } else if newDeadlineSettlesPlan(request, entity) {
+            setPlannedDay(nil, on: entity)
         }
+    }
+
+    /// A changed deadline ends a plan it contradicts: one for a day already
+    /// gone, or for after the deadline. Otherwise the old plan would keep the
+    /// task on today, or hide it on the day it is due.
+    private static func newDeadlineSettlesPlan(_ request: UpdateTaskDefinitionRequest, _ entity: NSManagedObject) -> Bool {
+        guard entity.entity.attributesByName["planningDayYear"] != nil,
+              let due = request.dueDate, due != entity.value(forKey: "dueDate") as? Date,
+              let year = entity.value(forKey: "planningDayYear") as? Int,
+              let month = entity.value(forKey: "planningDayMonth") as? Int,
+              let day = entity.value(forKey: "planningDayDay") as? Int else { return false }
+        let calendar = Calendar.current
+        guard let planned = calendar.date(from: DateComponents(year: year, month: month, day: day)) else { return false }
+        return planned < calendar.startOfDay(for: Date()) || planned > calendar.startOfDay(for: due)
     }
 
     static func setPlannedDay(_ date: Date?, on entity: NSManagedObject) {

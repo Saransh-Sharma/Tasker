@@ -14,10 +14,6 @@ import UIKit
 import UniformTypeIdentifiers
 import LifeBoardContracts
 
-extension Notification.Name {
-    static let openJournalPrivacy = Notification.Name("lifeboard.journal.openPrivacy")
-}
-
 /// Whether Journal content is on screen, for the app-switcher privacy shield.
 ///
 /// The shield used to cover the whole app whenever the scene resigned active,
@@ -46,11 +42,15 @@ extension View {
 
 @MainActor
 protocol JournalLockAuthenticating {
+    /// False when the device has no passcode, so no lock could ever open.
+    var canAuthenticate: Bool { get }
     func authenticate(reason: String) async throws
 }
 
 @MainActor
 struct SystemJournalLockAuthenticator: JournalLockAuthenticating {
+    var canAuthenticate: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
+
     func authenticate(reason: String) async throws {
         guard await BiometricAppLock().authenticate(reason: reason) else {
             throw LAError(.authenticationFailed)
@@ -62,12 +62,7 @@ struct SystemJournalLockAuthenticator: JournalLockAuthenticating {
 @Observable
 final class JournalPrivacyController {
     private(set) var state: JournalPrivacyGateState
-    var policy: JournalPrivacyPolicy {
-        didSet {
-            do { try JournalPrivacyPolicyPersistence.save(policy, to: defaults) }
-            catch { state = .recoveryRequired(String(localized: "Couldn’t save privacy settings.")) }
-        }
-    }
+    private(set) var policy: JournalPrivacyPolicy
 
     private let defaults: UserDefaults
     private let authenticator: any JournalLockAuthenticating
@@ -82,6 +77,49 @@ final class JournalPrivacyController {
         let policy = JournalPrivacyPolicyPersistence.load(from: defaults)
         self.policy = policy
         state = policy.requiresAuthentication && initiallyUnlocked == false ? .locked : .unlocked
+    }
+
+    /// Changes one setting on top of what is stored now.
+    ///
+    /// Each open journal has its own controller. Saving a whole remembered
+    /// policy let one of them undo another's change, the lock included.
+    func change(_ edit: (inout JournalPrivacyPolicy) -> Void) {
+        var next = JournalPrivacyPolicyPersistence.load(from: defaults)
+        edit(&next)
+        do {
+            try JournalPrivacyPolicyPersistence.save(next, to: defaults)
+            policy = next
+        } catch {
+            state = .recoveryRequired(String(localized: "Couldn’t save privacy settings."))
+        }
+    }
+
+    /// Catches up with changes made elsewhere while this journal was hidden.
+    func refresh(isUnlocked: Bool) {
+        policy = JournalPrivacyPolicyPersistence.load(from: defaults)
+        if policy.requiresAuthentication == false {
+            state = .unlocked
+        } else if isUnlocked == false, state == .unlocked {
+            state = .locked
+        }
+    }
+
+    /// The settings can turn the lock off, so opening them needs the lock
+    /// open. A device without a passcode can never open it; there the settings
+    /// are the only way back in.
+    func canOpenSettings() async -> Bool {
+        guard authenticator.canAuthenticate else { return true }
+        await authenticateIfNeeded()
+        return state == .unlocked
+    }
+
+    var canAuthenticate: Bool { authenticator.canAuthenticate }
+
+    func setLock(_ isOn: Bool) async {
+        if isOn == false {
+            guard await canOpenSettings() else { return }
+        }
+        updateAuthenticationRequirement(isOn)
     }
 
     func authenticateIfNeeded() async {
@@ -103,7 +141,7 @@ final class JournalPrivacyController {
     }
 
     func updateAuthenticationRequirement(_ isRequired: Bool) {
-        policy.requiresAuthentication = isRequired
+        change { $0.requiresAuthentication = isRequired }
         state = isRequired ? .locked : .unlocked
     }
 
@@ -114,11 +152,13 @@ final class JournalPrivacyController {
     }
 
     func allowEva() {
-        policy.confirmedCloudForEva = true
-        policy.permitsJournalEvidenceForEva = true
+        change {
+            $0.confirmedCloudForEva = true
+            $0.permitsJournalEvidenceForEva = true
+        }
     }
 
-    func stopEva() { policy.permitsJournalEvidenceForEva = false }
+    func stopEva() { change { $0.permitsJournalEvidenceForEva = false } }
 
     func lock() {
         if policy.requiresAuthentication { state = .locked }
@@ -158,11 +198,14 @@ private struct JournalAccessSection: View {
         ) {
             Toggle("Lock Journal", isOn: Binding(
                 get: { controller.policy.requiresAuthentication },
-                set: { controller.updateAuthenticationRequirement($0) }
+                set: { isOn in Task { await controller.setLock(isOn) } }
             ))
             .toggleStyle(.lifeBoardClay)
             .accessibilityIdentifier("journal.privacy.lock")
-            Toggle("Hide in app switcher", isOn: $controller.policy.shieldsAppSwitcher)
+            Toggle("Hide in app switcher", isOn: Binding(
+                get: { controller.policy.shieldsAppSwitcher },
+                set: { isOn in controller.change { $0.shieldsAppSwitcher = isOn } }
+            ))
                 .toggleStyle(.lifeBoardClay)
         }
     }
@@ -179,7 +222,10 @@ private struct JournalSharingSection: View {
                 ? String(localized: "Eva can’t read a locked journal. Excluded entries stay private.")
                 : String(localized: "Eva is off by default. Excluded entries stay private.")
         ) {
-            Toggle("Redact sensitive entries", isOn: $controller.policy.excludesSensitiveEntriesFromExport)
+            Toggle("Redact sensitive entries", isOn: Binding(
+                get: { controller.policy.excludesSensitiveEntriesFromExport },
+                set: { isOn in controller.change { $0.excludesSensitiveEntriesFromExport = isOn } }
+            ))
                 .toggleStyle(.lifeBoardClay)
             Toggle("Let Eva read your journal", isOn: Binding(
                 get: { controller.letsEvaRead && controller.policy.requiresAuthentication == false },

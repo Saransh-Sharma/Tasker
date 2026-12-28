@@ -633,6 +633,7 @@ public enum FocusSessionStateMachine {
             updated.interruptionCount += 1
         case .resume:
             guard updated.state == .paused, let pausedAt = updated.pausedAt else { return updated }
+            updated.addTimeIfSpent()
             updated.accumulatedPauseDuration += max(0, command.occurredAt.timeIntervalSince(pausedAt))
             updated.pausedAt = nil
             updated.state = .running

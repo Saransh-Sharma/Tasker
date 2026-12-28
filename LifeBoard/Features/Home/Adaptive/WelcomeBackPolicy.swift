@@ -1,4 +1,6 @@
 import Foundation
+import LifeBoardDomain
+import UIKit
 
 /// What Home does for someone returning after a week or more.
 ///
@@ -56,5 +58,24 @@ enum WelcomeBackPolicy {
     private static func isPast(_ task: PlanningTaskSummary, today: Date, calendar: Calendar) -> Bool {
         guard let planned = task.metadata.planningDay?.startDate(calendar: calendar) else { return true }
         return planned < today
+    }
+}
+
+/// Tasks put in Someday do not follow the person onto widgets as late.
+enum SetAsideTasks {
+    @MainActor
+    static func removing(from tasks: [TaskDefinition], now: Date) async -> [TaskDefinition] {
+        guard let container = (UIApplication.shared.delegate as? AppDelegate)?.persistentContainer else { return tasks }
+        let plans = (try? await CoreDataPlanningRepository(container: container).fetchPlanningTasks(includeCompleted: false)) ?? []
+        return removing(from: tasks, setAside: Set(plans.filter { $0.metadata.unscheduledDisposition == .someday }.map(\.id)), now: now)
+    }
+
+    /// A deadline still ahead keeps its place.
+    static func removing(from tasks: [TaskDefinition], setAside: Set<UUID>, now: Date, calendar: Calendar = .current) -> [TaskDefinition] {
+        let today = calendar.startOfDay(for: now)
+        return tasks.filter { task in
+            guard setAside.contains(task.id), let due = task.dueDate else { return true }
+            return due >= today
+        }
     }
 }

@@ -106,3 +106,14 @@ private extension TaskListWidgetHabitPrimary {
         return next
     }
 }
+
+public extension TaskListWidgetSnapshot {
+    /// The stored snapshot plus taps still waiting for the app. Every widget
+    /// with a habit button loads this, or a tap would seem to do nothing and
+    /// be made twice.
+    static func loadWithWaitingTaps() -> TaskListWidgetSnapshot {
+        var snapshot = load()
+        snapshot.habit = snapshot.habit.applying(HabitAmountActionQueue.read())
+        return snapshot
+    }
+}

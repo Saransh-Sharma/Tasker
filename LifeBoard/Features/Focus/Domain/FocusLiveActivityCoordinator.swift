@@ -83,6 +83,18 @@ enum FocusPomodoroNotificationPlan {
     }
 }
 
+extension FocusSessionV2 {
+    /// What Resume adds once the planned time is used up.
+    public static let extraTime: TimeInterval = 10 * 60
+
+    /// Resuming a finished countdown asks for more time. Without any, the
+    /// session was stopped again the moment it started.
+    mutating func addTimeIfSpent() {
+        let focused = focusedDuration()
+        if pausedAt != nil, targetDuration > 0, focused >= targetDuration { targetDuration = focused + Self.extraTime }
+    }
+}
+
 enum FocusStartupRepairPolicy {
     static func commandKind(for session: FocusSessionV2, now: Date) -> FocusSessionCommandKind? {
         guard session.state == .running,

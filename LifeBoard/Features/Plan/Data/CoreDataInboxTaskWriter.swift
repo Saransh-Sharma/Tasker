@@ -51,6 +51,7 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         create.isAllDay = request.isAllDay
         create.estimatedDuration = request.estimatedDuration
         create.repeatPattern = request.repeatPattern
+        create.alertReminderTime = request.reminderTime
         create.tagIDs = tagIDs
         if let priority = request.priority { create.priority = priority }
         if let resolvedContext { create.context = resolvedContext }

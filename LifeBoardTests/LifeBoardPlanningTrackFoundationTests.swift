@@ -311,6 +311,28 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         )
     }
 
+    /// Resume after the countdown means "a bit more". It used to be stopped
+    /// again at once.
+    func testResumingAfterTheEndAddsTime() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .pause, occurredAt: start.addingTimeInterval(1_500)), to: session)
+        let resumedAt = start.addingTimeInterval(4_000)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .resume, occurredAt: resumedAt), to: session)
+
+        XCTAssertEqual(session.targetDuration, 1_500 + FocusSessionV2.extraTime)
+        XCTAssertEqual(session.focusedDuration(at: resumedAt), 1_500)
+        XCTAssertNil(FocusStartupRepairPolicy.commandKind(for: session, now: resumedAt.addingTimeInterval(60)))
+    }
+
+    func testResumingAnUnfinishedSessionKeepsItsLength() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .pause, occurredAt: start.addingTimeInterval(600)), to: session)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .resume, occurredAt: start.addingTimeInterval(900)), to: session)
+        XCTAssertEqual(session.targetDuration, 1_500)
+    }
+
     func testFocusStartupRepairPausesExpiredRunningSessionsForExplicitOutcome() {
         let now = Date(timeIntervalSince1970: 4_000)
         let expired = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-1_801))

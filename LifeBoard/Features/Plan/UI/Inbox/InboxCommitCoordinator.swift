@@ -32,6 +32,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
     public var projectName: String?
     public var tagNames: [String]
     public var contextName: String?
+    /// From "remind me…", worked out from when it was captured.
+    public var reminderTime: Date?
 
     public init(
         captureID: UUID,
@@ -43,7 +45,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
         priority: TaskPriorityConfig.Priority? = nil,
         projectName: String? = nil,
         tagNames: [String] = [],
-        contextName: String? = nil
+        contextName: String? = nil,
+        reminderTime: Date? = nil
     ) {
         self.captureID = captureID
         self.title = title
@@ -55,6 +58,7 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
         self.projectName = projectName
         self.tagNames = tagNames
         self.contextName = contextName
+        self.reminderTime = reminderTime
     }
 
     public init(captureID: UUID, parsed: ParsedCapture, fallbackTitle: String) {
@@ -69,7 +73,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
             priority: parsed.priority,
             projectName: parsed.projectName,
             tagNames: parsed.tags,
-            contextName: parsed.context
+            contextName: parsed.context,
+            reminderTime: parsed.reminderDate()
         )
     }
 
@@ -84,7 +89,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
             priority: priority,
             projectName: Self.trimmed(projectName),
             tagNames: Self.normalizedNames(tagNames),
-            contextName: Self.trimmed(contextName)
+            contextName: Self.trimmed(contextName),
+            reminderTime: reminderTime
         )
     }
 
@@ -121,6 +127,7 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
     public let projectName: String?
     public let tagNames: [String]
     public let contextName: String?
+    public let reminderTime: Date?
 
     public init(
         captureID: UUID,
@@ -132,7 +139,8 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
         priority: TaskPriorityConfig.Priority? = nil,
         projectName: String? = nil,
         tagNames: [String] = [],
-        contextName: String? = nil
+        contextName: String? = nil,
+        reminderTime: Date? = nil
     ) {
         self.captureID = captureID
         self.title = title
@@ -144,6 +152,7 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
         self.projectName = projectName
         self.tagNames = tagNames
         self.contextName = contextName
+        self.reminderTime = reminderTime
     }
 
     /// Built from a parse the user has seen and not corrected.

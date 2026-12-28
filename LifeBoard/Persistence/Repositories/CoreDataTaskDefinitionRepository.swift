@@ -346,12 +346,12 @@ enum TaskDefinitionMutationApplier {
         if let habitDefinitionID = request.habitDefinitionID {
             setAttribute("habitDefinitionID", value: habitDefinitionID, on: entity)
         }
+        applyPlannedDay(of: request, to: entity)
         if request.clearDueDate {
             setAttribute("dueDate", value: nil, on: entity)
         } else if let dueDate = request.dueDate {
             setAttribute("dueDate", value: dueDate, on: entity)
         }
-        applyPlannedDay(of: request, to: entity)
         if request.clearScheduledStartAt {
             setAttribute("scheduledStartAt", value: nil, on: entity)
         } else if let scheduledStartAt = request.scheduledStartAt {

@@ -713,8 +713,8 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                         from: coordinator.calendarIntegrationService.snapshot,
                         weekStartsOn: coordinator.calendarIntegrationService.weekStartsOn
                     )
-                    let workspacePreferences = WorkspacePreferencesStore.shared.load()
-                    let now = Date()
+                    let (workspacePreferences, now) = (WorkspacePreferencesStore.shared.load(), Date())
+                    let tasks = await SetAsideTasks.removing(from: tasks, now: now)
                     self.loadHabitRows(coordinator: coordinator, on: now) { [weak self] habitRows, habitAmounts in
                         guard let self else { return }
                         self.loadBehaviorOccurrenceSnapshots(on: now) { [weak self] behaviorOccurrences in

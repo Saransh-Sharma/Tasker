@@ -88,4 +88,14 @@ final class HabitAmountActionQueueTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         return folder.appendingPathComponent("queue.json")
     }
+
+    /// A widget that shows the stored number after a tap invites a second one.
+    func testEveryWidgetWithAHabitButtonShowsWaitingTaps() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for file in ["LifeBoardWidgetBundle.swift", "StreakResilienceWidget.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent("LifeBoardWidgets/\(file)"), encoding: .utf8)
+            XCTAssertTrue(source.contains("loadWithWaitingTaps()"), file)
+            XCTAssertFalse(source.contains("snapshot: .load()"), file)
+        }
+    }
 }
