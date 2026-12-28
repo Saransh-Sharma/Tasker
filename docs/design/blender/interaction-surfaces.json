@@ -579,7 +579,7 @@
     "LifeBoard/LifeBoardDesign/Components/TimelineRoutineAnchorCard.swift": {"Button":[15],"types":[["TimelineRoutineAnchorCard","View",3]]},
     "LifeBoard/LifeBoardDesign/Components/TimelineSpine.swift": {"Button":[32],"types":[["TimelineSpine","View",3]]},
     "LifeBoard/LifeBoardDesign/Tokens/ClayColorTokens.swift": {"types":[["GlassButton","View",165],["DecisionDeck","View",175]]},
-    "LifeBoard/SceneDelegate.swift": {"addGestureRecognizer":[565]},
+    "LifeBoard/SceneDelegate.swift": {"addGestureRecognizer":[567]},
     "LifeBoard/Shared/UI/DecorAsset.swift": {"types":[["DecorImage","View",46]]},
     "LifeBoard/Shared/UI/DestinationScaffold.swift": {"Button":[170,274,283],"ScreenScaffold":[60],"ScrollView":[224],"lifeBoardSystemGlass":[175],"types":[["DestinationScaffold","View",3],["SecondaryScreenShell","View",41],["SecondaryScreenHeader","View",95],["SecondaryHeaderButton","View",163],["SecondaryMetricPill","View",186],["SecondaryGlassCardSurface","View",203],["SecondaryChipRow","View",220],["SecondaryStateRenderer","View",244]]},
     "LifeBoard/Shared/UI/LaunchSplashView.swift": {"types":[["LaunchSplashView","View",42]]},

@@ -70,11 +70,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var routesDeferredBehindOnboarding: [() -> Void] = []
     private var deferredRouteDrainTask: Task<Void, Never>?
 
-    /// Executes scene.
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        // Use this method to optionally configure and attach the UIWindow `window` to the provided UIWindowScene `scene`.
-        // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
-        // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let windowScene = (scene as? UIWindowScene) else { return }
         let sceneIdentifier = session.persistentIdentifier
         if let primary = Self.primarySceneIdentifier, primary != sceneIdentifier {
@@ -101,6 +97,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // their own navigation stack, alerts, share sheets — falls back to the
         // window's tint, which was unset and therefore system blue.
         window?.tintColor = SemanticColorTokens.foundationSystemTint
+        #if DEBUG
+        // Hosted unit tests need a real scene, but booting Home and Eva here
+        // blocks their main-queue work. UI tests run XCTest in another process.
+        if NSClassFromString("XCTestCase") != nil {
+            window?.rootViewController = UIViewController()
+            window?.makeKeyAndVisible()
+            return
+        }
+        #endif
         // Test and evidence fixture only. The shell's `.preferredColorScheme`
         // never reached the window, so `-LIFEBOARD_VISUAL_APPEARANCE=dark` alone
         // produced light screens — every "dark" capture taken without also
@@ -146,7 +151,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
-    /// Executes renderRoot.
     func renderRoot(for rootMode: LaunchRootMode) {
         switch rootMode {
         case .loading, .home:
@@ -509,7 +513,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         return foundationController
     }
 
-    /// Executes sceneDidDisconnect.
     func sceneDidDisconnect(_ scene: UIScene) {
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
         if Self.primarySceneIdentifier == scene.session.persistentIdentifier {
@@ -533,7 +536,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         motionConstraintObservers.removeAll()
     }
 
-    /// Executes sceneDidBecomeActive.
     func sceneDidBecomeActive(_ scene: UIScene) {
         if !ProcessInfo.processInfo.arguments.contains("-UI_TESTING"),
            ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
@@ -577,7 +579,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
-    /// Executes sceneWillResignActive.
     func sceneWillResignActive(_ scene: UIScene) {
         ambientClock.setActive(false)
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
@@ -589,7 +590,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         installJournalPrivacyShieldIfNeeded(for: .willResignActive)
     }
 
-    /// Executes sceneWillEnterForeground.
     func sceneWillEnterForeground(_ scene: UIScene) {
         // Called as the scene transitions from the background to the foreground.
         // Use this method to undo the changes made on entering the background.
@@ -602,7 +602,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         NotificationCenter.default.post(name: .lifeboardProcessWidgetActionCommand, object: nil)
     }
 
-    /// Executes sceneDidEnterBackground.
     func sceneDidEnterBackground(_ scene: UIScene) {
         // Called as the scene transitions from the foreground to the background.
         // Use this method to save data, release shared resources, and store enough scene-specific state information
