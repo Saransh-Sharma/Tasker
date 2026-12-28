@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, time, subprocess, argparse, json, signal
 from scene_routes import expected, variant
-from scene_timing import peak_intervals, peak_trace
+from scene_timing import delay_bins, peak_intervals, peak_trace
 parser = argparse.ArgumentParser()
 parser.add_argument('udid')
 parser.add_argument('output', type=Path)
@@ -181,6 +181,10 @@ for item in args.shots:
                     fps=round(mean,2),fiveSecondCounts=counts,worstFiveSecondFPS=worst,
                     reducedFrames=int(info['reducedFrames']),skippedBusy=int(info['skippedBusy']),
                     **{key:float(info[key]) for key in ('gapP95ms','maxGapMs','gpuP95ms','cpuPercent','maxDrawableMs')})
+                if 'refreshedPoses' in info:
+                    report['idle']['refreshedPoses'] = int(info['refreshedPoses'])
+                if bins := delay_bins(info):
+                    report['idle']['completionDelaysOver45ms'] = bins
                 if trace := peak_trace(info):
                     report['idle']['peakUs'] = trace
                     report['idle']['peakIntervalsUs'] = peak_intervals(trace)

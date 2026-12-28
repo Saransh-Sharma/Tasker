@@ -49,6 +49,15 @@ class ScopedCadenceTests(unittest.TestCase):
     def test_boundary_qualifies(self):
         self.verify()
 
+    def test_reject_unaccounted_refreshes(self):
+        capture = sample("home")
+        capture["idle"].update(refreshedPoses=2, skippedBusy=1)
+        self.save(capture)
+        self.verify("home")
+        capture["idle"]["skippedBusy"] = 2
+        self.save(capture)
+        self.verify()
+
     def test_reject_inset_or_changed_quality(self):
         for change in (dict(scene="focusedPresentation"), dict(viewport="321.0x184.0"),
                        dict(quality="reduced"), dict(changes=2), dict(lowPower=True),

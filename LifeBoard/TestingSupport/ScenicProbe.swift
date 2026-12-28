@@ -9,6 +9,7 @@ enum ScenicPulse {
     struct Stamp: Sendable {
         let deadline, delivered: Double
         let events: Int
+        let awakeCPU: Double?
         let previousSleep, previousWake, lastBody, lastLayout, lastCommit: Double
 
         @MainActor init(deadline: Double, delivered: Double, events: Int) {
@@ -17,6 +18,9 @@ enum ScenicPulse {
             self.events = events
             previousSleep = ScenicPulse.sleepAt
             previousWake = ScenicPulse.wokeAt
+            // Main-thread CPU since the run loop last woke. Wall time also
+            // includes blocking and time descheduled by the host.
+            awakeCPU = ScenicPulse.wakeCPU.map { ScenicPulse.threadCPU - $0 }
             lastBody = ScenicPulse.lastBody
             lastLayout = ScenicPulse.lastLayout
             lastCommit = ScenicPulse.lastCommit
@@ -42,6 +46,10 @@ enum ScenicPulse {
     static var current: Stamp?
     static var sleepAt = 0.0
     static var wokeAt = 0.0
+    private static var wakeCPU: Double?
+    private static var threadCPU: Double {
+        Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e9
+    }
     static let log = OSLog(subsystem: "LifeBoard", category: "Scenic")
     static let profiling = ProcessInfo.processInfo.environment["LIFEBOARD_SCENIC_PROFILE"] == "1"
     static func event(_ name: StaticString) {
@@ -52,7 +60,10 @@ enum ScenicPulse {
         let observer = CFRunLoopObserverCreateWithHandler(nil, activities, true, 0) { _, activity in
             MainActor.assumeIsolated {
                 if activity == .beforeWaiting { sleepAt = CACurrentMediaTime() }
-                else { wokeAt = CACurrentMediaTime() }
+                else {
+                    wakeCPU = threadCPU
+                    wokeAt = CACurrentMediaTime()
+                }
             }
         }
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
@@ -87,7 +98,10 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
     }
 
     private typealias Point = (time: Double, frame: Int?)
-    private struct Path {
+    private struct Path: Sendable {
+        var awakeCPU: Double?
+        var timerDelay = 0.0
+        var actorDelay = 0.0
         let offered, requested, acquired, encoded, callback: Double
         let gpuEnd: Double
         var observed: Double?
@@ -99,7 +113,7 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
     private var shown: [Point] = []
     private var paths: [Int: Path] = [:]
     private var acquisitions: [(time: Double, wait: Double)] = []
-    private var busyTicks: [Double] = []
+    private var busyTicks: [(time: Double, refreshed: Bool)] = []
     private var start: Double?
     private var finished: [(time: Double, cost: Double, detailed: Bool, frame: Int?)] = []
     private var cpuStart: (time: Double, cpu: Double)?
@@ -110,9 +124,9 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
         }
     }
 
-    func skipped(at time: Double) {
+    func skipped(at time: Double, refreshed: Bool = false) {
         lock.withLock {
-            if busyTicks.count < 4096 { busyTicks.append(time) }
+            if busyTicks.count < 4096 { busyTicks.append((time, refreshed)) }
         }
     }
 
@@ -152,6 +166,9 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
                                            d.entered, d.sleepAt, d.wokeAt, d.pulse?.deadline ?? 0, d.pulse?.delivered ?? 0,
                                            d.pulse?.previousSleep ?? 0, d.pulse?.previousWake ?? 0,
                                            d.pulse?.lastBody ?? 0, d.pulse?.lastLayout ?? 0, d.pulse?.lastCommit ?? 0]
+                    paths[id]?.awakeCPU = d.pulse?.awakeCPU
+                    paths[id]?.timerDelay = d.pulse.map { $0.delivered - $0.deadline } ?? 0
+                    paths[id]?.actorDelay = d.entered - d.enqueue
                     paths[id]?.events = d.pulse?.events ?? 0
                 }
             }
@@ -161,7 +178,7 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
     /// Join the actual endpoints, including on hardware where presentation
     /// handlers can arrive out of order. Only relative microseconds leave
     /// this probe. A boundary gap has no pair to attribute to a frame.
-    private func peakTrace(_ samples: [Point], first: Double, last: Double) -> String {
+    private static func peakTrace(_ samples: [Point], first: Double, last: Double, paths: [Int: Path]) -> String {
         guard let left = samples.first, let right = samples.last else { return "" }
         var longest = max(left.time - first, last - right.time)
         var pair: (Point, Point)?
@@ -170,7 +187,7 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
             pair = (a, b)
         }
         func timing(_ point: Point) -> String? {
-            guard let id = point.frame, let path = lock.withLock({ paths[id] }),
+            guard let id = point.frame, let path = paths[id],
                   let observed = path.observed, let gpu = path.gpu else { return nil }
             let times = [path.offered, path.requested, path.acquired, path.encoded, path.callback, observed, point.time]
             let values = times.map { $0 - first } + [gpu]
@@ -187,6 +204,7 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
                 } else {
                     fields.append("_")
                 }
+                fields.append(path.awakeCPU.map { String(Int(($0 * 1e6).rounded())) } ?? "_")
                 fields.append(String(path.events))
             }
             return fields.joined(separator: ",")
@@ -195,42 +213,75 @@ nonisolated final class ScenicProbe: @unchecked Sendable {
         return " peakBeforeUs=\(prior) peakAfterUs=\(next)"
     }
 
+    /// A maximum alone can hide a second cause in a slow five-second
+    /// interval. Count stages exceeding one idle period, by completion time.
+    /// Stages can overlap. These counters never replace presentation counts.
+    private struct Delays {
+        var timer = 0, drawable = 0, completion = 0, actor = 0
+        mutating func observe(_ path: Path) {
+            if path.timerDelay > 0.045 { timer += 1 }
+            if path.acquired - path.requested > 0.045 { drawable += 1 }
+            if path.callback - path.encoded > 0.045 { completion += 1 }
+            if path.actorDelay > 0.045 { actor += 1 }
+        }
+        var receipt: String { "\(timer),\(drawable),\(completion),\(actor)" }
+    }
+
     func report(until seconds: Int) -> String {
-        // No sorting, string formatting, or window scans under the render lock.
-        let (start, cpuStart, finished, shown, acquisitions, busyTicks) = lock.withLock {
-            (self.start, self.cpuStart, self.finished, self.shown, self.acquisitions, self.busyTicks)
+        pendingReport(until: seconds)()
+    }
+
+    /// Freeze the milestone before queuing serialization. In particular, a
+    /// delayed writer cannot pick up later frames or extend the CPU interval.
+    func pendingReport(until seconds: Int) -> @Sendable () -> String {
+        let (start, cpuStart, finished, shown, acquisitions, busyTicks, paths) = lock.withLock {
+            (self.start, self.cpuStart, self.finished, self.shown, self.acquisitions, self.busyTicks, self.paths)
         }
         guard let start, let cpuStart, let end = finished.last?.time,
-              seconds >= 12, end > cpuStart.time else { return "" }
-        // Exclude launch, the five-second interaction burst and the most
-        // recent second, which may still have a pending presentation.
-        let first = start + 6, last = start + Double(seconds - 1)
-        let work = finished.filter { $0.time >= first && $0.time < last }
-        #if targetEnvironment(simulator)
-        let source = "completion"
-        let samples: [Point] = work.map { ($0.time, $0.frame) }
-        #else
-        let source = "drawable"
-        let samples = shown.filter { $0.time >= first && $0.time < last }.sorted { $0.time < $1.time }
-        #endif
-        let points = samples.map { $0.time }
-        let trace = peakTrace(samples, first: first, last: last)
-        let gaps = zip(points + [last], [first] + points).map { ($0 - $1) * 1000 }.sorted()
-        let gpu = work.map { $0.cost * 1000 }.sorted()
-        let bins = stride(from: 6, through: seconds-6, by: 5).map { i -> Int in
-            let left = start + Double(i)
-            return points.filter { $0 >= left && $0 < left + 5 }.count
-        }
+              seconds >= 12, end > cpuStart.time else { return { "" } }
         let pct = 100 * (cpu - cpuStart.cpu) / (end - cpuStart.time)
-        let waits = acquisitions.filter { $0.time >= first && $0.time < last }.map { $0.wait * 1000 }.sorted()
-        let busy = busyTicks.filter { $0 >= first && $0 < last }.count
-        let slow = work.filter { !$0.detailed }.count
-        let p95 = gpu.isEmpty ? 0 : gpu[(gpu.count-1)*95/100]
-        return " source=\(source) idleFrames=\(points.count) idleSeconds=\(seconds-7)" +
-            " fiveSecondCounts=\(bins.map(String.init).joined(separator: ","))" +
-            " gapP95ms=\(gaps[(gaps.count-1)*95/100]) maxGapMs=\(gaps.last ?? 0)" +
-            " skippedBusy=\(busy) maxDrawableMs=\(waits.last ?? 0)" +
-            " gpuP95ms=\(p95) cpuPercent=\(pct)\(trace) reducedFrames=\(slow)"
+        return {
+            // Exclude launch, the five-second interaction burst and the most
+            // recent second, which may still have a pending presentation.
+            let first = start + 6, last = start + Double(seconds - 1)
+            let work = finished.filter { $0.time >= first && $0.time < last }
+            #if targetEnvironment(simulator)
+            let source = "completion"
+            let samples: [Point] = work.map { ($0.time, $0.frame) }
+            #else
+            let source = "drawable"
+            let samples = shown.filter { $0.time >= first && $0.time < last }.sorted { $0.time < $1.time }
+            #endif
+            let points = samples.map { $0.time }
+            let trace = Self.peakTrace(samples, first: first, last: last, paths: paths)
+            let gaps = zip(points + [last], [first] + points).map { ($0 - $1) * 1000 }.sorted()
+            let gpu = work.map { $0.cost * 1000 }.sorted()
+            // Both sources are ordered. Drain the disjoint half-open bins
+            // once, retaining the partial tail for overall rate and gaps only.
+            var cursor = 0
+            let bins = stride(from: 6, through: seconds-6, by: 5).map { i -> Int in
+                let left = cursor
+                let right = start + Double(i + 5)
+                while cursor < points.count && points[cursor] < right { cursor += 1 }
+                return cursor - left
+            }
+            var delays = Array(repeating: Delays(), count: (seconds - 7 + 4) / 5)
+            for sample in work {
+                guard let id = sample.frame, let path = paths[id] else { continue }
+                let index = Int((sample.time - first) / 5)
+                delays[index].observe(path)
+            }
+            let pressure = delays.map { $0.receipt }.joined(separator: "/")
+            let waits = acquisitions.filter { $0.time >= first && $0.time < last }.map { $0.wait * 1000 }.sorted()
+            let busy = busyTicks.filter { $0.time >= first && $0.time < last }
+            let slow = work.filter { !$0.detailed }.count
+            let p95 = gpu.isEmpty ? 0 : gpu[(gpu.count-1)*95/100]
+            return " source=\(source) idleFrames=\(points.count) idleSeconds=\(seconds-7)" +
+                " fiveSecondCounts=\(bins.map(String.init).joined(separator: ","))" +
+                " gapP95ms=\(gaps[(gaps.count-1)*95/100]) maxGapMs=\(gaps.last ?? 0)" +
+                " skippedBusy=\(busy.count) refreshedPoses=\(busy.filter { $0.refreshed }.count) maxDrawableMs=\(waits.last ?? 0)" +
+                " gpuP95ms=\(p95) cpuPercent=\(pct)\(trace) delayBins45=\(pressure) reducedFrames=\(slow)"
+        }
     }
 }
 #endif

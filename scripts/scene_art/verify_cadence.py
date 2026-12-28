@@ -33,6 +33,9 @@ for directory in args.runs:
         if scene in data:
             raise ValueError(f"Ambiguous measurements for {scene}")
         asset, size = capture["firstFrame"].split()[:2]
+        refreshed = idle.get("refreshedPoses", 0)
+        if type(refreshed) is not int or not 0 <= refreshed <= idle["skippedBusy"]:
+            failed.append(scene)
         counts = idle["fiveSecondCounts"]
         if not counts or len(counts) != idle["seconds"] // 5:
             raise ValueError(f"Incomplete time windows for {scene}")

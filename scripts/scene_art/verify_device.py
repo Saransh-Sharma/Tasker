@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-from scene_timing import peak_intervals, peak_trace
+from scene_timing import delay_bins, peak_intervals, peak_trace
 
 
 def require(condition, message):
@@ -80,6 +80,11 @@ def inspect_sample(folder, scene, asset, started, pid):
                   dark=frame["dark"] == "true", marker=marker, seconds=seconds, frames=count,
                   fps=round(count / seconds, 2), fiveSecondCounts=bins, worstFiveSecondFPS=min(bins) / 5,
                   failures=failures)
+    if "refreshedPoses" in frame:
+        result["refreshedPoses"] = int(frame["refreshedPoses"])
+        require(0 <= result["refreshedPoses"] <= int(frame["skippedBusy"]), "Invalid pose count")
+    if delays := delay_bins(frame):
+        result["completionDelaysOver45ms"] = delays
     if trace := peak_trace(frame):
         result["peakUs"] = trace
         result["peakIntervalsUs"] = peak_intervals(trace)

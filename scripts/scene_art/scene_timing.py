@@ -11,6 +11,23 @@ DELIVERY = ("worker", "locked", "unlocked", "finish", "released", "enqueue", "en
             "sleepAt", "wokeAt", "deadline", "delivered", "events")
 
 
+def delay_bins(receipt):
+    """Counts by completion time, including the trailing partial window."""
+    if "delayBins45" not in receipt:
+        return None
+    stages = ("timer", "drawable", "completion", "actor")
+    rows = receipt["delayBins45"].split("/")
+    if len(rows) != (int(receipt["idleSeconds"]) + 4) // 5:
+        raise ValueError("Incomplete delay windows")
+    counts = []
+    for row in rows:
+        values = [int(v) for v in row.split(",")]
+        if len(values) != len(stages) or not all(0 <= v <= 4096 for v in values):
+            raise ValueError("Invalid delay counts")
+        counts.append(dict(zip(stages, values)))
+    return counts
+
+
 def peak_trace(receipt):
     """Return only numeric timing data. Older markers and edge gaps have no endpoint pair."""
     keys = ("peakBeforeUs", "peakAfterUs")
@@ -41,11 +58,16 @@ def peak_trace(receipt):
         extra = raw[len(FIELDS):]
         if extra:
             annotated = len(DELIVERY) + len(LANDMARKS)
-            if len(extra) not in (len(DELIVERY), annotated, annotated + 1):
+            if len(extra) not in (len(DELIVERY), annotated, annotated + 1, annotated + 2):
                 raise ValueError("Incomplete frame delivery trace")
             values = [None if part == "_" else int(part) for part in extra]
             if any(abs(n) > 120_000_000 for n in values if n is not None):
                 raise ValueError("Invalid frame delivery timestamp")
+            if len(values) == annotated + 2:
+                cpu = values.pop(-2)
+                if cpu is not None and (cpu < 0 or values[12] is None or values[10] is None):
+                    raise ValueError("Invalid main thread CPU interval")
+                fields["awakeCPU"] = cpu
             if len(values) == annotated + 1:
                 end = values.pop(-2)
                 fields["gpuEnd"] = end
@@ -110,6 +132,9 @@ def peak_intervals(trace):
     ):
         if last.get(start) is not None and last.get(end) is not None:
             durations[name] = last[end] - last[start]
+    if last.get("awakeCPU") is not None:
+        durations["wakeToTimer"] = last["delivered"] - last["priorWake"]
+        durations["mainCPUFromWake"] = last["awakeCPU"]
     if last.get("gpuEnd") is not None:
         # Duration and offsets round separately to whole microseconds.
         durations["encodedToGpuStart"] = max(0, last["gpuEnd"] - last["gpuDuration"] - last["encoded"])

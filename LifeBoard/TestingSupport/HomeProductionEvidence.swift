@@ -287,7 +287,8 @@ final class ScenicMeasurement {
             " viewport=\(target.viewport.width)x\(target.viewport.height) scale=\(target.scale) dark=\(target.dark)" +
             " quality=\(detailed ? "full" : "reduced") changes=\(changes) thermal=\(state.thermalState.rawValue)" +
             " lowPower=\(state.isLowPowerModeEnabled) marker=\(reached ? threshold : -1)"
-        DepthPreview.record(.frames, detail + (reached ? probe.report(until: threshold) : ""), inset: target.inset)
+        DepthPreview.record(.frames, detail, inset: target.inset,
+                            report: reached ? probe.pendingReport(until: threshold) : nil)
     }
 
     func interrupt(reason: String) {
@@ -304,14 +305,16 @@ enum DepthPreview: String {
     private static let launch = UUID().uuidString
     private static let writer = DispatchQueue(label: "LifeBoard.preview.receipts", qos: .utility)
 
-    static func record(_ kind: DepthPreview, _ detail: String, inset: Bool = false) {
+    static func record(_ kind: DepthPreview, _ detail: String, inset: Bool = false,
+                       report: (@Sendable () -> String)? = nil) {
         guard collecting else { return }
         let filename = "LifeBoard-\(inset ? "inset-" : "")\(kind.rawValue).txt"
         let url = URL.cachesDirectory.appending(path: filename)
         let identity = enabled || kind == .frames ? " launch=\(launch) pid=\(ProcessInfo.processInfo.processIdentifier)" : ""
-        let proof = "\(detail)\(identity) \(Date().timeIntervalSince1970)"
+        let timestamp = Date().timeIntervalSince1970
         // Serial writes prevent a delayed initial marker replacing a later one.
         writer.async {
+            let proof = "\(detail)\(report?() ?? "")\(identity) \(timestamp)"
             try? proof.write(to: url, atomically: true, encoding: .utf8)
         }
     }

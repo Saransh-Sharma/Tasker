@@ -2,7 +2,7 @@
 
 import unittest
 
-from scene_timing import peak_intervals, peak_trace
+from scene_timing import delay_bins, peak_intervals, peak_trace
 
 
 class FrameTimingTests(unittest.TestCase):
@@ -33,6 +33,17 @@ class FrameTimingTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.sample(**changes)
 
+    def test_completion_delays_keep_partial_window_separate(self):
+        self.assertIsNone(delay_bins({}))
+        two = "0,1,0,0/2,1,0,0"
+        bins = delay_bins(dict(idleSeconds=14, delayBins45=two + "/0,0,2,1"))
+        self.assertEqual(bins[0]["drawable"], 1)
+        self.assertEqual(bins[1]["timer"], 2)
+        self.assertEqual(bins[2]["actor"], 1)
+        for bad in (two, two + "/1,2,3", two + "/0,-1,2,3", two + "/0,4097,0,0"):
+            with self.assertRaises(ValueError):
+                delay_bins(dict(idleSeconds=14, delayBins45=bad))
+
     def test_timer_and_main_actor_delivery(self):
         before = "-300,0,1000,2000,3000,4000,4000,600,-250,3100,3200,3300,3400,3500,3900,_,3600,-900,-500,1"
         after = "10000,11000,132000,132500,133000,134000,134000,100,10500,133001,133002,133003,133004,133005,133006,_,_,_,_,0"
@@ -53,6 +64,15 @@ class FrameTimingTests(unittest.TestCase):
         self.assertIsNone(split["before"]["gpuEnd"])
         self.assertEqual(peak_intervals(split)["gpuEndToCallback"], 180)
         self.assertEqual(peak_intervals(split)["encodedToGpuStart"], 220)
+        cpu_before = older[:-1] + "8,1"
+        cpu_after = after[:-1].replace("_,_,_,_,", "_,_,5000,9000,") + "_,6000,_,_,_,132820,450,1"
+        measured = peak_intervals(self.sample(peakBeforeUs=cpu_before, peakAfterUs=cpu_after))
+        self.assertEqual(measured["wakeToTimer"], 3000)
+        self.assertEqual(measured["mainCPUFromWake"], 450)
+        for invalid in (cpu_after.replace("450,1", "-1,1"), cpu_after.replace("6000,", "_,"),
+                        inactive[:-1] + "132820,1,0"):
+            with self.assertRaises(ValueError):
+                self.sample(peakBeforeUs=cpu_before, peakAfterUs=invalid)
         for end in (132598, 133001):
             with self.assertRaises(ValueError):
                 self.sample(peakBeforeUs=older, peakAfterUs=inactive[:-1] + f"{end},0")

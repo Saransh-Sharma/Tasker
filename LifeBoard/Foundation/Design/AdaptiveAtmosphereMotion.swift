@@ -117,6 +117,17 @@ nonisolated final class ScenicMailbox<Value: Sendable>: @unchecked Sendable {
         }
     }
 
+    /// After a blocked acquisition, refresh the pose of the *current*
+    /// submission. It still owns the worker until GPU completion. A new
+    /// offer arriving after this point occupies the single waiting slot.
+    func takePendingPose(if eligible: (Value) -> Bool) -> Value? {
+        lock.withLock {
+            guard let value = pending, eligible(value) else { return nil }
+            pending = nil
+            return value
+        }
+    }
+
     /// The consumer hands ownership directly to the pending pose on completion.
     func finish() -> Value? {
         lock.withLock {
@@ -295,7 +306,8 @@ struct SkyDetails: View {
             let x = size.width * bird.0 - origin.x + 3.6 * sin(glide)
             let y = size.height * bird.1 - origin.y + 2.1 * cos(glide * 0.91)
             let bank = 0.78 * sin(glide * 1.22)
-            let flap = pow(max(0.0, cos(time * 0.91 + phase)), 3.0) * sin(time * 4.2 + phase)
+            let lift = max(0.0, cos(time * 0.91 + phase))
+            let flap = lift * lift * lift * sin(time * 4.2 + phase)
             let rise = 1.5 + 1.7 * flap
             let wing = bird.2
             path.move(to: CGPoint(x: x - wing, y: y - rise + bank))

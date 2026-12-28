@@ -1747,6 +1747,24 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(frames.offer(202), .start)
     }
 
+    func testScenicMailboxRefreshKeepsOwnershipAndDoesNotReplay() {
+        let frames = ScenicMailbox<Int>()
+        XCTAssertEqual(frames.offer(0), .start)
+        XCTAssertEqual(frames.offer(1), .pending)
+        XCTAssertEqual(frames.offer(2), .replaced)
+        XCTAssertNil(frames.takePendingPose { $0 > 2 })
+        XCTAssertEqual(frames.takePendingPose { $0 >= 2 }, 2)
+        XCTAssertNil(frames.takePendingPose { _ in true })
+        XCTAssertEqual(frames.offer(3), .pending)
+        XCTAssertEqual(frames.finish(), 3)
+        XCTAssertNil(frames.finish())
+        XCTAssertEqual(frames.offer(4), .start)
+        XCTAssertEqual(frames.offer(5), .pending)
+        frames.retire()
+        XCTAssertNil(frames.takePendingPose { _ in true })
+        XCTAssertNil(frames.finish())
+    }
+
     func testScenicMailboxRetiresWithoutReplayingPendingWork() {
         let frames = ScenicMailbox<Int>()
         XCTAssertEqual(frames.offer(0), .start)
@@ -1869,6 +1887,25 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertTrue(report.contains("idleFrames=100 idleSeconds=5 fiveSecondCounts=100 "))
         XCTAssertTrue(report.contains("skippedBusy=1 "))
         XCTAssertTrue(report.hasSuffix("reducedFrames=0"))
+    }
+
+    func testScenicReceiptFreezesMilestoneBeforeUtilityWriterRuns() {
+        let probe = ScenicProbe()
+        // The middle sample lands on a bin boundary, the third in the partial tail.
+        for time in [100.0, 106, 111, 117, 121] {
+            probe.complete(at: time, cost: 0.001, detailed: true)
+            probe.record(presentation: time)
+        }
+        let frozen = probe.pendingReport(until: 21)
+        probe.skipped(at: 109)
+        probe.record(presentation: 108)
+        probe.complete(at: 122, cost: 0.003, detailed: false)
+        let result = frozen()
+        XCTAssertTrue(result.contains("idleFrames=3 idleSeconds=14 fiveSecondCounts=1,1 "))
+        XCTAssertTrue(result.contains("skippedBusy=0 "))
+        XCTAssertTrue(result.contains("delayBins45=0,0,0,0/0,0,0,0/0,0,0,0 "))
+        XCTAssertTrue(probe.report(until: 21).contains("skippedBusy=1 "))
+        XCTAssertEqual(result, frozen())
     }
 
     func testIdleMeasurementExcludesLaunchAndCountsMissedFrames() {

@@ -178,18 +178,32 @@ private final class ScenicRenderer: @unchecked Sendable {
     private func draw(_ frame: ScenicFrame, height: CGFloat, detailed: Bool,
                       completion: @escaping @Sendable (Double?) -> Void) {
         guard let pipeline = Self.pipeline, prepare(), let queue = Self.queue else { completion(nil); return }
-        #if DEBUG
         let requested = CACurrentMediaTime()
-        #endif
         let next = layer.nextDrawable()
-        #if DEBUG
         let acquired = CACurrentMediaTime()
+        #if DEBUG
         probe?.acquired(at: acquired, requested: requested)
         #endif
         guard !mailbox.isRetired, let drawable = next, drawable.texture.width == Int(size.width),
               drawable.texture.height == Int(size.height),
               let buffer = queue.makeCommandBuffer(), let encoder = buffer.makeComputeCommandEncoder()
         else { completion(nil); return }
+        // A drawable can arrive several pulses late. Avoid rendering an
+        // obsolete reflection and immediately replaying the waiting pose.
+        // Leave a single late tick queued. Refresh only if the pose is at
+        // least two interactive ticks newer and uses the same configuration.
+        // The original submission still reports the entire drawable wait.
+        var pose = frame
+        if acquired - requested > 0.045, let newer = mailbox.takePendingPose(if: {
+            $0.height == height && $0.detailed == detailed && $0.frame.time - frame.time >= 2.0 / 30
+        }) {
+            pose = newer.frame
+            #if DEBUG
+            pose.submission = frame.submission
+            probe?.skipped(at: acquired, refreshed: true)
+            #endif
+        }
+        let frame = pose
         let dt = frame.time - (lastTime ?? frame.time)
         let valid = dt > 0 && dt < 0.18 && abs(frame.translation - lastTranslation) < 24
         let aspect = Float(size.width / size.height) * 1551 / 768
@@ -468,10 +482,14 @@ struct ScenicOrb: UIViewRepresentable {
             sprite.contents = UIImage(named: value.descriptor.celestialAsset)?.cgImage
             lastLevel = -1
         }
+        if lunar != value.lunar { lastLevel = -1 }
         lunar = value.lunar
         strength = value.opacity
-        diameterScale = value.descriptor.celestialScale * value.placement.celestialScaleMultiplier
-        setNeedsLayout()
+        let scale = value.descriptor.celestialScale * value.placement.celestialScaleMultiplier
+        if diameterScale != scale {
+            diameterScale = scale
+            setNeedsLayout()
+        }
         place(value.orbit.centre, value.orbit.cloud)
         CATransaction.commit()
     }
@@ -563,6 +581,7 @@ struct ScenicStage: UIViewRepresentable {
 
     func configure(_ next: ScenicStage) {
         let previous = stage
+        if previous?.clock !== next.clock { lastLight = -1 }
         stage = next
         if previous?.stars != next.stars || previous?.lunar != next.lunar ||
            previous?.placement != next.placement {
@@ -669,8 +688,9 @@ struct ScenicStage: UIViewRepresentable {
             landscape.center = centre
             sky.position = CGPoint(x: w/2, y: sky.bounds.height/2 + translation)
         }
+        let nearWind = SkyLight.wind(time), farWind = SkyLight.wind(time * 0.47 + 330)
         for (i, cloud) in clouds.enumerated() {
-            let shift = SkyLight.wind(i < 2 ? time : time * 0.47 + 330)
+            let shift = i < 2 ? nearWind : farWind
             cloud.position = CGPoint(x: (shift + (i.isMultiple(of: 2) ? -0.5 : 0.5)) * w,
                                      y: sky.bounds.height - cloud.bounds.height/2)
         }
@@ -686,13 +706,19 @@ struct ScenicStage: UIViewRepresentable {
         #if DEBUG
         ScenicPulse.committed()
         #endif
+        // Timer and display-link callbacks run outside SwiftUI updates.
+        // Only initial/paused layout needs a deferred publication. Never let
+        // that work overwrite newer lighting or leak into another window.
         let sample = Int(time * 2)
-        if lastLight != sample {
-            lastLight = sample
-            // The light value is sampled by card artwork, never by the layout.
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.window != nil else { return }
-                self.stage?.clock?.updateLight(cover)
+        guard let clock = stage.clock, lastLight != sample else { return }
+        lastLight = sample
+        if instant != nil {
+            clock.updateLight(cover)
+        } else {
+            DispatchQueue.main.async { [weak self, weak clock] in
+                guard let self, self.window != nil, self.lastLight == sample,
+                      self.stage?.clock === clock else { return }
+                clock?.updateLight(cover)
             }
         }
     }

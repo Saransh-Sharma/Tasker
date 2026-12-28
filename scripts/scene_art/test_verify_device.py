@@ -63,6 +63,16 @@ class PreviewReceiptTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_series([pair[:1]], self.asset)
 
+    def test_refresh_preserves_drawable_count_and_cannot_hide_replacements(self):
+        rows = "/".join(["0,2,0,0"] * 17)
+        sample = self.verify(skippedBusy="3", refreshedPoses="2", delayBins45=rows)
+        self.assertEqual(sample["frames"], 1660)
+        self.assertEqual(sample["refreshedPoses"], 2)
+        self.assertEqual(sample["completionDelaysOver45ms"][0]["drawable"], 2)
+        for bad in ("-1", "4"):
+            with self.assertRaisesRegex(ValueError, "Invalid pose count"):
+                self.verify(skippedBusy="3", refreshedPoses=bad)
+
     def test_reject_changed_session_and_conflicting_receipts(self):
         pair = self.make_pair()
         sample = pair[1] / "sample.first"
