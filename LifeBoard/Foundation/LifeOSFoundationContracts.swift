@@ -1662,6 +1662,13 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
                 sourceTexts: texts(.date, .time)
             ))
         }
+        if let reminder = parsed.reminderDate(now: now, calendar: calendar) {
+            chips.append(.init(
+                label: whenLabel(reminder, isAllDay: false, now: now, calendar: calendar),
+                systemImage: "bell",
+                sourceTexts: texts(.reminder)
+            ))
+        }
         if let duration = parsed.duration {
             let minutes = max(1, Int((duration / 60).rounded()))
             let label = minutes < 60

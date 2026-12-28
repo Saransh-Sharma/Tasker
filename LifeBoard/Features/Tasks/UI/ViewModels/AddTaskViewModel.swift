@@ -281,6 +281,8 @@ public final class AddTaskViewModel: ObservableObject {
     private let createTaskDefinitionUseCase: CreateTaskDefinitionUseCase
     private let buildWeeklyPlanSnapshotUseCase: BuildWeeklyPlanSnapshotUseCase?
     private let rescheduleTaskDefinitionUseCase: RescheduleTaskDefinitionUseCase?
+    /// Asks to send alerts, at the moment one was asked for.
+    private let onReminderSaved: @MainActor () -> Void
     private let manageLifeAreasUseCase: ManageLifeAreasUseCase?
     private let manageSectionsUseCase: ManageSectionsUseCase?
     private let manageTagsUseCase: ManageTagsUseCase?
@@ -328,7 +330,8 @@ public final class AddTaskViewModel: ObservableObject {
         aiSuggestionService: AISuggestionService? = nil,
         taskIconResolver: TaskIconResolver = DefaultTaskIconResolver.shared,
         nowProvider: @escaping () -> Date = Date.init,
-        isAISuggestionRefinementReady: (@MainActor () -> Bool)? = nil
+        isAISuggestionRefinementReady: (@MainActor () -> Bool)? = nil,
+        onReminderSaved: @escaping @MainActor () -> Void = {}
     ) {
         self.taskReadModelRepository = taskReadModelRepository
         self.manageProjectsUseCase = manageProjectsUseCase
@@ -342,6 +345,7 @@ public final class AddTaskViewModel: ObservableObject {
         self.aiSuggestionService = aiSuggestionService
         self.taskIconResolver = taskIconResolver
         self.nowProvider = nowProvider
+        self.onReminderSaved = onReminderSaved
         self.isAISuggestionRefinementReady = isAISuggestionRefinementReady ?? {
             let evaluator = LLMRuntimeCoordinator.shared.evaluator
             return evaluator.loadedModelName != nil && evaluator.runtimePhase != .preparing
@@ -444,6 +448,10 @@ public final class AddTaskViewModel: ObservableObject {
                 scheduledStartAt = start
                 plannedDate = start
             }
+        }
+        if let reminder = parsed.reminderDate(now: nowProvider(), calendar: calendar) {
+            hasReminder = true
+            reminderTime = reminder
         }
         let projectName = parsed.projectName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if parsed.dueDate == nil {
@@ -628,6 +636,7 @@ public final class AddTaskViewModel: ObservableObject {
                 case .success:
                     self?.lastCreatedTaskID = requestID
                     self?.isTaskCreated = true
+                    if definitionRequest.alertReminderTime != nil { self?.onReminderSaved() }
                     onCompletion?(.success(requestID))
                 case .failure(let error):
                     self?.errorMessage = error.localizedDescription

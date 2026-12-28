@@ -288,4 +288,46 @@ final class TaskCaptureParserTests: XCTestCase {
     func testPlainTitleHasNoProposals() {
         XCTAssertFalse(parse("buy milk").hasProposals)
     }
+
+    // MARK: - Reminders
+
+    func testRemindMeAsksForAnAlertAtTheTimeSaid() {
+        let result = parse("Remind me to call mom tomorrow 3pm")
+        XCTAssertEqual(result.cleanTitle, "Call mom")
+        XCTAssertEqual(result.wantsReminder, true)
+        XCTAssertEqual(result.reminderDate(now: now, calendar: calendar), result.dueDate)
+        XCTAssertEqual(components(result.dueDate).hour, 15)
+    }
+
+    func testRemindMeOnADayIsThatMorning() {
+        let reminder = parse("remind me about the dentist friday").reminderDate(now: now, calendar: calendar)
+        XCTAssertEqual(components(reminder).day, 19)
+        XCTAssertEqual(components(reminder).hour, 9)
+    }
+
+    /// 10:00 is already past 9, so "today" cannot mean this morning.
+    func testReminderIsNeverInThePast() {
+        for text in ["remind me to buy milk", "remind me to buy milk today"] {
+            let reminder = parse(text).reminderDate(now: now, calendar: calendar)
+            XCTAssertEqual(components(reminder).day, 17, text)
+            XCTAssertEqual(components(reminder).hour, 11, text)
+        }
+    }
+
+    func testRemindMeAtTheEnd() {
+        let result = parse("Pay rent friday 9am remind me")
+        XCTAssertEqual(result.cleanTitle, "Pay rent")
+        XCTAssertEqual(result.wantsReminder, true)
+    }
+
+    func testRemindingSomeoneElseIsATask() {
+        let result = parse("Remind Sam about Friday")
+        XCTAssertNil(result.wantsReminder)
+        XCTAssertNil(result.reminderDate(now: now, calendar: calendar))
+        XCTAssertTrue(result.cleanTitle.hasPrefix("Remind Sam"))
+    }
+
+    func testBareRemindMeKeepsItsWords() {
+        XCTAssertEqual(parse("remind me").cleanTitle, "remind me")
+    }
 }

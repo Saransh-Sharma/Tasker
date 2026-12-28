@@ -316,7 +316,7 @@ enum CaptureHighlightMapper {
     static func kind(for kind: CaptureTokenPiece.Kind) -> CaptureHighlight.Kind {
         switch kind {
         case .date: .date
-        case .time: .time
+        case .time, .reminder: .time
         case .duration: .duration
         case .repeatPattern: .repeatPattern
         case .priority: .priority

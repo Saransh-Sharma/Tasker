@@ -212,7 +212,8 @@ extension CompositionRoot {
             manageSectionsUseCase: useCaseCoordinator.manageSections,
             manageTagsUseCase: useCaseCoordinator.manageTags,
             gamificationEngine: useCaseCoordinator.gamificationEngine,
-            aiSuggestionService: AISuggestionService.shared
+            aiSuggestionService: AISuggestionService.shared,
+            onReminderSaved: { [weak self] in self?.askToSendReminders() }
         )
         _addTaskViewModel = viewModel
         return viewModel
@@ -349,7 +350,8 @@ extension CompositionRoot {
             manageSectionsUseCase: useCaseCoordinator.manageSections,
             manageTagsUseCase: useCaseCoordinator.manageTags,
             gamificationEngine: useCaseCoordinator.gamificationEngine,
-            aiSuggestionService: AISuggestionService.shared
+            aiSuggestionService: AISuggestionService.shared,
+            onReminderSaved: { [weak self] in self?.askToSendReminders() }
         )
     }
 
@@ -475,4 +477,18 @@ extension CompositionRoot {
 
 @MainActor public protocol UseCaseCoordinatorInjectable: AnyObject {
     var useCaseCoordinator: UseCaseCoordinator! { get set }
+}
+
+extension CompositionRoot {
+    /// A saved reminder is the moment the question makes sense. Without it,
+    /// the time showed on the task and no alert ever came.
+    @MainActor
+    fileprivate func askToSendReminders() {
+        notificationService?.requestPermission { granted in
+            guard granted else { return }
+            Task { @MainActor in
+                (UIApplication.shared.delegate as? AppDelegate)?.reconcileNotifications(reason: "reminder_saved")
+            }
+        }
+    }
 }

@@ -56,7 +56,7 @@ extension TaskCaptureParser {
 /// composer shows each as a chip the person can remove to take the words back.
 public struct CaptureTokenPiece: Equatable, Hashable, Sendable {
     public enum Kind: String, Equatable, Hashable, Sendable {
-        case date, time, duration, repeatPattern, priority, project, tag, context
+        case date, time, duration, repeatPattern, priority, project, tag, context, reminder
     }
 
     public let kind: Kind

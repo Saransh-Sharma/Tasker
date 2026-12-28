@@ -16712,6 +16712,16 @@ final class AddTaskCaptureSeedTests: XCTestCase {
         XCTAssertTrue(viewModel.viewState.canSubmit)
     }
 
+    func testRemindMeTurnsTheReminderOn() {
+        let viewModel = makeAddTaskScheduleViewModel(now: now)
+        let raw = "Remind me to call mom tomorrow 3pm"
+        viewModel.applyCaptureSeed(TaskCaptureParser.parse(raw, now: now, calendar: calendar), rawText: raw, calendar: calendar)
+
+        XCTAssertEqual(viewModel.taskName, "Call mom")
+        XCTAssertTrue(viewModel.hasReminder)
+        XCTAssertEqual(viewModel.reminderTime, viewModel.scheduledStartAt)
+    }
+
     func testAnytimeTaskIsCreatedAllDayWithoutAStartTime() {
         let repository = CapturingAddTaskRepository()
         let viewModel = makeAddTaskScheduleViewModel(now: now, repository: repository)

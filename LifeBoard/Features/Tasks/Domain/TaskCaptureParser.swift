@@ -40,6 +40,8 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
     /// From `!high` / `p2`. Absent is not `.none` — `.none` is a priority the
     /// user chose, absent means they did not say.
     public let priority: TaskPriorityConfig.Priority?
+    /// From "remind me to…". Optional so parses stored before it still decode.
+    public let wantsReminder: Bool?
 
     public init(
         cleanTitle: String,
@@ -51,7 +53,8 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
         tags: [String] = [],
         context: String? = nil,
         repeatPattern: TaskRepeatPattern? = nil,
-        priority: TaskPriorityConfig.Priority? = nil
+        priority: TaskPriorityConfig.Priority? = nil,
+        wantsReminder: Bool? = nil
     ) {
         self.cleanTitle = cleanTitle
         self.dueDate = dueDate
@@ -63,6 +66,22 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
         self.context = context
         self.repeatPattern = repeatPattern
         self.priority = priority
+        self.wantsReminder = wantsReminder
+    }
+
+    /// When the reminder should go off, or nil when none was asked for.
+    ///
+    /// A time is used as said. A day alone means that morning at 9. With
+    /// neither, or a time already gone, it is an hour from now, on the hour.
+    public func reminderDate(now: Date = Date(), calendar: Calendar = .current) -> Date? {
+        guard wantsReminder == true else { return nil }
+        if let dueDate {
+            let time = isAllDay ? calendar.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) : dueDate
+            if let time, time > now { return time }
+        }
+        let inAnHour = now.addingTimeInterval(60 * 60)
+        guard let hour = calendar.dateInterval(of: .hour, for: inAnHour) else { return inAnHour }
+        return hour.start == inAnHour ? inAnHour : hour.end
     }
 
     /// Whether anything at all was recognized. Used to decide whether a review
@@ -70,7 +89,7 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
     public var hasProposals: Bool {
         dueDate != nil || duration != nil || projectName != nil
             || tags.isEmpty == false || context != nil
-            || repeatPattern != nil || priority != nil
+            || repeatPattern != nil || priority != nil || wantsReminder == true
     }
 }
 
@@ -119,6 +138,12 @@ public enum TaskCaptureParser {
             matchedPieces.append((range, String(trimmed[range])))
             return true
         }
+
+        // 0) "Remind me to…" asks for an alert; it is not part of the title.
+        //    "Remind Sam about Friday" is a task about Sam and stays whole.
+        let reminderMatch = regexMatch(#"^(?:please\s+)?remind\s+me(?:\s+(?:to|about|that))?\s+(?=\S)"#, in: trimmed)
+            ?? regexMatch(#"\s+(?:and\s+)?remind\s+me[.!]?$"#, in: trimmed)
+        let wantsReminder = reminderMatch.map { claim($0.range, as: .reminder) } ?? false
 
         // 1) Explicit tokens. First because they are unambiguous punctuation the
         //    user typed deliberately, and because `@place` must be claimed before
@@ -196,7 +221,10 @@ public enum TaskCaptureParser {
             .joined(separator: " ")
 
         let capture = ParsedCapture(
-            cleanTitle: strippedCandidate,
+            // "Remind me to call mom" leaves "call mom"; keep the capital.
+            cleanTitle: wantsReminder && trimmed.first?.isUppercase == true
+                ? strippedCandidate.prefix(1).uppercased() + strippedCandidate.dropFirst()
+                : strippedCandidate,
             dueDate: resolution.dueDate,
             isAllDay: resolution.dueDate == nil ? false : resolution.isAllDay,
             matchedText: matchedText.isEmpty ? nil : matchedText,
@@ -205,7 +233,8 @@ public enum TaskCaptureParser {
             tags: tokens.tagValues,
             context: tokens.context?.value,
             repeatPattern: recurrenceMatch?.pattern,
-            priority: priorityMatch?.priority
+            priority: priorityMatch?.priority,
+            wantsReminder: wantsReminder ? true : nil
         )
         return (capture, orderedPieces)
     }
