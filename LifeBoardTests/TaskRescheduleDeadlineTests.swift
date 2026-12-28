@@ -45,6 +45,14 @@ final class TaskRescheduleDeadlineTests: XCTestCase {
         }
     }
 
+    func testAnAllDayTaskMovesToADayNotATime() throws {
+        var task = TaskDefinition(title: "Pay rent", dueDate: try day(-1))
+        task.isAllDay = true
+        let repository = InMemoryTaskDefinitionRepositoryStub(seed: [task])
+        try move(task, to: try day(1).addingTimeInterval(15 * 60 * 60), in: repository)
+        XCTAssertEqual(repository.byID[task.id]?.dueDate, try day(1))
+    }
+
     func testMovingPastAFutureDeadlineStillKeepsIt() throws {
         let friday = try day(3)
         XCTAssertEqual(TaskScheduleNormalizer.deadline(friday, afterMovingTo: try day(4)), friday)

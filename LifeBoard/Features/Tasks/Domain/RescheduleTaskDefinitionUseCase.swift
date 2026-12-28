@@ -63,7 +63,7 @@ public final class RescheduleTaskDefinitionUseCase: @unchecked Sendable {
                     preserveExistingDuration: true,
                     allDayIntent: task.isAllDay ? true : nil
                 )
-                let deadline = newDate.flatMap { TaskScheduleNormalizer.deadline(task.dueDate, afterMovingTo: $0) }
+                let deadline = schedule.dueDate.flatMap { TaskScheduleNormalizer.deadline(task.dueDate, afterMovingTo: $0) }
                 let request = UpdateTaskDefinitionRequest(
                     id: taskID,
                     dueDate: deadline,

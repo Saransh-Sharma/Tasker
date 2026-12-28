@@ -748,6 +748,7 @@ public actor FocusSessionCommands {
             updatedAt: request.startedAt
         )
         try await companionStore.save(companion, now: request.startedAt)
+        FocusContinueLater.sessionStarted(taskID: session.taskID)
         await synchronizePresentation(session)
         return .init(session: session, companion: companion)
     }
@@ -860,6 +861,7 @@ public actor FocusSessionCommands {
             kind: .end(outcome),
             occurredAt: date
         ))
+        FocusContinueLater.sessionEnded(taskID: ended.taskID, outcome: outcome)
         try await companionStore.markCompleted(sessionID: sessionID, at: date)
         let receipt = try receipt(for: ended, id: commandID)
         await synchronizePresentation(ended)

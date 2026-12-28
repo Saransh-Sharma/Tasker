@@ -134,6 +134,14 @@ extension HomeLifeOSProjectionStore {
             ))
             return
         }
+        if let task = FocusContinueLater.task(in: planningTasks) {
+            publishHero(.init(
+                id: "continue:\(task.id.uuidString)", priority: .generalFocus,
+                title: task.title, detail: String(localized: "Saved to continue"),
+                primaryActionTitle: "Start", sourceID: task.id, generatedAt: now
+            ))
+            return
+        }
         if let task = focusTask {
             publishHero(.init(
                 id: "focus:\(task.id.uuidString)", priority: .generalFocus,
