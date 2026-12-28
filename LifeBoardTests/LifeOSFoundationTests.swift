@@ -4089,6 +4089,23 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(rotated.size.height, 120, accuracy: 1)
     }
 
+    @MainActor
+    func testJournalPDFPaginatesOnFixedPaperAcrossAppearances() throws {
+        let text = (1...180).map { "Synthetic entry \($0)" }.joined(separator: "\n")
+        func pages(_ style: UIUserInterfaceStyle) throws -> Int {
+            var data = Data()
+            UITraitCollection(userInterfaceStyle: style).performAsCurrent {
+                data = JournalPDFRenderer.render(text: text)
+            }
+            let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+            let pdf = try XCTUnwrap(CGPDFDocument(provider))
+            XCTAssertGreaterThan(pdf.numberOfPages, 1)
+            XCTAssertEqual(pdf.page(at: 1)?.getBoxRect(.mediaBox).size, CGSize(width: 612, height: 792))
+            return pdf.numberOfPages
+        }
+        XCTAssertEqual(try pages(.dark), try pages(.light))
+    }
+
     func testEncryptedJournalBackupRejectsTamperingAndImportsAtomically() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let audioRoot = root.appendingPathComponent("audio", isDirectory: true)

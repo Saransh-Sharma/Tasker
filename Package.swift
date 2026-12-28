@@ -47,6 +47,7 @@ let package = Package(
             name: "LifeBoardPersistence",
             dependencies: ["LifeBoardContracts", "LifeBoardDomain"],
             path: "LifeBoard/Persistence",
+            exclude: ["Services/ProjectionRevisionLedger.swift", "TestingSupport"],
             resources: [.process("Resources")]
         ),
         .target(
@@ -91,7 +92,7 @@ let package = Package(
                 "Domain/JournalHomeConsentStore.swift",
                 "Domain/JournalSnapshotAdapter.swift",
                 "Domain/LifeBoardJournalDerivedIndex.swift",
-                "Domain/LifeBoardJournalReflectionServices.swift",
+                "Data/LifeBoardJournalReflectionServices.swift",
                 "Domain/LifeBoardPhaseIIModels.swift",
                 "UI/JournalMoodCaptureView.swift",
                 "UI/ReflectionNoteComposerView.swift",

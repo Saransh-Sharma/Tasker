@@ -129,3 +129,10 @@
 - [x] Withdraw 2.3.0 (8) at the owner’s request. Update the same iOS version record to 2.3.1, replace build 8 with build 9 and combine the release notes.
 - [x] Verify manual release and submit only 2.3.1 (9). Apple confirmed one item submitted and Waiting for Review on December 28 at 13:21 IST. Version 2.2.2 remained live.
 - [ ] Check the review outcome before any further action. Public release requires separate authorization.
+
+## Post-submission pacing and CI
+
+- [ ] Keep the tablet free while locked. Repeat Home and Eva with the unchanged simulator gate, retain misses and investigate timer delivery separately from GPU completion.
+- [x] Resolve the Home and Eva directory failures without adding exceptions. Validate the contract changes against the historical snapshot and branch point.
+- [x] Repair the Eva Cloud dependency graph and run the verification workflow locally without deploying.
+- [ ] Exercise the changed code under ReleaseQualification, push and check the hosted jobs.

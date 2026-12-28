@@ -51,6 +51,7 @@
 #             These use SkyDetails and SceneHex. The literal constructor
 #             guard in token-law-guardrails.sh passes. Keep counting all
 #             conversions here so the next new call triggers review.
-token_law_font_system	17
+# 2026-12-28  17 -> 16. Journal PDF uses the system caption text style on fixed paper.
+token_law_font_system	16
 token_law_shadow_usage	23
 token_law_uicolor_constructor	18

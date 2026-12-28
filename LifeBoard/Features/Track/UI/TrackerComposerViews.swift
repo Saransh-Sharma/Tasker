@@ -9,7 +9,6 @@ import PhotosUI
 import LifeBoardDomain
 import Speech
 import SwiftUI
-import LifeBoardTranscription
 import UIKit
 import UniformTypeIdentifiers
 import LifeBoardContracts

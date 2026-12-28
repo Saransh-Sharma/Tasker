@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 

@@ -186,3 +186,39 @@ struct JournalBlockTextEditor: View {
         }
     }
 }
+
+@MainActor
+enum JournalPDFRenderer {
+    static func render(text: String) -> Data {
+        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let renderer = UIGraphicsPDFRenderer(bounds: page)
+        return renderer.pdfData { context in
+            let content = text as NSString
+            // A fixed paper page needs stable pagination and light-mode
+            // ink even when the exporter is running in dark mode.
+            let paper = UITraitCollection { traits in
+                traits.userInterfaceStyle = .light
+                traits.preferredContentSizeCategory = .large
+            }
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: paper),
+                .foregroundColor: UIColor.label.resolvedColor(with: paper)
+            ]
+            let inset = page.insetBy(dx: 44, dy: 44)
+            let layout = NSLayoutManager()
+            let storage = NSTextStorage(string: content as String, attributes: attributes)
+            storage.addLayoutManager(layout)
+            var glyphIndex = 0
+            while glyphIndex < layout.numberOfGlyphs {
+                context.beginPage()
+                let container = NSTextContainer(size: inset.size)
+                container.lineFragmentPadding = 0
+                layout.addTextContainer(container)
+                let range = layout.glyphRange(for: container)
+                layout.drawGlyphs(forGlyphRange: range, at: inset.origin)
+                glyphIndex = NSMaxRange(range)
+                if range.length == 0 { break }
+            }
+        }
+    }
+}

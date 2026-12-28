@@ -2,7 +2,6 @@ import Foundation
 import CryptoKit
 import LifeBoardDomain
 import Security
-@preconcurrency import UIKit
 
 /// Protected local state for evidence-linked proactive reflection cards.
 /// The primary Journal remains in Core Data; this file only stores reversible
@@ -257,7 +256,7 @@ public actor LocalJournalExportService: JournalExporting {
             data = Data(csv(envelope).utf8)
         case .pdf:
             let value = markdown(envelope)
-            data = await MainActor.run { Self.pdf(text: value) }
+            data = await MainActor.run { JournalPDFRenderer.render(text: value) }
         }
         try Task.checkCancellation()
         let fileURL = exportDirectory.appendingPathComponent(filename(for: request), isDirectory: false)
@@ -358,34 +357,6 @@ public actor LocalJournalExportService: JournalExporting {
 
     private static func csvField(_ value: String) -> String {
         "\"\(value.replacingOccurrences(of: "\"", with: "\"\""))\""
-    }
-
-    @MainActor
-    private static func pdf(text: String) -> Data {
-        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let renderer = UIGraphicsPDFRenderer(bounds: page)
-        return renderer.pdfData { context in
-            let content = text as NSString
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: 11),
-                .foregroundColor: UIColor.label
-            ]
-            let inset = page.insetBy(dx: 44, dy: 44)
-            let layout = NSLayoutManager()
-            let storage = NSTextStorage(string: content as String, attributes: attributes)
-            storage.addLayoutManager(layout)
-            var glyphIndex = 0
-            while glyphIndex < layout.numberOfGlyphs {
-                context.beginPage()
-                let container = NSTextContainer(size: inset.size)
-                container.lineFragmentPadding = 0
-                layout.addTextContainer(container)
-                let range = layout.glyphRange(for: container)
-                layout.drawGlyphs(forGlyphRange: range, at: inset.origin)
-                glyphIndex = NSMaxRange(range)
-                if range.length == 0 { break }
-            }
-        }
     }
 }
 

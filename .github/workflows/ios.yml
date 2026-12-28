@@ -118,6 +118,7 @@ jobs:
           for configuration in Debug Release; do
             for product in LifeBoardContracts LifeBoardTokens LifeBoardUI LifeBoardDomain LifeBoardPersistence LifeBoardCalendar LifeBoardTranscription KnowledgeFeature JournalFeature; do
               xcodebuild \
+                -workspace "LifeBoard.xcworkspace" \
                 -scheme "$product" \
                 -configuration "$configuration" \
                 -destination 'generic/platform=iOS Simulator' \

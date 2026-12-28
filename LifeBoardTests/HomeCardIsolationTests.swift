@@ -50,12 +50,13 @@ final class HomeCardIsolationTests: XCTestCase {
 
     func testPreviewDependencyBoundaryHasNoDomainIOOrTimers() throws {
         let folder = root.appendingPathComponent("LifeBoard/DesignSystem/HomeCards")
-        let shared = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        let shared = files.compactMap { $0 as? URL }
             .filter { $0.lastPathComponent.hasSuffix("CardContent.swift") || [
                 "HomeCardSamplePreview.swift", "HomeCardPreviewFixtures.swift", "HomeCardScene.swift",
                 "HomeTileSurface.swift", "HomeCardQueueRow.swift"
             ].contains($0.lastPathComponent) }
-        XCTAssertGreaterThan(shared.count, 12)
+        XCTAssertGreaterThanOrEqual(shared.count, 16)
         let forbidden = ["CompositionRoot.shared", "DependencyContainer.shared", "URLSession", "URLRequest(",
                          "Timer(", "Timer.publish", "Timer.scheduledTimer", "DispatchSource.makeTimerSource",
                          "UserDefaults", "NotificationCenter.default.post", "NSManagedObjectContext"]
@@ -73,7 +74,7 @@ final class HomeCardIsolationTests: XCTestCase {
             XCTAssertFalse(source.contains("HomeCardScene("))
             XCTAssertFalse(source.contains("HomeSceneImageCache"))
         }
-        let cache = try String(contentsOf: folder.appendingPathComponent("HomeSceneImageCache.swift"), encoding: .utf8)
+        let cache = try String(contentsOf: folder.appendingPathComponent("Artwork/HomeSceneImageCache.swift"), encoding: .utf8)
         XCTAssertTrue(cache.contains("UIImage(named:"), "Artwork should resolve a packaged asset")
         XCTAssertFalse(cache.contains("contentsOfFile:"), "Do not load source-resolution files at runtime")
     }
