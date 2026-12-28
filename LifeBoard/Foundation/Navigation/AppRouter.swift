@@ -264,6 +264,7 @@ public final class AppRouter {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let journalDefaults: UserDefaults
+    @ObservationIgnored private var journalLibraryIsRequested = false
     @ObservationIgnored private let restorationWriter: RestorationWriter
     @ObservationIgnored private var restorationSequence: UInt64 = 0
     @ObservationIgnored private var restorationHandoff: Task<Void, Never>?
@@ -737,6 +738,19 @@ extension AppRouter {
         dashboardMode = state.dashboardMode
         preferences?.daypartSelection = state.daypartSelection
         captureRouter.restoreRecoverableDraftID(state.recoverableCaptureDraftID)
+    }
+
+    /// Opens the journal on its library, for "Search". Everything else opens
+    /// on today.
+    func openJournalLibrary(in destination: Destination) {
+        journalLibraryIsRequested = true
+        navigate(.journalSearch, in: destination)
+    }
+
+    /// True once after `openJournalLibrary`, for the journal to read as it opens.
+    func takeJournalLibraryRequest() -> Bool {
+        defer { journalLibraryIsRequested = false }
+        return journalLibraryIsRequested
     }
 
     private var journalAuthenticationIsRequired: Bool {

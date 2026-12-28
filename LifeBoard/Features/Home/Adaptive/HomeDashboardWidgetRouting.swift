@@ -39,7 +39,7 @@ struct HomeJournalWidget: View {
     var body: some View {
         HomeJournalCardContent(
             onCapture: { captureRouter.request(kind: .journal, source: .widget) },
-            onSearch: { router.navigate(.journalSearch, in: .home) },
+            onSearch: { router.openJournalLibrary(in: .home) },
             onReflection: {
                 let week = Calendar.current.dateInterval(of: .weekOfYear, for: HomeReferenceClock.now)?.start ?? HomeReferenceClock.now
                 router.navigate(.weeklyReflection(week), in: .home)

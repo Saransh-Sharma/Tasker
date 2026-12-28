@@ -33,6 +33,10 @@ struct JournalModuleView: View {
     let router: AppRouter?
     let reflectionWeekDate: Date
     @State private var showsTextComposer = false
+    @State private var dayFacts = JournalDayFacts()
+    /// Set while the composer is open on the day's facts.
+    @State private var factsText: String?
+    @Environment(\.journalDayFacts) private var dayFactsSource
     @State private var startsNewEntry = false
     /// One receipt for the whole module, shown under the lens picker so it
     /// appears on the lens where the change was made. A title edited from
@@ -98,10 +102,10 @@ struct JournalModuleView: View {
     var body: some View {
         let palette = DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme)
         let surface = AnyView(journalSurface(palette: palette))
-        let captureSheets = AnyView(surface.sheet(isPresented: $showsTextComposer, onDismiss: { startsNewEntry = false; chosenPrompt = nil }) {
+        let captureSheets = AnyView(surface.sheet(isPresented: $showsTextComposer, onDismiss: { startsNewEntry = false; chosenPrompt = nil; factsText = nil }) {
             JournalTextComposer(
                 prompt: currentPrompt,
-                initialText: initialText ?? store.draft?.text ?? "",
+                initialText: initialText ?? factsText ?? store.draft?.text ?? "",
                 onDraftChanged: { text, editPosition in
                     Task { await store.saveDraftText(text, promptID: currentPrompt.id, editPosition: editPosition) }
                 },
@@ -285,7 +289,9 @@ struct JournalModuleView: View {
             await privacy.authenticateIfNeeded()
             guard privacy.state == .unlocked else { return }
             router?.journalDidUnlock()
+            if router?.takeJournalLibraryRequest() == true { store.section = .library }
             await store.load()
+            dayFacts = await dayFactsSource?.load() ?? JournalDayFacts()
             if store.section == .insights { await store.loadReflections(weekContaining: reflectionWeekDate) }
         }
         .onChange(of: store.section) {
@@ -728,6 +734,12 @@ struct JournalModuleView: View {
             VStack(spacing: 18) {
                 journalHero(palette: palette)
                 captureActions(palette: palette)
+                if dayFacts.isEmpty == false, store.draft == nil, store.today?.blocks.isEmpty != false {
+                    JournalDayFactsCard(facts: dayFacts) {
+                        factsText = dayFacts.entryText
+                        showsTextComposer = true
+                    }
+                }
                 JournalOnThisDayRow(matches: JournalOnThisDay.matches(in: store.allDays), palette: palette) { day in
                     // Travels to the day rather than cutting to another lens.
                     Haptic.pick.play()

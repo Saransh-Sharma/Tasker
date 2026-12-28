@@ -279,9 +279,12 @@ extension FoundationShell {
         case .journalSearch:
             JournalModuleView(
                 repository: phaseIIRepository,
-                initialSection: .library,
+                // Today first: the journal is mostly opened to write. It
+                // used to open on the library, empty for a new person.
+                initialSection: .today,
                 router: runtime.router
             )
+            .environment(\.journalDayFacts, journalDayFactsCapability)
             .marksJournalContentVisible()
         case .weeklyReflection(let date):
             JournalModuleView(
@@ -349,3 +352,43 @@ extension FoundationShell {
             }
         }
     }}
+
+extension FoundationShell {
+    /// Today's finished tasks, kept habits and focus time, for the journal.
+    var journalDayFactsCapability: JournalDayFactsCapability {
+        let habits = habitRuntimeReadRepository
+        let planning = planningRepository
+        return JournalDayFactsCapability {
+            let calendar = Calendar.current
+            let now = Date()
+            let start = calendar.startOfDay(for: now)
+            var facts = JournalDayFacts()
+            if CompositionRoot.shared.isConfiguredForRuntime {
+                let tasks: [TaskDefinition] = (try? await withCheckedThrowingContinuation { continuation in
+                    CompositionRoot.shared.coordinator.taskDefinitionRepository.fetchAll(
+                        query: TaskDefinitionQuery(updatedAfter: start)
+                    ) { continuation.resume(with: $0) }
+                }) ?? []
+                facts.tasksDone = tasks
+                    .filter { $0.isComplete && $0.dateCompleted.map { $0 >= start && $0 <= now } == true }
+                    .sorted { ($0.dateCompleted ?? start) < ($1.dateCompleted ?? start) }
+                    .map(\.title)
+            }
+            let rows: [HabitLibraryRow] = (try? await withCheckedThrowingContinuation { continuation in
+                habits.fetchHabitLibrary(includeArchived: false) { continuation.resume(with: $0) }
+            }) ?? []
+            facts.habitsDone = rows
+                .filter { row in
+                    row.kind == .positive
+                        && row.last14Days.contains { $0.state == .success && calendar.isDate($0.date, inSameDayAs: now) }
+                }
+                .map(\.title)
+            let sessions = (try? await planning.sessions(since: start)) ?? []
+            let focused = sessions
+                .filter { $0.state == .ended && $0.startedAt >= start }
+                .reduce(0) { $0 + $1.focusedDuration(at: now) }
+            facts.focusMinutes = Int((focused / 60).rounded(.down))
+            return facts
+        }
+    }
+}
