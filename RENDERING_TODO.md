@@ -126,5 +126,6 @@
 - [x] Check the repeats against independent launches and unchanged presentation, resolution and quality limits.
 - [x] Archive a separate build 9 using the tested app code, verify the app and both extensions, and validate the distribution archive.
 - [x] Upload once, confirm processing and complete export compliance. TestFlight showed Ready to Submit for 2.3.1 (9) on December 28.
-- [ ] Preserve the approved 2.3.0 (8) pending a release decision. At the last check, 2.2.2 was live and Apple offered no separate iOS version slot.
-- [ ] Recheck Distribution before continuing. Submit the eligible version with build 9 for App Review and verify manual release and the resulting review status.
+- [x] Withdraw 2.3.0 (8) at the owner’s request. Update the same iOS version record to 2.3.1, replace build 8 with build 9 and combine the release notes.
+- [x] Verify manual release and submit only 2.3.1 (9). Apple confirmed one item submitted and Waiting for Review on December 28 at 13:21 IST. Version 2.2.2 remained live.
+- [ ] Check the review outcome before any further action. Public release requires separate authorization.
