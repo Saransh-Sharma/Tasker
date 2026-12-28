@@ -34,7 +34,7 @@ def measure(video):
     if excluded > np.count_nonzero(measured) * 0.01:
         raise ValueError("Too many out-of-order frames")
     command = [
-        "ffmpeg", "-v", "error", "-threads", "2", "-i", str(video), "-filter_threads", "1",
+        "ffmpeg", "-nostdin", "-v", "error", "-threads", "2", "-i", str(video), "-filter_threads", "1",
         "-vf", f"crop={width}:{height}:{left}:{top},format=gray,setpts=N", "-fps_mode", "passthrough",
         "-enc_time_base", "1:600000", "-f", "rawvideo", "-"
     ]
