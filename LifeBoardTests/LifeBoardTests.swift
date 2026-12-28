@@ -5390,12 +5390,40 @@ final class OccurrenceMaintenanceTests: XCTestCase {
         XCTAssertTrue(tombstoneRepository.tombstones.contains(where: { $0.entityID == resolvedOld.id }))
     }
 
-    private func makeOccurrence(scheduledAt: Date, state: OccurrenceState) -> OccurrenceDefinition {
+    /// Habit check-ins are the only record of a person's history. Deleting them
+    /// shortened every long streak, on every device iCloud reaches.
+    func testMaintenanceKeepsHabitHistoryOfAnyAge() throws {
+        let now = Date()
+        let ages = [91, 200, 364]
+        let habitDays = ages.flatMap { age -> [OccurrenceDefinition] in
+            let day = Calendar.current.date(byAdding: .day, value: -age, to: now) ?? now
+            return [OccurrenceState.completed, .skipped, .missed].map {
+                makeOccurrence(scheduledAt: day, state: $0, sourceType: .habit)
+            }
+        }
+        let occurrenceRepository = InMemoryOccurrenceRepository()
+        occurrenceRepository.occurrences = habitDays
+        let tombstoneRepository = InMemoryTombstoneRepository()
+        let useCase = MaintainOccurrencesUseCase(
+            occurrenceRepository: occurrenceRepository,
+            tombstoneRepository: tombstoneRepository
+        )
+
+        _ = try awaitResult { completion in
+            useCase.execute(completion: completion)
+        }
+
+        XCTAssertTrue(occurrenceRepository.deletedOccurrenceIDs.isEmpty)
+        XCTAssertEqual(Set(occurrenceRepository.occurrences.map(\.id)), Set(habitDays.map(\.id)))
+        XCTAssertTrue(tombstoneRepository.tombstones.isEmpty)
+    }
+
+    private func makeOccurrence(scheduledAt: Date, state: OccurrenceState, sourceType: ScheduleSourceType = .task) -> OccurrenceDefinition {
         OccurrenceDefinition(
             id: UUID(),
             occurrenceKey: "\(UUID().uuidString)|\(scheduledAt.timeIntervalSince1970)|\(UUID().uuidString)",
             scheduleTemplateID: UUID(),
-            sourceType: .task,
+            sourceType: sourceType,
             sourceID: UUID(),
             scheduledAt: scheduledAt,
             dueAt: scheduledAt,
