@@ -928,6 +928,9 @@ class LifeBoardUITests: XCTestCase {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
             seedEstablishedWorkspace: true,
+            // Backlog groups are compact. A short list ends before its first
+            // row can scroll clear of the raised composer.
+            seedLongHomeTaskAgenda: true,
             additionalArguments: ["-LIFEBOARD_ENABLE_DAILY_LOOP_V1"]
         )
         defer { app.terminate() }
@@ -983,7 +986,8 @@ class LifeBoardUITests: XCTestCase {
     func testTapOnATaskWhileTypingOpensIt() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
-            seedEstablishedWorkspace: true
+            seedEstablishedWorkspace: true,
+            seedLongHomeTaskAgenda: true
         )
         defer { app.terminate() }
 
