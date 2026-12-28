@@ -244,6 +244,10 @@ extension AdaptiveHome {
         }
         .task(id: rootActivity) {
             guard rootActivity.performsContinuousWork else { return }
+            showsWelcomeBack = WelcomeBackPolicy.recordVisit()
+        }
+        .task(id: rootActivity) {
+            guard rootActivity.performsContinuousWork else { return }
             await lifeOSStore.observeCommittedMoodChanges()
         }
         .task(id: rootActivity) {

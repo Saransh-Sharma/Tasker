@@ -70,6 +70,8 @@ struct AdaptiveHome: View {
     @AppStorage("lifeOS.home.sensitive_cards.enabled") var permitsSensitiveHomeContent = true
     @AppStorage("lifeOS.home.dashboardDensity.v1") var dashboardDensity: DashboardDensity = .balanced
     @Environment(\.homeHabitsToday) var homeHabitsToday
+    /// Set on the day someone returns after a week or more.
+    @State var showsWelcomeBack = false
     @Environment(\.homeFocusCapture) var homeFocusCapture
     @Environment(\.homeOpenOverdueRescue) var homeOpenOverdueRescue
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -166,6 +168,19 @@ struct AdaptiveHome: View {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     if let gettingStarted, !store.isCustomizing, !firstActionReceipt.isEmpty {
                         gettingStarted
+                    }
+
+                    if showsWelcomeBack, !store.isCustomizing {
+                        HomeWelcomeBackCard(
+                            lifeOSStore: lifeOSStore,
+                            onOpenTask: { router.navigate(.taskDetail($0), in: .home) },
+                            onDismiss: {
+                                WelcomeBackPolicy.dismiss()
+                                withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
+                                    showsWelcomeBack = false
+                                }
+                            }
+                        )
                     }
 
                     if let errorMessage = store.errorMessage {

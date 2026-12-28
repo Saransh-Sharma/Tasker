@@ -179,6 +179,21 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
         XCTAssertEqual(secondProjection.dueTasks.map(\.title), ["Second day"])
     }
 
+    func testATaskSetAsideDoesNotComeBackAsOverdue() throws {
+        let calendar = calendar(timeZoneIdentifier: "UTC")
+        let today = try date(2026, 8, 3, 12, calendar: calendar)
+        let projection = HomeTaskAgendaProjection.build(
+            tasks: [
+                task("Set aside", dueDate: try date(2026, 7, 1, 9, calendar: calendar), disposition: .someday),
+                task("Due today after all", dueDate: try date(2026, 8, 3, 9, calendar: calendar), disposition: .someday),
+            ],
+            selectedDate: today,
+            calendar: calendar
+        )
+        XCTAssertTrue(projection.overdueTasks.isEmpty)
+        XCTAssertEqual(projection.dueTasks.map(\.title), ["Due today after all"])
+    }
+
     /// "Buy milk today" has a planned day, no time and no deadline. The card
     /// listed deadlines only, so it appeared nowhere in Home's tasks.
     func testTaskPlannedForTheDayAppearsWithoutADeadline() throws {

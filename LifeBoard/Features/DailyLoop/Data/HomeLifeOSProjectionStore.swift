@@ -43,6 +43,8 @@ struct HomeTaskAgendaProjection: Equatable, Sendable {
         if let planned, planned >= dayEnd { return nil }
         if let due = task.dueDate, due >= dayStart, due < dayEnd { return .day }
         if let planned, planned >= dayStart { return .day }
+        // Set aside on purpose: its old deadline no longer calls it back.
+        if task.metadata.unscheduledDisposition == .someday { return nil }
         if let due = task.dueDate, due < dayStart { return .overdue }
         // Planned for an earlier day and still open: it comes along to today.
         return planned != nil && isToday ? .day : nil
@@ -228,6 +230,7 @@ final class HomeLifeOSProjectionStore {
     @ObservationIgnored var planningTasks: [PlanningTaskSummary] = []
     @ObservationIgnored var loadedRepairProposals: [PlanRepairProposal] = []
     @ObservationIgnored private var lastCompletionReceiptID: UUID?
+    @ObservationIgnored private var setAsideReceiptID: UUID?
     private let phaseIIRepository: (any PhaseIIRepository)?
     let fastingTimerStore: FastingTimerStore?
     let rankingService: any FocusRankingService
@@ -345,6 +348,45 @@ final class HomeLifeOSProjectionStore {
             if lastCompletionReceiptID == nil { lastCompletedTask = nil }
         } catch {
             taskMutationError = "Couldn\u{2019}t undo. The task is still complete."
+        }
+    }
+
+    /// Moves tasks to Someday in one change, so one Undo brings all of them
+    /// back exactly as they were.
+    func setAside(_ tasks: [PlanningTaskSummary]) async -> Bool {
+        guard let planningRepository, tasks.isEmpty == false else { return false }
+        let changes = tasks.map { task -> PlanMutation in
+            var after = task.metadata
+            after.unscheduledDisposition = .someday
+            after.planningDay = nil
+            after.updatedAt = Date()
+            return .saveTaskMetadata(before: task.metadata, after: after)
+        }
+        do {
+            let receipt = try await planningRepository.prepare(
+                .batch(changes), source: "home.welcomeBack", summary: "Set aside \(tasks.count) tasks")
+            try await planningRepository.apply(receiptID: receipt.id)
+            setAsideReceiptID = receipt.id
+            mutationRevision &+= 1
+            await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
+            return true
+        } catch {
+            taskMutationError = String(localized: "Couldn’t set tasks aside. Try again.")
+            return false
+        }
+    }
+
+    func undoSetAside() async -> Bool {
+        guard let planningRepository, let receiptID = setAsideReceiptID else { return false }
+        do {
+            try await planningRepository.undo(receiptID: receiptID)
+            setAsideReceiptID = nil
+            mutationRevision &+= 1
+            await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
+            return true
+        } catch {
+            taskMutationError = String(localized: "Couldn’t undo. The tasks are still in Someday.")
+            return false
         }
     }
 
