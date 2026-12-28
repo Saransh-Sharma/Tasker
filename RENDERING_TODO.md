@@ -124,6 +124,7 @@
 
 - [x] Verify the latest signed preview and upgrade the wired iPad in place. Verify separate Home and Eva 90-second presentations.
 - [x] Check the repeats against independent launches and unchanged presentation, resolution and quality limits.
-- [ ] Archive a separate build 9 using the tested app code, verify the app and both extensions, and validate the distribution archive.
-- [ ] Upload and confirm processing on App Store Connect. Keep the approved version intact until the release decision.
-- [ ] Submit for review with manual release when the version is eligible.
+- [x] Archive a separate build 9 using the tested app code, verify the app and both extensions, and validate the distribution archive.
+- [x] Upload once, confirm processing and complete export compliance. TestFlight showed Ready to Submit for 2.3.1 (9) on December 28.
+- [ ] Preserve the approved 2.3.0 (8) pending a release decision. At the last check, 2.2.2 was live and Apple offered no separate iOS version slot.
+- [ ] Recheck Distribution before continuing. Submit the eligible version with build 9 for App Review and verify manual release and the resulting review status.

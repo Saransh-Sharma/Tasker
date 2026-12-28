@@ -79,6 +79,13 @@ The [post-submission update](docs/design/blender/eva-starters.md) protects
 unsent Eva drafts, moves suggested messages onto paper and records the two
 frames on either side of a long scenic gap in Debug.
 
+**LifeBoard 2.3.1 (9).** The [Release archive](docs/design/blender/release-2.3.1.json)
+uses the app code from the [Morning tablet retest](docs/design/blender/home-relevance/README.md#morning-tablet-retest-on-december-28).
+The signed Debug preview used a Depth override. Three Home and three Eva launches
+on an 11-inch iPad Pro recorded 11,068 actual presentations. The longest gap
+was 62.526 ms. Release keeps Atmosphere as the default. The earlier failed
+simulator and iPhone runs remain in the record.
+
 **LifeBoard 2.3.0 (8).** The [longer simulator sweep](docs/design/blender/depth-review.md#longer-simulator-measurements)
 covered 1,613 measured seconds. 49 of 61 configurations passed on the
 first try. Eleven of the 12 misses passed on repeat. Home and Eva both
