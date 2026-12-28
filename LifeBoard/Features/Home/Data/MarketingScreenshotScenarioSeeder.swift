@@ -1,6 +1,5 @@
 import CoreData
 import Foundation
-import UIKit
 
 /// Test-only, deterministic planning evidence for public product captures.
 ///
@@ -13,8 +12,7 @@ enum MarketingScreenshotScenarioSeeder {
         referenceDate: Date,
         plannedTaskIDs: [UUID]
     ) async throws {
-        guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
-              let container = appDelegate.persistentContainer else {
+        guard let container = HomeUITestWorkspaceSeeder.host?.persistentContainer else {
             throw NSError(
                 domain: "MarketingScreenshotScenario",
                 code: 1,
@@ -33,7 +31,7 @@ enum MarketingScreenshotScenarioSeeder {
             throw NSError(
                 domain: "MarketingScreenshotScenario",
                 code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "The private wellness store was not ready for a deterministic capture."]
+                userInfo: [NSLocalizedDescriptionKey: "The private wellness store was not ready for the screenshot."]
             )
         }
 
@@ -388,7 +386,7 @@ enum MarketingScreenshotScenarioSeeder {
                 startedAt: referenceDate.addingTimeInterval(-9 * 3_600),
                 targetDuration: 14 * 3_600,
                 reminderOffsets: [12 * 3_600],
-                note: "Gentle overnight window; stop whenever recovery needs change.",
+                note: "Overnight window. Stop if recovery needs change.",
                 updatedAt: referenceDate
             )
         )
@@ -420,7 +418,7 @@ enum MarketingScreenshotScenarioSeeder {
                 id: UUID(uuidString: "A7520000-0000-0000-0000-000000000002") ?? UUID(),
                 dayID: dayID,
                 kind: .text,
-                text: "The pricing decision became clear once I protected a quiet block. I moved the reimbursement task instead of forcing it into an already full afternoon.",
+                text: "The pricing decision became clear once I set aside time to think. I moved the reimbursement task instead of forcing it into an already full afternoon.",
                 createdAt: referenceDate.addingTimeInterval(-1_700),
                 updatedAt: referenceDate.addingTimeInterval(-1_700),
                 ordinal: 1
@@ -440,7 +438,7 @@ enum MarketingScreenshotScenarioSeeder {
             JournalDayValue(
                 id: dayID,
                 day: today,
-                summary: "Clear decisions, protected energy, and a calmer handoff.",
+                summary: "I picked a price and gave the team a handoff plan.",
                 isStarred: true,
                 createdAt: referenceDate.addingTimeInterval(-2_000),
                 updatedAt: referenceDate,
@@ -458,7 +456,7 @@ enum MarketingScreenshotScenarioSeeder {
         )
         let notes: [(String, String)] = [
             ("Pricing decision notes", "Keep the choice legible: customer value, support cost, and the smallest reversible next step."),
-            ("Launch handoff checklist", "Confirm owner, decision deadline, customer message, rollback trigger, and the next calm review point."),
+            ("Launch handoff checklist", "Confirm owner, decision deadline, customer message, rollback trigger, and the next review date."),
             ("Course notes: humane systems", "Reliable systems make room for recovery; they do not require a perfect streak to stay useful.")
         ]
         for (index, note) in notes.enumerated() {

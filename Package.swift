@@ -47,7 +47,6 @@ let package = Package(
             name: "LifeBoardPersistence",
             dependencies: ["LifeBoardContracts", "LifeBoardDomain"],
             path: "LifeBoard/Persistence",
-            exclude: ["Services/ProjectionRevisionLedger.swift", "TestingSupport"],
             resources: [.process("Resources")]
         ),
         .target(

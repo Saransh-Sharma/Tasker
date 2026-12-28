@@ -40,6 +40,7 @@ enum HomeReferenceClock {
 
 @MainActor
 final class HomeUITestWorkspaceSeeder {
+    static var host: AppDelegate? { UIApplication.shared.delegate as? AppDelegate }
     private static var hasSeededUITestEstablishedWorkspace = false
     private static var hasSeededUITestSearchWorkspace = false
     private static var hasSeededUITestRescueWorkspace = false
@@ -1375,8 +1376,7 @@ final class HomeUITestWorkspaceSeeder {
                     _ = try await createTaskDefinition.executeAsync(request: request)
                 }
 
-                guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
-                      let container = appDelegate.persistentContainer else {
+                guard let container = Self.host?.persistentContainer else {
                     completion()
                     return
                 }

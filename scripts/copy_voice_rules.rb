@@ -49,7 +49,7 @@ module CopyVoiceRules
     [%r{Features/Track/Domain/TrackFoundationModels\.swift}, 'ui-jargon', 'labels in the block sent to Eva'],
     [%r{Features/Track/Data/TrackFoundationPersistence\.swift}, 'ui-jargon', 'Core Data entity name'],
     [%r{Features/Plan/Domain/MaintainOccurrencesUseCase\.swift}, 'ui-jargon', 'Core Data entity name'],
-    [%r{Foundation/Navigation/RootTransition\.swift}, 'ui-jargon', 'Core Data entity name'],
+    [%r{Features/Sync/Data/ProjectionRevisionLedger\.swift}, 'ui-jargon', 'Core Data entity name'],
     [%r{Utils/LoggingService\.swift}, 'ui-jargon', 'log field name'],
     [%r{Features/Eva/Views/Settings/CreditsView\.swift}, 'ui-jargon', 'the library is called MLX Swift'],
     [%r{Features/Eva/Cloud/EvaCloudRequest\.swift}, 'eva-caps', 'HTTP header names on the wire'],

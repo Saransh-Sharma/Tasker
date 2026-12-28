@@ -14,7 +14,7 @@ LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveEvaActivation.swift	silent-catc
 LifeBoard/Features/Plan/Domain/TaskExecutionContracts.swift	silent-catch	1
 LifeBoard/Foundation/Design/LifeBoardAtmosphereRenderer.swift	raw-enum-copy	1
 LifeBoard/Foundation/Design/ReferenceGallery.swift	raw-enum-copy	3
-LifeBoard/Persistence/Services/ProjectionRevisionLedger.swift	silent-catch	1
+LifeBoard/Features/Sync/Data/ProjectionRevisionLedger.swift	silent-catch	1
 LifeBoard/LifeBoardDesign/Components/LBDelight.swift	raw-animation	1
 LifeBoard/Utils/LoggingService+NavigationTrace.swift	silent-catch	1
 LifeBoardWatch/LifeBoardWatchApp.swift	raw-animation	4

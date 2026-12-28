@@ -873,7 +873,7 @@
 		AAB000000000000000000015 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */; };
 		744359EF0C5741708E2227A9 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */; };
 		C6585C31C9AE05D068135438 /* LifeBoard/TestingSupport/ScenicProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BEDB53DD64F0890C19EE837 /* LifeBoard/TestingSupport/ScenicProbe.swift */; };
-		4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/Persistence/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB45F46B62CDF4F612D97CC5 /* LifeBoard/Persistence/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */; };
+		4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/Features/Home/Data/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB45F46B62CDF4F612D97CC5 /* LifeBoard/Features/Home/Data/HomeUITestWorkspaceSeeder+InsightsHistory.swift */; };
 		AAB000000000000000000019 /* NeedsReplanTrayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000018 /* NeedsReplanTrayView.swift */; };
 		AAB00000000000000000001B /* NeedsReplanLauncherSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB00000000000000000001A /* NeedsReplanLauncherSheet.swift */; };
 		AAB00000000000000000001D /* NeedsReplanCardOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB00000000000000000001C /* NeedsReplanCardOverlay.swift */; };
@@ -885,7 +885,7 @@
 		AAB00000000000000000002D /* HomeSunriseLayoutSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB00000000000000000002C /* HomeSunriseLayoutSupport.swift */; };
 		AAB00000000000000000002F /* HomeDaySwipeResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB00000000000000000002E /* HomeDaySwipeResolver.swift */; };
 		AAB000000000000000000031 /* HomeSearchState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB000000000000000000030 /* HomeSearchState.swift */; };
-		AAC000000000000000000002 /* LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC000000000000000000001 /* LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift */; };
+		AAC000000000000000000002 /* LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC000000000000000000001 /* LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift */; };
 		AB5F19766B9E8B7A003B9B1E /* LifeBoardSnackbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C5BD9B9BA76D61F7F044BD /* LifeBoardSnackbar.swift */; };
 		ABB8A81FC820F8057D7D0BB1 /* LifeBoard/Features/Onboarding/Models/TaskDefinitionRepositoryProtocolExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 871E14455069188F7847E1DB /* LifeBoard/Features/Onboarding/Models/TaskDefinitionRepositoryProtocolExtension.swift */; };
 		ABCD00000000000000000011 /* AddHabitViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD00000000000000000021 /* AddHabitViewModel.swift */; };
@@ -1350,7 +1350,7 @@
 		04856A49C5F0944D2A558B4F /* LifeBoard/Features/Onboarding/Models/OnboardingTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Onboarding/Models/OnboardingTheme.swift; sourceTree = SOURCE_ROOT; };
 		04AC7378336F374F0E61EA79 /* LifeBoardWatchWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = LifeBoardWatchWidgets.entitlements; sourceTree = "<group>"; };
 		059CF09809D180A22AAEA066 /* LifeBoardRootTransition.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardRootTransition.swift; path = LifeBoard/Foundation/Navigation/RootTransition.swift; sourceTree = SOURCE_ROOT; };
-		D1AF330009D180A22AAEA066 /* ProjectionRevisionLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProjectionRevisionLedger.swift; path = LifeBoard/Persistence/Services/ProjectionRevisionLedger.swift; sourceTree = SOURCE_ROOT; };
+		D1AF330009D180A22AAEA066 /* ProjectionRevisionLedger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProjectionRevisionLedger.swift; path = LifeBoard/Features/Sync/Data/ProjectionRevisionLedger.swift; sourceTree = SOURCE_ROOT; };
 		75706136A875AEFDD24BEEC2 /* RootTransition+VisibleTimeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "RootTransition+VisibleTimeline.swift"; path = "LifeBoard/Foundation/Navigation/RootTransition+VisibleTimeline.swift"; sourceTree = SOURCE_ROOT; };
 		B3032F106058B47519276C89 /* RootTransition+ProjectionRefresh.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "RootTransition+ProjectionRefresh.swift"; path = "LifeBoard/Foundation/Navigation/RootTransition+ProjectionRefresh.swift"; sourceTree = SOURCE_ROOT; };
 		059D7229E32477D1B282E2A2 /* LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView+DayOverviewAndProposalActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView+DayOverviewAndProposalActions.swift"; sourceTree = SOURCE_ROOT; };
@@ -2212,7 +2212,7 @@
 		AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift; sourceTree = SOURCE_ROOT; };
 		C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/HomeProductionEvidence.swift; sourceTree = SOURCE_ROOT; };
 		8BEDB53DD64F0890C19EE837 /* LifeBoard/TestingSupport/ScenicProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/TestingSupport/ScenicProbe.swift; sourceTree = SOURCE_ROOT; };
-		EB45F46B62CDF4F612D97CC5 /* LifeBoard/Persistence/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LifeBoard/Persistence/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift"; sourceTree = SOURCE_ROOT; };
+		EB45F46B62CDF4F612D97CC5 /* LifeBoard/Features/Home/Data/HomeUITestWorkspaceSeeder+InsightsHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LifeBoard/Features/Home/Data/HomeUITestWorkspaceSeeder+InsightsHistory.swift"; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000018 /* NeedsReplanTrayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanTrayView.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanTrayView.swift; sourceTree = SOURCE_ROOT; };
 		AAB00000000000000000001A /* NeedsReplanLauncherSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanLauncherSheet.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanLauncherSheet.swift; sourceTree = SOURCE_ROOT; };
 		AAB00000000000000000001C /* NeedsReplanCardOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NeedsReplanCardOverlay.swift; path = LifeBoard/Features/Home/UI/Replan/NeedsReplanCardOverlay.swift; sourceTree = SOURCE_ROOT; };
@@ -2224,7 +2224,7 @@
 		AAB00000000000000000002C /* HomeSunriseLayoutSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeSunriseLayoutSupport.swift; path = LifeBoard/Features/Home/UI/Shell/HomeSunriseLayoutSupport.swift; sourceTree = SOURCE_ROOT; };
 		AAB00000000000000000002E /* HomeDaySwipeResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeDaySwipeResolver.swift; path = LifeBoard/Features/Home/UI/Shell/HomeDaySwipeResolver.swift; sourceTree = SOURCE_ROOT; };
 		AAB000000000000000000030 /* HomeSearchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeSearchState.swift; path = LifeBoard/Features/Home/UI/Search/HomeSearchState.swift; sourceTree = SOURCE_ROOT; };
-		AAC000000000000000000001 /* LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift; sourceTree = SOURCE_ROOT; };
+		AAC000000000000000000001 /* LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift; sourceTree = SOURCE_ROOT; };
 		AB34BB65B7298F039E9C6A1C /* LifeBoard/Features/Onboarding/Models/logOnboardingInfo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Onboarding/Models/logOnboardingInfo.swift; sourceTree = SOURCE_ROOT; };
 		AB8C1BB0D0F72004D8CD5497 /* LifeBoard/Features/Settings/LifeManagement/ProjectSummaryRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Settings/LifeManagement/ProjectSummaryRow.swift; sourceTree = SOURCE_ROOT; };
 		ABCD00000000000000000021 /* AddHabitViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddHabitViewModel.swift; path = LifeBoard/Features/Habits/UI/ViewModels/AddHabitViewModel.swift; sourceTree = SOURCE_ROOT; };
@@ -4704,8 +4704,8 @@
 				AAB000000000000000000014 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift */,
 				C5A6A55B2D904CCFB494F333 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift */,
 				8BEDB53DD64F0890C19EE837 /* LifeBoard/TestingSupport/ScenicProbe.swift */,
-				EB45F46B62CDF4F612D97CC5 /* LifeBoard/Persistence/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift */,
-				AAC000000000000000000001 /* LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift */,
+				EB45F46B62CDF4F612D97CC5 /* LifeBoard/Features/Home/Data/HomeUITestWorkspaceSeeder+InsightsHistory.swift */,
+				AAC000000000000000000001 /* LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift */,
 			);
 			path = TestingSupport;
 			sourceTree = "<group>";
@@ -5448,8 +5448,8 @@
 				AAB000000000000000000015 /* LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift in Sources */,
 				744359EF0C5741708E2227A9 /* LifeBoard/TestingSupport/HomeProductionEvidence.swift in Sources */,
 				C6585C31C9AE05D068135438 /* LifeBoard/TestingSupport/ScenicProbe.swift in Sources */,
-				4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/Persistence/TestingSupport/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */,
-				AAC000000000000000000002 /* LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift in Sources */,
+				4F2D3FA87C6062F3C38ABAE8 /* LifeBoard/Features/Home/Data/HomeUITestWorkspaceSeeder+InsightsHistory.swift in Sources */,
+				AAC000000000000000000002 /* LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift in Sources */,
 				AAB000000000000000000019 /* NeedsReplanTrayView.swift in Sources */,
 				AAB00000000000000000001B /* NeedsReplanLauncherSheet.swift in Sources */,
 				AAB00000000000000000001D /* NeedsReplanCardOverlay.swift in Sources */,

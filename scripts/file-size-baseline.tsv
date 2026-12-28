@@ -206,7 +206,7 @@ Packages/LifeBoardCalendar/Sources/LifeBoardCalendar/CalendarIntegrationService.
 LifeBoard/Persistence/Services/CoreSchedulingEngine.swift	730	4	612
 LifeBoard/Persistence/Sync/WriteClosedRepositoryAdapters.swift	762	17	105
 LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift	1989	6	1822
-LifeBoard/Persistence/TestingSupport/MarketingScreenshotScenarioSeeder.swift	523	1	513
+LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift	521	1	512
 LifeBoard/Features/Insights/Domain/CalculateAnalyticsUseCase.swift	1277	14	878
 LifeBoard/UseCases/Coordinator/LifeManagementDestructiveFlowCoordinator.swift	451	8	406
 LifeBoard/UseCases/Coordinator/UseCaseCoordinator.swift	559	9	430

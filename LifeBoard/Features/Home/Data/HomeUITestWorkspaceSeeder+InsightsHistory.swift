@@ -1,6 +1,5 @@
 import CoreData
 import Foundation
-import UIKit
 import LifeBoardDomain
 
 /// Three weeks of lived history, so Insights Trends and Review, the Journal's
@@ -25,8 +24,7 @@ extension HomeUITestWorkspaceSeeder {
         guard ProcessInfo.processInfo.arguments.contains(Self.insightsHistoryArgument),
               Self.hasSeededUITestInsightsHistory == false,
               let presentationDependencyContainer,
-              let appDelegate = UIApplication.shared.delegate as? AppDelegate,
-              let container = appDelegate.persistentContainer
+              let container = HomeUITestWorkspaceSeeder.host?.persistentContainer
         else {
             completion()
             return
@@ -83,7 +81,7 @@ extension HomeUITestWorkspaceSeeder {
     private static func seedJournal(days: [Date], today: Date, calendar: Calendar, container: NSPersistentContainer) async {
         let repository = CoreDataLifeBoardPhaseIIRepository(container: container)
         let moods: [JournalMood] = [.calm, .happy, .tired, .grateful, .anxious, .excited, .calm]
-        let titles = ["A slow start", "Long walk at lunch", "", "Finished the draft", "", "Rainy, quiet", ""]
+        let titles = ["A slow start", "Long walk at lunch", "", "Finished the draft", "", "Rain at dusk", ""]
         let reasonSets: [[String]] = [["work"], ["sleep"], [], ["people", "work"], ["health"], [], ["sleep"]]
         // Earlier dates for "On this day": a month and a year back.
         let echoes = [
@@ -186,7 +184,7 @@ extension HomeUITestWorkspaceSeeder {
             return ReflectionNote(
                 kind: .dayClose,
                 energy: energy(forDay: index),
-                noteText: index % 2 == 0 ? "Quiet evening." : "",
+                noteText: index % 2 == 0 ? "Read after dinner." : "",
                 createdAt: day.addingTimeInterval(21 * 3_600)
             )
         }
