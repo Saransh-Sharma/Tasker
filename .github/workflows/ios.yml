@@ -189,7 +189,13 @@ jobs:
       - name: Run full baseline-aware unit-test gate
         env:
           LIFEBOARD_TEST_DESTINATION: 'platform=iOS Simulator,name=iPhone 17,OS=latest'
-        run: bash scripts/run-baseline-aware-tests.sh
+        run: |
+          set -euo pipefail
+          # A second run on a simulator still booted from the first can launch
+          # the app without the test bundle and wait for it indefinitely. No
+          # test has started, so per-test allowances cannot catch that.
+          xcrun simctl shutdown all
+          bash scripts/run-baseline-aware-tests.sh
 
       - name: Retain unit test results
         if: always()
@@ -251,6 +257,7 @@ jobs:
         if: matrix.device == 'iPhone 17'
         run: |
           set -euo pipefail
+          xcrun simctl shutdown all
           xcodebuild test \
             -workspace "LifeBoard.xcworkspace" \
             -scheme "LifeBoard" \
