@@ -1126,16 +1126,14 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                 marks: marks,
                 cadence: row.cadence,
                 referenceDate: date,
-                dayCount: 7,
-                currentStreak: row.currentStreak,
+                dayCount: 7, currentStreak: row.currentStreak,
                 calendar: calendar
             )
             let expandedCells = HabitBoardPresentationBuilder.buildCells(
                 marks: marks,
                 cadence: row.cadence,
                 referenceDate: date,
-                dayCount: 30,
-                currentStreak: row.currentStreak,
+                dayCount: 30, currentStreak: row.currentStreak,
                 calendar: calendar
             )
 

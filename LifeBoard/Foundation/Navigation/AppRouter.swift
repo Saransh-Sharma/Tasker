@@ -257,14 +257,14 @@ public final class AppRouter {
     /// presents the deck and clears it.
     public var overdueRescueRequest: Date?
     public private(set) var deferredProtectedRoute: DeferredProtectedRoute?
-    public private(set) var pendingRouteRequest: PendingRouteRequest?
+    public internal(set) var pendingRouteRequest: PendingRouteRequest?
     public private(set) var isJournalAccessUnlocked: Bool
 
     public let captureRouter: CaptureRouter
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let journalDefaults: UserDefaults
-    @ObservationIgnored private var journalLibraryIsRequested = false
+    @ObservationIgnored var journalLibraryIsRequested = false
     @ObservationIgnored private let restorationWriter: RestorationWriter
     @ObservationIgnored private var restorationSequence: UInt64 = 0
     @ObservationIgnored private var restorationHandoff: Task<Void, Never>?
@@ -436,15 +436,6 @@ public final class AppRouter {
         guard var path = paths[target], path.isEmpty == false else { return }
         path.removeLast()
         paths[target] = path
-    }
-
-    public func restoreFallbackToHome(message: String? = nil) {
-        pendingRouteRequest = nil
-        selectedDestination = .home
-        paths = [:]
-        if let message {
-            activeAlert = AppAlertState(title: "Opened Home", message: message)
-        }
     }
 
     public func handle(url: URL) -> Bool {
@@ -739,19 +730,6 @@ extension AppRouter {
         dashboardMode = state.dashboardMode
         preferences?.daypartSelection = state.daypartSelection
         captureRouter.restoreRecoverableDraftID(state.recoverableCaptureDraftID)
-    }
-
-    /// Opens the journal on its library, for "Search". Everything else opens
-    /// on today.
-    func openJournalLibrary(in destination: Destination) {
-        journalLibraryIsRequested = true
-        navigate(.journalSearch, in: destination)
-    }
-
-    /// True once after `openJournalLibrary`, for the journal to read as it opens.
-    func takeJournalLibraryRequest() -> Bool {
-        defer { journalLibraryIsRequested = false }
-        return journalLibraryIsRequested
     }
 
     private var journalAuthenticationIsRequired: Bool {

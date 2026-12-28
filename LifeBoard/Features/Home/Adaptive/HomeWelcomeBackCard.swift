@@ -66,12 +66,13 @@ struct HomeWelcomeBackCard: View {
                 }
                 .frame(minHeight: 44)
                 .disabled(isWorking)
-            } else {
-                Text("Nothing to catch up on. One small thing is plenty.")
+            } else if lifeOSStore.hasLoadedCore {
+                Text("Nothing to catch up on.")
                     .lifeboardFont(.support)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
-            if let next {
+            // The Now card below may already offer it.
+            if let next, next.id != lifeOSStore.heroSnapshot?.sourceID {
                 Button { onOpenTask(next.id) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "leaf").foregroundStyle(Color(SemanticColorTokens.foundationSunInk))
@@ -93,5 +94,30 @@ struct HomeWelcomeBackCard: View {
         .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.welcomeBack")
+    }
+}
+
+extension AdaptiveHome {
+    /// Up on the day someone returns after a week or more.
+    @ViewBuilder var welcomeBackCard: some View {
+        if showsWelcomeBack, !store.isCustomizing {
+            HomeWelcomeBackCard(
+                lifeOSStore: lifeOSStore,
+                onOpenTask: { router.navigate(.taskDetail($0), in: .home) },
+                onDismiss: {
+                    WelcomeBackPolicy.dismiss()
+                    withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
+                        showsWelcomeBack = false
+                    }
+                }
+            )
+        }
+    }
+
+    /// Whether the top card holds something to do, rather than asking for it.
+    var hasNextStep: Bool {
+        store.contextSelection.candidates.isEmpty == false
+            || lifeOSStore.heroSnapshot?.sourceID != nil
+            || lifeOSStore.heroSnapshot?.priority == .fixedCommitment
     }
 }

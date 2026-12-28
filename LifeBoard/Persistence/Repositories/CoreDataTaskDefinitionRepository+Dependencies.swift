@@ -109,3 +109,22 @@ public final class CoreDataTaskDependencyRepository: TaskDependencyRepositoryPro
         }
     }
 }
+
+extension TaskDefinitionMutationApplier {
+    static func applyPlannedDay(of request: UpdateTaskDefinitionRequest, to entity: NSManagedObject) {
+        if request.clearPlannedDate == true {
+            setPlannedDay(nil, on: entity)
+        } else if let plannedDate = request.plannedDate {
+            setPlannedDay(plannedDate, on: entity)
+        }
+    }
+
+    static func setPlannedDay(_ date: Date?, on entity: NSManagedObject) {
+        let calendar = Calendar.current
+        let components = date.map { calendar.dateComponents([.year, .month, .day], from: $0) }
+        setAttribute("planningDayYear", value: components?.year, on: entity)
+        setAttribute("planningDayMonth", value: components?.month, on: entity)
+        setAttribute("planningDayDay", value: components?.day, on: entity)
+        setAttribute("planningDayTimeZoneIdentifier", value: date == nil ? nil : calendar.timeZone.identifier, on: entity)
+    }
+}

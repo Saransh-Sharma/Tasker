@@ -377,5 +377,9 @@
 # The spine container still exposes home.loopSpine.rest through its stage.
 # shortcutIdentifier keeps task, care, routine, plan and insight action IDs.
 # Tracker and medication action IDs now follow the typed area in every locale.
-count=981
-sha256=55d54225d2d75fd88f6a70bc8e4c825d54868e6215b72e11bc2b832046ed85d0
+# 2026-12-29  Four tabs, streak and journal fixes: additions only. foundation.openEva.<tab>,
+# foundation.track.insights, foundation.journal.privacy, track.history.insights,
+# journal.privacy.eva, journal.dayFacts(.write), home.welcomeBack(.setAside,
+# .next, .close). No identifier was renamed or removed.
+count=992
+sha256=a7efabfa28cc1465380b2010ef87b5f62837a468ceddc22edf9b968ab3481876

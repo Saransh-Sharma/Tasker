@@ -172,20 +172,16 @@ final class TrackFoundationStore {
             }
             let historyStart = Calendar.current.date(byAdding: .day, value: -29, to: bounds.start) ?? bounds.start
             let evidence = try await habitProjectionService?.occurrenceEvidence(
-                from: historyStart,
-                to: bounds.end,
-                now: Date(),
-                calendar: .current
+                from: historyStart, to: bounds.end,
+                now: Date(), calendar: .current
             ) ?? [:]
             let policyByHabitID = Dictionary(habitPolicies.map { ($0.habitID, $0) }, uniquingKeysWith: { _, newer in newer })
             let storedStreaks = try await habitProjectionService?.storedStreaks() ?? [:]
             let grades = evidence.keys.sorted(by: { $0.uuidString < $1.uuidString }).map { habitID in
                 var grade = habitGradeEngine.evaluate(
-                    habitID: habitID,
-                    occurrences: evidence[habitID] ?? [],
+                    habitID: habitID, occurrences: evidence[habitID] ?? [],
                     policy: policyByHabitID[habitID] ?? HabitResiliencePolicy(habitID: habitID),
-                    now: Date(),
-                    calendar: .current
+                    now: Date(), calendar: .current
                 )
                 if let streak = storedStreaks[habitID] { grade.streak = streak }
                 return grade

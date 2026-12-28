@@ -351,11 +351,7 @@ enum TaskDefinitionMutationApplier {
         } else if let dueDate = request.dueDate {
             setAttribute("dueDate", value: dueDate, on: entity)
         }
-        if request.clearPlannedDate == true {
-            setPlannedDay(nil, on: entity)
-        } else if let plannedDate = request.plannedDate {
-            setPlannedDay(plannedDate, on: entity)
-        }
+        applyPlannedDay(of: request, to: entity)
         if request.clearScheduledStartAt {
             setAttribute("scheduledStartAt", value: nil, on: entity)
         } else if let scheduledStartAt = request.scheduledStartAt {
@@ -438,15 +434,6 @@ enum TaskDefinitionMutationApplier {
         setAttribute("updatedAt", value: request.updatedAt, on: entity)
     }
 
-
-    private static func setPlannedDay(_ date: Date?, on entity: NSManagedObject) {
-        let calendar = Calendar.current
-        let components = date.map { calendar.dateComponents([.year, .month, .day], from: $0) }
-        setAttribute("planningDayYear", value: components?.year, on: entity)
-        setAttribute("planningDayMonth", value: components?.month, on: entity)
-        setAttribute("planningDayDay", value: components?.day, on: entity)
-        setAttribute("planningDayTimeZoneIdentifier", value: date == nil ? nil : calendar.timeZone.identifier, on: entity)
-    }
 
     static func setAttribute(_ key: String, value: Any?, on entity: NSManagedObject) {
         guard entity.entity.attributesByName[key] != nil else { return }

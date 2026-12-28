@@ -57,6 +57,24 @@ extension EnvironmentValues {
     @Entry var journalDayFacts: JournalDayFactsCapability? = nil
 }
 
+/// The day's facts, loaded where they are shown. Empty until there are some.
+struct JournalDayFactsSection: View {
+    let onWrite: (String) -> Void
+    @State private var facts = JournalDayFacts()
+    @Environment(\.journalDayFacts) private var source
+    @Environment(\.lifeBoardRootActivity) private var rootActivity
+
+    var body: some View {
+        // Loads again when the tab comes back: the day has moved on.
+        VStack(spacing: 0) {
+            if facts.isEmpty == false {
+                JournalDayFactsCard(facts: facts) { onWrite(facts.entryText) }
+            }
+        }
+        .task(id: rootActivity) { facts = await source?.load() ?? JournalDayFacts() }
+    }
+}
+
 struct JournalDayFactsCard: View {
     let facts: JournalDayFacts
     let onWrite: () -> Void

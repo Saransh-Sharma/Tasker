@@ -181,11 +181,14 @@ struct HomeHabitsTodaySection: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(HomeHabitCopy.sectionTitle)
                     .lifeboardFont(.sectionTitle)
-                    .foregroundStyle(palette.color(for: .foreground))
+                    // On the scene, not a card: plain ink vanished at night.
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 Button(HomeHabitCopy.allHabits, action: openBoard)
                     .lifeboardFont(.buttonSmall)
+                    .buttonStyle(.plain)
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                     .frame(minHeight: 44)
                     .accessibilityHint("Opens all habits")
                     .accessibilityIdentifier("home.habitsToday.board")
@@ -193,7 +196,7 @@ struct HomeHabitsTodaySection: View {
             if allHandled {
                 Text(HomeHabitCopy.allHandled)
                     .lifeboardFont(.meta)
-                    .foregroundStyle(palette.color(for: .foregroundSecondary))
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                     .transition(.opacity)
                     .accessibilityIdentifier("home.habitsToday.allHandled")
             }

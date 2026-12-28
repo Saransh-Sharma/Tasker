@@ -495,21 +495,6 @@ public final class AddTaskViewModel: ObservableObject {
         }
     }
 
-    static func taskContext(matching token: String) -> TaskContext? {
-        let key = token.lowercased()
-        if let exact = TaskContext(rawValue: key) { return exact }
-        switch key {
-        case "work", "desk": return .office
-        case "laptop", "pc", "mac": return .computer
-        case "call", "calls", "mobile": return .phone
-        case "errand", "shopping", "out", "town": return .errands
-        case "outside": return .outdoor
-        case "commuting", "train", "car": return .commute
-        case "meetings": return .meeting
-        default: return nil
-        }
-    }
-
     private func resolvePendingCaptureSelections() {
         if let name = pendingCaptureProjectName,
            // Hyphens stand for spaces, so "+side-project" finds "Side Project".

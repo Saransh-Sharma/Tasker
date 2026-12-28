@@ -70,7 +70,6 @@ struct AdaptiveHome: View {
     @AppStorage("lifeOS.home.sensitive_cards.enabled") var permitsSensitiveHomeContent = true
     @AppStorage("lifeOS.home.dashboardDensity.v1") var dashboardDensity: DashboardDensity = .balanced
     @Environment(\.homeHabitsToday) var homeHabitsToday
-    /// Set on the day someone returns after a week or more.
     @State var showsWelcomeBack = false
     @Environment(\.homeFocusCapture) var homeFocusCapture
     @Environment(\.homeOpenOverdueRescue) var homeOpenOverdueRescue
@@ -170,19 +169,7 @@ struct AdaptiveHome: View {
                         gettingStarted
                     }
 
-                    if showsWelcomeBack, !store.isCustomizing {
-                        HomeWelcomeBackCard(
-                            lifeOSStore: lifeOSStore,
-                            onOpenTask: { router.navigate(.taskDetail($0), in: .home) },
-                            onDismiss: {
-                                WelcomeBackPolicy.dismiss()
-                                withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                                    showsWelcomeBack = false
-                                }
-                            }
-                        )
-                    }
-
+                    welcomeBackCard
                     if let errorMessage = store.errorMessage {
                         StatusSurface(
                             state: .stale,
@@ -205,9 +192,7 @@ struct AdaptiveHome: View {
                                 dayLoopSummary: dayLoopSummary,
                                 now: nowSection(palette: palette, showsHeading: false),
                                 ritual: dayRitualEntry(palette: palette),
-                                hasNextStep: store.contextSelection.candidates.isEmpty == false
-                                    || lifeOSStore.heroSnapshot?.sourceID != nil
-                                    || lifeOSStore.heroSnapshot?.priority == .fixedCommitment,
+                                hasNextStep: hasNextStep,
                                 repair: HomeSpineRepairBody(
                                     lifeOSStore: lifeOSStore,
                                     router: router,

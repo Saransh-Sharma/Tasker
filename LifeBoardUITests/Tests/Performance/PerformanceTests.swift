@@ -715,7 +715,7 @@ class PerformanceTests: BaseUITest {
                 openFoundationDestination("track", readyIdentifier: "track.header")
                 openFoundationDestination("insights", readyIdentifier: "foundation.insights")
 
-                let evaButton = app.buttons["foundation.destination.eva"]
+                let evaButton = app.foundationDestinationControl("eva")
                 XCTAssertTrue(evaButton.waitForExistence(timeout: 2))
                 tapElement(evaButton)
                 let evaIsInteractive = waitForEvaInteractive(
@@ -775,7 +775,7 @@ class PerformanceTests: BaseUITest {
     }
 
     private func openFoundationDestination(_ destination: String, readyIdentifier: String) {
-        let button = app.buttons["foundation.destination.\(destination)"]
+        let button = app.foundationDestinationControl(destination)
         XCTAssertTrue(button.waitForExistence(timeout: 2), "\(destination) destination should exist")
         tapElement(button)
         XCTAssertTrue(

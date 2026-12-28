@@ -354,20 +354,7 @@ public struct DefaultHabitGradeService: HabitGradeService {
 
         // Only the loaded month. `TrackFoundationStore` replaces it with the
         // habit's stored streak, which counts the whole history.
-        let streak = HabitRun.daily(relevant.compactMap { occurrence in
-            guard let date = occurrence.day.startDate(calendar: calendar) else { return nil }
-            let state: HabitRunDay
-            switch occurrence.resolution {
-            case .completed, .recovered, .abstained: state = .done
-            case .offDay, .paused, .manuallySkipped: state = .off
-            case .partial: state = .small
-            case .unresolved: state = .pending
-            default:
-                if policy.isIntentionalOffDay(occurrence.day) { state = .off }
-                else { state = occurrence.day == today ? .pending : .notDone }
-            }
-            return .init(number: HabitRun.dayNumber(for: date, calendar: calendar), day: state)
-        }).current
+        let streak = HabitRunBuilder.run(evidence: relevant, policy: policy, today: today, calendar: calendar).current
 
         let distribution = Dictionary(grouping: relevant, by: \.resolution)
             .mapValues { $0.count }

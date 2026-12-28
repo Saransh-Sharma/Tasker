@@ -332,10 +332,17 @@ public final class CompositionRoot: @unchecked Sendable {
                     fields: ["error": error.localizedDescription]
                 )
             case .success:
-                guard let coordinator = self?.useCaseCoordinator else { return }
+                guard let self, let coordinator = self.useCaseCoordinator, let habitRepository, let scheduleRepository,
+                      let occurrenceRepository, let gamificationRepository else { return }
+                let restoreHistory = RestoreHabitHistoryUseCase(
+                    habitRepository: habitRepository,
+                    scheduleRepository: scheduleRepository,
+                    occurrenceRepository: occurrenceRepository,
+                    checkInLog: gamificationRepository
+                )
                 Task {
                     do {
-                        try await coordinator.restoreHabitHistory.execute()
+                        try await restoreHistory.execute()
                         let _: [HabitDefinitionRecord] = try await withCheckedThrowingContinuation { continuation in
                             coordinator.recomputeHabitStreaks.execute(referenceDate: Date()) { continuation.resume(with: $0) }
                         }

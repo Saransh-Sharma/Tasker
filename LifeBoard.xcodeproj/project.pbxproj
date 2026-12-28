@@ -663,6 +663,13 @@
 		A3100000000000000000AA11 /* WelcomeBackPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA10 /* WelcomeBackPolicy.swift */; };
 		A3100000000000000000AA13 /* HomeWelcomeBackCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA12 /* HomeWelcomeBackCard.swift */; };
 		A3100000000000000000AA17 /* FocusContinueLater.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA16 /* FocusContinueLater.swift */; };
+		A3100000000000000000AA1B /* HomeTaskAgendaProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA1A /* HomeTaskAgendaProjection.swift */; };
+		A3100000000000000000AA1D /* RecomputeHabitStreaksUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA1C /* RecomputeHabitStreaksUseCase.swift */; };
+		A3100000000000000000AA1F /* HabitSmallVersionToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA1E /* HabitSmallVersionToggle.swift */; };
+		A3100000000000000000AA21 /* JournalPrivacyPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA20 /* JournalPrivacyPolicy.swift */; };
+		A3100000000000000000AA23 /* TrackHabitsTodaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA22 /* TrackHabitsTodaySection.swift */; };
+		A3100000000000000000AA25 /* HomeSetAsideActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA24 /* HomeSetAsideActions.swift */; };
+		A3100000000000000000AA27 /* HomeHabitOptimisticStreak.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA26 /* HomeHabitOptimisticStreak.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -2016,6 +2023,13 @@
 		A3100000000000000000AA10 /* WelcomeBackPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WelcomeBackPolicy.swift; path = LifeBoard/Features/Home/Adaptive/WelcomeBackPolicy.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA12 /* HomeWelcomeBackCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeWelcomeBackCard.swift; path = LifeBoard/Features/Home/Adaptive/HomeWelcomeBackCard.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA16 /* FocusContinueLater.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusContinueLater.swift; path = LifeBoard/Features/Focus/Domain/FocusContinueLater.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA1A /* HomeTaskAgendaProjection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTaskAgendaProjection.swift; path = LifeBoard/Features/DailyLoop/Data/HomeTaskAgendaProjection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA1C /* RecomputeHabitStreaksUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RecomputeHabitStreaksUseCase.swift; path = LifeBoard/Features/Habits/Domain/RecomputeHabitStreaksUseCase.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA1E /* HabitSmallVersionToggle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitSmallVersionToggle.swift; path = LifeBoard/Features/Habits/UI/HabitSmallVersionToggle.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA20 /* JournalPrivacyPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPrivacyPolicy.swift; path = LifeBoard/Features/Journal/Domain/JournalPrivacyPolicy.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA22 /* TrackHabitsTodaySection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackHabitsTodaySection.swift; path = LifeBoard/Features/Track/UI/TrackHabitsTodaySection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA24 /* HomeSetAsideActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSetAsideActions.swift; path = LifeBoard/Features/DailyLoop/Data/HomeSetAsideActions.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA26 /* HomeHabitOptimisticStreak.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHabitOptimisticStreak.swift; path = LifeBoard/Features/Home/UI/ViewModels/HomeHabitOptimisticStreak.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -4087,6 +4101,13 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AA26 /* HomeHabitOptimisticStreak.swift */,
+				A3100000000000000000AA24 /* HomeSetAsideActions.swift */,
+				A3100000000000000000AA22 /* TrackHabitsTodaySection.swift */,
+				A3100000000000000000AA20 /* JournalPrivacyPolicy.swift */,
+				A3100000000000000000AA1E /* HabitSmallVersionToggle.swift */,
+				A3100000000000000000AA1C /* RecomputeHabitStreaksUseCase.swift */,
+				A3100000000000000000AA1A /* HomeTaskAgendaProjection.swift */,
 				A3100000000000000000AA16 /* FocusContinueLater.swift */,
 				A3100000000000000000AA12 /* HomeWelcomeBackCard.swift */,
 				A3100000000000000000AA10 /* WelcomeBackPolicy.swift */,
@@ -6243,6 +6264,13 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AA27 /* HomeHabitOptimisticStreak.swift in Sources */,
+		A3100000000000000000AA25 /* HomeSetAsideActions.swift in Sources */,
+		A3100000000000000000AA23 /* TrackHabitsTodaySection.swift in Sources */,
+		A3100000000000000000AA21 /* JournalPrivacyPolicy.swift in Sources */,
+		A3100000000000000000AA1F /* HabitSmallVersionToggle.swift in Sources */,
+		A3100000000000000000AA1D /* RecomputeHabitStreaksUseCase.swift in Sources */,
+		A3100000000000000000AA1B /* HomeTaskAgendaProjection.swift in Sources */,
 		A3100000000000000000AA17 /* FocusContinueLater.swift in Sources */,
 		A3100000000000000000AA13 /* HomeWelcomeBackCard.swift in Sources */,
 		A3100000000000000000AA11 /* WelcomeBackPolicy.swift in Sources */,

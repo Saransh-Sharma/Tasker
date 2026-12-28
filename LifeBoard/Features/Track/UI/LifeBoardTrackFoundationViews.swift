@@ -266,8 +266,6 @@ struct TrackFoundationRootView: View {
         switch selectedLens {
         case .today:
             TrackDueAndUnresolvedSection(store: store)
-            // Habits are what most visits to Track are for. They used to be a
-            // number halfway down, with logging a screen away.
             if let router { TrackHabitsTodaySection(router: router) }
             TrackHealthSummarySection(healthStore: healthStore, onOpenHealth: onOpenHealth)
             // A running fast is time-sensitive, so it earns a place in Today.
@@ -283,10 +281,8 @@ struct TrackFoundationRootView: View {
                 onOpenRoute: onOpenRoute
             )
         case .areas:
-            // Every area is two taps from Track: this lens, then its tile.
-            // They used to sit at the bottom of the lens as untyped links,
-            // which skipped the router — Journal opened with no router, so
-            // its Ask Eva and evidence chips did nothing.
+            // Every area is two taps from Track: this lens, then its tile,
+            // which goes through the router like every other screen.
             if let onOpenRoute {
                 TrackAreasGridSection(onOpenRoute: onOpenRoute)
             }
@@ -328,13 +324,7 @@ struct TrackFoundationRootView: View {
                 showsStarterPacks: $showsStarterPacks
             )
         case .history:
-            if let router {
-                Button { router.select(.insights) } label: {
-                    TrackModuleRow(String(localized: "Insights"), detail: String(localized: "Patterns across your days"), symbol: Destination.insights.systemImage)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("track.history.insights")
-            }
+            if let router { TrackInsightsRow(router: router) }
             TrackHistorySection(
                 store: store,
                 fastingSessions: fastingSessions,
@@ -404,7 +394,7 @@ private struct TrackEmptyStateRow: View {
     }
 }
 
-private struct TrackModuleRow: View {
+struct TrackModuleRow: View {
     private let title: String
     private let detail: String
     private let symbol: String
@@ -1170,25 +1160,6 @@ private struct TrackDueAndUnresolvedSection: View {
                     .accessibilityIdentifier("track.medication.\(event.id.uuidString)")
                 }
             }
-        }
-    }
-}
-
-/// Home's habit cards, logging included, on Track's own stack.
-private struct TrackHabitsTodaySection: View {
-    let router: AppRouter
-    @Environment(\.homeHabitsToday) private var habitsToday
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(PresentationPreferences.self) private var preferences
-
-    var body: some View {
-        if let habitsToday, habitsToday.isAvailable() {
-            HomeHabitsTodaySection(
-                router: router,
-                palette: DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme),
-                destination: .track,
-                viewModel: habitsToday.makeViewModel()
-            )
         }
     }
 }

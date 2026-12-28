@@ -944,11 +944,7 @@ private struct HabitBoardMatrixRowView: View {
         case .future:
             return String(localized: "Future day")
         case .bridge(_, let source):
-            switch source {
-            case .skipped: return String(localized: "Skipped")
-            case .notScheduled: return String(localized: "Not scheduled")
-            case .covered: return String(localized: "Not done, streak kept")
-            }
+            return source.accessibilityText
         }
     }
 }
@@ -1985,10 +1981,9 @@ private enum HabitTodayStatus {
         switch state {
         case .done: return .done
         case .todayPending: return .pending
-        case .missed: return .missed
+        case .missed, .bridge(_, .covered): return .missed
         case .bridge(_, .skipped): return .skipped
         case .bridge(_, .notScheduled): return .notDue
-        case .bridge(_, .covered): return .missed
         case .future: return .upcoming
         case .none: return .pending
         }

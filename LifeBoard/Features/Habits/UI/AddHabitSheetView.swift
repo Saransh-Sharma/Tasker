@@ -718,13 +718,7 @@ struct HabitTargetEditor: View {
                 )
             }
 
-            if smallVersionApplies {
-                Toggle("Small version", isOn: minimumEnabledBinding)
-                    .frame(minHeight: 44)
-                Text("On a hard day, this much still counts.")
-                    .lifeboardFont(.meta)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            }
+            HabitSmallVersionToggle(target: config.effectiveTarget, isOn: minimumEnabledBinding)
             if config.minimumTarget != nil,
                ![TargetKind.binary, .avoidance].contains(kindBinding.wrappedValue) {
                 HStack {
@@ -741,9 +735,6 @@ struct HabitTargetEditor: View {
         }
         .accessibilityElement(children: .contain)
     }
-
-    /// Yes-or-no habits and weekly goals have nothing smaller to do.
-    private var smallVersionApplies: Bool { HabitAmountRule.target(for: config.effectiveTarget) != nil }
 
     private var kindBinding: Binding<TargetKind> {
         Binding(

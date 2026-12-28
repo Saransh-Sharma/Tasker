@@ -233,3 +233,22 @@ extension XCUIApplication {
         }
     }
 }
+
+extension XCUIApplication {
+    /// The control that opens a foundation screen: its tab, or for the two
+    /// screens outside the dock, the button that leads there.
+    func foundationDestinationControl(_ destination: String) -> XCUIElement {
+        switch destination {
+        case "eva":
+            let openEva = buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'foundation.openEva.'"))
+            return openEva.allElementsBoundByIndex.first(where: \.isHittable) ?? openEva.firstMatch
+        case "insights":
+            buttons["foundation.destination.track"].firstMatch.tap()
+            let more = buttons["foundation.more.track"].firstMatch
+            if more.waitForExistence(timeout: 8) { more.tap() }
+            return buttons["foundation.track.insights"].firstMatch
+        default:
+            return buttons["foundation.destination.\(destination)"]
+        }
+    }
+}

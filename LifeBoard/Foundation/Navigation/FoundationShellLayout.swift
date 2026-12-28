@@ -378,9 +378,9 @@ extension FoundationShell {
         // Home and Track carry a control on this line (the mode menu, the
         // daypart indicator), so both keep the date under their greeting.
         case .home, .track:
-            dynamicTypeSize.isAccessibilitySize
-                ? Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                : Date().formatted(.dateTime.weekday(.wide).month(.wide).day())
+            // Short at every size: it shares the line with a control and the
+            // two header buttons, and the long form broke onto a second line.
+            Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         case .plan, .journal, .insights: ""
         // The privacy promise moved to the lock badge on Eva's own strip,
         // which expands to the full sentence and the sharing controls on

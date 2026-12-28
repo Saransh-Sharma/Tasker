@@ -69,8 +69,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             externalSyncRepository: ExternalSyncRepositoryProtocol,
             remindersProvider: AppleRemindersRepositoryProtocol? = nil,
             calendarEventsProvider: CalendarEventsRepositoryProtocol? = nil,
-            workspacePreferencesStore: WorkspacePreferencesStore = .shared,
-            habitPolicies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
+            workspacePreferencesStore: WorkspacePreferencesStore = .shared, habitPolicies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
         ) {
             self.projectRepository = projectRepository
             self.lifeAreaRepository = lifeAreaRepository
@@ -150,7 +149,6 @@ public final class UseCaseCoordinator: @unchecked Sendable {
     public let getHabitSignalsInRange: GetHabitSignalsInRangeUseCase
     public let getHabitLibrary: GetHabitLibraryUseCase
     public let recomputeHabitStreaks: RecomputeHabitStreaksUseCase
-    public let restoreHabitHistory: RestoreHabitHistoryUseCase
     public let buildHabitHomeProjection: BuildHabitHomeProjectionUseCase
     public let generateOccurrences: GenerateOccurrencesUseCase
     public let resolveOccurrence: ResolveOccurrenceUseCase
@@ -314,17 +312,10 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             reviewMutationRepository: v2Dependencies.weeklyReviewMutationRepository
         )
         let recomputeHabitStreaks = RecomputeHabitStreaksUseCase(
-            habitRepository: v2Dependencies.habitRepository,
-            occurrenceRepository: v2Dependencies.occurrenceRepository,
+            habitRepository: v2Dependencies.habitRepository, occurrenceRepository: v2Dependencies.occurrenceRepository,
             policies: v2Dependencies.habitPolicies
         )
         self.recomputeHabitStreaks = recomputeHabitStreaks
-        self.restoreHabitHistory = RestoreHabitHistoryUseCase(
-            habitRepository: v2Dependencies.habitRepository,
-            scheduleRepository: v2Dependencies.scheduleRepository,
-            occurrenceRepository: v2Dependencies.occurrenceRepository,
-            checkInLog: v2Dependencies.gamificationRepository
-        )
         let syncHabitSchedule = SyncHabitScheduleUseCase(
             habitRepository: v2Dependencies.habitRepository,
             scheduleRepository: v2Dependencies.scheduleRepository,
@@ -333,9 +324,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             recomputeHabitStreaksUseCase: recomputeHabitStreaks
         )
         self.syncHabitSchedule = syncHabitSchedule
-        let maintainHabitRuntime = MaintainHabitRuntimeUseCase(
-            syncHabitScheduleUseCase: syncHabitSchedule
-        )
+        let maintainHabitRuntime = MaintainHabitRuntimeUseCase(syncHabitScheduleUseCase: syncHabitSchedule)
         self.maintainHabitRuntime = maintainHabitRuntime
         self.createHabit = CreateHabitUseCase(
             habitRepository: v2Dependencies.habitRepository,

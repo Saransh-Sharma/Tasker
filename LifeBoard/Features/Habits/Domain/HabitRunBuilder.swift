@@ -97,4 +97,27 @@ enum HabitRunBuilder {
         }
         return HabitRun.periodic(periods, firstIsPartial: first > firstPeriod.start)
     }
+
+    /// The same rule over Track's day evidence.
+    static func run(
+        evidence: [HabitOccurrenceEvidence],
+        policy: HabitResiliencePolicy,
+        today: PlanningDay,
+        calendar: Calendar
+    ) -> HabitRun {
+        HabitRun.daily(evidence.compactMap { occurrence in
+            guard let date = occurrence.day.startDate(calendar: calendar) else { return nil }
+            let state: HabitRunDay
+            switch occurrence.resolution {
+            case .completed, .recovered, .abstained: state = .done
+            case .offDay, .paused, .manuallySkipped: state = .off
+            case .partial: state = .small
+            case .unresolved: state = .pending
+            default:
+                if policy.isIntentionalOffDay(occurrence.day) { state = .off }
+                else { state = occurrence.day == today ? .pending : .notDone }
+            }
+            return .init(number: HabitRun.dayNumber(for: date, calendar: calendar), day: state)
+        })
+    }
 }

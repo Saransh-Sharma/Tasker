@@ -33,10 +33,8 @@ struct JournalModuleView: View {
     let router: AppRouter?
     let reflectionWeekDate: Date
     @State private var showsTextComposer = false
-    @State private var dayFacts = JournalDayFacts()
     /// Set while the composer is open on the day's facts.
     @State private var factsText: String?
-    @Environment(\.journalDayFacts) private var dayFactsSource
     @State private var startsNewEntry = false
     /// One receipt for the whole module, shown under the lens picker so it
     /// appears on the lens where the change was made. A title edited from
@@ -56,7 +54,7 @@ struct JournalModuleView: View {
     @State private var photoSelection: [PhotosPickerItem] = []
     @State private var showsRecorder = false
     @State private var showsVoiceSearch = false
-    @State private var showsPrivacy = false
+    @State var showsPrivacy = false
     @State var reflectionDevelopProgress = 1.0
     @State var developedReflectionID: UUID?
     @State var showsTakeawayEditor = false
@@ -291,7 +289,6 @@ struct JournalModuleView: View {
             router?.journalDidUnlock()
             if router?.takeJournalLibraryRequest() == true { store.section = .library }
             await store.load()
-            dayFacts = await dayFactsSource?.load() ?? JournalDayFacts()
             if store.section == .insights { await store.loadReflections(weekContaining: reflectionWeekDate) }
         }
         .onChange(of: store.section) {
@@ -641,56 +638,6 @@ struct JournalModuleView: View {
         store.resetBackupPhases()
     }
 
-    private var journalPrivacyGate: some View {
-        ZStack {
-            Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea()
-            VStack(spacing: 18) {
-                Image(systemName: "lock.shield.fill")
-                    .lifeboardFont(.heroDisplay)
-                    .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                Text("Journal locked")
-                    .font(.title2.weight(.semibold))
-                Group {
-                    switch privacy.state {
-                    case .authenticating:
-                        ProgressView("Unlocking…")
-                    case .recoveryRequired(let message):
-                        Text(message)
-                    case .locked:
-                        EmptyView()
-                    case .unlocked:
-                        EmptyView()
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                .multilineTextAlignment(.center)
-                if privacy.state != .authenticating {
-                    Button("Unlock", systemImage: "faceid") {
-                        Task {
-                            await privacy.authenticateIfNeeded()
-                            if privacy.state == .unlocked {
-                                router?.journalDidUnlock()
-                                await store.load()
-                            }
-                        }
-                    }
-                    .buttonStyle(.lifeBoardPrimaryCompact)
-                    .controlSize(.large)
-                }
-                if case .recoveryRequired = privacy.state {
-                    Button("Privacy settings", systemImage: "gearshape") { showsPrivacy = true }
-                        .buttonStyle(.lifeBoardChip)
-                        .accessibilityHint("Opens Journal privacy")
-                }
-            }
-            .padding(28)
-            .frame(maxWidth: 420)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("journal.privacy.lock")
-    }
-
     private var currentPrompt: JournalPrompt {
         chosenPrompt ?? .contextual(daypart: preferences.resolvedDaypart(), hasEntry: store.today?.blocks.isEmpty == false)
     }
@@ -739,11 +686,8 @@ struct JournalModuleView: View {
             VStack(spacing: 18) {
                 journalHero(palette: palette)
                 captureActions(palette: palette)
-                if dayFacts.isEmpty == false, store.draft == nil, store.today?.blocks.isEmpty != false {
-                    JournalDayFactsCard(facts: dayFacts) {
-                        factsText = dayFacts.entryText
-                        showsTextComposer = true
-                    }
+                if store.draft == nil, store.today?.blocks.isEmpty != false {
+                    JournalDayFactsSection { factsText = $0; showsTextComposer = true }
                 }
                 JournalOnThisDayRow(matches: JournalOnThisDay.matches(in: store.allDays), palette: palette) { day in
                     // Travels to the day rather than cutting to another lens.
@@ -759,7 +703,7 @@ struct JournalModuleView: View {
                 } else {
                     Text("No entry today")
                         .font(.subheadline)
-                        .foregroundStyle(palette.color(for: .foregroundSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                         .padding(.top, 8)
                 }
             }

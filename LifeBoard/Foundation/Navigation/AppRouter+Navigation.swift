@@ -189,3 +189,27 @@ extension AppRouter {
         }
     }
 }
+
+extension AppRouter {
+    /// Opens the journal on its library, for "Search". Everything else opens
+    /// on today.
+    func openJournalLibrary(in destination: Destination) {
+        journalLibraryIsRequested = true
+        navigate(.journalSearch, in: destination)
+    }
+
+    /// True once after `openJournalLibrary`, for the journal to read as it opens.
+    func takeJournalLibraryRequest() -> Bool {
+        defer { journalLibraryIsRequested = false }
+        return journalLibraryIsRequested
+    }
+
+    public func restoreFallbackToHome(message: String? = nil) {
+        pendingRouteRequest = nil
+        selectedDestination = .home
+        paths = [:]
+        if let message {
+            activeAlert = AppAlertState(title: "Opened Home", message: message)
+        }
+    }
+}

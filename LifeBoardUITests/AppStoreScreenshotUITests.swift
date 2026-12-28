@@ -516,7 +516,7 @@ final class AppStoreScreenshotUITests: BaseUITest {
     }
 
     private func captureReadmeInsightsScreen() throws {
-        let insightsRoot = app.buttons["foundation.destination.insights"]
+        let insightsRoot = app.foundationDestinationControl("insights")
         try require(insightsRoot, timeout: 8, message: "The Insights root was not available for README capture")
         try tap(insightsRoot)
         try require(
@@ -534,7 +534,7 @@ final class AppStoreScreenshotUITests: BaseUITest {
     }
 
     private func captureReadmeEvaThread() throws {
-        let evaRoot = app.buttons["foundation.destination.eva"]
+        let evaRoot = app.foundationDestinationControl("eva")
         try require(evaRoot, timeout: 8, message: "The EVA root was not available for README capture")
         try tap(evaRoot)
         try require(

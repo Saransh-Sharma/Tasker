@@ -69,21 +69,6 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
         self.wantsReminder = wantsReminder
     }
 
-    /// When the reminder should go off, or nil when none was asked for.
-    ///
-    /// A time is used as said. A day alone means that morning at 9. With
-    /// neither, or a time already gone, it is an hour from now, on the hour.
-    public func reminderDate(now: Date = Date(), calendar: Calendar = .current) -> Date? {
-        guard wantsReminder == true else { return nil }
-        if let dueDate {
-            let time = isAllDay ? calendar.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) : dueDate
-            if let time, time > now { return time }
-        }
-        let inAnHour = now.addingTimeInterval(60 * 60)
-        guard let hour = calendar.dateInterval(of: .hour, for: inAnHour) else { return inAnHour }
-        return hour.start == inAnHour ? inAnHour : hour.end
-    }
-
     /// Whether anything at all was recognized. Used to decide whether a review
     /// chip row is worth showing.
     public var hasProposals: Bool {
@@ -141,9 +126,7 @@ public enum TaskCaptureParser {
 
         // 0) "Remind me to…" asks for an alert; it is not part of the title.
         //    "Remind Sam about Friday" is a task about Sam and stays whole.
-        let reminderMatch = regexMatch(#"^(?:please\s+)?remind\s+me(?:\s+(?:to|about|that))?\s+(?=\S)"#, in: trimmed)
-            ?? regexMatch(#"\s+(?:and\s+)?remind\s+me[.!]?$"#, in: trimmed)
-        let wantsReminder = reminderMatch.map { claim($0.range, as: .reminder) } ?? false
+        let wantsReminder = reminderRange(in: trimmed).map { claim($0, as: .reminder) } ?? false
 
         // 1) Explicit tokens. First because they are unambiguous punctuation the
         //    user typed deliberately, and because `@place` must be claimed before
@@ -557,49 +540,15 @@ public enum TaskCaptureParser {
 
     // MARK: - Priority
 
-    private struct PriorityMatch {
-        let priority: TaskPriorityConfig.Priority
-        let range: Range<String.Index>
-    }
-
     /// `!high` / `!max` / `!low` / `!none`, or `p1`–`p4` with p1 the highest.
-    private static func firstPriorityMatch(in text: String) -> PriorityMatch? {
-        if let m = regexMatch(#"(?<![\w])!(max|high|urgent|low|none)\b"#, in: text),
-           let word = captured(m.groups, 1, in: text)?.lowercased() {
-            let priority: TaskPriorityConfig.Priority
-            switch word {
-            case "max", "urgent": priority = .max
-            case "high": priority = .high
-            case "low": priority = .low
-            default: priority = TaskPriorityConfig.Priority.none
-            }
-            return PriorityMatch(priority: priority, range: m.range)
-        }
-        // The Todoist/Linear convention people already type: p1 is the most
-        // urgent. The old mapping followed the internal storage order, so
-        // "p1" filed a task as Low. p4 (and a legacy p0) mean no priority.
-        if let m = regexMatch(#"(?<![\w])p([0-4])\b"#, in: text),
-           let raw = Int(captured(m.groups, 1, in: text) ?? "") {
-            let priority: TaskPriorityConfig.Priority
-            switch raw {
-            case 1: priority = .max
-            case 2: priority = .high
-            case 3: priority = .low
-            default: priority = TaskPriorityConfig.Priority.none
-            }
-            return PriorityMatch(priority: priority, range: m.range)
-        }
-        return nil
-    }
-
     // MARK: - Regex helpers
 
-    private struct RegexMatch {
+    struct RegexMatch {
         let range: Range<String.Index>
         let groups: [NSRange]
     }
 
-    private static func regexMatch(_ pattern: String, in text: String) -> RegexMatch? {
+    static func regexMatch(_ pattern: String, in text: String) -> RegexMatch? {
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
         let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)
         guard let match = regex.firstMatch(in: text, options: [], range: nsRange),
@@ -608,7 +557,7 @@ public enum TaskCaptureParser {
         return RegexMatch(range: range, groups: groups)
     }
 
-    private static func captured(_ groups: [NSRange], _ index: Int, in text: String) -> String? {
+    static func captured(_ groups: [NSRange], _ index: Int, in text: String) -> String? {
         guard index < groups.count, let range = Range(groups[index], in: text) else { return nil }
         return String(text[range])
     }

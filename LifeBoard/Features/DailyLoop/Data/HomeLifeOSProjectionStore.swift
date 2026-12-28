@@ -19,91 +19,6 @@ enum HomeFastingAnchorPolicy {
     }
 }
 
-struct HomeTaskAgendaProjection: Equatable, Sendable {
-    let selectedDate: Date
-    let overdueTasks: [PlanningTaskSummary]
-    let dueTasks: [PlanningTaskSummary]
-
-    var tasks: [PlanningTaskSummary] { overdueTasks + dueTasks }
-
-    private enum Placement { case overdue, day }
-
-    /// The planned day decides where a task shows; the deadline still counts
-    /// once it arrives. Listing deadlines alone hid "Buy milk today" from Home
-    /// and made "Move to tomorrow" rewrite real deadlines to have any effect.
-    private static func placement(
-        of task: PlanningTaskSummary,
-        dayStart: Date,
-        dayEnd: Date,
-        isToday: Bool,
-        calendar: Calendar
-    ) -> Placement? {
-        let planned = task.metadata.planningDay?.startDate(calendar: calendar)
-        // Moved to a later day on purpose, so it has left this one.
-        if let planned, planned >= dayEnd { return nil }
-        if let due = task.dueDate, due >= dayStart, due < dayEnd { return .day }
-        if let planned, planned >= dayStart { return .day }
-        // Set aside on purpose: its old deadline no longer calls it back.
-        if task.metadata.unscheduledDisposition == .someday { return nil }
-        if let due = task.dueDate, due < dayStart { return .overdue }
-        // Planned for an earlier day and still open: it comes along to today.
-        return planned != nil && isToday ? .day : nil
-    }
-
-    static func build(
-        tasks: [PlanningTaskSummary],
-        selectedDate: Date,
-        now: Date = HomeReferenceClock.now,
-        calendar: Calendar = .current
-    ) -> HomeTaskAgendaProjection {
-        let dayStart = calendar.startOfDay(for: selectedDate)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)
-            ?? dayStart.addingTimeInterval(24 * 60 * 60)
-        let isToday = calendar.isDate(now, inSameDayAs: selectedDate)
-        var seenTaskIDs: Set<UUID> = []
-        var overdue: [PlanningTaskSummary] = []
-        var due: [PlanningTaskSummary] = []
-
-        for task in tasks {
-            guard task.dueDate != nil || task.metadata.planningDay != nil,
-                  task.metadata.unscheduledDisposition.isVisibleInHomeTaskAgenda,
-                  seenTaskIDs.insert(task.id).inserted else { continue }
-            switch placement(of: task, dayStart: dayStart, dayEnd: dayEnd, isToday: isToday, calendar: calendar) {
-            case .overdue: overdue.append(task)
-            case .day: due.append(task)
-            case nil: continue
-            }
-        }
-
-        return HomeTaskAgendaProjection(
-            selectedDate: dayStart,
-            overdueTasks: overdue.sorted(by: taskOrder),
-            dueTasks: due.sorted(by: taskOrder)
-        )
-    }
-
-    private static func taskOrder(_ lhs: PlanningTaskSummary, _ rhs: PlanningTaskSummary) -> Bool {
-        let lhsDueDate = lhs.dueDate ?? .distantFuture
-        let rhsDueDate = rhs.dueDate ?? .distantFuture
-        if lhsDueDate != rhsDueDate { return lhsDueDate < rhsDueDate }
-
-        let titleOrder = lhs.title.localizedStandardCompare(rhs.title)
-        if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
-        return lhs.id.uuidString < rhs.id.uuidString
-    }
-}
-
-private extension UnscheduledDisposition {
-    var isVisibleInHomeTaskAgenda: Bool {
-        switch self {
-        case .inbox, .someday:
-            return true
-        case .archived, .deleted, .reference:
-            return false
-        }
-    }
-}
-
 @MainActor
 @Observable
 final class HomeLifeOSProjectionStore {
@@ -172,7 +87,7 @@ final class HomeLifeOSProjectionStore {
     var fastingMutationError: String?
     /// Set when completing, reopening, or undoing a task from Home fails, so
     /// the card can say so instead of leaving the row as it was.
-    private(set) var taskMutationError: String?
+    var taskMutationError: String?
     var fastEndUndoSession: FastingSessionValue?
     private(set) var activeFocusSession: FocusSessionV2?
     /// Today's repair proposals, already stripped of the ones the person
@@ -223,14 +138,14 @@ final class HomeLifeOSProjectionStore {
     private(set) var cardResolutions: [String: HomeCardResolution] = [:]
     @ObservationIgnored private var journalInvalidationTask: Task<Void, Never>?
 
-    private let planningRepository: CoreDataPlanningRepository?
+    let planningRepository: CoreDataPlanningRepository?
     private let trackRepository: CoreDataTrackFoundationRepository?
     private let projectionReader: HomeProjectionReader
     @ObservationIgnored var projectionFailures: Set<DashboardWidgetKind> = []
     @ObservationIgnored var planningTasks: [PlanningTaskSummary] = []
     @ObservationIgnored var loadedRepairProposals: [PlanRepairProposal] = []
     @ObservationIgnored private var lastCompletionReceiptID: UUID?
-    @ObservationIgnored private var setAsideReceiptID: UUID?
+    @ObservationIgnored var setAsideReceiptID: UUID?
     private let phaseIIRepository: (any PhaseIIRepository)?
     let fastingTimerStore: FastingTimerStore?
     let rankingService: any FocusRankingService
@@ -351,51 +266,12 @@ final class HomeLifeOSProjectionStore {
         }
     }
 
-    /// Moves tasks to Someday in one change, so one Undo brings all of them
-    /// back exactly as they were.
-    func setAside(_ tasks: [PlanningTaskSummary]) async -> Bool {
-        guard let planningRepository, tasks.isEmpty == false else { return false }
-        let changes = tasks.map { task -> PlanMutation in
-            var after = task.metadata
-            after.unscheduledDisposition = .someday
-            after.planningDay = nil
-            after.updatedAt = Date()
-            return .saveTaskMetadata(before: task.metadata, after: after)
-        }
-        do {
-            let receipt = try await planningRepository.prepare(
-                .batch(changes), source: "home.welcomeBack", summary: "Set aside \(tasks.count) tasks")
-            try await planningRepository.apply(receiptID: receipt.id)
-            setAsideReceiptID = receipt.id
-            mutationRevision &+= 1
-            await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
-            return true
-        } catch {
-            taskMutationError = String(localized: "Couldn’t set tasks aside. Try again.")
-            return false
-        }
-    }
-
-    func undoSetAside() async -> Bool {
-        guard let planningRepository, let receiptID = setAsideReceiptID else { return false }
-        do {
-            try await planningRepository.undo(receiptID: receiptID)
-            setAsideReceiptID = nil
-            mutationRevision &+= 1
-            await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
-            return true
-        } catch {
-            taskMutationError = String(localized: "Couldn’t undo. The tasks are still in Someday.")
-            return false
-        }
-    }
-
     func retryTaskMutationRefresh() async {
         guard let planningRepository else { return }
         await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
     }
 
-    private func refreshCommittedTaskAgenda(required: SourceRevisionVector) async {
+    func refreshCommittedTaskAgenda(required: SourceRevisionVector) async {
         guard committedPresentationIsActive, !Task.isCancelled else {
             lastTaskMutationRefreshOutcome = .cancelled
             return

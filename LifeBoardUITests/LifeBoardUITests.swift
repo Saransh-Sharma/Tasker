@@ -2872,7 +2872,9 @@ class LifeBoardUITests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        let button = app.buttons["foundation.destination.\(destination)"]
+        // Insights and Eva are not tabs; they open from Track and from the
+        // header of the current one.
+        let button = app.foundationDestinationControl(destination)
         XCTAssertTrue(button.waitForExistence(timeout: 8), file: file, line: line)
         // The dock re-measures after a tray or keyboard closes; give it a moment.
         let hittable = NSPredicate(format: "isHittable == true")
