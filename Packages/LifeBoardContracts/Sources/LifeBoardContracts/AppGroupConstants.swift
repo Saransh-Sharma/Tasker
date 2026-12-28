@@ -8,6 +8,7 @@ public enum AppGroupConstants {
     public static let taskListActionCommandFileName = "TaskListWidgetActionCommand.json"
     public static let behaviorOccurrenceActionCommandFileName = "BehaviorOccurrenceActionCommand.json"
     public static let habitAmountActionCommandFileName = "HabitAmountActionCommand.json"
+    public static let habitAmountActionQueueFileName = "HabitAmountActionQueue.json"
     public static let pendingCaptureInboxFileName = "PendingCaptureInbox.json"
 
     public static var containerURL: URL? {
@@ -36,6 +37,10 @@ public enum AppGroupConstants {
 
     public static var habitAmountActionCommandURL: URL? {
         containerURL?.appendingPathComponent(habitAmountActionCommandFileName)
+    }
+
+    public static var habitAmountActionQueueURL: URL? {
+        containerURL?.appendingPathComponent(habitAmountActionQueueFileName)
     }
 
     public static var pendingCaptureInboxURL: URL? {

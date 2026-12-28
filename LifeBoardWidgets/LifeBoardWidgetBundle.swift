@@ -751,7 +751,9 @@ struct TaskListProvider: TimelineProvider {
                 )
             )
         }
-        return TaskListWidgetSnapshot.load()
+        var snapshot = TaskListWidgetSnapshot.load()
+        snapshot.habit = snapshot.habit.applying(HabitAmountActionQueue.read())
+        return snapshot
     }
 }
 
@@ -1127,7 +1129,7 @@ public struct LogHabitStepFromWidgetIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let habitID = UUID(uuidString: habitID), TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled {
-            _ = HabitAmountActionCommand(habitID: habitID, kind: .step, delta: max(0, step)).savePending()
+            HabitAmountActionQueue.append(HabitAmountActionCommand(habitID: habitID, kind: .step, delta: max(0, step)))
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
@@ -1159,7 +1161,7 @@ public struct CompleteHabitFromWidgetIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let habitID = UUID(uuidString: habitID), TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled {
-            _ = HabitAmountActionCommand(habitID: habitID, kind: isQuitHabit ? .abstain : .complete).savePending()
+            HabitAmountActionQueue.append(HabitAmountActionCommand(habitID: habitID, kind: isQuitHabit ? .abstain : .complete))
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()

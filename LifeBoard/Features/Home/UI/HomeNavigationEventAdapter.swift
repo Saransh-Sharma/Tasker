@@ -325,56 +325,57 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
             }
         }
         processPendingBehaviorOccurrenceActionCommand()
-        processPendingHabitAmountActionCommand()
+        processPendingHabitAmountActions()
     }
 
     /// A widget's "+1" or "done" lands here. Steps go through the amount use
     /// case so crossing the target completes the habit exactly once; check-ins
-    /// resolve today's occurrence. The last applied command id guards replay.
-    private static let lastHabitAmountCommandKey = "lifeboard.widget.habitAmount.lastCommandID"
+    /// resolve the day they were tapped, not the day the app was opened.
+    private func processPendingHabitAmountActions() {
+        Task { @MainActor [habitActionDrain] in
+            guard await habitActionDrain.run() > 0 else { return }
+            TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "habit_widget_amount")
+            NotificationCenter.default.post(name: .homeHabitMutation, object: nil)
+        }
+    }
 
-    private func processPendingHabitAmountActionCommand() {
-        guard let command = HabitAmountActionCommand.loadPending() else { return }
-        guard command.isExpired == false else {
-            HabitAmountActionCommand.clearPending()
-            return
-        }
-        guard UserDefaults.standard.string(forKey: Self.lastHabitAmountCommandKey) != command.commandID.uuidString else {
-            HabitAmountActionCommand.clearPending()
-            return
-        }
+    private lazy var habitActionDrain: HabitAmountActionDrain = makeHabitActionDrain()
+
+    private func makeHabitActionDrain() -> HabitAmountActionDrain {
         let coordinator = homeViewModel.useCaseCoordinator
-        let commandID = command.commandID.uuidString
-        let finish: @Sendable () -> Void = {
-            Task { @MainActor in
-                UserDefaults.standard.set(commandID, forKey: Self.lastHabitAmountCommandKey)
-                HabitAmountActionCommand.clearPending()
-                TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "habit_widget_amount")
-                NotificationCenter.default.post(name: .homeHabitMutation, object: nil)
-            }
-        }
-        switch command.kind {
-        case .step:
-            Task {
-                do {
-                    _ = try await coordinator.logHabitAmount.execute(habitID: command.habitID, change: .add(command.delta))
-                    finish()
-                } catch {
-                    HabitAmountActionCommand.clearPending()
+        return HabitAmountActionDrain(
+            read: { HabitAmountActionQueue.read() },
+            remove: { HabitAmountActionQueue.remove(ids: $0) },
+            apply: { await Self.apply($0, with: coordinator) }
+        )
+    }
+
+    private static func apply(
+        _ command: HabitAmountActionCommand,
+        with coordinator: UseCaseCoordinator
+    ) async -> HabitAmountActionDrain.Outcome {
+        do {
+            switch command.kind {
+            case .step:
+                _ = try await coordinator.logHabitAmount.execute(
+                    habitID: command.habitID, change: .add(command.delta), on: command.createdAt
+                )
+            case .complete, .abstain:
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    coordinator.resolveHabitOccurrence.execute(
+                        habitID: command.habitID,
+                        action: command.kind == .abstain ? .abstained : .complete,
+                        on: command.createdAt
+                    ) { continuation.resume(with: $0) }
                 }
             }
-        case .complete, .abstain:
-            coordinator.resolveHabitOccurrence.execute(
-                habitID: command.habitID,
-                action: command.kind == .abstain ? .abstained : .complete,
-                on: Date()
-            ) { result in
-                guard case .success = result else {
-                    HabitAmountActionCommand.clearPending()
-                    return
-                }
-                finish()
-            }
+            return .applied
+        } catch HabitRuntimeError.habitNotFound, HabitRuntimeError.occurrenceNotFound {
+            return .impossible
+        } catch is HabitAmountError {
+            return .impossible
+        } catch {
+            return .retryLater
         }
     }
 
