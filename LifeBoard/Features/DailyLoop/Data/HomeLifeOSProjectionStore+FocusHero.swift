@@ -1,5 +1,25 @@
 import Foundation
 
+/// Which calendar commitment, if any, takes the top card.
+///
+/// Any later event used to, so a 6 pm dinner hid the next task from 9 am on.
+/// Later events have their own place on Home; the top card is for now.
+enum HomeHeroCommitmentPolicy {
+    static let leadTime: TimeInterval = 30 * 60
+    /// Something this long is a backdrop to the day, not the next thing in it.
+    static let longestCommitment: TimeInterval = 4 * 60 * 60
+
+    static func commitment(in commitments: [PlanningFixedCommitment], now: Date) -> PlanningFixedCommitment? {
+        commitments
+            .filter {
+                $0.endAt > now
+                    && $0.startAt <= now.addingTimeInterval(leadTime)
+                    && $0.endAt.timeIntervalSince($0.startAt) <= longestCommitment
+            }
+            .min { $0.startAt < $1.startAt }
+    }
+}
+
 extension HomeLifeOSProjectionStore {
     /// Reads the day's drift from `PlanStore`, which has already removed the
     /// repairs this person resolved.
@@ -86,9 +106,7 @@ extension HomeLifeOSProjectionStore {
             ))
             return
         }
-        if let commitment = planSnapshot?.commitments
-            .filter({ $0.endAt > now })
-            .sorted(by: { $0.startAt < $1.startAt }).first {
+        if let commitment = HomeHeroCommitmentPolicy.commitment(in: planSnapshot?.commitments ?? [], now: now) {
             publishHero(.init(
                 id: "commitment:\(commitment.id)", priority: .fixedCommitment,
                 title: commitment.startAt <= now ? commitment.title : String(localized: "Next: \(commitment.title)"),

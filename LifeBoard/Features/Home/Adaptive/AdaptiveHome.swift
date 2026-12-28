@@ -190,6 +190,9 @@ struct AdaptiveHome: View {
                                 dayLoopSummary: dayLoopSummary,
                                 now: nowSection(palette: palette, showsHeading: false),
                                 ritual: dayRitualEntry(palette: palette),
+                                hasNextStep: store.contextSelection.candidates.isEmpty == false
+                                    || lifeOSStore.heroSnapshot?.sourceID != nil
+                                    || lifeOSStore.heroSnapshot?.priority == .fixedCommitment,
                                 repair: HomeSpineRepairBody(
                                     lifeOSStore: lifeOSStore,
                                     router: router,

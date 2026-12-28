@@ -136,6 +136,8 @@ struct AdaptiveHomeLoopSpine: View {
     let dayLoopSummary: DayLoopSummary?
     let now: AdaptiveHomeNowSection
     let ritual: HomeDayRitualRow
+    /// False when the top card would only ask to pick something.
+    let hasNextStep: Bool
     let repair: HomeSpineRepairBody
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -191,8 +193,11 @@ struct AdaptiveHomeLoopSpine: View {
 
             switch stage {
             case .commit, .close:
-                // The ritual is the stage body, not a row buried below one.
+                // One row for the ritual, then the next thing to do. The
+                // ritual used to replace it, so mornings and evenings opened
+                // without a single task in view.
                 ritual
+                if hasNextStep { now }
             case .act:
                 now
             case .repair:
