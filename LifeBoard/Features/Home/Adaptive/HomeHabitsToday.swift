@@ -69,6 +69,7 @@ struct HomeHabitsTodaySection: View {
                 if case .missed = today.state { return false }
                 return true
             case .buildAmount:
+                if row.isDoneToday { return true }
                 guard let target = viewModel.amountTarget(for: row.habitID),
                       let goal = HabitAmountRule.target(for: target) else { return row.isDoneToday }
                 return (viewModel.todayAmounts[row.habitID] ?? 0) >= goal
@@ -200,6 +201,7 @@ struct HomeHabitsTodaySection: View {
             amountTarget: target,
             amount: viewModel.todayAmounts[row.habitID] ?? 0,
             period: viewModel.periodProgress(for: row.habitID),
+            smallAmount: viewModel.smallAmount(for: row.habitID),
             fixedWidth: width,
             // Opens on Home's own stack, like a task does: the habit is the
             // subject, and Back returns to the day it was tapped from.

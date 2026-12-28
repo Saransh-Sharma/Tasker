@@ -16,6 +16,8 @@ struct HomeHabitCard: View {
     let amountTarget: HabitTarget?
     let amount: Double
     var period: HomeHabitCopy.PeriodProgress?
+    /// The small version's amount, when the habit has one.
+    var smallAmount: Double?
     /// `nil` fills the offered width: the stacked layout at accessibility sizes.
     var fixedWidth: CGFloat? = HomeHabitCard.width
     let onOpen: () -> Void
@@ -182,6 +184,11 @@ struct HomeHabitCard: View {
         .accessibilityValue(ringAccessibilityValue)
         .accessibilityHint(ringAccessibilityHint)
         .accessibilityAction(named: "Open habit", onOpen)
+        .accessibilityActions {
+            if let smallAmount, amount < smallAmount {
+                Button(HomeHabitCopy.didSmallOne) { Task { _ = await onLog(.set(smallAmount)) } }
+            }
+        }
         .modifier(HomeHabitSlipActions(kind: kind, slippedToday: slippedToday, onLogSlip: onLogSlip, onUndoSlip: onUndoSlip))
         .accessibilityIdentifier("home.habitsToday.ring.\(row.habitID.uuidString)")
     }
@@ -247,6 +254,11 @@ struct HomeHabitCard: View {
         case .buildAmount:
             if let onEnterAmount {
                 Button("Enter amount…", systemImage: "number", action: onEnterAmount)
+            }
+            if let smallAmount, amount < smallAmount {
+                Button(HomeHabitCopy.didSmallOne, systemImage: "leaf") {
+                    Task { _ = await onLog(.set(smallAmount)) }
+                }
             }
             // Completing used to need a press-and-hold on the ring — a gesture a
             // mouse, a trackpad click or a keyboard cannot make.

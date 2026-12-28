@@ -66,13 +66,17 @@ enum HomeHabitCopy {
         case .buildAmount:
             guard let amount else { return isDoneToday ? String(localized: "Done today") : String(localized: "Hold to finish") }
             let reading = HabitRingGeometry.accessibilityValue(value: amount.value, target: amount.target, unit: amount.unit, isTimed: amount.isTimed)
-            return amount.value >= amount.target ? String(localized: "\(reading) · done") : reading
+            if amount.value >= amount.target { return String(localized: "\(reading) · done") }
+            // The small version is a full day, and the line says so.
+            return isDoneToday ? String(localized: "\(reading) · counts") : reading
         case .quitCheckIn:
             return isDoneToday ? String(localized: "Stayed clean today") : String(localized: "Hold if you stayed clean")
         case .quitLapseOnly:
             return slippedToday ? slipStatus : cleanCount(cleanDays)
         }
     }
+
+    static let didSmallOne = String(localized: "Did the small one")
 
     static let slipStatus = String(localized: "Slip logged today")
 

@@ -162,6 +162,14 @@ public final class HabitBoardViewModel: ObservableObject {
         return target
     }
 
+    /// The small version of an amount habit, when it has one.
+    public func smallAmount(for habitID: UUID) -> Double? {
+        guard let config = libraryRow(for: habitID)?.targetConfig, config.minimumTarget != nil,
+              let full = HabitAmountRule.target(for: config.effectiveTarget),
+              let small = HabitAmountRule.countingAmount(for: config), small < full else { return nil }
+        return small
+    }
+
     /// Log part of an amount from the board. Returns once it is saved, so the
     /// ring only celebrates a completion that persisted.
     @discardableResult
