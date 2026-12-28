@@ -252,7 +252,7 @@ struct EvaDestination: View {
         var effectiveSharingPolicy = sharingPolicy
         effectiveSharingPolicy.permitsJournal = JournalPrivacyPolicyPersistence
             .load(from: evidenceDefaults)
-            .permitsJournalEvidenceForEva
+            .sharesWithEva
         let projected = SnapshotLifeEventProjectionRepository(events: rawEvents)
             .authorizedEvents(for: .eva, sharingPolicy: effectiveSharingPolicy)
         let projectedIDs = Set(projected.map(\.id))

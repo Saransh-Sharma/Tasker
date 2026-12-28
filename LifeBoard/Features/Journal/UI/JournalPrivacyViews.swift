@@ -69,7 +69,7 @@ final class JournalPrivacyController {
     private let authenticator: any JournalLockAuthenticating
 
     init(
-        defaults: UserDefaults = UserDefaults(suiteName: AppGroupConstants.suiteName) ?? .standard,
+        defaults: UserDefaults = JournalPrivacyPolicyPersistence.sharedDefaults,
         authenticator: any JournalLockAuthenticating = SystemJournalLockAuthenticator(),
         initiallyUnlocked: Bool = false
     ) {
@@ -102,6 +102,19 @@ final class JournalPrivacyController {
         policy.requiresAuthentication = isRequired
         state = isRequired ? .locked : .unlocked
     }
+
+    /// What the switch shows: on only once the person has agreed to entries
+    /// leaving the device.
+    var letsEvaRead: Bool {
+        policy.permitsJournalEvidenceForEva && policy.confirmedCloudForEva == true
+    }
+
+    func allowEva() {
+        policy.confirmedCloudForEva = true
+        policy.permitsJournalEvidenceForEva = true
+    }
+
+    func stopEva() { policy.permitsJournalEvidenceForEva = false }
 
     func lock() {
         if policy.requiresAuthentication { state = .locked }
@@ -153,16 +166,41 @@ private struct JournalAccessSection: View {
 
 private struct JournalSharingSection: View {
     @Bindable var controller: JournalPrivacyController
+    @State private var isAskingForEva = false
 
     var body: some View {
         ComposerSection(
             String(localized: "Sharing"),
-            footer: String(localized: "Eva is off by default. Excluded entries stay private.")
+            footer: controller.policy.requiresAuthentication
+                ? String(localized: "Eva can’t read a locked journal. Excluded entries stay private.")
+                : String(localized: "Eva is off by default. Excluded entries stay private.")
         ) {
             Toggle("Redact sensitive entries", isOn: $controller.policy.excludesSensitiveEntriesFromExport)
                 .toggleStyle(.lifeBoardClay)
-            Toggle("Let Eva read your journal", isOn: $controller.policy.permitsJournalEvidenceForEva)
-                .toggleStyle(.lifeBoardClay)
+            Toggle("Let Eva read your journal", isOn: Binding(
+                get: { controller.letsEvaRead && controller.policy.requiresAuthentication == false },
+                set: { isOn in
+                    if isOn == false { controller.stopEva() }
+                    else if controller.policy.confirmedCloudForEva == true { controller.allowEva() }
+                    else { isAskingForEva = true }
+                }
+            ))
+            .toggleStyle(.lifeBoardClay)
+            .disabled(controller.policy.requiresAuthentication)
+            .accessibilityIdentifier("journal.privacy.eva")
+            .confirmationDialog(
+                "Let Eva read your journal?",
+                isPresented: $isAskingForEva,
+                titleVisibility: .visible
+            ) {
+                Button("Allow") {
+                    controller.allowEva()
+                    Task { await Self.shareJournalWithCloud() }
+                }
+                Button("Not now", role: .cancel) {}
+            } message: {
+                Text("When you ask about your days, matching entries go through LifeBoard’s server to OpenAI. Excluded entries never do.")
+            }
             // The Home journal card was hard-coded to a degraded state with no
             // way to grant consent anywhere in the app. This is that switch.
             Toggle("Show Journal on Home", isOn: Binding(
@@ -172,6 +210,16 @@ private struct JournalSharingSection: View {
             .toggleStyle(.lifeBoardClay)
             .accessibilityIdentifier("journal.privacy.homeConsent")
         }
+    }
+}
+
+private extension JournalSharingSection {
+    /// "Allow" here also turns on Journal in Eva’s own sharing choices, so one
+    /// yes is enough. If Eva is not connected yet, its first sheet asks.
+    static func shareJournalWithCloud() async {
+        let access = EvaCloudAccessCoordinator.shared
+        guard access.hasConfirmedCloudConsent, access.selectedGrants.contains(.journal) == false else { return }
+        _ = await access.confirmCloudConsent(grants: access.selectedGrants.union([.journal]), source: .setupCenter)
     }
 }
 

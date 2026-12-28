@@ -252,7 +252,7 @@ enum EvaTurnContextAssembler {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false,
               consent?.grants.contains(.journal) == true,
-              JournalPrivacyPolicyPersistence.load(from: .standard).permitsJournalEvidenceForEva,
+              JournalPrivacyPolicyPersistence.load(from: JournalPrivacyPolicyPersistence.sharedDefaults).sharesWithEva,
               let repository = LLMContextRepositoryFactory.phaseIIRepository else { return nil }
         let snapshots: @Sendable () async throws -> [JournalEntrySnapshot] = {
             try await repository
@@ -260,7 +260,10 @@ enum EvaTurnContextAssembler {
                 .map(JournalEntrySnapshot.init(day:))
         }
         let index = SemanticJournalDerivedIndexRepository(snapshotProvider: snapshots)
-        let references = (try? await index.search(query: trimmed, limit: 8)) ?? []
+        // Only entries about the question leave the device. Without a floor
+        // the eight closest went every time, related or not.
+        let references = (try? await index.search(query: trimmed, limit: 8, minimumSimilarity: 0.42)) ?? []
+        guard references.isEmpty == false else { return nil }
         let events = references.map { reference in
             EvaEvidenceEventPayload(
                 reference: "J-\(reference.entryID.uuidString.prefix(8).uppercased())",

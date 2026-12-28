@@ -2844,6 +2844,66 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(JournalPrivacyPolicyPersistence.load(from: defaults), JournalPrivacyPolicy())
     }
 
+    /// The switch saved to one store and Eva read another, so it did nothing.
+    @MainActor
+    func testLettingEvaReadTheJournalTakesEffectOnceConfirmed() throws {
+        let suite = "LifeOSFoundationTests.JournalEva.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func stored() -> JournalPrivacyPolicy { JournalPrivacyPolicyPersistence.load(from: defaults) }
+
+        // Switched on before the cloud was explained: does not count as a yes.
+        defaults.set(Data(#"{"requiresAuthentication":false,"shieldsAppSwitcher":true,"excludesSensitiveEntriesFromExport":true,"permitsJournalEvidenceForEva":true}"#.utf8), forKey: JournalPrivacyPolicyPersistence.defaultsKey)
+        let controller = JournalPrivacyController(defaults: defaults)
+        XCTAssertFalse(controller.letsEvaRead)
+        XCTAssertFalse(stored().sharesWithEva)
+
+        controller.allowEva()
+        XCTAssertTrue(stored().sharesWithEva)
+        controller.updateAuthenticationRequirement(true)
+        XCTAssertFalse(stored().sharesWithEva, "A locked journal is locked for Eva too")
+        controller.updateAuthenticationRequirement(false)
+        controller.stopEva()
+        XCTAssertFalse(stored().sharesWithEva)
+        XCTAssertEqual(stored().confirmedCloudForEva, true, "Asked once, then remembered")
+    }
+
+    func testEvaReadsTheJournalSettingFromWhereItIsSaved() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LifeBoard/Features/Eva/Context/EvaTurnContextAssembler.swift"), encoding: .utf8)
+        XCTAssertFalse(source.contains("JournalPrivacyPolicyPersistence.load(from: .standard)"))
+    }
+
+    /// A second iPad window keeps its own navigation, not its own journal lock.
+    @MainActor
+    func testJournalLockHoldsInASecondWindow() throws {
+        let names = (0..<2).map { _ in "LifeOSFoundationTests.Window.\(UUID().uuidString)" }
+        defer { names.forEach { UserDefaults().removePersistentDomain(forName: $0) } }
+        let window = try XCTUnwrap(UserDefaults(suiteName: names[0]))
+        let shared = try XCTUnwrap(UserDefaults(suiteName: names[1]))
+        try JournalPrivacyPolicyPersistence.save(.init(requiresAuthentication: true), to: shared)
+
+        XCTAssertFalse(AppRouter(defaults: window, journalDefaults: shared).isJournalAccessUnlocked)
+    }
+
+    func testJournalSearchForEvaDropsUnrelatedEntries() {
+        func chunk(_ id: String, _ vector: [Float]) -> MemoryChunk {
+            MemoryChunk(id: id, entryID: UUID(), chunkIndex: 0, date: Date(), mood: nil, textHash: id, entryTextHash: id,
+                        characterStart: 0, characterEnd: 1, entities: [], topics: [], embeddingModelID: "test",
+                        embeddingRevision: 1, embeddingDimension: 2, language: "en", vector: vector, isStarred: false)
+        }
+        let chunks = [chunk("close", [0.9, 0.436]), chunk("far", [0.2, 0.98]), chunk("same word", [0.1, 0.995])]
+        func ids(_ minimum: Double?) -> Set<String> {
+            Set(HybridMemorySearchService.search(
+                query: "sleep", chunks: chunks, queryVector: [1, 0],
+                lexicalHits: [LexicalHit(chunkID: "same word", reason: .exact)], minimumSimilarity: minimum
+            ).map(\.chunk.id))
+        }
+        XCTAssertEqual(ids(nil), ["close", "far", "same word"], "Journal search itself is unchanged")
+        XCTAssertEqual(ids(0.42), ["close", "same word"])
+    }
+
     @MainActor
     func testRouterRestoresTypedStateAndCoalescesCapture() async throws {
         let suite = "LifeOSFoundationTests.\(UUID().uuidString)"

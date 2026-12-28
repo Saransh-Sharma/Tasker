@@ -263,6 +263,7 @@ public final class AppRouter {
     public let captureRouter: CaptureRouter
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let journalDefaults: UserDefaults
     @ObservationIgnored private let restorationWriter: RestorationWriter
     @ObservationIgnored private var restorationSequence: UInt64 = 0
     @ObservationIgnored private var restorationHandoff: Task<Void, Never>?
@@ -276,6 +277,7 @@ public final class AppRouter {
 
     public init(
         defaults: UserDefaults? = nil,
+        journalDefaults: UserDefaults? = nil,
         preferences: PresentationPreferences? = nil,
         captureRouter: CaptureRouter = CaptureRouter()
     ) {
@@ -283,6 +285,7 @@ public final class AppRouter {
             ?? UserDefaults(suiteName: AppGroupConstants.suiteName)
             ?? .standard
         self.defaults = resolvedDefaults
+        self.journalDefaults = journalDefaults ?? resolvedDefaults
         restorationWriter = RestorationWriter(
             defaults: .init(value: resolvedDefaults)
         )
@@ -737,7 +740,7 @@ extension AppRouter {
     }
 
     private var journalAuthenticationIsRequired: Bool {
-        JournalPrivacyPolicyPersistence.load(from: defaults).requiresAuthentication
+        JournalPrivacyPolicyPersistence.load(from: journalDefaults).requiresAuthentication
     }
 
     private func sanitizeProtectedJournalRoutesForLockedSession() {
@@ -837,6 +840,9 @@ public final class FoundationCoordinator {
         self.captureRouter = captureRouter
         router = AppRouter(
             defaults: UserDefaults(suiteName: "lifeboard.window.\(sceneIdentifier)"),
+            // The journal lock is the person's, not the window's. Read from
+            // the window's own store it was always off here.
+            journalDefaults: JournalPrivacyPolicyPersistence.sharedDefaults,
             preferences: base.preferences,
             captureRouter: captureRouter
         )
