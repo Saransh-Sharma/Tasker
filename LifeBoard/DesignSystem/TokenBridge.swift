@@ -68,11 +68,10 @@ enum TokenBridge {
 
     /// The foundation statics on `SemanticColorTokens`.
     ///
-    /// Note the two deliberate divergences, which are **not** bugs to "fix":
-    /// `inkSecondary` and `inkTertiary` were darkened from the values the
-    /// redesign brief specifies (`#746757` / `#9B8F7E`) because those measured
-    /// 4.446:1 and ~2.95:1 — below the 4.5:1 body floor and the 3:1 non-text
-    /// floor respectively. Adopting the brief verbatim would reintroduce a
+    /// `inkSecondary` and `inkTertiary` are **not** the values the redesign
+    /// brief specifies (`#746757` / `#9B8F7E`). Those measured 4.446:1 and
+    /// ~2.95:1 — below the 4.5:1 body floor and the 3:1 non-text floor
+    /// respectively. Adopting the brief verbatim would reintroduce a
     /// documented accessibility regression.
     static var foundationEntries: [Entry] {
         [
@@ -137,7 +136,12 @@ enum TokenBridge {
         // that they happen to.
         "foundationSurfaceSolid",
         "foundationSurfaceRecessed",
-        "foundationSurfaceSelected"
+        "foundationSurfaceSelected",
+
+        // The semantic roles now read these statics directly, so small text
+        // keeps one contrast contract in both vocabularies.
+        "inkSecondary",
+        "inkTertiary"
     ]
 
     /// Everything else with a role: the migration target is known, but the two

@@ -324,8 +324,10 @@ enum FastingReminderScheduler {
             break
         case .notDetermined:
             // The person just asked for this reminder, so this is the moment
-            // the permission request makes sense.
-            guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+            // the permission request makes sense. A unit-test host has nobody to
+            // answer the prompt, and on a fresh simulator the await never returns.
+            guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+                  (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         default:
             return
         }

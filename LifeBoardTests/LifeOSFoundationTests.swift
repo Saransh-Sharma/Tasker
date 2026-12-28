@@ -5597,7 +5597,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
         }
         let redacted = try await store.load(.journal)
         XCTAssertEqual(redacted?.snapshots.first?.title, "LifeBoard")
-        XCTAssertEqual(redacted?.snapshots.first?.primaryValue, "Hidden. Tap to open.")
+        XCTAssertEqual(redacted?.snapshots.first?.primaryValue, "Hidden")
         XCTAssertNil(redacted?.snapshots.first?.secondaryValue)
 
         let second = SystemSnapshotEnvelope(
@@ -5689,7 +5689,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
             updatedAt: Date()
         )
         XCTAssertEqual(snapshot.redactedForExternalDisplay.title, "LifeBoard")
-        XCTAssertEqual(snapshot.redactedForExternalDisplay.primaryValue, "Hidden. Tap to open.")
+        XCTAssertEqual(snapshot.redactedForExternalDisplay.primaryValue, "Hidden")
     }
 
     func testSystemSurfaceEnvelopeDeduplicatesAndOrdersNewestFirst() throws {
@@ -6341,7 +6341,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(first.effectiveValueType, .rating)
         XCTAssertEqual(first.effectivePrivacyClass, .sensitive)
         XCTAssertFalse(first.permitsHomeProjection)
-        XCTAssertTrue(TrackerTemplate.pain.detail.localizedCaseInsensitiveContains("non-clinical"))
+        XCTAssertEqual(TrackerTemplate.pain.detail, "Rate it from 0 to 10.")
         XCTAssertEqual(TrackerTemplate.allCases.count, 6)
     }
 
