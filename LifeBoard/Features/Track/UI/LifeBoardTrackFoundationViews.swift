@@ -10,6 +10,7 @@ struct TrackFoundationRootView: View {
     @State private var healthStore = HealthCoordinator.shared.connectionStore
     private let sourcePickerRepository: any TypedSourcePickerRepository
     private let onOpenHabitBoard: () -> Void
+    private let router: AppRouter?
     private let onOpenHealth: () -> Void
     /// Pushes a typed route on Track's stack. `nil` only where a host has not
     /// wired a router yet; the Areas links then fall back to local pushes.
@@ -61,6 +62,7 @@ struct TrackFoundationRootView: View {
         lifeMomentRepository: any LifeMomentRepository,
         wellnessRepository: any WellnessRepository,
         initialLens: TrackLens = .today,
+        router: AppRouter? = nil,
         onOpenRoute: ((AppRoute) -> Void)? = nil,
         onOpenHabitBoard: @escaping () -> Void = {},
         onOpenHealth: @escaping () -> Void = {}
@@ -81,6 +83,7 @@ struct TrackFoundationRootView: View {
         self.onOpenHabitBoard = onOpenHabitBoard
         self.onOpenHealth = onOpenHealth
         self.onOpenRoute = onOpenRoute
+        self.router = router
         self.nutritionRepository = nutritionRepository
         self.lifeMomentRepository = lifeMomentRepository
         self.wellnessRepository = wellnessRepository
@@ -263,6 +266,9 @@ struct TrackFoundationRootView: View {
         switch selectedLens {
         case .today:
             TrackDueAndUnresolvedSection(store: store)
+            // Habits are what most visits to Track are for. They used to be a
+            // number halfway down, with logging a screen away.
+            if let router { TrackHabitsTodaySection(router: router) }
             TrackHealthSummarySection(healthStore: healthStore, onOpenHealth: onOpenHealth)
             // A running fast is time-sensitive, so it earns a place in Today.
             // When nothing is running it stays in Body rather than adding a
@@ -1157,6 +1163,25 @@ private struct TrackDueAndUnresolvedSection: View {
                     .accessibilityIdentifier("track.medication.\(event.id.uuidString)")
                 }
             }
+        }
+    }
+}
+
+/// Home's habit cards, logging included, on Track's own stack.
+private struct TrackHabitsTodaySection: View {
+    let router: AppRouter
+    @Environment(\.homeHabitsToday) private var habitsToday
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(PresentationPreferences.self) private var preferences
+
+    var body: some View {
+        if let habitsToday, habitsToday.isAvailable() {
+            HomeHabitsTodaySection(
+                router: router,
+                palette: DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme),
+                destination: .track,
+                viewModel: habitsToday.makeViewModel()
+            )
         }
     }
 }

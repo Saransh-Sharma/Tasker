@@ -273,6 +273,13 @@ extension FoundationShell {
         .environment(\.evaRitualPresenter, EvaRitualRouteFactory.presenter(router: router, planDependencies: planDependencies)))
     }
 
+    private static var habitsTodayCapability: HomeHabitsTodayCapability {
+        HomeHabitsTodayCapability(
+            isAvailable: { CompositionRoot.shared.isConfiguredForRuntime },
+            makeViewModel: { CompositionRoot.shared.makeHabitBoardViewModel() }
+        )
+    }
+
     func destinationRoot(
         _ destination: Destination,
         router: AppRouter
@@ -318,10 +325,7 @@ extension FoundationShell {
                     // Home lives under Features/, which the architecture test
                     // keeps free of the composition root; the shell hands it
                     // the habit board as a capability instead.
-                    .environment(\.homeHabitsToday, HomeHabitsTodayCapability(
-                        isAvailable: { CompositionRoot.shared.isConfiguredForRuntime },
-                        makeViewModel: { CompositionRoot.shared.makeHabitBoardViewModel() }
-                    ))
+                    .environment(\.homeHabitsToday, Self.habitsTodayCapability)
                 }
             )
         } else if destination == .plan,
@@ -367,10 +371,12 @@ extension FoundationShell {
                 nutritionRepository: nutritionRepository,
                 lifeMomentRepository: lifeMomentRepository,
                 wellnessRepository: wellnessRepository,
+                router: router,
                 onOpenRoute: { router.push($0, in: .track) },
                 onOpenHabitBoard: { router.push(.habitBoard, in: .track) },
                 onOpenHealth: { router.push(.health, in: .track) }
-            ))
+            )
+            .environment(\.homeHabitsToday, Self.habitsTodayCapability))
         } else if destination == .track {
             return AnyView(BehaviorAreaRouteView(
                 repository: phaseIIRepository,

@@ -32,6 +32,8 @@ enum HabitResilienceCopy {
 struct HomeHabitsTodaySection: View {
     let router: AppRouter
     let palette: DaypartPalette
+    /// The tab a habit opens on, so Back returns to where it was tapped.
+    let destination: Destination
     @StateObject private var viewModel: HabitBoardViewModel
     @State private var receipt: HomeHabitReceipt?
     @State private var amountEntry: HabitAmountEntryContext?
@@ -43,9 +45,15 @@ struct HomeHabitsTodaySection: View {
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(router: AppRouter, palette: DaypartPalette, viewModel: @autoclosure @escaping () -> HabitBoardViewModel) {
+    init(
+        router: AppRouter,
+        palette: DaypartPalette,
+        destination: Destination = .home,
+        viewModel: @autoclosure @escaping () -> HabitBoardViewModel
+    ) {
         self.router = router
         self.palette = palette
+        self.destination = destination
         _viewModel = StateObject(wrappedValue: viewModel())
     }
 
@@ -203,9 +211,9 @@ struct HomeHabitsTodaySection: View {
             period: viewModel.periodProgress(for: row.habitID),
             smallAmount: viewModel.smallAmount(for: row.habitID),
             fixedWidth: width,
-            // Opens on Home's own stack, like a task does: the habit is the
-            // subject, and Back returns to the day it was tapped from.
-            onOpen: { router.navigate(.habitDetail(row.habitID), in: .home) },
+            // Opens on this tab's own stack, like a task does: the habit is
+            // the subject, and Back returns to the day it was tapped from.
+            onOpen: { router.navigate(.habitDetail(row.habitID), in: destination) },
             onLog: { change in await log(row: row, change: change) },
             onEnterAmount: target.map { target in
                 {
