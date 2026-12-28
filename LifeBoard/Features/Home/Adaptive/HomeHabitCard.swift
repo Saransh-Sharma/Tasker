@@ -15,6 +15,7 @@ struct HomeHabitCard: View {
     let kind: HomeHabitKind
     let amountTarget: HabitTarget?
     let amount: Double
+    var period: HomeHabitCopy.PeriodProgress?
     /// `nil` fills the offered width: the stacked layout at accessibility sizes.
     var fixedWidth: CGFloat? = HomeHabitCard.width
     let onOpen: () -> Void
@@ -46,7 +47,8 @@ struct HomeHabitCard: View {
             isDoneToday: row.isDoneToday,
             slippedToday: slippedToday,
             cleanDays: row.currentStreak,
-            amount: amountReading
+            amount: amountReading,
+            period: period
         )
     }
 
@@ -193,7 +195,8 @@ struct HomeHabitCard: View {
                 HabitRingGeometry.accessibilityValue(value: $0.value, target: $0.target, unit: $0.unit, isTimed: $0.isTimed)
             } ?? (row.isDoneToday ? "Done" : "Not done")
         case .buildCheckIn:
-            return row.isDoneToday ? "Done" : "Not done"
+            let today = row.isDoneToday ? "Done" : "Not done"
+            return period.map { "\(today), \($0.text)" } ?? today
         case .quitCheckIn:
             return row.isDoneToday ? "Stayed clean today" : "Not confirmed yet"
         case .quitLapseOnly:

@@ -130,6 +130,14 @@ public final class HabitBoardViewModel: ObservableObject {
         )
     }
 
+    /// "2 of 3 this week" for a weekly or monthly goal.
+    func periodProgress(for habitID: UUID) -> HomeHabitCopy.PeriodProgress? {
+        guard let goal = HabitPeriodGoal(libraryRow(for: habitID)?.targetConfig) else { return nil }
+        let marks = latestHistoryByHabitID[habitID] ?? libraryRow(for: habitID)?.last14Days ?? []
+        let done = goal.daysDone(in: marks, on: Date())
+        return .init(text: goal.progressText(done: done), isMet: done >= goal.count)
+    }
+
     /// Undo for a check-in: today goes back to not done.
     @discardableResult
     public func resetToday(habitID: UUID) async -> Bool {
@@ -279,6 +287,7 @@ public final class HabitBoardViewModel: ObservableObject {
                             referenceDate: referenceDate,
                             dayCount: span,
                             currentStreak: row.currentStreak,
+                            periodGoal: HabitPeriodGoal(row.targetConfig),
                             calendar: calendar
                         )
                         let metrics = HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)
@@ -310,7 +319,8 @@ public final class HabitBoardViewModel: ObservableObject {
         getHabitHistoryUseCase.execute(
             habitIDs: rows.map(\.habitID),
             endingOn: endingOn,
-            dayCount: historySpan
+            // At least a month, so "of 12 this month" can see its first days.
+            dayCount: max(historySpan, 31)
         ) { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -341,6 +351,7 @@ public final class HabitBoardViewModel: ObservableObject {
                 referenceDate: endingOn,
                 dayCount: max(historySpan, viewportColumnCount),
                 currentStreak: row.currentStreak,
+                periodGoal: HabitPeriodGoal(row.targetConfig),
                 calendar: calendar
             )
             let metrics = HabitBoardPresentationBuilder.metrics(for: historyCells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)

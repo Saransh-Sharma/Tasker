@@ -73,7 +73,8 @@ struct HomeHabitsTodaySection: View {
                       let goal = HabitAmountRule.target(for: target) else { return row.isDoneToday }
                 return (viewModel.todayAmounts[row.habitID] ?? 0) >= goal
             case .buildCheckIn, .quitCheckIn:
-                return row.isDoneToday
+                // A weekly goal already reached asks for nothing more.
+                return row.isDoneToday || viewModel.periodProgress(for: row.habitID)?.isMet == true
             }
         }
     }
@@ -198,6 +199,7 @@ struct HomeHabitsTodaySection: View {
             kind: viewModel.homeKind(for: row.habitID),
             amountTarget: target,
             amount: viewModel.todayAmounts[row.habitID] ?? 0,
+            period: viewModel.periodProgress(for: row.habitID),
             fixedWidth: width,
             // Opens on Home's own stack, like a task does: the habit is the
             // subject, and Back returns to the day it was tapped from.

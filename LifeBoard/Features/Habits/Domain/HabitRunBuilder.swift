@@ -11,13 +11,13 @@ enum HabitRunBuilder {
         calendar: Calendar = .current
     ) -> HabitRun {
         let days = days(for: habit, occurrences: occurrences, policy: policy, referenceDate: referenceDate, calendar: calendar)
-        guard case let .quota(count, period) = habit.targetConfig?.effectiveTarget ?? .binary, period != .day else {
+        guard let goal = HabitPeriodGoal(habit.targetConfig) else {
             return HabitRun.daily(
                 days.map { .init(number: HabitRun.dayNumber(for: $0.date, calendar: calendar), day: $0.day) },
                 allowsCover: habit.kind != .negative
             )
         }
-        return periodicRun(days, count: count, period: period, policy: policy, referenceDate: referenceDate, calendar: calendar)
+        return periodicRun(days, goal: goal, policy: policy, referenceDate: referenceDate, calendar: calendar)
     }
 
     /// One entry per calendar day that has a record, oldest first.
@@ -73,13 +73,12 @@ enum HabitRunBuilder {
 
     private static func periodicRun(
         _ days: [(date: Date, day: HabitRunDay)],
-        count: Int,
-        period: HabitQuotaPeriod,
+        goal: HabitPeriodGoal,
         policy: HabitResiliencePolicy?,
         referenceDate: Date,
         calendar: Calendar
     ) -> HabitRun {
-        let component: Calendar.Component = period == .month ? .month : .weekOfYear
+        let component = goal.component
         guard let first = days.first?.date,
               let firstPeriod = calendar.dateInterval(of: component, for: first) else { return HabitRun() }
         let shownUp = Set(days.filter { $0.day == .done || $0.day == .small }.map(\.date))
@@ -92,7 +91,7 @@ enum HabitRunBuilder {
             // Time off lowers the goal; a whole week away asks for nothing.
             periods.append(.init(
                 showUps: dates.filter(shownUp.contains).count,
-                goal: min(count, length - daysOff)
+                goal: min(goal.count, length - daysOff)
             ))
             start = interval.end
         }

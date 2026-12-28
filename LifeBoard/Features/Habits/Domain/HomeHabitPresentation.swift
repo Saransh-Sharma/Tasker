@@ -40,6 +40,12 @@ enum HomeHabitCopy {
         let isTimed: Bool
     }
 
+    struct PeriodProgress: Equatable {
+        /// "2 of 3 this week".
+        let text: String
+        let isMet: Bool
+    }
+
     static let sectionTitle = String(localized: "Habits today")
     static let allHabits = String(localized: "All habits")
     static let allHandled = String(localized: "All done today")
@@ -50,10 +56,12 @@ enum HomeHabitCopy {
         isDoneToday: Bool,
         slippedToday: Bool,
         cleanDays: Int,
-        amount: Amount?
+        amount: Amount?,
+        period: PeriodProgress? = nil
     ) -> String {
         switch kind {
         case .buildCheckIn:
+            if let period { return period.text }
             return isDoneToday ? String(localized: "Done today") : String(localized: "Hold to mark done")
         case .buildAmount:
             guard let amount else { return isDoneToday ? String(localized: "Done today") : String(localized: "Hold to finish") }

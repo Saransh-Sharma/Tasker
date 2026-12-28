@@ -33,6 +33,7 @@ enum HabitBoardPresentationBuilder {
         referenceDate: Date,
         dayCount: Int,
         currentStreak: Int = 0,
+        periodGoal: HabitPeriodGoal? = nil,
         calendar: Calendar = .current
     ) -> [HabitBoardCell] {
         guard dayCount > 0 else { return [] }
@@ -68,6 +69,17 @@ enum HabitBoardPresentationBuilder {
             )
         }
 
+        if periodGoal != nil {
+            // "3 times a week" leaves four quiet days a week, not four misses.
+            for index in preliminary.indices where preliminary[index].state == .missed {
+                preliminary[index] = HabitBoardCell(
+                    date: preliminary[index].date,
+                    state: .bridge(kind: .single, source: .notScheduled),
+                    isToday: preliminary[index].isToday,
+                    isWeekend: preliminary[index].isWeekend
+                )
+            }
+        }
         bridgeCoveredDays(in: &preliminary, currentStreak: currentStreak)
 
         var streakDepth = 0
