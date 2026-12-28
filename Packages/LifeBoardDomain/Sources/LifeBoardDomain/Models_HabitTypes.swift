@@ -273,6 +273,8 @@ public enum HabitColorFamily: String, Codable, CaseIterable, Hashable, Sendable 
 public enum HabitBridgeSource: String, Codable, Hashable, Sendable {
     case skipped
     case notScheduled
+    /// Not done, but inside the current run: a cover day absorbed it.
+    case covered
 }
 
 public enum HabitBridgeKind: String, Codable, Hashable, Sendable {

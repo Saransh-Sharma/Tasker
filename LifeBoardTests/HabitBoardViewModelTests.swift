@@ -86,8 +86,8 @@ final class HabitBoardViewModelTests: XCTestCase {
         XCTAssertEqual(remapped[4].state, .missed)
         XCTAssertEqual(remapped[5].state, .done(depth: 1))
         XCTAssertEqual(
-            HabitBoardPresentationBuilder.metrics(for: cells),
-            HabitBoardPresentationBuilder.metrics(for: remapped)
+            HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: 1, bestStreak: 1),
+            HabitBoardPresentationBuilder.metrics(for: remapped, currentStreak: 1, bestStreak: 1)
         )
     }
 

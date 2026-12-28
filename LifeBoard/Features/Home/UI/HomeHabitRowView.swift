@@ -486,7 +486,8 @@ struct HomeHabitRowView: View {
                 marks: row.last14Days,
                 cadence: row.cadence,
                 referenceDate: row.dueAt ?? Date(),
-                dayCount: 7
+                dayCount: 7,
+                currentStreak: row.currentStreak
             )
         }
         return row.boardCellsCompact

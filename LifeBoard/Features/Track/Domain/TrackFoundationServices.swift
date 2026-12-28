@@ -7,6 +7,13 @@ public final class CanonicalTrackHabitProjectionService: TrackHabitProjectionSer
         self.repository = repository
     }
 
+    public func storedStreaks() async throws -> [UUID: Int] {
+        let rows: [HabitLibraryRow] = try await withCheckedThrowingContinuation { continuation in
+            repository.fetchHabitLibrary(includeArchived: false) { continuation.resume(with: $0) }
+        }
+        return Dictionary(rows.map { ($0.habitID, $0.currentStreak) }, uniquingKeysWith: { first, _ in first })
+    }
+
     public func occurrenceEvidence(
         from: Date,
         to: Date,
@@ -101,6 +108,12 @@ public final class CanonicalHabitRecoveryMutationApplier: HabitRecoveryMutationA
         self.recomputeStreaks = recomputeStreaks
     }
 
+    public func daysOffChanged(habitID: UUID) async throws {
+        let _: [HabitDefinitionRecord] = try await withCheckedThrowingContinuation { continuation in
+            recomputeStreaks.execute(habitIDs: [habitID]) { continuation.resume(with: $0) }
+        }
+    }
+
     public func recover(habitID: UUID, day: PlanningDay) async throws -> HabitRecoveryReceipt {
         guard let date = day.startDate() else { throw HabitRecoveryMutationError.invalidDay }
         let before = try await summary(habitID: habitID, date: date)
@@ -146,7 +159,7 @@ public final class CanonicalHabitRecoveryMutationApplier: HabitRecoveryMutationA
             }
         }
         _ = try await withCheckedThrowingContinuation { continuation in
-            recomputeStreaks.execute(habitIDs: [receipt.habitID], referenceDate: date) {
+            recomputeStreaks.execute(habitIDs: [receipt.habitID], referenceDate: max(date, Date())) {
                 continuation.resume(with: $0)
             }
         }
@@ -331,32 +344,22 @@ public struct DefaultHabitGradeService: HabitGradeService {
         }
         let grade = eligible.isEmpty ? nil : Double(completed.count) / Double(eligible.count)
 
-        let byDay = Dictionary(relevant.map { ($0.day, $0) }, uniquingKeysWith: { _, newer in newer })
-        var streak = 0
-        var cursor = today
-        while cursor >= firstDay {
-            if policy.isIntentionalOffDay(cursor) {
-                guard let previous = previousDay(cursor, calendar: calendar) else { break }
-                cursor = previous
-                continue
+        // Only the loaded month. `TrackFoundationStore` replaces it with the
+        // habit's stored streak, which counts the whole history.
+        let streak = HabitRun.daily(relevant.compactMap { occurrence in
+            guard let date = occurrence.day.startDate(calendar: calendar) else { return nil }
+            let state: HabitRunDay
+            switch occurrence.resolution {
+            case .completed, .recovered, .abstained: state = .done
+            case .offDay, .paused, .manuallySkipped: state = .off
+            case .partial: state = .small
+            case .unresolved: state = .pending
+            default:
+                if policy.isIntentionalOffDay(occurrence.day) { state = .off }
+                else { state = occurrence.day == today ? .pending : .notDone }
             }
-            guard let occurrence = byDay[cursor], occurrence.isDue else {
-                guard let previous = previousDay(cursor, calendar: calendar) else { break }
-                cursor = previous
-                continue
-            }
-            if [.completed, .recovered, .abstained].contains(occurrence.resolution) {
-                streak += 1
-            } else if [.offDay, .paused, .manuallySkipped, .unresolved].contains(occurrence.resolution) {
-                guard let previous = previousDay(cursor, calendar: calendar) else { break }
-                cursor = previous
-                continue
-            } else {
-                break
-            }
-            guard let previous = previousDay(cursor, calendar: calendar) else { break }
-            cursor = previous
-        }
+            return .init(number: HabitRun.dayNumber(for: date, calendar: calendar), day: state)
+        }).current
 
         let distribution = Dictionary(grouping: relevant, by: \.resolution)
             .mapValues { $0.count }

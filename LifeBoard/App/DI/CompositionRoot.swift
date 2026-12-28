@@ -130,7 +130,10 @@ public final class CompositionRoot: @unchecked Sendable {
     
     /// Configure App composition from the Persistence-owned repository graph.
     @MainActor
-    func configure(with repositories: LifeBoardRepositoryBundle) {
+    func configure(
+        with repositories: LifeBoardRepositoryBundle,
+        habitPolicies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
+    ) {
         logDebug("🔧 CompositionRoot: Starting configuration...")
 
         self.repositoryBundle = repositories
@@ -261,7 +264,8 @@ public final class CompositionRoot: @unchecked Sendable {
             assistantActionRepository: assistantActionRepository,
             externalSyncRepository: externalSyncRepository,
             remindersProvider: remindersProvider,
-            calendarEventsProvider: calendarEventsProvider
+            calendarEventsProvider: calendarEventsProvider,
+            habitPolicies: habitPolicies
         )
 
         // Initialize UseCaseCoordinator
@@ -402,7 +406,11 @@ extension AppBootstrapCoordinator {
         let persistence = LifeBoardPersistenceStack(container: container)
         let repositories = persistence.makeRepositoryBundle(syncModeProvider: syncModeProvider)
         let compatibilityRoot = CompositionRoot.shared
-        compatibilityRoot.configure(with: repositories)
+        let track = CoreDataTrackFoundationRepository(container: container)
+        compatibilityRoot.configure(
+            with: repositories,
+            habitPolicies: { try await track.fetchHabitResiliencePolicies() }
+        )
         try compatibilityRoot.assertV3RuntimeReady()
 
         guard let notificationService = compatibilityRoot.notificationService else {

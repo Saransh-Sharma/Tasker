@@ -52,7 +52,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
         XCTAssertEqual(cells[1].date, date("2026-04-07"))
     }
 
-    func testMetricsTreatSkipAndScheduledOffAsFrozenNotBroken() {
+    func testMetricsCountVisibleDaysAndKeepStoredStreaks() {
         let cells = [
             makeCell("2026-04-01", .done(depth: 1)),
             makeCell("2026-04-02", .done(depth: 2)),
@@ -65,14 +65,33 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
             makeCell("2026-04-09", .done(depth: 2), isToday: true),
         ]
 
-        let metrics = HabitBoardPresentationBuilder.metrics(for: cells)
+        let metrics = HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: 120, bestStreak: 140)
 
-        XCTAssertEqual(metrics.currentStreak, 2)
-        XCTAssertEqual(metrics.bestStreak, 4)
+        XCTAssertEqual(metrics.currentStreak, 120, "Never recounted from the days on screen")
+        XCTAssertEqual(metrics.bestStreak, 140)
         XCTAssertEqual(metrics.totalCount, 6)
         XCTAssertEqual(metrics.weekCount, 4)
         XCTAssertEqual(metrics.monthCount, 6)
         XCTAssertEqual(metrics.yearCount, 6)
+    }
+
+    /// One miss inside a live run is covered; a miss before the run is a miss.
+    func testMissedDayInsideTheCurrentRunShowsAsCovered() {
+        let marks: [HabitDayMark] = [
+            .init(date: date("2026-04-01"), state: .failure),
+            .init(date: date("2026-04-02"), state: .success),
+            .init(date: date("2026-04-03"), state: .failure),
+            .init(date: date("2026-04-04"), state: .success),
+        ]
+        func states(streak: Int) -> [HabitBoardCellState] {
+            HabitBoardPresentationBuilder.buildCells(
+                marks: marks, cadence: .daily(hour: nil, minute: nil), referenceDate: date("2026-04-04"),
+                dayCount: 4, currentStreak: streak, calendar: Self.calendar
+            ).map(\.state)
+        }
+
+        XCTAssertEqual(states(streak: 2), [.missed, .done(depth: 1), .bridge(kind: .single, source: .covered), .done(depth: 2)])
+        XCTAssertEqual(states(streak: 1), [.missed, .done(depth: 1), .missed, .done(depth: 1)])
     }
 
     func testAggregateDaysSummarizesVisibleCompletionsByColumn() {
@@ -98,7 +117,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
                     currentStreak: 2,
                     bestStreak: 2,
                     cells: firstRowCells,
-                    metrics: HabitBoardPresentationBuilder.metrics(for: firstRowCells)
+                    metrics: HabitBoardPresentationBuilder.metrics(for: firstRowCells, currentStreak: 1, bestStreak: 1)
                 ),
                 HabitBoardRowPresentation(
                     habitID: UUID(),
@@ -109,7 +128,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
                     currentStreak: 1,
                     bestStreak: 1,
                     cells: secondRowCells,
-                    metrics: HabitBoardPresentationBuilder.metrics(for: secondRowCells)
+                    metrics: HabitBoardPresentationBuilder.metrics(for: secondRowCells, currentStreak: 1, bestStreak: 1)
                 ),
             ],
             dayCount: 3
@@ -640,7 +659,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
             currentStreak: 1,
             bestStreak: 1,
             cells: cells,
-            metrics: HabitBoardPresentationBuilder.metrics(for: cells)
+            metrics: HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: 1, bestStreak: 1)
         )
     }
 

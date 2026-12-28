@@ -1219,20 +1219,54 @@ public final class DeleteHabitUseCase: @unchecked Sendable {
 }
 
 public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
+    public typealias PolicyReader = @Sendable () async throws -> [HabitResiliencePolicy]
+
     private let habitRepository: HabitRepositoryProtocol
     private let occurrenceRepository: OccurrenceRepositoryProtocol
+    private let policies: PolicyReader?
 
     public init(
         habitRepository: HabitRepositoryProtocol,
-        occurrenceRepository: OccurrenceRepositoryProtocol
+        occurrenceRepository: OccurrenceRepositoryProtocol,
+        policies: PolicyReader? = nil
     ) {
         self.habitRepository = habitRepository
         self.occurrenceRepository = occurrenceRepository
+        self.policies = policies
     }
 
     public func execute(
         habitIDs: [UUID]? = nil,
         referenceDate: Date = Date(),
+        completion: @escaping @Sendable (Result<[HabitDefinitionRecord], Error>) -> Void
+    ) {
+        guard let policies else {
+            recompute(habitIDs: habitIDs, referenceDate: referenceDate, policies: [:], completion: completion)
+            return
+        }
+        Task {
+            do {
+                let byHabit = Dictionary(try await policies().map { ($0.habitID, $0) }) { old, new in
+                    old.updatedAt > new.updatedAt ? old : new
+                }
+                self.recompute(habitIDs: habitIDs, referenceDate: referenceDate, policies: byHabit, completion: completion)
+            } catch {
+                // Without the days off, a holiday would read as a broken run.
+                // The stored numbers are still right, so leave them.
+                logWarning(
+                    event: "habit_streak_policy_read_failed",
+                    message: "Kept stored streaks because days off could not be read",
+                    fields: ["error": error.localizedDescription]
+                )
+                completion(.success([]))
+            }
+        }
+    }
+
+    private func recompute(
+        habitIDs: [UUID]?,
+        referenceDate: Date,
+        policies: [UUID: HabitResiliencePolicy],
         completion: @escaping @Sendable (Result<[HabitDefinitionRecord], Error>) -> Void
     ) {
         habitRepository.fetchAll { result in
@@ -1272,9 +1306,15 @@ public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
                                 calendar: calendar
                             )
                             let masks = HabitRuntimeSupport.masks(from: marks)
-                            let streaks = HabitRuntimeSupport.streaks(from: history, referenceDate: referenceDate, calendar: calendar)
-                            updated.streakCurrent = streaks.current
-                            updated.streakBest = streaks.best
+                            let run = HabitRunBuilder.run(
+                                for: habit,
+                                occurrences: history,
+                                policy: policies[habit.id],
+                                referenceDate: referenceDate,
+                                calendar: calendar
+                            )
+                            updated.streakCurrent = run.current
+                            updated.streakBest = run.best
                             updated.successMask14 = masks.0
                             updated.failureMask14 = masks.1
                             updated.lastHistoryRollDate = calendar.startOfDay(for: referenceDate)
@@ -1648,7 +1688,7 @@ public final class ResolveHabitOccurrenceUseCase: @unchecked Sendable {
                             case .success:
                                 self.recomputeHabitStreaksUseCase.execute(
                                     habitIDs: [habit.id],
-                                    referenceDate: date
+                                    referenceDate: max(date, Date())
                                 ) { recomputeResult in
                                     switch recomputeResult {
                                     case .failure(let error):
@@ -1938,7 +1978,7 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
                             case .success:
                                 self.recomputeHabitStreaksUseCase.execute(
                                     habitIDs: [habit.id],
-                                    referenceDate: date
+                                    referenceDate: max(date, Date())
                                 ) { recomputeResult in
                                     switch recomputeResult {
                                     case .failure(let error):

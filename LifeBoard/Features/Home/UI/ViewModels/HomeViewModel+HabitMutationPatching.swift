@@ -152,7 +152,7 @@ extension HomeViewModel {
             referenceDate: referenceDate,
             fallbackDayCount: 30
         )
-        let metrics = HabitBoardPresentationBuilder.metrics(for: expandedCells)
+        let streak = optimisticStreak(for: row, dayState: optimisticDayState, on: referenceDate)
         let occurrenceState = optimisticOccurrenceState(for: request)
         let state = optimisticHomeHabitState(
             for: row,
@@ -182,14 +182,28 @@ extension HomeViewModel {
             cadenceLabel: row.cadenceLabel,
             dueAt: row.dueAt,
             state: state,
-            currentStreak: metrics.currentStreak,
-            bestStreak: max(row.bestStreak, metrics.bestStreak),
+            currentStreak: streak,
+            bestStreak: max(row.bestStreak, streak),
             last14Days: marks,
             boardCellsCompact: compactCells,
             boardCellsExpanded: expandedCells,
             riskState: riskState,
             helperText: row.helperText
         )
+    }
+
+    /// The stored streak moved by this one tap. The saved value replaces it as
+    /// soon as the shared rule has run.
+    func optimisticStreak(for row: HomeHabitRow, dayState: HabitDayState, on date: Date) -> Int {
+        let wasDone = row.last14Days.contains {
+            Calendar.current.isDate($0.date, inSameDayAs: date) && $0.state == .success
+        }
+        if row.kind == .negative, dayState == .failure { return 0 }
+        switch (wasDone, dayState == .success) {
+        case (false, true): return row.currentStreak + 1
+        case (true, false): return max(0, row.currentStreak - 1)
+        default: return row.currentStreak
+        }
     }
 
     func optimisticHabitDayState(for request: HomeHabitMutationRequest) -> HabitDayState {
@@ -289,6 +303,7 @@ extension HomeViewModel {
             let referenceDay = calendar.startOfDay(for: referenceDate)
             let patched = existingCells.map { cell in
                 let day = calendar.startOfDay(for: cell.date)
+                if day != referenceDay, case .bridge(_, .covered) = cell.state { return cell }
                 return HabitBoardCell(
                     date: day,
                     state: optimisticBoardCellState(

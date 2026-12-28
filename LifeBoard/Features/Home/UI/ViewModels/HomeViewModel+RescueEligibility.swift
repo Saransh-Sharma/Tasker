@@ -98,6 +98,7 @@ extension HomeViewModel {
                 cadence: row.cadence,
                 referenceDate: date,
                 dayCount: 7,
+                currentStreak: row.currentStreak,
                 calendar: calendar
             )
             let expandedCells = HabitBoardPresentationBuilder.buildCells(
@@ -105,6 +106,7 @@ extension HomeViewModel {
                 cadence: row.cadence,
                 referenceDate: date,
                 dayCount: 30,
+                currentStreak: row.currentStreak,
                 calendar: calendar
             )
 

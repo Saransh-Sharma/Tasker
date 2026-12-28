@@ -178,14 +178,17 @@ final class TrackFoundationStore {
                 calendar: .current
             ) ?? [:]
             let policyByHabitID = Dictionary(habitPolicies.map { ($0.habitID, $0) }, uniquingKeysWith: { _, newer in newer })
+            let storedStreaks = try await habitProjectionService?.storedStreaks() ?? [:]
             let grades = evidence.keys.sorted(by: { $0.uuidString < $1.uuidString }).map { habitID in
-                habitGradeEngine.evaluate(
+                var grade = habitGradeEngine.evaluate(
                     habitID: habitID,
                     occurrences: evidence[habitID] ?? [],
                     policy: policyByHabitID[habitID] ?? HabitResiliencePolicy(habitID: habitID),
                     now: Date(),
                     calendar: .current
                 )
+                if let streak = storedStreaks[habitID] { grade.streak = streak }
+                return grade
             }
             let hydrationTotal = hydrationLogs.reduce(0) { partial, log in
                 partial + HydrationMeasurementService.convert(log.amount, from: log.unit, to: .milliliters)
@@ -460,6 +463,7 @@ final class TrackFoundationStore {
         updated.updatedAt = Date()
         do {
             try await repository.saveHabitResiliencePolicy(updated)
+            try await habitRecoveryMutationApplier?.daysOffChanged(habitID: updated.habitID)
             await load()
         } catch { errorMessage = Self.readableFailure(error) }
     }

@@ -50,7 +50,8 @@ struct QuietTrackingRailCardPresentation: Equatable, Identifiable {
             marks: row.last14Days,
             cadence: row.cadence,
             referenceDate: referenceDate,
-            dayCount: 30
+            dayCount: 30,
+            currentStreak: row.currentStreak
         )
     }
 }

@@ -32,6 +32,7 @@ enum HabitBoardPresentationBuilder {
         cadence: HabitCadenceDraft,
         referenceDate: Date,
         dayCount: Int,
+        currentStreak: Int = 0,
         calendar: Calendar = .current
     ) -> [HabitBoardCell] {
         guard dayCount > 0 else { return [] }
@@ -67,6 +68,8 @@ enum HabitBoardPresentationBuilder {
             )
         }
 
+        bridgeCoveredDays(in: &preliminary, currentStreak: currentStreak)
+
         var streakDepth = 0
         for index in preliminary.indices {
             switch preliminary[index].state {
@@ -90,11 +93,13 @@ enum HabitBoardPresentationBuilder {
         return classifyBridgeKinds(in: preliminary)
     }
 
+    /// The streaks are the habit's stored ones. Counting them from `cells`
+    /// capped a 120-day run at the 28 days this screen happens to load.
     static func metrics(
-        for cells: [HabitBoardCell]
+        for cells: [HabitBoardCell],
+        currentStreak: Int,
+        bestStreak: Int
     ) -> HabitBoardRowMetrics {
-        let currentStreak = currentStreak(for: cells)
-        let bestStreak = bestStreak(for: cells)
         let totalCount = cells.filter(\.isSuccess).count
         let weekCount = Array(cells.suffix(7)).filter(\.isSuccess).count
         let monthCount = Array(cells.suffix(30)).filter(\.isSuccess).count
@@ -230,42 +235,25 @@ enum HabitBoardPresentationBuilder {
         }
     }
 
-    private static func currentStreak(for cells: [HabitBoardCell]) -> Int {
-        var streak = 0
-        for cell in cells.reversed() {
-            switch cell.state {
-            case .future:
-                continue
+    /// A day not done inside the current run is one a cover day absorbed. The
+    /// run's length says how far back it reaches, so no second rule is needed.
+    private static func bridgeCoveredDays(in cells: inout [HabitBoardCell], currentStreak: Int) {
+        var remaining = currentStreak
+        for index in cells.indices.reversed() where remaining > 0 {
+            switch cells[index].state {
             case .done:
-                streak += 1
-            case .bridge, .todayPending:
-                continue
+                remaining -= 1
             case .missed:
-                return streak
-            }
-        }
-        return streak
-    }
-
-    private static func bestStreak(for cells: [HabitBoardCell]) -> Int {
-        var best = 0
-        var streak = 0
-
-        for cell in cells {
-            switch cell.state {
-            case .done:
-                streak += 1
-                best = max(best, streak)
-            case .bridge, .todayPending:
-                continue
-            case .missed:
-                streak = 0
-            case .future:
+                cells[index] = HabitBoardCell(
+                    date: cells[index].date,
+                    state: .bridge(kind: .single, source: .covered),
+                    isToday: cells[index].isToday,
+                    isWeekend: cells[index].isWeekend
+                )
+            case .bridge, .todayPending, .future:
                 continue
             }
         }
-
-        return best
     }
 
     private static func classifyBridgeKinds(in cells: [HabitBoardCell]) -> [HabitBoardCell] {

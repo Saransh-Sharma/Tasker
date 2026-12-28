@@ -278,9 +278,10 @@ public final class HabitBoardViewModel: ObservableObject {
                             cadence: row.cadence,
                             referenceDate: referenceDate,
                             dayCount: span,
+                            currentStreak: row.currentStreak,
                             calendar: calendar
                         )
-                        let metrics = HabitBoardPresentationBuilder.metrics(for: cells)
+                        let metrics = HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)
                         return HabitBoardRowPresentation(
                             habitID: row.habitID,
                             title: row.title,
@@ -339,9 +340,10 @@ public final class HabitBoardViewModel: ObservableObject {
                 cadence: row.cadence,
                 referenceDate: endingOn,
                 dayCount: max(historySpan, viewportColumnCount),
+                currentStreak: row.currentStreak,
                 calendar: calendar
             )
-            let metrics = HabitBoardPresentationBuilder.metrics(for: historyCells)
+            let metrics = HabitBoardPresentationBuilder.metrics(for: historyCells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)
             let visibleCells = HabitBoardPresentationBuilder.remapVisibleDisplayDepths(
                 in: Array(historyCells.suffix(viewportColumnCount))
             )

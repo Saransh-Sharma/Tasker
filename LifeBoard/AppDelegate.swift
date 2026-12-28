@@ -1449,20 +1449,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
                 defer { PerformanceTrace.end(interval) }
                 switch result {
                 case .success:
-                    engine.updateStreak { streakResult in
-                        switch streakResult {
-                        case .success:
-                            engine.writeWidgetSnapshot()
-                        case .failure(let error):
-                            logError(
-                                event: "gamification_startup_streak_update_failed",
-                                message: "Gamification startup streak update failed after deferred reconciliation",
-                                fields: [
-                                    "error": error.localizedDescription
-                                ]
-                            )
-                        }
-                    }
+                    // Opening LifeBoard is not showing up. The active-day
+                    // count moves when something is done, never at launch.
+                    engine.writeWidgetSnapshot()
                 case .failure(let error):
                     logError(
                         event: "gamification_startup_reconciliation_failed",

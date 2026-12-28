@@ -40,11 +40,23 @@ public protocol GoalSampleRepository: Sendable {
 
 public protocol TrackHabitProjectionService: Sendable {
     func occurrenceEvidence(from: Date, to: Date, now: Date, calendar: Calendar) async throws -> [UUID: [HabitOccurrenceEvidence]]
+    /// Each habit's one streak, from its whole history.
+    func storedStreaks() async throws -> [UUID: Int]
+}
+
+public extension TrackHabitProjectionService {
+    func storedStreaks() async throws -> [UUID: Int] { [:] }
 }
 
 public protocol HabitRecoveryMutationApplying: Sendable {
     func recover(habitID: UUID, day: PlanningDay) async throws -> HabitRecoveryReceipt
     func revert(_ receipt: HabitRecoveryReceipt) async throws
+    /// Days off are part of the streak rule, so changing them recounts it.
+    func daysOffChanged(habitID: UUID) async throws
+}
+
+public extension HabitRecoveryMutationApplying {
+    func daysOffChanged(habitID: UUID) async throws {}
 }
 
 public protocol HabitGradeService: Sendable {

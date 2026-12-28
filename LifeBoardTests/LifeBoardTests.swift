@@ -3608,23 +3608,11 @@ final class FeatureFlagKillSwitchTests: XCTestCase {
             appDelegateSource.contains("gamification_startup_reconciliation_failed"),
             "Startup path must log reconciliation failures explicitly"
         )
-        XCTAssertTrue(
-            appDelegateSource.contains("gamification_startup_streak_update_failed"),
-            "Startup path must log follow-up streak update failures"
+        XCTAssertFalse(
+            appDelegateSource.contains("engine.updateStreak"),
+            "Opening the app must not count as an active day"
         )
-        let updateStreakRange = appDelegateSource.range(of: "engine.updateStreak { streakResult in")
-        let writeSnapshotRange = updateStreakRange.flatMap {
-            appDelegateSource.range(of: "engine.writeWidgetSnapshot()", range: $0.lowerBound..<appDelegateSource.endIndex)
-        }
-        XCTAssertNotNil(updateStreakRange, "Startup path must update streak after successful reconciliation")
-        XCTAssertNotNil(writeSnapshotRange, "Startup path must write a widget snapshot after the streak result succeeds")
-        if let writeSnapshotRange, let updateStreakRange {
-            XCTAssertGreaterThan(
-                writeSnapshotRange.lowerBound,
-                updateStreakRange.lowerBound,
-                "Startup path must snapshot the reconciled streak rather than the pre-update value"
-            )
-        }
+        XCTAssertTrue(appDelegateSource.contains("engine.writeWidgetSnapshot()"))
     }
 
     private func loadWorkspaceFile(_ relativePath: String) throws -> String {
@@ -10855,7 +10843,8 @@ final class HabitRuntimeRemediationTests: XCTestCase {
             useCase.execute(habitIDs: [habitID], referenceDate: day3, completion: completion)
         }
 
-        XCTAssertEqual(habitRepository.habitsByID[habitID]?.streakCurrent, 0)
+        // One miss is covered; it adds nothing and breaks nothing.
+        XCTAssertEqual(habitRepository.habitsByID[habitID]?.streakCurrent, 2)
         XCTAssertEqual(habitRepository.habitsByID[habitID]?.streakBest, 2)
         XCTAssertNotEqual(habitRepository.habitsByID[habitID]?.failureMask14Raw, 0)
     }
