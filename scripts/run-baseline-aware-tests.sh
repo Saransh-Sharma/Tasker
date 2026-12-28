@@ -12,6 +12,11 @@ DERIVED_DATA="${LIFEBOARD_TEST_DERIVED_DATA:-build/DerivedData/StructuralRefacto
 BASELINE_FILE="${LIFEBOARD_TEST_BASELINE_FILE:-scripts/lifeboard-test-failure-baseline.txt}"
 RESULT_BUNDLE="${LIFEBOARD_TEST_RESULT_BUNDLE:-build/test-results/LifeBoardTests.xcresult}"
 DESTINATION="${LIFEBOARD_TEST_DESTINATION:-platform=iOS Simulator,name=LifeBoard Test iPhone,OS=latest}"
+# One test waiting on a condition that never arrives used to hold a hosted
+# runner until GitHub's six-hour limit, with no record of which test it was.
+# Xcode stops a test at its allowance, records it as failed and continues.
+TEST_ALLOWANCE="${LIFEBOARD_TEST_ALLOWANCE_SECONDS:-120}"
+TEST_ALLOWANCE_MAX="${LIFEBOARD_TEST_ALLOWANCE_MAX_SECONDS:-600}"
 FAILURES_FILE="$(mktemp /tmp/lifeboard-test-failures.XXXXXX)"
 SUMMARY_FILE="$(mktemp /tmp/lifeboard-test-summary.XXXXXX.json)"
 BASELINE_NORMALIZED="$(mktemp /tmp/lifeboard-test-baseline.XXXXXX)"
@@ -50,6 +55,9 @@ xcodebuild \
   -skipPackageUpdates \
   -disableAutomaticPackageResolution \
   -only-testing:LifeBoardTests \
+  -test-timeouts-enabled YES \
+  -default-test-execution-time-allowance "$TEST_ALLOWANCE" \
+  -maximum-test-execution-time-allowance "$TEST_ALLOWANCE_MAX" \
   ${PROFILE_FLAGS[@]+"${PROFILE_FLAGS[@]}"} \
   -resultBundlePath "$RESULT_BUNDLE" \
   test

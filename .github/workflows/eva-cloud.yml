@@ -16,6 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
         with:
@@ -47,6 +48,7 @@ jobs:
 
   ios-guardrails:
     runs-on: macos-26
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v6
         with:

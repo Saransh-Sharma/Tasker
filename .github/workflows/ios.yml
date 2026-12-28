@@ -9,9 +9,16 @@ on:
       - develop
       - fn-*
 
+# A newer push makes the older run's result moot, and hosted macOS runners are
+# scarce enough that a queued job can fail without ever being given one.
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   guardrails:
     runs-on: macos-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -138,6 +145,7 @@ jobs:
 
   unit-tests:
     runs-on: macos-latest
+    timeout-minutes: 180
     needs: guardrails
     steps:
       - name: Checkout
@@ -193,6 +201,7 @@ jobs:
 
   screenshot-smoke:
     runs-on: macos-latest
+    timeout-minutes: 120
     needs: guardrails
     strategy:
       fail-fast: false
@@ -263,6 +272,7 @@ jobs:
 
   perf-gate:
     runs-on: macos-latest
+    timeout-minutes: 30
     needs: guardrails
     steps:
       - name: Checkout
