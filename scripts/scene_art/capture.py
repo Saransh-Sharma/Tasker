@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, time, subprocess, argparse, json, signal
 from scene_routes import expected, variant
-from scene_timing import delay_bins, peak_intervals, peak_trace
+from scene_timing import delay_bins, peak_deltas, peak_intervals, peak_trace
 parser = argparse.ArgumentParser()
 parser.add_argument('udid')
 parser.add_argument('output', type=Path)
@@ -188,6 +188,7 @@ for item in args.shots:
                 if trace := peak_trace(info):
                     report['idle']['peakUs'] = trace
                     report['idle']['peakIntervalsUs'] = peak_intervals(trace)
+                    report['idle']['peakDeltasUs'] = peak_deltas(trace, info['source'])
                 print(route,report['idle'],flush=True)
                 if args.minimum_idle_fps and min(mean,worst) < args.minimum_idle_fps:
                     failures.append(item)

@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-from scene_timing import delay_bins, peak_intervals, peak_trace
+from scene_timing import delay_bins, peak_deltas, peak_intervals, peak_trace
 
 
 def require(condition, message):
@@ -88,6 +88,7 @@ def inspect_sample(folder, scene, asset, started, pid):
     if trace := peak_trace(frame):
         result["peakUs"] = trace
         result["peakIntervalsUs"] = peak_intervals(trace)
+        result["peakDeltasUs"] = peak_deltas(trace, frame["source"])
     for key in ("gpuP95ms", "cpuPercent", "maxDrawableMs", "gapP95ms", "maxGapMs"):
         value = float(frame[key])
         require(math.isfinite(value) and value >= 0, f"Invalid {key}")

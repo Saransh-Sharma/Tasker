@@ -2,7 +2,7 @@
 
 import unittest
 
-from scene_timing import delay_bins, peak_intervals, peak_trace
+from scene_timing import delay_bins, peak_deltas, peak_intervals, peak_trace
 
 
 class FrameTimingTests(unittest.TestCase):
@@ -44,6 +44,30 @@ class FrameTimingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 delay_bins(dict(idleSeconds=14, delayBins45=bad))
 
+    def test_breakdown_reconstructs_the_gap_without_double_counting(self):
+        trace = self.sample()
+        changes = peak_deltas(trace, "completion")
+        self.assertEqual(changes["drawableWait"], 120000)
+        self.assertEqual(changes["encoding"], -500)
+        self.assertEqual(changes["observation"], 0)
+        self.assertEqual(sum(changes.values()), 130000)
+        trace["before"]["gpuEnd"] = 2800
+        trace["after"]["gpuEnd"] = 132820
+        changes = peak_deltas(trace, "completion")
+        self.assertEqual(changes["gpuExecution"], -500)
+        self.assertEqual(changes["gpuEndToCallback"], -20)
+        self.assertEqual(sum(changes.values()), 130000)
+
+    def test_presentation_breakdown_excludes_late_callback_and_actor(self):
+        trace = self.sample(source="drawable", peakAfterUs="10000,11000,132000,132500,160000,189000,134000,100")
+        changes = peak_deltas(trace, "drawable")
+        self.assertNotIn("observation", changes)
+        self.assertNotIn("encodedToCallback", changes)
+        self.assertEqual(changes["encodedToPresentation"], -500)
+        self.assertEqual(sum(changes.values()), 130000)
+        with self.assertRaises(ValueError):
+            peak_deltas(trace, "other")
+
     def test_timer_and_main_actor_delivery(self):
         before = "-300,0,1000,2000,3000,4000,4000,600,-250,3100,3200,3300,3400,3500,3900,_,3600,-900,-500,1"
         after = "10000,11000,132000,132500,133000,134000,134000,100,10500,133001,133002,133003,133004,133005,133006,_,_,_,_,0"
@@ -67,6 +91,10 @@ class FrameTimingTests(unittest.TestCase):
         cpu_before = older[:-1] + "8,1"
         cpu_after = after[:-1].replace("_,_,_,_,", "_,_,5000,9000,") + "_,6000,_,_,_,132820,450,1"
         measured = peak_intervals(self.sample(peakBeforeUs=cpu_before, peakAfterUs=cpu_after))
+        changes = peak_deltas(self.sample(peakBeforeUs=cpu_before, peakAfterUs=cpu_after), "completion")
+        self.assertEqual(changes["timerLateness"], 3600)
+        self.assertEqual(changes["actorWait"], -399)
+        self.assertEqual(sum(changes.values()), 130000)
         self.assertEqual(measured["wakeToTimer"], 3000)
         self.assertEqual(measured["mainCPUFromWake"], 450)
         for invalid in (cpu_after.replace("450,1", "-1,1"), cpu_after.replace("6000,", "_,"),

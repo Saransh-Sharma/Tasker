@@ -139,3 +139,56 @@ def peak_intervals(trace):
         # Duration and offsets round separately to whole microseconds.
         durations["encodedToGpuStart"] = max(0, last["gpuEnd"] - last["gpuDuration"] - last["encoded"])
     return durations
+
+
+def peak_deltas(trace, source):
+    """Partition a peak into signed changes in stage duration, in microseconds.
+
+    Each value compares two frames. Equal delays cancel. For a presentation
+    the final offset is relative to GPU end (encoding on older traces).
+    Callback delivery and main-actor work need not precede presentation.
+    """
+    if source not in ("completion", "drawable"):
+        raise ValueError("Unknown event source")
+    before, after = trace["before"], trace["after"]
+
+    def both(key):
+        return before.get(key) is not None and after.get(key) is not None
+
+    stages = {}
+    previous = 0
+
+    def advance(name, difference):
+        nonlocal previous
+        stages[name] = difference - previous
+        previous = difference
+
+    def stamp(name, key):
+        advance(name, after[key] - before[key])
+
+    if both("deadline") and both("delivered"):
+        stamp("deadlineGap", "deadline")
+        stamp("timerLateness", "delivered")
+        stamp("timerToOffer", "offered")
+    else:
+        stamp("offerGap", "offered")
+    if both("worker"):
+        stamp("workerWait", "worker")
+    stamp("preparation", "requested")
+    stamp("drawableWait", "acquired")
+    stamp("encoding", "encoded")
+    if both("gpuEnd"):
+        end = after["gpuEnd"] - before["gpuEnd"]
+        advance("gpuQueue", end - (after["gpuDuration"] - before["gpuDuration"]))
+        advance("gpuExecution", end)
+    if source == "drawable":
+        stamp("gpuEndToPresentation" if both("gpuEnd") else "encodedToPresentation", "point")
+    else:
+        stamp("gpuEndToCallback" if both("gpuEnd") else "encodedToCallback", "callback")
+        if both("entered"):
+            for name, key in (("probeWait", "locked"), ("probeHold", "unlocked"),
+                              ("beforeFinish", "finish"), ("mailbox", "released"),
+                              ("beforeEnqueue", "enqueue"), ("actorWait", "entered")):
+                stamp(name, key)
+        stamp("observation", "point")
+    return stages
