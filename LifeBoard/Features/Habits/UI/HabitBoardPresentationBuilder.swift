@@ -217,7 +217,7 @@ enum HabitBoardPresentationBuilder {
         }
     }
 
-    private static func shouldOccur(
+    static func shouldOccur(
         on date: Date,
         cadence: HabitCadenceDraft,
         calendar: Calendar

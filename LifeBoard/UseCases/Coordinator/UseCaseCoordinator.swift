@@ -150,6 +150,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
     public let getHabitSignalsInRange: GetHabitSignalsInRangeUseCase
     public let getHabitLibrary: GetHabitLibraryUseCase
     public let recomputeHabitStreaks: RecomputeHabitStreaksUseCase
+    public let restoreHabitHistory: RestoreHabitHistoryUseCase
     public let buildHabitHomeProjection: BuildHabitHomeProjectionUseCase
     public let generateOccurrences: GenerateOccurrencesUseCase
     public let resolveOccurrence: ResolveOccurrenceUseCase
@@ -318,6 +319,12 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             policies: v2Dependencies.habitPolicies
         )
         self.recomputeHabitStreaks = recomputeHabitStreaks
+        self.restoreHabitHistory = RestoreHabitHistoryUseCase(
+            habitRepository: v2Dependencies.habitRepository,
+            scheduleRepository: v2Dependencies.scheduleRepository,
+            occurrenceRepository: v2Dependencies.occurrenceRepository,
+            checkInLog: v2Dependencies.gamificationRepository
+        )
         let syncHabitSchedule = SyncHabitScheduleUseCase(
             habitRepository: v2Dependencies.habitRepository,
             scheduleRepository: v2Dependencies.scheduleRepository,

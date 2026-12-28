@@ -37,7 +37,9 @@ private final class UserDefaultsWriteProxy: @unchecked Sendable {
 /// Enhanced dependency container supporting Clean Architecture
 public final class CompositionRoot: @unchecked Sendable {
     private enum HabitRuntimeBootstrapRepair {
-        static let repairKey = "lifeboard.habit.runtime.bootstrap_repair.v1"
+        /// v2 also restores deleted habit days and recounts every streak with
+        /// the shared rule.
+        static let repairKey = "lifeboard.habit.runtime.bootstrap_repair.v2"
     }
 
     // MARK: - Singleton
@@ -330,16 +332,21 @@ public final class CompositionRoot: @unchecked Sendable {
                     fields: ["error": error.localizedDescription]
                 )
             case .success:
-                self?.useCaseCoordinator.recomputeHabitStreaks.execute(referenceDate: Date()) { recomputeResult in
-                    switch recomputeResult {
-                    case .failure(let error):
+                guard let coordinator = self?.useCaseCoordinator else { return }
+                Task {
+                    do {
+                        try await coordinator.restoreHabitHistory.execute()
+                        let _: [HabitDefinitionRecord] = try await withCheckedThrowingContinuation { continuation in
+                            coordinator.recomputeHabitStreaks.execute(referenceDate: Date()) { continuation.resume(with: $0) }
+                        }
+                        defaultsWriter.set(true, forKey: HabitRuntimeBootstrapRepair.repairKey)
+                    } catch {
+                        // Not marked done, so the next launch tries again.
                         logWarning(
                             event: "habit_runtime_bootstrap_recompute_failed",
-                            message: "Failed one-time habit streak recompute during startup",
+                            message: "Failed one-time habit history repair during startup",
                             fields: ["error": error.localizedDescription]
                         )
-                    case .success:
-                        defaultsWriter.set(true, forKey: HabitRuntimeBootstrapRepair.repairKey)
                     }
                 }
             }

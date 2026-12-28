@@ -1801,7 +1801,7 @@ public final class ResolveHabitOccurrenceUseCase: @unchecked Sendable {
         }
     }
 
-    private static func makeMaterializedOccurrence(
+    static func makeMaterializedOccurrence(
         habitID: UUID,
         template: ScheduleTemplateDefinition,
         rules: [ScheduleRuleDefinition],
