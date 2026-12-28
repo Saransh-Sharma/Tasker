@@ -39,7 +39,7 @@ BRIEFS = {
 
 def catalog():
     source = (ROOT / 'Packages/LifeBoardDomain/Sources/LifeBoardDomain/HomeDashboardContracts.swift').read_text()
-    rows = re.findall(r'\.init\(kind: \.(\w+), title: "([^"]+)", category: \.\w+, supportedSizes: (allSizes|\[[^\]]+\])', source)
+    rows = re.findall(r'\.init\(kind: \.(\w+), title: (?:String\(localized: )?"([^"]+)"\)?, category: \.\w+, supportedSizes: (allSizes|\[[^\]]+\])', source)
     return [(kind, title, list(SIZES) if sizes == 'allSizes' else re.findall(r'\.(\w+)', sizes)) for kind, title, sizes in rows]
 
 

@@ -54,12 +54,32 @@ extension ChatView {
 
     @MainActor
     func submitStarterPrompt(_ starter: EvaStarterPrompt) {
+        guard pendingCloudSend == nil, !isGenerationInFlight else { return }
+        guard prompt.isEmpty, slashDraft == nil else {
+            starterReplacement = StarterReplacement(starter: starter, threadID: currentThread?.id,
+                                                    draft: prompt, command: slashDraft)
+            return
+        }
+        prepareStarter(starter)
+        generate()
+    }
+
+    @MainActor
+    func replaceDraft(with choice: StarterReplacement) {
+        starterReplacement = nil
+        guard pendingCloudSend == nil, !isGenerationInFlight,
+              choice.matches(threadID: currentThread?.id, draft: prompt, command: slashDraft) else { return }
+        // Replacing text is a separate decision from sending it.
+        prepareStarter(choice.starter)
+    }
+
+    @MainActor
+    private func prepareStarter(_ starter: EvaStarterPrompt) {
         projectLookupTask?.cancel()
         slashDraft = nil
         commandFeedback = nil
         prompt = starter.submissionText
         isPromptFocused = true
-        generate()
     }
 
     @MainActor

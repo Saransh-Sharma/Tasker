@@ -239,16 +239,10 @@ struct JournalModuleView: View {
 
     private func journalSurface(palette: DaypartPalette) -> some View {
         VStack(spacing: 0) {
-            // Five lenses do not fit one iPhone row at larger text sizes; the
-            // row scrolls rather than truncating "Calendar" to "Calen…".
-            ViewThatFits(in: .horizontal) {
-                sectionPicker
-                ScrollView(.horizontal) { sectionPicker.fixedSize(horizontal: true, vertical: false) }
-                    .scrollIndicators(.hidden)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .featureHeaderArtwork(.journal, enabled: privacy.state == .unlocked)
+            sectionPicker
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .featureHeaderArtwork(.journal, enabled: privacy.state == .unlocked)
 
             if let receipt {
                 ReceiptBar(
@@ -839,7 +833,6 @@ struct JournalModuleView: View {
                         .textFieldStyle(.plain)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)
-                        .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                         .accessibilityLabel("Search journal")
                     Button { showsVoiceSearch = true } label: {
                         Image(systemName: "mic.circle").frame(width: 44, height: 44)
@@ -866,6 +859,8 @@ struct JournalModuleView: View {
                     .accessibilityLabel("Journal filters")
                     .accessibilityValue(filterAccessibilityValue)
                 }
+                .tint(palette.color(for: .foreground))
+                .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                 searchStatus(palette: palette)
                 if store.days.isEmpty {
                     // "Try another search" is wrong advice when nothing was
@@ -1013,10 +1008,12 @@ struct JournalModuleView: View {
     private func insights(palette: DaypartPalette) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                let snapshot = store.insights
-                HStack(spacing: 12) {
-                    insightTile("Days", value: "\(snapshot.daysWritten)", symbol: "calendar", palette: palette)
-                    insightTile("Words", value: "\(snapshot.totalWords)", symbol: "text.word.spacing", palette: palette)
+                if !store.allDays.isEmpty {
+                    let snapshot = store.insights
+                    HStack(spacing: 12) {
+                        insightTile("Days", value: "\(snapshot.daysWritten)", symbol: "calendar", palette: palette)
+                        insightTile("Words", value: "\(snapshot.totalWords)", symbol: "text.word.spacing", palette: palette)
+                    }
                 }
                 if store.proactiveInsights.isEmpty == false {
                     VStack(alignment: .leading, spacing: 12) {
@@ -1054,15 +1051,16 @@ struct JournalModuleView: View {
                 // The preview is built by the store when the days or saved
                 // versions change; this body only reads it.
                 if let report = store.selectedReflection ?? store.reflectionPreview {
-                    weeklyReflection(report: report, palette: palette)
+                    weeklyReflection(report: report, palette: palette) { showsTextComposer = true }
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 120)
                         .onAppear { store.refreshReflectionPreview() }
                 }
-                Text("Worked out on \(DeviceNoun.this) from your entries.")
-                    .font(.caption)
-                    .foregroundStyle(palette.color(for: .foregroundSecondary))
+                if !store.allDays.isEmpty {
+                    Text("Worked out on \(DeviceNoun.this) from your entries.")
+                        .font(.caption).foregroundStyle(palette.color(for: .foregroundSecondary))
+                }
             }
             .padding(20)
         }

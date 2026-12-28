@@ -4,6 +4,22 @@ import MLXLMCommon
 
 @MainActor
 final class ChatTranscriptSnapshotTests: XCTestCase {
+    func testHistorySearchExcludesPendingDeletionAndRestoresOnUndo() {
+        let kept = LifeBoard.Thread()
+        let hidden = LifeBoard.Thread()
+        kept.messages = [Message(role: .user, content: "Friday café meeting", thread: kept)]
+        hidden.messages = [Message(role: .user, content: "Friday notes", thread: hidden)]
+        let threads = [kept, hidden]
+        let matches = ChatsListView.listedThreads(threads, excluding: [hidden.id], query: "friday")
+        XCTAssertEqual(matches.map(\.id), [kept.id])
+        XCTAssertEqual(ChatsListView.messageHits(in: matches, query: "friday").map(\.threadID), [kept.id])
+        let restored = ChatsListView.listedThreads(threads, excluding: [], query: "Friday")
+        XCTAssertEqual(restored.map(\.id), [kept.id, hidden.id])
+        XCTAssertEqual(ChatsListView.messageHits(in: restored, query: "Friday").count, 2)
+        XCTAssertEqual(ChatsListView.listedThreads(threads, excluding: [], query: "CAFE").map(\.id), [kept.id])
+        XCTAssertTrue(ChatsListView.listedThreads(threads, excluding: [], query: "Saturday").isEmpty)
+    }
+
     func testSnapshotPrecomputesRenderModelsAndUndoTimerFlag() {
         let thread = LifeBoard.Thread()
         thread.messages = [

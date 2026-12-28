@@ -5,7 +5,7 @@
 **Audience:** Product, design, engineering, accessibility, and QA
 **Capability status:** Current workspace
 **Source authority:** DESIGN.md, Swift tokens/components, and current product chapters
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-27 for Adaptive Depth. The broader behavior review is dated 2026-08-13.
 
 **Normative tokens:** [DESIGN.md](../../DESIGN.md)
 
@@ -63,6 +63,28 @@ Route by stable typed identity. Select a cross-root destination before appending
 
 The scenic warm-paper canvas supplies emotional context and daypart atmosphere. Functional system appearance remains independent. Keep high-frequency content on readable paper/clay and reserve clear negative space around greetings and large metrics.
 
+### Adaptive Depth across tasks
+
+The [visual contract](../../DESIGN.md#adaptive-depth) defines the shared valley,
+the different amounts of drift and the safe reading areas. The [screen gallery](blender/current/README.md)
+shows the latest simulator treatment. Use it to check the transition between
+tasks as well as the individual screens.
+
+| When someone… | Preserve | Check during the transition |
+|---|---|---|
+| Opens Home or returns to a tab | The camera, the greeting and the next action | Resume the existing visual phase. Hidden roots stop producing frames. |
+| Scrolls a plan or reviews a trend | Time labels, selection, axes and source labels | Only the scenic plane moves with parallax. A chart remains readable over its full range. |
+| Starts a capture | Input focus, draft content, keyboard clearance and the commit action | Yield decorative space to the title. Dismissing the sheet restores the original navigation position. |
+| Starts an Eva conversation | Consent, the draft, selectable text and command results | Let the welcome art give way to the transcript. Streaming uses light motion. The composer stays clear of the keyboard. |
+| Opens a detail, settings or an empty state | Back control, error explanation and next action | Simplify the sky and reduce drift. Keep illustrations clear of the title, status and recovery controls. |
+| Changes visual detail or accessibility settings | Content, order, focus, hit areas and current scroll position | Switch material or stop motion without resetting the screen or saved preference. |
+
+Check motion with the same content and camera as the still image. Verify the
+reading field against the brightest reflection and the darkest shadow. A
+[route receipt](blender/idle.md) confirms which fixture ran. The
+[interaction checklist](blender/interaction-matrix.md) covers touch, keyboard,
+interruption and accessibility behavior that needs separate testing.
+
 ### Surfaces
 
 Use:
@@ -71,7 +93,7 @@ Use:
 - embedded clay wells for local controls or subordinate values;
 - reading/grouped paper for related content;
 - raised clay for one decision or movable widget;
-- floating clay/glass only for chrome and transient control;
+- regular glass for a single hero, independent floating widgets and control chrome, with stable opaque fallbacks,
 - semantic destructive surfaces only during destructive work.
 
 Avoid full-width cards around every section, nested cards, ornamental gradients behind body text, and deep shadows in scroll-heavy content.
@@ -176,6 +198,12 @@ Locked is a privacy state with no content-derived preview. Denied is a permissio
 
 ## Motion and haptics
 
+A one-shot effect acknowledges a change in state and then settles. The shared
+atmosphere continues while the screen is visible and motion is allowed. Its
+idle budget applies only to scenery. Never use a scenic timer to drive VoiceOver
+announcements, chart updates, text entry, gesture tracking or semantic progress.
+For timing, power constraints and fallbacks, follow the [motion budget](../../DESIGN.md#motion-budget).
+
 Named motion roles:
 
 - press: 90–140 ms;
@@ -204,7 +232,7 @@ Approved signature effects:
 - `chartRevealSweep`;
 - `liquidGlassRefract`;
 - `cardMorphWarp`;
-- `paperGrain` (static; the only non-one-shot treatment);
+- `paperGrain` (static texture);
 - `dissolveAway`;
 - `triageSettle` (Inbox under-deck plane only).
 

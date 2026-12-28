@@ -1834,13 +1834,12 @@ private struct WeeklyWorkspaceComposer: View {
             Image(systemName: "plus")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            TextField(
-                WeeklyWorkspaceCopy.placementHint(
-                    dayName: WeeklyWorkspaceSectionCopy.shortDayName(store: store, store.selectedDay)
-                ),
-                text: $composerText,
-                axis: .vertical
+            let hint = WeeklyWorkspaceCopy.placementHint(
+                dayName: WeeklyWorkspaceSectionCopy.shortDayName(store: store, store.selectedDay)
             )
+            TextField(hint, text: $composerText,
+                      prompt: Text(hint).foregroundColor(Color(SemanticColorTokens.inkSecondary)),
+                      axis: .vertical)
             .font(.subheadline)
             .focused($composerFocused)
             // `onSubmit` never fires on a vertical-axis field, so Return used to

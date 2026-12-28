@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 
@@ -30,10 +29,9 @@ struct LifeThreadComposerHost: View {
     @Binding var showsDocumentScanner: Bool
     @Binding var lifeBoardActionReceipt: ActionReceipt?
     @FocusState.Binding var lifeThreadComposerIsFocused: Bool
-    /// Nil where the host is mounted without a reporting scroll view (regular
-    /// width, and any root that has not opted in). Absent an observer the
-    /// composer simply never compresses, which is the correct default.
+    /// Without a reporting scroll view, keep the full composer visible.
     var scrollObserver: ComposerScrollObserver? = nil
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Namespace private var composerMorph
@@ -320,7 +318,7 @@ extension LifeThreadComposerHost {
                         HighlightingTextView(
                             text: $composer.draftText,
                             highlights: CaptureHighlightMapper.highlights(for: composer.draftText),
-                            placeholder: composerPlaceholder(for: composer.destination),
+                            placeholder: visibleComposerHint,
                             palette: CaptureHighlightMapper.palette,
                             isEditable: composerFieldIsEnabled,
                             identifier: "home.lifeThread.composer",
@@ -332,20 +330,18 @@ extension LifeThreadComposerHost {
                         )
                     } else {
                         TextField(text: $composer.draftText, axis: .vertical) {
-                            Text(composerPlaceholder(for: composer.destination))
+                            Text(visibleComposerHint)
                                 .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                         }
                             .lineLimit(1...4)
                             .focused($lifeThreadComposerIsFocused)
-                            // Always "send"; with nothing to send, Return just
-                            // closes the keyboard. A label that switched to
-                            // "done" on an empty draft never reached the key —
-                            // UIKit reads it once, as the keyboard comes up —
-                            // so the key said "done" and then sent.
+                            // UIKit reads the Return label once on focus.
+                            // Keep Send stable as the draft changes.
                             .submitLabel(.send)
                             .onSubmit { submitLifeThreadComposer(router: router) }
                     }
                 }
+                    .accessibilityLabel(Text(composerPlaceholder(for: composer.destination)))
                     .disabled(composerFieldIsEnabled == false)
                     .keyboardBar(
                         isFocused: $lifeThreadComposerIsFocused,

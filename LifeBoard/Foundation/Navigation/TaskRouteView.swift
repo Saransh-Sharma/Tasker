@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 
@@ -290,6 +289,7 @@ extension TaskRouteView {
                             Text(project.name).tag(project.id)
                         }
                     }
+                    .tint(Color(SemanticColorTokens.inkPrimary))
                     .onChange(of: editor.draft.projectID) {
                         editor.draft.projectName = editor.projects.first {
                             $0.id == editor.draft.projectID
@@ -318,7 +318,7 @@ extension TaskRouteView {
                 if expandedFields.contains("Repeat") || editor.draft.repeatPattern != nil {
                     TaskEditorRecurrenceSection(editor: editor)
                 }
-                DisclosureGroup("More") {
+                DisclosureGroup {
                 VStack(alignment: .leading, spacing: 16) {
                     TaskEditorControls.header("Details", symbol: "slider.horizontal.3")
                     Picker(
@@ -375,6 +375,8 @@ extension TaskRouteView {
                 .taskEditorSurface()
 
                 TaskEditorRelationsSection(editor: editor, showsTags: false)
+                } label: {
+                    Text("More").foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                 }
 
                 // Commit-first: the switch moves at once, the write follows, and a
@@ -408,7 +410,7 @@ extension TaskRouteView {
             .padding(.vertical, 16)
             .padding(.bottom, 70)
         }
-        .background(Color(SemanticColorTokens.foundationSurfaceSolid).ignoresSafeArea())
+        .background { FeatureScenicCanvas(.tasks) }
     }
 
     private func commitCompletion(_ isComplete: Bool) {

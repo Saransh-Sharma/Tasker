@@ -63,7 +63,7 @@ struct LLMSettingsView: View {
             }
             .padding(.bottom, spacing.s24)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle(assistantIdentity.snapshot.displayName)
         .accessibilityIdentifier("llmSettings.view")
         #if os(iOS)
@@ -402,7 +402,7 @@ struct LLMPersonalMemorySettingsView: View {
             }
             .padding(.bottom, spacing.s24)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("What \(assistantIdentity.snapshot.displayName) knows about you")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -641,7 +641,7 @@ struct LLMDataPrivacySettingsView: View {
             }
             .padding(.bottom, spacing.s24)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Data & privacy")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

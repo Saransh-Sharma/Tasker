@@ -180,7 +180,7 @@ struct OnboardingInstallModelView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .accessibilityIdentifier("llm.modelPicker.view")
         #if os(iOS) || os(visionOS)
         .toolbar {
@@ -250,7 +250,7 @@ private struct InstalledModelStatusRow: View {
             Spacer()
             Text(entry.compatibility.statusBadgeTitle ?? String(localized: "Installed"))
                 .font(.lifeboard(.caption1))
-                .foregroundStyle(entry.compatibility.canActivate ? Color.lifeboard(.accentPrimary) : Color.lifeboard(.statusWarning))
+                .foregroundStyle(Color.lifeboard(.textPrimary))
         }
     }
 }
@@ -292,10 +292,10 @@ private struct LLMModelOptionCard: View {
 
                     Text(badgeTitle)
                         .font(.lifeboard(.caption1))
-                        .foregroundStyle(isDisabled ? Color.lifeboard(.statusWarning) : Color.lifeboard(.accentPrimary))
+                        .foregroundStyle(Color.lifeboard(.textPrimary))
                         .padding(.horizontal, Theme.Spacing.sm)
                         .padding(.vertical, Theme.Spacing.xs)
-                        .background(isDisabled ? Color.lifeboard(.accentWash) : Color.lifeboard(.accentWash))
+                        .background(isDisabled ? Color.lifeboard(.surfaceSecondary) : Color.lifeboard(.accentWash))
                         .clipShape(Capsule())
                         .accessibilityIdentifier(isDefaultModel ? "llm.modelPicker.recommendedBadge" : "")
                 }
@@ -309,11 +309,11 @@ private struct LLMModelOptionCard: View {
                    isDisabled {
                     Text(statusReason)
                         .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color.lifeboard(.statusWarning))
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
                 } else {
                     Text(entry.model.onboardingSubtitle)
                         .font(.lifeboard(.caption2))
-                        .foregroundStyle(Color.lifeboard(.textQuaternary))
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
                 }
 
                 HStack {
@@ -324,7 +324,7 @@ private struct LLMModelOptionCard: View {
                     if entry.model.sourceModelID != nil {
                         Text("Converted version")
                             .font(.lifeboard(.caption2))
-                            .foregroundStyle(Color.lifeboard(.textQuaternary))
+                            .foregroundStyle(Color.lifeboard(.textSecondary))
                     }
                 }
             }
@@ -338,7 +338,6 @@ private struct LLMModelOptionCard: View {
                 RoundedRectangle(cornerRadius: Theme.CornerRadius.lg, style: .continuous)
                     .stroke(isSelected ? Color.lifeboard(.accentPrimary) : Color.lifeboard(.borderSubtle), lineWidth: 1)
             )
-            .opacity(isDisabled ? 0.78 : 1)
         }
         .disabled(isDisabled)
         .accessibilityIdentifier(isDefaultModel ? "llm.modelPicker.recommendedRow" : "")

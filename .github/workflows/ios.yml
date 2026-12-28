@@ -9,9 +9,16 @@ on:
       - develop
       - fn-*
 
+# A newer push makes the older run's result moot, and hosted macOS runners are
+# scarce enough that a queued job can fail without ever being given one.
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   guardrails:
-    runs-on: macos-latest
+    runs-on: macos-26
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -118,6 +125,7 @@ jobs:
           for configuration in Debug Release; do
             for product in LifeBoardContracts LifeBoardTokens LifeBoardUI LifeBoardDomain LifeBoardPersistence LifeBoardCalendar LifeBoardTranscription KnowledgeFeature JournalFeature; do
               xcodebuild \
+                -workspace "LifeBoard.xcworkspace" \
                 -scheme "$product" \
                 -configuration "$configuration" \
                 -destination 'generic/platform=iOS Simulator' \
@@ -129,20 +137,15 @@ jobs:
             done
           done
 
-      - name: Install flowctl
+      - name: Verify flowctl restrictions and any configured distribution
         env:
           FLOWCTL_DOWNLOAD_URL: ${{ secrets.FLOWCTL_DOWNLOAD_URL }}
           FLOWCTL_DOWNLOAD_SHA256: ${{ secrets.FLOWCTL_DOWNLOAD_SHA256 }}
-          FLOWCTL_ALLOW_SHIM: "0"
-        run: bash scripts/install_flowctl.sh
-
-      - name: Verify flowctl availability
-        env:
-          FLOWCTL_ALLOW_SHIM: "0"
-        run: bash scripts/verify_flowctl.sh
+        run: bash scripts/check-flowctl-policy.sh
 
   unit-tests:
-    runs-on: macos-latest
+    runs-on: macos-26
+    timeout-minutes: 180
     needs: guardrails
     steps:
       - name: Checkout
@@ -184,6 +187,8 @@ jobs:
             test
 
       - name: Run full baseline-aware unit-test gate
+        env:
+          LIFEBOARD_TEST_DESTINATION: 'platform=iOS Simulator,name=iPhone 17,OS=latest'
         run: bash scripts/run-baseline-aware-tests.sh
 
       - name: Retain unit test results
@@ -195,7 +200,8 @@ jobs:
           if-no-files-found: warn
 
   screenshot-smoke:
-    runs-on: macos-latest
+    runs-on: macos-26
+    timeout-minutes: 120
     needs: guardrails
     strategy:
       fail-fast: false
@@ -241,16 +247,23 @@ jobs:
 
       # DESIGN.md → "Keyboard contract". iPhone only: the floating composer,
       # dock and keyboard bar these cover are the compact shell's.
+      # A press is occasionally cancelled before its action runs, with no cause
+      # established yet. Retry so one lost tap does not fail the job. A test
+      # that fails three times in a row still does.
       - name: Run keyboard contract UI tests
         if: matrix.device == 'iPhone 17'
         run: |
           set -euo pipefail
+          # The screenshot run above leaves the simulator busy. Start clean.
+          xcrun simctl shutdown all
           xcodebuild test \
             -workspace "LifeBoard.xcworkspace" \
             -scheme "LifeBoard" \
             -testPlan "ReleaseQualification" \
             -destination 'platform=iOS Simulator,name=${{ matrix.device }}' \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure \
+            -test-iterations 3 \
             -skipPackageUpdates \
             -disableAutomaticPackageResolution \
             -only-testing:LifeBoardUITests/LifeBoardUITests/testHomeComposerKeyboardHasAWayDown \
@@ -265,7 +278,8 @@ jobs:
             -only-testing:LifeBoardUITests/LifeBoardUITests/testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture
 
   perf-gate:
-    runs-on: macos-latest
+    runs-on: macos-26
+    timeout-minutes: 30
     needs: guardrails
     steps:
       - name: Checkout

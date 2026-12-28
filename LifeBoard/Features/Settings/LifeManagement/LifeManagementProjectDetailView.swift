@@ -133,7 +133,7 @@ struct LifeManagementProjectDetailView: View {
                     .padding(.vertical, spacing.s16)
                     .lifeboardReadableContent(maxWidth: 920, alignment: .center)
                 }
-                .background(Color.lifeboard(.bgCanvas))
+                .background { FeatureScenicCanvas(.tasks) }
                 .navigationTitle(row.project.name)
                 .navigationBarTitleDisplayMode(.inline)
             } else {

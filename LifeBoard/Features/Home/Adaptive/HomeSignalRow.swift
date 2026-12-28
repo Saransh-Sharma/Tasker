@@ -68,6 +68,10 @@ struct HomeSignalRow: View {
     @Environment(\.lifeboardLayoutClass) private var layoutClass
 
     var body: some View {
+        row.lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
+    }
+
+    @ViewBuilder private var row: some View {
         let slots = presentedSlots
         if dynamicTypeSize.isAccessibilitySize {
             // One column, not two. `DESIGN.md`: at large text sizes use one

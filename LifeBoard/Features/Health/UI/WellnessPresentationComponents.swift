@@ -316,3 +316,42 @@ struct WellnessCustomizationView: View {
 /// premise is tactility. The tape is the right instrument for this: almost every
 /// entry is a small move from the last reading, which is a scrub, not a typing
 /// task. The keyboard stays one tap away on the readout for the times it isn't.
+
+enum WellnessSection: String, CaseIterable, Identifiable {
+    case body, workouts, sleep, movement
+
+    var artwork: DashboardWidgetKind {
+        switch self {
+        case .body: .bodyMetric
+        case .workouts: .workout
+        case .sleep: .sleep
+        case .movement: .movement
+        }
+    }
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .body: String(localized: "Body")
+        case .workouts: String(localized: "Workouts")
+        case .sleep: String(localized: "Sleep")
+        case .movement: String(localized: "Movement")
+        }
+    }
+    var addTitle: String {
+        switch self {
+        case .body: String(localized: "Add value")
+        case .workouts: String(localized: "Add workout")
+        case .sleep: String(localized: "Add sleep note")
+        case .movement: String(localized: "Add movement")
+        }
+    }
+    var healthDomain: HealthDomain {
+        switch self {
+        case .body: .body
+        case .workouts: .workouts
+        case .sleep: .sleep
+        case .movement: .activity
+        }
+    }
+}

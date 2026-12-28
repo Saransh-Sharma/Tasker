@@ -2318,8 +2318,7 @@ public final class PresentationPreferences {
         }
         #endif
         daypartSelection = resolvedSelection
-        renderingTier = resolvedDefaults.string(forKey: FoundationPreferenceKey.renderingTier)
-            .flatMap(AmbientRenderingTier.init(rawValue:)) ?? .ambient2D
+        renderingTier = .initial(in: resolvedDefaults, allowPreview: defaults == nil)
         fullMotionEnabled = resolvedDefaults.object(forKey: FoundationPreferenceKey.fullMotion) as? Bool ?? true
     }
 

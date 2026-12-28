@@ -44,12 +44,8 @@ enum ClayColorTokens {
     // domain accent below.
     static let navy = adaptive(light: "#2B2118", dark: "#F4EBDD", darkHighContrast: "#FFFFFF")
     static let navySoft = adaptive(light: "#4A3A2A", dark: "#E7DFD1", darkHighContrast: "#FFFFFF")
-    static let navyMuted = adaptive(light: "#746757", dark: "#C6BBA8", darkHighContrast: "#E8E0D2")
-    // #9B8F7E measured 2.7–2.95:1 on the clay canvases (below the 3:1 floor);
-    // this is the value `SemanticColorTokens.inkTertiary` was already darkened to.
-    // The routine/task/personal `deep` inks below were darkened for the same
-    // reason: they are label text on their own `softSurface` (2.6, 3.6, 4.4:1).
-    static let textTertiary = adaptive(light: "#8D806E", dark: "#96907F", darkHighContrast: "#C9C2B2")
+    static let navyMuted = Color(SemanticColorTokens.inkSecondary)
+    static let textTertiary = Color(SemanticColorTokens.inkTertiary)
     static let canvas = adaptive(light: "#FFF7D8", dark: "#0E1220", darkHighContrast: "#080B15")
     static let warmCanvas = adaptive(light: "#FAF2DA", dark: "#111624", darkHighContrast: "#0A0E1A")
     static let coolCanvas = adaptive(light: "#F5ECC9", dark: "#0E1220", darkHighContrast: "#080B15")

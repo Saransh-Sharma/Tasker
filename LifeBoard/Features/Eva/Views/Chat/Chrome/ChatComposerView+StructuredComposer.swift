@@ -58,8 +58,10 @@ extension ChatComposerView {
                 structuredPromptField
                 if dynamicTypeSize.isAccessibilitySize {
                     HStack(spacing: Theme.Spacing.xs) {
+                        Spacer(minLength: 0)
                         structuredComposerActions
                     }
+                    .padding(.horizontal, Theme.Spacing.sm)
                 } else {
                     structuredComposerActions
                 }
@@ -123,6 +125,7 @@ extension ChatComposerView {
         TextField(composerPlaceholder, text: $prompt, prompt: Text(composerPlaceholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
             .focused($isPromptFocused)
             .accessibilityIdentifier("eva.structured.composer")
+            .accessibilityHint("Type / for commands")
             .textFieldStyle(.plain)
             .lifeboardFont(.body)
             .foregroundStyle(Color.lifeboard(.textPrimary))
@@ -220,7 +223,8 @@ extension ChatComposerView {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .lifeboardFont(.sectionTitle)
+                .font(.title3.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Color.lifeboard(.link, on: .dockChrome))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -299,13 +303,7 @@ extension ChatComposerView {
                 .fontWeight(.semibold)
                 .foregroundStyle(EvaChatSunriseGlass.primary)
                 .frame(width: 40, height: 40)
-                .lifeboardPremiumSurface(
-                    cornerRadius: 20,
-                    fillColor: EvaChatSunriseGlass.assistantSurface,
-                    strokeColor: EvaChatSunriseGlass.assistantBorder,
-                    accentColor: EvaChatSunriseGlass.primary,
-                    level: .e1
-                )
+                .lifeBoardWidgetGlass(cornerRadius: 20)
         }
         .padding(.leading, Theme.Spacing.sm)
         .padding(.bottom, Theme.Spacing.xs)

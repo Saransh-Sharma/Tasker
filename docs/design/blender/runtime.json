@@ -1,0 +1,4121 @@
+{
+  "source_revision": "27fd56813c8afd3f6fad3ed91b3eed738b0c4908",
+  "assets": {
+    "LifeBoard/Assets.xcassets/3D_icons/charts.imageset/charts.png": {
+      "path": "LifeBoard/Assets.xcassets/3D_icons/charts.imageset/charts.png",
+      "sha256": "a31fe96bd75ba4cb1d6964c4868f0c8c1493e5aa4fece4265f6189d27644f130",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    "LifeBoard/Assets.xcassets/3D_icons/chat.imageset/chat.png": {
+      "path": "LifeBoard/Assets.xcassets/3D_icons/chat.imageset/chat.png",
+      "sha256": "e227a2bb48233e0c465e83b96652386991cd1b4549a46f9865db208ccbb88d3c",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    "LifeBoard/Assets.xcassets/3D_icons/inbox.imageset/inbox.png": {
+      "path": "LifeBoard/Assets.xcassets/3D_icons/inbox.imageset/inbox.png",
+      "sha256": "1ee87978be03c023d9257f0dffd4261c7eb0f2f17f772b95cb3a7e052976d6e7",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    "LifeBoard/Assets.xcassets/3D_icons/plus.imageset/plus.png": {
+      "path": "LifeBoard/Assets.xcassets/3D_icons/plus.imageset/plus.png",
+      "sha256": "21ac337dc42392f489dfe40920d6e9e310b531ce31ca9da594e48af8c6a4af0f",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    "LifeBoard/Assets.xcassets/3D_icons/search.imageset/search.png": {
+      "path": "LifeBoard/Assets.xcassets/3D_icons/search.imageset/search.png",
+      "sha256": "e88f054271c38f356f487224b1bcd317ec89b73d8c509223401ba26b1ebba8af",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    "LifeBoard/Assets.xcassets/3D_icons/settings.imageset/settings.png": {
+      "path": "LifeBoard/Assets.xcassets/3D_icons/settings.imageset/settings.png",
+      "sha256": "b12587873f7b8ca911f9e6be14a5617d44b428bd45bc4c32d38bd16beb2febc0",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/dark@1x.png",
+      "sha256": "39453ce3817554f8043a299a54bd7a1c57150baec12b894483e5125c56a835dc",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "bodyMetric-dark-header.png",
+      "master_sha256": "5dc0368518e7e082a51027d988e71a26f9248404b3079525f749edcb051d3357"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/dark@2x.png",
+      "sha256": "7b2390da6f4d4d6ba227fc7d9f21c99f0283bb5318cf3af078f64ff1f9bc534c",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "bodyMetric-dark-header.png",
+      "master_sha256": "5dc0368518e7e082a51027d988e71a26f9248404b3079525f749edcb051d3357"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/dark@3x.png",
+      "sha256": "0b4aea8ff477052905a8b3c7e68051d8b5787180d09dca4032bae4b9ae93a86e",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "bodyMetric-dark-header.png",
+      "master_sha256": "5dc0368518e7e082a51027d988e71a26f9248404b3079525f749edcb051d3357"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/light@1x.png",
+      "sha256": "4dec66d4c0b9357c71274d06380f3d15042877aea2e6b29947d7e9d014a1150c",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "bodyMetric-light-header.png",
+      "master_sha256": "70e7c76174e17b17b082cccabac2b1d87df77a45d277c563a68be5391c5a2315"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/light@2x.png",
+      "sha256": "ef6fb3010bfff755dde6924e3a3c22f9d1679f5b77029a3a15d87b2f50399cb5",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "bodyMetric-light-header.png",
+      "master_sha256": "70e7c76174e17b17b082cccabac2b1d87df77a45d277c563a68be5391c5a2315"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_bodyHeader.imageset/light@3x.png",
+      "sha256": "8b479eca46cd3d5173e61f5598be8e01dc6bebd4b258cd586b9485fb14eb4053",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "bodyMetric-light-header.png",
+      "master_sha256": "70e7c76174e17b17b082cccabac2b1d87df77a45d277c563a68be5391c5a2315"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/dark@1x.png",
+      "sha256": "be4b9ba25121f3ee53ebfd3387cd8618b658fb8feb0c237fb01c959599f11c82",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "capture-dark-header.png",
+      "master_sha256": "c7a8d0805a7a9fa95fc22df0aa8518a4351d7227aec6c6ffd783e3047910315e"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/dark@2x.png",
+      "sha256": "7fc245eb0b7d8f91927d50e5b1f1e6e5fc29d20a92df1ae5eda579908469d6e7",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "capture-dark-header.png",
+      "master_sha256": "c7a8d0805a7a9fa95fc22df0aa8518a4351d7227aec6c6ffd783e3047910315e"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/dark@3x.png",
+      "sha256": "98b1bdea7c61cd83a76ff9c9ee0ca19dbc7aa98082c94e2ce3e01eb998b2466e",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "capture-dark-header.png",
+      "master_sha256": "c7a8d0805a7a9fa95fc22df0aa8518a4351d7227aec6c6ffd783e3047910315e"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/light@1x.png",
+      "sha256": "b0682e78b0b313ccd377177063c68ce3d4f03f1b4b6298760742541b30687990",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "capture-light-header.png",
+      "master_sha256": "ffa8b184403745ab984c89bdee02799c0c31a3fd86a58f5079c6bd872b493524"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/light@2x.png",
+      "sha256": "8129faba4c2500b816b206c9bbec449e947bcf9cc28b79fa6ff4cd0cdd7486ba",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "capture-light-header.png",
+      "master_sha256": "ffa8b184403745ab984c89bdee02799c0c31a3fd86a58f5079c6bd872b493524"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_captureHeader.imageset/light@3x.png",
+      "sha256": "a7f5dd795b5f070b2ecab57215e74750da708a71f93bc4ca919b8d5783afcc37",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "capture-light-header.png",
+      "master_sha256": "ffa8b184403745ab984c89bdee02799c0c31a3fd86a58f5079c6bd872b493524"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/dark@1x.png",
+      "sha256": "9e2d1e72519a44d65b2cba429de9edf351911b50dcf13caf875bc284ee3145b1",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "care-dark-header.png",
+      "master_sha256": "39fd363225a979b7ec7ca45644413b0c0b3f34967551f4e6e5caa46681c980c5"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/dark@2x.png",
+      "sha256": "b634d4da85d357aa22276a341c4a5c33e61a69ca7711743efad9ef96d91dc306",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "care-dark-header.png",
+      "master_sha256": "39fd363225a979b7ec7ca45644413b0c0b3f34967551f4e6e5caa46681c980c5"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/dark@3x.png",
+      "sha256": "a332a64e8824c209203d14de19179da5d27c3254da886c22791b2d9cf4d76895",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "care-dark-header.png",
+      "master_sha256": "39fd363225a979b7ec7ca45644413b0c0b3f34967551f4e6e5caa46681c980c5"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/light@1x.png",
+      "sha256": "62a050c09e5ab6981b7330013f57aaf5c5eb574752c3656822208fc8eee71361",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "care-light-header.png",
+      "master_sha256": "a36ac5e98a73e38d6b7c7d954cc3020563b34c6fe31594dee8b169edf3a755bc"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/light@2x.png",
+      "sha256": "de46a2075ad001e2b893cfad5a8d04e01966b1d91b70f2f5cc28a5be48870191",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "care-light-header.png",
+      "master_sha256": "a36ac5e98a73e38d6b7c7d954cc3020563b34c6fe31594dee8b169edf3a755bc"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_careHeader.imageset/light@3x.png",
+      "sha256": "edfb9ed84dde56a373e13ce73ec6846e9ad1fa34ff694c9520fc07934e62bdee",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "care-light-header.png",
+      "master_sha256": "a36ac5e98a73e38d6b7c7d954cc3020563b34c6fe31594dee8b169edf3a755bc"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/dark@1x.png",
+      "sha256": "ba31772195cac0a19bedc8835767e5b4869c22c1e2eec81e6ff844b2e1cfa26c",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "eva-dark-header.png",
+      "master_sha256": "1af2c5c7066bf1b9d828b696fbc5125bef01cda52de28f7525011fc05f833313"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/dark@2x.png",
+      "sha256": "6067ff93f76743fe5830247a8778c353feffd63d3c50423aa2f1e6ca89791fa0",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "eva-dark-header.png",
+      "master_sha256": "1af2c5c7066bf1b9d828b696fbc5125bef01cda52de28f7525011fc05f833313"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/dark@3x.png",
+      "sha256": "637f7ece039515c36af684dc9e02171099df18290ca6ab0ae038dbaf76c9ab46",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "eva-dark-header.png",
+      "master_sha256": "1af2c5c7066bf1b9d828b696fbc5125bef01cda52de28f7525011fc05f833313"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/light@1x.png",
+      "sha256": "e5f01e3554e9db55f6230f36056f526ea3843c11457a619e8becfccf57c7cfdf",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "eva-light-header.png",
+      "master_sha256": "4bc6320484a43c62b302cdd7da2c35e52a41ce7989e95ba4518e2fb9bd2fda58"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/light@2x.png",
+      "sha256": "2c31e1ce3091706ddc68725a7d0c3b6ef159ebbfd1b02e5e3c6616e741e13be3",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "eva-light-header.png",
+      "master_sha256": "4bc6320484a43c62b302cdd7da2c35e52a41ce7989e95ba4518e2fb9bd2fda58"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_evaHeader.imageset/light@3x.png",
+      "sha256": "62da2215b9f32405f577dea1cf97484166adaa471e29d6999c96dbdd0d0d0b87",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "eva-light-header.png",
+      "master_sha256": "4bc6320484a43c62b302cdd7da2c35e52a41ce7989e95ba4518e2fb9bd2fda58"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/dark@1x.png",
+      "sha256": "e75142e55fbe73406899fd759011721cb68c3f20c1c35e757d606eaf64a677c2",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "fasting-dark-header.png",
+      "master_sha256": "25060e4dd29e0f02734ac58721913baf58d4f1a82094a9de1b9a35014cd84996"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/dark@2x.png",
+      "sha256": "1a45a8dbe3d1c1ff75860ccf8ababf874b0352375cafc4a0d21320f5576ca94a",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "fasting-dark-header.png",
+      "master_sha256": "25060e4dd29e0f02734ac58721913baf58d4f1a82094a9de1b9a35014cd84996"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/dark@3x.png",
+      "sha256": "effb0cd5091cdc5134eb1d0149ce87a90ee2c89b8a1f81a76b9b1c76d9a6ee77",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "fasting-dark-header.png",
+      "master_sha256": "25060e4dd29e0f02734ac58721913baf58d4f1a82094a9de1b9a35014cd84996"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/light@1x.png",
+      "sha256": "9e37ae10ef548700ab06384edfc32df05d12c2370c1f6cfc81918cea4c708d64",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "fasting-light-header.png",
+      "master_sha256": "64a657f768226a72a0e6a0933ba92f2eb0cab025d49a1f682e9b364f08b9b062"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/light@2x.png",
+      "sha256": "d055d963fe263488f0c04f0179cccf7cdfd7df7f238b2ad1fde093671e1790e8",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "fasting-light-header.png",
+      "master_sha256": "64a657f768226a72a0e6a0933ba92f2eb0cab025d49a1f682e9b364f08b9b062"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_fastingHeader.imageset/light@3x.png",
+      "sha256": "9a5bbaabdfa99465c473e256dbca0cc9d9c83f0d9108281f0559f5c2bacaae8e",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "fasting-light-header.png",
+      "master_sha256": "64a657f768226a72a0e6a0933ba92f2eb0cab025d49a1f682e9b364f08b9b062"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/dark@1x.png",
+      "sha256": "68e3a8fd11b051b50288995b21b7bffd5647042970c02f5f87cff619873f85dc",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "goals-dark-header.png",
+      "master_sha256": "54bda04a2307471a3de1f68162a46500d009f742e74cff2d778519807f4bc252"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/dark@2x.png",
+      "sha256": "3d858baecdce28316a99cc99bada0aa4a8f9cb9ad63addb7764eff8a363ace31",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "goals-dark-header.png",
+      "master_sha256": "54bda04a2307471a3de1f68162a46500d009f742e74cff2d778519807f4bc252"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/dark@3x.png",
+      "sha256": "504166a4f2acd53aa3f201483251a13c83e1f173ad172a80adfac65dadb6df47",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "goals-dark-header.png",
+      "master_sha256": "54bda04a2307471a3de1f68162a46500d009f742e74cff2d778519807f4bc252"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/light@1x.png",
+      "sha256": "1a664ae46a7928985dae9154faa3a7af0cd1bc526b80c69c4811f3608af3e4ec",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "goals-light-header.png",
+      "master_sha256": "0c65bff97d41102e2d51a7f14acc01f0095780a4892d346428bc2315d7d94561"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/light@2x.png",
+      "sha256": "8769eb4a42edd9a55393d487e8f2632af6e4a9fde974d480a7dfbecd4eee39a8",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "goals-light-header.png",
+      "master_sha256": "0c65bff97d41102e2d51a7f14acc01f0095780a4892d346428bc2315d7d94561"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_goalsHeader.imageset/light@3x.png",
+      "sha256": "f5fefdcba839fb937d89e1f35a5de966c509c0bf14c03094f3e6d1c862a3fef3",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "goals-light-header.png",
+      "master_sha256": "0c65bff97d41102e2d51a7f14acc01f0095780a4892d346428bc2315d7d94561"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/dark@1x.png",
+      "sha256": "f4a2eb405425a15ea34396e015933d86531c13c9c4e9c07273e043939484a44b",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "home-dark-header.png",
+      "master_sha256": "9c9cf8a45870611afcc9b53447d73c98227b63b3e489922b1cc126d7482ba81a"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/dark@2x.png",
+      "sha256": "18b8640326c104a5b8b178a8dcfdc2318fc3be1e90ceb03b28c81308cbdb387d",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "home-dark-header.png",
+      "master_sha256": "9c9cf8a45870611afcc9b53447d73c98227b63b3e489922b1cc126d7482ba81a"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/dark@3x.png",
+      "sha256": "f7d9f2a031940afa5771bc5720555d75edd36befe60934e2b6e17aff3b659cca",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "home-dark-header.png",
+      "master_sha256": "9c9cf8a45870611afcc9b53447d73c98227b63b3e489922b1cc126d7482ba81a"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/light@1x.png",
+      "sha256": "70a31b9b2855c33d0dc875d5c04a9beef74ede6942c09a52f04e509957a2f7ac",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "home-light-header.png",
+      "master_sha256": "3d4a7cd1bfb2ee344ec7431b533217cfe68c72c5d9c13e7e152e439657170c61"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/light@2x.png",
+      "sha256": "dcabd3790e372f6e20249b7cc122557f3a033d088341f0fd5028c9db77871c39",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "home-light-header.png",
+      "master_sha256": "3d4a7cd1bfb2ee344ec7431b533217cfe68c72c5d9c13e7e152e439657170c61"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_homeHeader.imageset/light@3x.png",
+      "sha256": "cc2b5ead5515f946f3389785f30369a91bf0a4ca8f3893ef71b1e317cf2afba8",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "home-light-header.png",
+      "master_sha256": "3d4a7cd1bfb2ee344ec7431b533217cfe68c72c5d9c13e7e152e439657170c61"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/dark@1x.png",
+      "sha256": "361f22b452d9b8bb60b67e13c1383482126558f02527d32cdc81614f60d9d76c",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "insights-dark-header.png",
+      "master_sha256": "663f7bb1e36c83694438c2ad0f923ec367ddb68664e4ed67252065ded67b4523"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/dark@2x.png",
+      "sha256": "ed40f22115868a222324fcd03a816fdf66dc98e555ffd74ff4f97e78dfc240ea",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "insights-dark-header.png",
+      "master_sha256": "663f7bb1e36c83694438c2ad0f923ec367ddb68664e4ed67252065ded67b4523"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/dark@3x.png",
+      "sha256": "dd556049aa88d48bbf603894e6012f140300655540291538eea4d7e8ced2e73f",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "insights-dark-header.png",
+      "master_sha256": "663f7bb1e36c83694438c2ad0f923ec367ddb68664e4ed67252065ded67b4523"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/light@1x.png",
+      "sha256": "ed56827f0077a75f7e0c9c4203e6cdce3763620da37b78908072c50504768ad5",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "insights-light-header.png",
+      "master_sha256": "7d6bdb8c6d4c3a74a64b8ce89919e7c9b3b05cb6083ab0cd4cf2793f0c90ba00"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/light@2x.png",
+      "sha256": "773bc44da845d80daedb7738dc47dfb460c45c577815305179e83735c61fa039",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "insights-light-header.png",
+      "master_sha256": "7d6bdb8c6d4c3a74a64b8ce89919e7c9b3b05cb6083ab0cd4cf2793f0c90ba00"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_insightsHeader.imageset/light@3x.png",
+      "sha256": "e11626607777a0305d8f8eb50f623c8e2e166171e298e67024edcbf319ac27fa",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "insights-light-header.png",
+      "master_sha256": "7d6bdb8c6d4c3a74a64b8ce89919e7c9b3b05cb6083ab0cd4cf2793f0c90ba00"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/dark@1x.png",
+      "sha256": "50e5a7da0cbdda99144db57b8c5bb961ab0f4fe82aa16d13d44a54cf95292e60",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "journal-dark-header.png",
+      "master_sha256": "ec0560a8d4a90b74c79b89861791b647f6cbacc9b5550c84a0df57892f83f55b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/dark@2x.png",
+      "sha256": "3f38f269b60cb1be0854ad5808c6f52d986daeca8fde5cb75869176a38ae630a",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "journal-dark-header.png",
+      "master_sha256": "ec0560a8d4a90b74c79b89861791b647f6cbacc9b5550c84a0df57892f83f55b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/dark@3x.png",
+      "sha256": "46624ea1a82be0d02d317fd49c6bdf4126c24b1608f6ee5ff12d0bae74ed9cdd",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "journal-dark-header.png",
+      "master_sha256": "ec0560a8d4a90b74c79b89861791b647f6cbacc9b5550c84a0df57892f83f55b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/light@1x.png",
+      "sha256": "6b504b969cefe4f39d9ce33e9cf1a69dcae16d15762f7864ba6b3d2d6f1902b3",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "journal-light-header.png",
+      "master_sha256": "3a39b260e8921c16b68f6843952df3fcb7b89f1a177d38a59e631487aae06554"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/light@2x.png",
+      "sha256": "83d877d376754bcfb220ea9f8c30348643844082f809b95bb1b28f8bde4eb19d",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "journal-light-header.png",
+      "master_sha256": "3a39b260e8921c16b68f6843952df3fcb7b89f1a177d38a59e631487aae06554"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_journalHeader.imageset/light@3x.png",
+      "sha256": "0451195cde5223e1c1b04b8cc24693a808a60e9dae71fb0d9409e597c7a605f5",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "journal-light-header.png",
+      "master_sha256": "3a39b260e8921c16b68f6843952df3fcb7b89f1a177d38a59e631487aae06554"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/dark@1x.png",
+      "sha256": "9c65674bbec01a9bab3b88c7af2d0d913e7f6c23a44c1d303baf4f45df964462",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "moment-dark-header.png",
+      "master_sha256": "e79b81c9fd1bd21f840753110fa9c7558c60c0b917b368ada84d3de0a30a0dcd"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/dark@2x.png",
+      "sha256": "8d7473ce165314f1d7be88cf40ea507adcab959ad1e6b47d824635f18327636c",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "moment-dark-header.png",
+      "master_sha256": "e79b81c9fd1bd21f840753110fa9c7558c60c0b917b368ada84d3de0a30a0dcd"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/dark@3x.png",
+      "sha256": "a1480c61f5ac14fa104334f928a4bf4f773607cade3790670c1f464500edfbd5",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "moment-dark-header.png",
+      "master_sha256": "e79b81c9fd1bd21f840753110fa9c7558c60c0b917b368ada84d3de0a30a0dcd"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/light@1x.png",
+      "sha256": "c0f5bb921dc2e2cec2bef0635b9e6a52771c6f3f36bedd2b2f1bc4628fd685f6",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "moment-light-header.png",
+      "master_sha256": "1a3557d0211d6e61913f974d4302a81353a77be146b5dea4c9dfd82403989ff2"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/light@2x.png",
+      "sha256": "83e9cc740d57e75eb2ef040946a891fd48e99c85324965215a0f9336de4022b9",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "moment-light-header.png",
+      "master_sha256": "1a3557d0211d6e61913f974d4302a81353a77be146b5dea4c9dfd82403989ff2"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_momentHeader.imageset/light@3x.png",
+      "sha256": "a1d7f914d951ea9cda49897387bdd28922e21cea5939909345cd56e8b54aff74",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "moment-light-header.png",
+      "master_sha256": "1a3557d0211d6e61913f974d4302a81353a77be146b5dea4c9dfd82403989ff2"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/dark@1x.png",
+      "sha256": "60329a203d2dc0ded5a4d72266c28c3ddcc867139137fca1fc087681330051cf",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "movement-dark-header.png",
+      "master_sha256": "1e9b9939225262483106482f2bf462bdd380e3ef6442c6a3a1604060f488f9be"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/dark@2x.png",
+      "sha256": "25afbfcd73551d1fd8002ad9f9100c3140dd19410ee45a49a82b9daf4dad5362",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "movement-dark-header.png",
+      "master_sha256": "1e9b9939225262483106482f2bf462bdd380e3ef6442c6a3a1604060f488f9be"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/dark@3x.png",
+      "sha256": "ddc56a720d959bfdca8ccadc548348cb0c207981a120b3435363fd7629c8ee42",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "movement-dark-header.png",
+      "master_sha256": "1e9b9939225262483106482f2bf462bdd380e3ef6442c6a3a1604060f488f9be"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/light@1x.png",
+      "sha256": "eb7a68a216e1af13e79d3ae738f2dc120e9d62247ddb7d8da2503ee71eb400a8",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "movement-light-header.png",
+      "master_sha256": "db40f568e9ae9fffc8f2913981c0c0d352f0f2a8b48546775a812843a347dd78"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/light@2x.png",
+      "sha256": "da7ecde1da3b6b312ea5061a497d7fca5da8ebd9e76008fa608818dbee96f32f",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "movement-light-header.png",
+      "master_sha256": "db40f568e9ae9fffc8f2913981c0c0d352f0f2a8b48546775a812843a347dd78"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_movementHeader.imageset/light@3x.png",
+      "sha256": "36249347b3f0ab524e97bf644239e2a28fd387c3f9384b406974c4d17432752d",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "movement-light-header.png",
+      "master_sha256": "db40f568e9ae9fffc8f2913981c0c0d352f0f2a8b48546775a812843a347dd78"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/dark@1x.png",
+      "sha256": "c3fd9a7996b3c3b48f7ba78101374090dd16e81c6738af5d8bbfb560436e70c5",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "nutrition-dark-header.png",
+      "master_sha256": "3b2cc60bfe45aca12d9e05354cf3bc0f8dce125e6b1c4e95b7d8b63408f82e6a"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/dark@2x.png",
+      "sha256": "49368de74c70168c998555ba12da0c80101ab40cd87023d4e61474aca9b72af0",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "nutrition-dark-header.png",
+      "master_sha256": "3b2cc60bfe45aca12d9e05354cf3bc0f8dce125e6b1c4e95b7d8b63408f82e6a"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/dark@3x.png",
+      "sha256": "f1689c8e93abe953ba8b8d3c05261ba347f9d8c777b64031da74a51d98e2c4e3",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "nutrition-dark-header.png",
+      "master_sha256": "3b2cc60bfe45aca12d9e05354cf3bc0f8dce125e6b1c4e95b7d8b63408f82e6a"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/light@1x.png",
+      "sha256": "ab84932bc53ba120e56be4b20e3e7efaa4136c143362e33169d7a763d34289b8",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "nutrition-light-header.png",
+      "master_sha256": "f76b0b09a577ab0bac518d354bf122bb614bed64d5119a809af1e3b6d2e9b521"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/light@2x.png",
+      "sha256": "5b7cb6f426a2952cacc08b0ab7e851bb3a31942b36aba7209d3dfa006bc2d0f9",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "nutrition-light-header.png",
+      "master_sha256": "f76b0b09a577ab0bac518d354bf122bb614bed64d5119a809af1e3b6d2e9b521"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_nutritionHeader.imageset/light@3x.png",
+      "sha256": "dff0562d57f7dcd6817174f71ba9f10d99d354ee9b164c65b441609169091aca",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "nutrition-light-header.png",
+      "master_sha256": "f76b0b09a577ab0bac518d354bf122bb614bed64d5119a809af1e3b6d2e9b521"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/dark@1x.png",
+      "sha256": "d379234ef898908403d3727ab28891487f4d271842e20d1fe1461e39cf12e56b",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "plan-dark-header.png",
+      "master_sha256": "f2fb280c808a9719003ebd2c8417a462260ff20bbc61df7472c90cdcfd607831"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/dark@2x.png",
+      "sha256": "0dd634c4dce9461a9c0cba558b6d2cdafb7d3a455b7993ac0eb7f1d3f321c24a",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "plan-dark-header.png",
+      "master_sha256": "f2fb280c808a9719003ebd2c8417a462260ff20bbc61df7472c90cdcfd607831"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/dark@3x.png",
+      "sha256": "01e86248f8307c857c13a7b1c8ab777a57f06481a9a361ef0c5f7c0f562041bd",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "plan-dark-header.png",
+      "master_sha256": "f2fb280c808a9719003ebd2c8417a462260ff20bbc61df7472c90cdcfd607831"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/light@1x.png",
+      "sha256": "071b5ee20cb970fcc5d4147fc16a1add0dbf07f63b569efc70ad08c619527013",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "plan-light-header.png",
+      "master_sha256": "dd924776f3825daffa6a635bb324c662468497a96dc1a2854dbd1f48be11d1e1"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/light@2x.png",
+      "sha256": "1a91c44e257a3cc54efaf19827081576398288334f8b20ddda0c3aaf75d0be61",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "plan-light-header.png",
+      "master_sha256": "dd924776f3825daffa6a635bb324c662468497a96dc1a2854dbd1f48be11d1e1"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_planHeader.imageset/light@3x.png",
+      "sha256": "0712466dcacd395a7854a8972d34d29295ad45a79e1425919c1f7da6d528ef86",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "plan-light-header.png",
+      "master_sha256": "dd924776f3825daffa6a635bb324c662468497a96dc1a2854dbd1f48be11d1e1"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/dark@1x.png",
+      "sha256": "7b6da3c2bc35e265e76aedaad9247da77e7120b433dea80ea937d41475857d3e",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "routines-dark-header.png",
+      "master_sha256": "07fa667f49eb728ac842fdf33a03e4bf9b3811c05581333efb54fcba6c14e42b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/dark@2x.png",
+      "sha256": "8aded59c6b1d3f2c231e93058f3903aeea7386756f2a6cf5bea72696f8f09716",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "routines-dark-header.png",
+      "master_sha256": "07fa667f49eb728ac842fdf33a03e4bf9b3811c05581333efb54fcba6c14e42b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/dark@3x.png",
+      "sha256": "cf9a433e536cb31073c0f7e89ee24dbd57411cb26697c22e45b93b549a091589",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "routines-dark-header.png",
+      "master_sha256": "07fa667f49eb728ac842fdf33a03e4bf9b3811c05581333efb54fcba6c14e42b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/light@1x.png",
+      "sha256": "fb3af0615b2576d933de0e6f8b6fd9295964e63b6b5cb770224878eade09d51b",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "routines-light-header.png",
+      "master_sha256": "ab0eae28bd0ecff1e1d86a2d4e2b416d6afbc83de4c275fc172fc77e637587b4"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/light@2x.png",
+      "sha256": "96e71a3e2ca34d8618373ef365a9aa5b3a6dbc67ec58a1a0494ea2e9f4d181e0",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "routines-light-header.png",
+      "master_sha256": "ab0eae28bd0ecff1e1d86a2d4e2b416d6afbc83de4c275fc172fc77e637587b4"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_routinesHeader.imageset/light@3x.png",
+      "sha256": "0e693813c8f6961797878f3652da8bf04f50123b2f8518229cd779a4344798fe",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "routines-light-header.png",
+      "master_sha256": "ab0eae28bd0ecff1e1d86a2d4e2b416d6afbc83de4c275fc172fc77e637587b4"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/dark@1x.png",
+      "sha256": "5c1365b148a755e244f711684b26a30043de6dc44e9905bb0e312919da0dc305",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "sleep-dark-header.png",
+      "master_sha256": "2b3a0be9f12c5a5c3d9c14772f4067674225cd1488fc826dc8190978ade00f0f"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/dark@2x.png",
+      "sha256": "20620d84f7659114cb1d4b2ad922ae5f4b451eb1a121863e171dc5fce852a459",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "sleep-dark-header.png",
+      "master_sha256": "2b3a0be9f12c5a5c3d9c14772f4067674225cd1488fc826dc8190978ade00f0f"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/dark@3x.png",
+      "sha256": "8b7a3380ecc78fb1d1843e10f93e29838f08aff644bc41f220c566c68837d169",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "sleep-dark-header.png",
+      "master_sha256": "2b3a0be9f12c5a5c3d9c14772f4067674225cd1488fc826dc8190978ade00f0f"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/light@1x.png",
+      "sha256": "ec8d87e756a52d0cbf74c57b56df5a4e4b3040d8bed604f9ffa345c3a1f21dba",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "sleep-light-header.png",
+      "master_sha256": "83cb2d2cfd853b8183f940a5cc424f8b45359b852e60b2ed6ac86c47147e1cb1"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/light@2x.png",
+      "sha256": "2981650b77b7ab190d37c59926ceb2752f6f9a70ee0b2d7fc799153af0d33081",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "sleep-light-header.png",
+      "master_sha256": "83cb2d2cfd853b8183f940a5cc424f8b45359b852e60b2ed6ac86c47147e1cb1"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_sleepHeader.imageset/light@3x.png",
+      "sha256": "a7d1336ffa3f180478c196d06285bc21cd0d9097d149b9748660ab8f6109486b",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "sleep-light-header.png",
+      "master_sha256": "83cb2d2cfd853b8183f940a5cc424f8b45359b852e60b2ed6ac86c47147e1cb1"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/dark@1x.png",
+      "sha256": "a4d74556499b141413c491f653b17590a526f20bd82b0b6134f6b0b1a7c5baf1",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "track-dark-header.png",
+      "master_sha256": "9c430f2093d1d344564a3289a1fb54d08a996be5c075489688becc7afd8fdceb"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/dark@2x.png",
+      "sha256": "c088f4108d808cab1cf6ee817be856d7f3a57cb6f4d89dc68b22a36347df1cde",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "track-dark-header.png",
+      "master_sha256": "9c430f2093d1d344564a3289a1fb54d08a996be5c075489688becc7afd8fdceb"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/dark@3x.png",
+      "sha256": "3c8db91897491489ef8e61a931440f137a5698f7e1e4a8d25be1ec018d71d2bd",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "track-dark-header.png",
+      "master_sha256": "9c430f2093d1d344564a3289a1fb54d08a996be5c075489688becc7afd8fdceb"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/light@1x.png",
+      "sha256": "da8dd903f06e684bbd39952274d491fbebaed21de73cae5a3b360743fbd54626",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "track-light-header.png",
+      "master_sha256": "0d7061b0eeab809fa67e67c21cf78d9aa9987a6b6055b60ceddf229fc26eb73b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/light@2x.png",
+      "sha256": "50f74ef2bffe159010c3bb2166251a38ab123a04d81d82e83cda5d58fec6534f",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "track-light-header.png",
+      "master_sha256": "0d7061b0eeab809fa67e67c21cf78d9aa9987a6b6055b60ceddf229fc26eb73b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_trackHeader.imageset/light@3x.png",
+      "sha256": "79a5ef86ce21008b0ed68b3f9a212c8aeaf52f3cf9059c14c12482a7927e815c",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "track-light-header.png",
+      "master_sha256": "0d7061b0eeab809fa67e67c21cf78d9aa9987a6b6055b60ceddf229fc26eb73b"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/dark@1x.png",
+      "sha256": "16daec9fa85f0e9b9ca315f8b8fae745f7091460077fe6f10163327115bb549f",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "workout-dark-header.png",
+      "master_sha256": "1dc305b040f52cbdf3236ed69eac606780b2b97af81cefd4b731d629a933e148"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/dark@2x.png",
+      "sha256": "90843aeb006072b56c6aea9ede63e1e2c54d1591e84e38332e07381242eb6439",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "workout-dark-header.png",
+      "master_sha256": "1dc305b040f52cbdf3236ed69eac606780b2b97af81cefd4b731d629a933e148"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/dark@3x.png",
+      "sha256": "e1d329ab344af7ed7b42566c3d043c3bf935e8257d27b1404113b2aff07e0993",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "workout-dark-header.png",
+      "master_sha256": "1dc305b040f52cbdf3236ed69eac606780b2b97af81cefd4b731d629a933e148"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/light@1x.png",
+      "sha256": "2c8e155e0a41e6dd717249acd0385b71193037cec58bb2494c9224d80029818b",
+      "pixels": [
+        512,
+        171
+      ],
+      "master": "workout-light-header.png",
+      "master_sha256": "ab70f942a9a54564909de9198e448aa2b3420ad8965ca778edc121f7bcf9e2b3"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/light@2x.png",
+      "sha256": "f636bb1a054116b6d253d40a10b6e1055ef631f537062096f8a83c2abab108f1",
+      "pixels": [
+        1024,
+        342
+      ],
+      "master": "workout-light-header.png",
+      "master_sha256": "ab70f942a9a54564909de9198e448aa2b3420ad8965ca778edc121f7bcf9e2b3"
+    },
+    "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AmbientSurfaces/AmbientSurface_workoutHeader.imageset/light@3x.png",
+      "sha256": "e23e654818ba8466f65cf3fc1f14b3253a6e223ec7b09fadc1e623cd0f72d3c1",
+      "pixels": [
+        1536,
+        513
+      ],
+      "master": "workout-light-header.png",
+      "master_sha256": "ab70f942a9a54564909de9198e448aa2b3420ad8965ca778edc121f7bcf9e2b3"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/AppStoreIcon.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/AppStoreIcon.png",
+      "sha256": "0363afd96710a99698c5890d985c1a0d3dd5f2dd025b3209af9dfa20a1ff7990",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon-76.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon-76.png",
+      "sha256": "5f2f1c23db2975fcdaa706880727afc662fa98dff7d339ae07d70bc5ddb23682",
+      "pixels": [
+        76,
+        76
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon-76@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon-76@2x.png",
+      "sha256": "24254cf6174667add008d35e96ffdf28db4797e80844fe53fe1e018701c5b108",
+      "pixels": [
+        152,
+        152
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon-83.5@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon-83.5@2x.png",
+      "sha256": "97482193230a05074850ad182f5403e45147dea5fb7242424008df5e39dd936c",
+      "pixels": [
+        167,
+        167
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon@2x.png",
+      "sha256": "a879691ed0e959e2d7ca40c01e812862bdb0e623e85c65316a81dd837fe8513a",
+      "pixels": [
+        120,
+        120
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/Icon@3x.png",
+      "sha256": "8efe15435e74f9f5fe46a1f36f5cfcfab6c2a337521d78816a92d57719cefedc",
+      "pixels": [
+        180,
+        180
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20-iPad@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20-iPad@2x.png",
+      "sha256": "88bc5154d6eec96068dc7610a3827eb7e31f1cb9e43f1cd6e27caf7281108ad9",
+      "pixels": [
+        40,
+        40
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20.png",
+      "sha256": "428d849697259d2ac12f727c122b8ea0bd163b179fd01266f5288315a72ff5dc",
+      "pixels": [
+        20,
+        20
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20@2x.png",
+      "sha256": "88bc5154d6eec96068dc7610a3827eb7e31f1cb9e43f1cd6e27caf7281108ad9",
+      "pixels": [
+        40,
+        40
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-20@3x.png",
+      "sha256": "e6d7412e84eef9a2f26150be9e22dd11070d07d1da3aa2e7195c532be892e178",
+      "pixels": [
+        60,
+        60
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40-iPad@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40-iPad@2x.png",
+      "sha256": "998c3b1458c01caab19e5f2c8b773a306591a3fe003203b1bea65f45348b90d3",
+      "pixels": [
+        80,
+        80
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40.png",
+      "sha256": "88bc5154d6eec96068dc7610a3827eb7e31f1cb9e43f1cd6e27caf7281108ad9",
+      "pixels": [
+        40,
+        40
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40@2x.png",
+      "sha256": "998c3b1458c01caab19e5f2c8b773a306591a3fe003203b1bea65f45348b90d3",
+      "pixels": [
+        80,
+        80
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-40@3x.png",
+      "sha256": "a879691ed0e959e2d7ca40c01e812862bdb0e623e85c65316a81dd837fe8513a",
+      "pixels": [
+        120,
+        120
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-iPad@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall-iPad@2x.png",
+      "sha256": "272d035333ca74942cd7705feb30b61b1bc56d046af5153f2b67e854bb4b0483",
+      "pixels": [
+        58,
+        58
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall.png",
+      "sha256": "eaef6faf0fad638ee5fa2158698837ef0a69ec0b118586da0cd0d120cb36c62f",
+      "pixels": [
+        29,
+        29
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall@2x.png",
+      "sha256": "272d035333ca74942cd7705feb30b61b1bc56d046af5153f2b67e854bb4b0483",
+      "pixels": [
+        58,
+        58
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon.appiconset/IconSmall@3x.png",
+      "sha256": "4ab2acce1607fe00a123ddcdd62591d8c71e7c0fbc11e98e57ef708f1f6bb603",
+      "pixels": [
+        87,
+        87
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/AppStoreIcon.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/AppStoreIcon.png",
+      "sha256": "0363afd96710a99698c5890d985c1a0d3dd5f2dd025b3209af9dfa20a1ff7990",
+      "pixels": [
+        1024,
+        1024
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon-76.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon-76.png",
+      "sha256": "5f2f1c23db2975fcdaa706880727afc662fa98dff7d339ae07d70bc5ddb23682",
+      "pixels": [
+        76,
+        76
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon-76@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon-76@2x.png",
+      "sha256": "24254cf6174667add008d35e96ffdf28db4797e80844fe53fe1e018701c5b108",
+      "pixels": [
+        152,
+        152
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon-83.5@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon-83.5@2x.png",
+      "sha256": "97482193230a05074850ad182f5403e45147dea5fb7242424008df5e39dd936c",
+      "pixels": [
+        167,
+        167
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon@2x.png",
+      "sha256": "a879691ed0e959e2d7ca40c01e812862bdb0e623e85c65316a81dd837fe8513a",
+      "pixels": [
+        120,
+        120
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/Icon@3x.png",
+      "sha256": "8efe15435e74f9f5fe46a1f36f5cfcfab6c2a337521d78816a92d57719cefedc",
+      "pixels": [
+        180,
+        180
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20-iPad@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20-iPad@2x.png",
+      "sha256": "88bc5154d6eec96068dc7610a3827eb7e31f1cb9e43f1cd6e27caf7281108ad9",
+      "pixels": [
+        40,
+        40
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20.png",
+      "sha256": "428d849697259d2ac12f727c122b8ea0bd163b179fd01266f5288315a72ff5dc",
+      "pixels": [
+        20,
+        20
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20@2x.png",
+      "sha256": "88bc5154d6eec96068dc7610a3827eb7e31f1cb9e43f1cd6e27caf7281108ad9",
+      "pixels": [
+        40,
+        40
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-20@3x.png",
+      "sha256": "e6d7412e84eef9a2f26150be9e22dd11070d07d1da3aa2e7195c532be892e178",
+      "pixels": [
+        60,
+        60
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40-iPad@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40-iPad@2x.png",
+      "sha256": "998c3b1458c01caab19e5f2c8b773a306591a3fe003203b1bea65f45348b90d3",
+      "pixels": [
+        80,
+        80
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40.png",
+      "sha256": "88bc5154d6eec96068dc7610a3827eb7e31f1cb9e43f1cd6e27caf7281108ad9",
+      "pixels": [
+        40,
+        40
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40@2x.png",
+      "sha256": "998c3b1458c01caab19e5f2c8b773a306591a3fe003203b1bea65f45348b90d3",
+      "pixels": [
+        80,
+        80
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-40@3x.png",
+      "sha256": "a879691ed0e959e2d7ca40c01e812862bdb0e623e85c65316a81dd837fe8513a",
+      "pixels": [
+        120,
+        120
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-iPad@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall-iPad@2x.png",
+      "sha256": "272d035333ca74942cd7705feb30b61b1bc56d046af5153f2b67e854bb4b0483",
+      "pixels": [
+        58,
+        58
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall.png",
+      "sha256": "eaef6faf0fad638ee5fa2158698837ef0a69ec0b118586da0cd0d120cb36c62f",
+      "pixels": [
+        29,
+        29
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall@2x.png",
+      "sha256": "272d035333ca74942cd7705feb30b61b1bc56d046af5153f2b67e854bb4b0483",
+      "pixels": [
+        58,
+        58
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/AppIcon_WHITE.appiconset/IconSmall@3x.png",
+      "sha256": "4ab2acce1607fe00a123ddcdd62591d8c71e7c0fbc11e98e57ef708f1f6bb603",
+      "pixels": [
+        87,
+        87
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/Buttons/icon_menu.imageset/Menu-btn2.pdf": {
+      "path": "LifeBoard/Assets.xcassets/Buttons/icon_menu.imageset/Menu-btn2.pdf",
+      "sha256": "b4c4515577cfca8ab8587684accd7b6ab71e1e32d424b0eead1e7aed975e8cda"
+    },
+    "LifeBoard/Assets.xcassets/Buttons/icon_search.imageset/search-btn2.pdf": {
+      "path": "LifeBoard/Assets.xcassets/Buttons/icon_search.imageset/search-btn2.pdf",
+      "sha256": "a60b9963de13caac5086952d3199e183566965aa19221a9c16be385a662bc9c6"
+    },
+    "LifeBoard/Assets.xcassets/Buttons/notifications-btn.imageset/notifications-btn.pdf": {
+      "path": "LifeBoard/Assets.xcassets/Buttons/notifications-btn.imageset/notifications-btn.pdf",
+      "sha256": "2ed0ab04a4f07cba10edee1cf3b21bfa47fed91a317ddc2e560bc2f89c2c7ae0"
+    },
+    "LifeBoard/Assets.xcassets/Buttons/settings-btn.imageset/settings-btn.pdf": {
+      "path": "LifeBoard/Assets.xcassets/Buttons/settings-btn.imageset/settings-btn.pdf",
+      "sha256": "babff7a59b70050bde1d5fbd7a984aa17fd301bb957f080a7568f4d48c97887e"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawn.imageset/CelestialDawn@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawn.imageset/CelestialDawn@1x.png",
+      "sha256": "4cc0f628c3349024ef1a885653df183309e8c9e18c95302fed86b3f233363f39",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "discDawn.png",
+      "master_sha256": "931fd04d3d98fab8a295f1c7e6121305f5f285ac84b6d1f035f4365a9c041223"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawn.imageset/CelestialDawn@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawn.imageset/CelestialDawn@2x.png",
+      "sha256": "144afd56f36caf7efc9f4b55533dd6093cf52988aea3d4281f2b152bd045b152",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "discDawn.png",
+      "master_sha256": "931fd04d3d98fab8a295f1c7e6121305f5f285ac84b6d1f035f4365a9c041223"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawn.imageset/CelestialDawn@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawn.imageset/CelestialDawn@3x.png",
+      "sha256": "ce23c7ff9e54a268cc577728e7b8a70b3a40f0ef56e5e17bc1f1ce8d11cdecf7",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "discDawn.png",
+      "master_sha256": "931fd04d3d98fab8a295f1c7e6121305f5f285ac84b6d1f035f4365a9c041223"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawnBackground.imageset/CelestialDawnBackground.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawnBackground.imageset/CelestialDawnBackground.png",
+      "sha256": "b02f60883f1e29b07415b1a680190b22f31ea4960db447279342ea43185746a4",
+      "pixels": [
+        768,
+        1551
+      ],
+      "master": "Dawn.png",
+      "master_sha256": "caa074977fc93706f5842f8b5171c5ad983ed7a8bcf411d53f399ee7d5a876f8"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawnBed.imageset/CelestialDawnBed.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialDawnBed.imageset/CelestialDawnBed.png",
+      "sha256": "e7b50985853bf819a2963940f0e579a3a1ccff4c6cdeb12f66a7f389d461eeb1",
+      "pixels": [
+        320,
+        646
+      ],
+      "master": "Dawn.png",
+      "master_sha256": "caa074977fc93706f5842f8b5171c5ad983ed7a8bcf411d53f399ee7d5a876f8"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHour.imageset/CelestialGoldenHour@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHour.imageset/CelestialGoldenHour@1x.png",
+      "sha256": "cbdfe0b685d840886402cc4928d7817879604c7666ea8d640f3130cb1a9a9d5d",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "discGoldenHour.png",
+      "master_sha256": "9a28e386b40a50cf1886e3d86d986c6e4c9543c2654f6b4188f24c135bcb86ae"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHour.imageset/CelestialGoldenHour@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHour.imageset/CelestialGoldenHour@2x.png",
+      "sha256": "0877f80a087e190b9de271f33d058df36ff78ee94db8d6e9098e6e86bc11669d",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "discGoldenHour.png",
+      "master_sha256": "9a28e386b40a50cf1886e3d86d986c6e4c9543c2654f6b4188f24c135bcb86ae"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHour.imageset/CelestialGoldenHour@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHour.imageset/CelestialGoldenHour@3x.png",
+      "sha256": "d2b0ac887c4cb62650ca1cbf98800527e8ff9b45fe389a76abf8aec03f34209e",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "discGoldenHour.png",
+      "master_sha256": "9a28e386b40a50cf1886e3d86d986c6e4c9543c2654f6b4188f24c135bcb86ae"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHourBackground.imageset/CelestialGoldenHourBackground.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHourBackground.imageset/CelestialGoldenHourBackground.png",
+      "sha256": "b7023fdb4cc8091608e612af181d86f5509a21d51c367110ac7a3a931bd30207",
+      "pixels": [
+        768,
+        1551
+      ],
+      "master": "GoldenHour.png",
+      "master_sha256": "ff3065a0e1c79cff0f6be1d44ac8915a528e9fdad15985e12d1294da8ebdd3a1"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHourBed.imageset/CelestialGoldenHourBed.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialGoldenHourBed.imageset/CelestialGoldenHourBed.png",
+      "sha256": "9c623a7abae0752d85c4b7d4060e16673efb05a7ebfe0ebbe259010105549ee5",
+      "pixels": [
+        320,
+        646
+      ],
+      "master": "GoldenHour.png",
+      "master_sha256": "ff3065a0e1c79cff0f6be1d44ac8915a528e9fdad15985e12d1294da8ebdd3a1"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMidday.imageset/CelestialMidday@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMidday.imageset/CelestialMidday@1x.png",
+      "sha256": "f1e0452fcca0239d3c323cc32c9e1fc1f84879df1e032e7246757b44e1ff5778",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "discMidday.png",
+      "master_sha256": "cba6d83cca32df5e269b1e88f8136a210428f86af25f4c77c2682ee936d89221"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMidday.imageset/CelestialMidday@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMidday.imageset/CelestialMidday@2x.png",
+      "sha256": "7d2c88bf6488b79e63dd4616e0073e6ea1be3312d919b5548091139ddb1650ee",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "discMidday.png",
+      "master_sha256": "cba6d83cca32df5e269b1e88f8136a210428f86af25f4c77c2682ee936d89221"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMidday.imageset/CelestialMidday@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMidday.imageset/CelestialMidday@3x.png",
+      "sha256": "939df81130ce694d57bfe2cf2604dc71fed81b90eb9d7d4741705879b5c17d13",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "discMidday.png",
+      "master_sha256": "cba6d83cca32df5e269b1e88f8136a210428f86af25f4c77c2682ee936d89221"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMiddayBackground.imageset/CelestialMiddayBackground.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMiddayBackground.imageset/CelestialMiddayBackground.png",
+      "sha256": "c7286ee63031ffa240188f894e672c41e06d20c54dcd02f34c960e9c2a340de4",
+      "pixels": [
+        768,
+        1551
+      ],
+      "master": "Midday.png",
+      "master_sha256": "db8d337e7dc6fc0a3fb39b81fa94f91e74d7873aec7762f1b201a3d44a1229b1"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMiddayBed.imageset/CelestialMiddayBed.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMiddayBed.imageset/CelestialMiddayBed.png",
+      "sha256": "959e0827786c7d88584eac118f693383ca354623c82bbb69adc8180388657209",
+      "pixels": [
+        320,
+        646
+      ],
+      "master": "Midday.png",
+      "master_sha256": "db8d337e7dc6fc0a3fb39b81fa94f91e74d7873aec7762f1b201a3d44a1229b1"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorning.imageset/CelestialMorning@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorning.imageset/CelestialMorning@1x.png",
+      "sha256": "735724ed46ec902e85b773683520fb7e00a3d3ba170c1064e5605b90f926cbc5",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "discMorning.png",
+      "master_sha256": "b63934d5ae5b9d8870aeccf1ed1d354555c4ac07cc1568904199aa23c58b5d58"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorning.imageset/CelestialMorning@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorning.imageset/CelestialMorning@2x.png",
+      "sha256": "3d23ed03e3242ab92db1c5d365b29c04c7cb5987dfd75442aa8e6518137ff2bf",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "discMorning.png",
+      "master_sha256": "b63934d5ae5b9d8870aeccf1ed1d354555c4ac07cc1568904199aa23c58b5d58"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorning.imageset/CelestialMorning@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorning.imageset/CelestialMorning@3x.png",
+      "sha256": "52901d353f586bac20984ac7e48c1fb9ac4f5f7999c3d584be0a3ec5f1321b6e",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "discMorning.png",
+      "master_sha256": "b63934d5ae5b9d8870aeccf1ed1d354555c4ac07cc1568904199aa23c58b5d58"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorningBackground.imageset/CelestialMorningBackground.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorningBackground.imageset/CelestialMorningBackground.png",
+      "sha256": "c697c5e38ce24a88a83b75dfcc90b18da868ed3f81182a3c713460858465962e",
+      "pixels": [
+        768,
+        1551
+      ],
+      "master": "Morning.png",
+      "master_sha256": "cc1c00e4981bf5d35bcc1883e52f830cbc1c53d7381fcb4ca6a0a56a4305fa19"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorningBed.imageset/CelestialMorningBed.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialMorningBed.imageset/CelestialMorningBed.png",
+      "sha256": "f074d4364f749d0f33b7f5f21ee76d57e93672ed8755ca8120aedae074a13830",
+      "pixels": [
+        320,
+        646
+      ],
+      "master": "Morning.png",
+      "master_sha256": "cc1c00e4981bf5d35bcc1883e52f830cbc1c53d7381fcb4ca6a0a56a4305fa19"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNight.imageset/CelestialNight@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNight.imageset/CelestialNight@1x.png",
+      "sha256": "2d4f3820fd35dc345b9f37791ec2b2124a54e05be5f1a8767e066a3e33f34dab",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "discNight.png",
+      "master_sha256": "403ed2877ceb31a2d91dcedc0206d5e07bc88e4b280db425f57c2522375e618c"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNight.imageset/CelestialNight@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNight.imageset/CelestialNight@2x.png",
+      "sha256": "d543c0c947ea50c18e193062ee015acd5a98ab109a149b5716e12a47e4aceb91",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "discNight.png",
+      "master_sha256": "403ed2877ceb31a2d91dcedc0206d5e07bc88e4b280db425f57c2522375e618c"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNight.imageset/CelestialNight@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNight.imageset/CelestialNight@3x.png",
+      "sha256": "680b58934d2c8b1b0018a750f79e31e42d87e6cbdd3293d2d03813cb4f740d71",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "discNight.png",
+      "master_sha256": "403ed2877ceb31a2d91dcedc0206d5e07bc88e4b280db425f57c2522375e618c"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNightBackground.imageset/CelestialNightBackground.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNightBackground.imageset/CelestialNightBackground.png",
+      "sha256": "5aa34a8e449084fc70d57c47306057c3ef48ea2a7e6219092736f892aaf78e05",
+      "pixels": [
+        768,
+        1551
+      ],
+      "master": "Night.png",
+      "master_sha256": "390c76059118c08667f9f619549394dba9d207ef876fb8ad8007bdd2a64dad6e"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNightBed.imageset/CelestialNightBed.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialNightBed.imageset/CelestialNightBed.png",
+      "sha256": "9215fc0acde2b2019756640658e182cf7e59aaa5f262d7163729bb5f6eabb470",
+      "pixels": [
+        320,
+        646
+      ],
+      "master": "Night.png",
+      "master_sha256": "390c76059118c08667f9f619549394dba9d207ef876fb8ad8007bdd2a64dad6e"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilight.imageset/CelestialTwilight@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilight.imageset/CelestialTwilight@1x.png",
+      "sha256": "b0f20eba5b98c79fc9c722de94ef059ce021b611d6e8050801da251df720d9ff",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "discTwilight.png",
+      "master_sha256": "6f36d4102059c3c804da033ad4ca817903d4b86d3ea23408d8840e3c487da176"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilight.imageset/CelestialTwilight@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilight.imageset/CelestialTwilight@2x.png",
+      "sha256": "5faf89370871da9a8cf142fd47e8a52fa013a639670a5cdf190e15db0e71ea2c",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "discTwilight.png",
+      "master_sha256": "6f36d4102059c3c804da033ad4ca817903d4b86d3ea23408d8840e3c487da176"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilight.imageset/CelestialTwilight@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilight.imageset/CelestialTwilight@3x.png",
+      "sha256": "30e20133d5c478ce0ef078c4a4096ae0a821da8895e6bbd9e89ac14b646b6adc",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "discTwilight.png",
+      "master_sha256": "6f36d4102059c3c804da033ad4ca817903d4b86d3ea23408d8840e3c487da176"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilightBackground.imageset/CelestialTwilightBackground.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilightBackground.imageset/CelestialTwilightBackground.png",
+      "sha256": "aacf96e57ae427627317f71ccd89e87baee0eea506477ac86b443b126ee5155f",
+      "pixels": [
+        768,
+        1551
+      ],
+      "master": "Twilight.png",
+      "master_sha256": "f215d66300cdb63df60a2c101962b2cce981c0e1451a9e59462390d5d70cb669"
+    },
+    "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilightBed.imageset/CelestialTwilightBed.png": {
+      "path": "LifeBoard/Assets.xcassets/CelestialAtmospheres/CelestialTwilightBed.imageset/CelestialTwilightBed.png",
+      "sha256": "27c5e8372dd21f1950b263fc12dc0c7a982620adf76f58acaa09aafef19b0d89",
+      "pixels": [
+        320,
+        646
+      ],
+      "master": "Twilight.png",
+      "master_sha256": "f215d66300cdb63df60a2c101962b2cce981c0e1451a9e59462390d5d70cb669"
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_calendar.imageset/eva_calendar.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_calendar.imageset/eva_calendar.png",
+      "sha256": "072a63cc114f9b18ed4806dba1af01826e13d0bcd0e4c0c64cf7d89bda99f096",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_celebration.imageset/eva_celebration.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_celebration.imageset/eva_celebration.png",
+      "sha256": "6b33d213bf13985f4ada90271d0b1349a6c93622d44001ed8612cb50dd732850",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_clipboard.imageset/eva_clipboard.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_clipboard.imageset/eva_clipboard.png",
+      "sha256": "eb99fd29ba195955347fb4ab266a5f08021a3ea94216d0c3dd8807b3f88fe3a2",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_excited.imageset/eva_excited.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_excited.imageset/eva_excited.png",
+      "sha256": "6f71f3f0325c9a4977bd5aec6dabe4068468d06aa6f52d98903f242969623eaf",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_focused.imageset/eva_focused.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_focused.imageset/eva_focused.png",
+      "sha256": "2dd72d577bce80f31e43de11c9037ffc0ef9c0a3193b5a5edfb3bec3a791102d",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_idea.imageset/eva_idea.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_idea.imageset/eva_idea.png",
+      "sha256": "bbf5af3c0080cc4afd6a2b08ae4573a266bb41e7b637bd182313cd4b8773a7df",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_meditate.imageset/eva_meditate.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_meditate.imageset/eva_meditate.png",
+      "sha256": "29b08de0762f9ecd4c005ee99b0605968ac9843766868e02bce72cbf20118982",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_neutral.imageset/eva_neutral.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_neutral.imageset/eva_neutral.png",
+      "sha256": "f88986e6d93df394752369835eba112df564094e1e213d4de7467436eba104f1",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_peek.imageset/eva_peek.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_peek.imageset/eva_peek.png",
+      "sha256": "d9dd8524d43c16e4f1fa684cc62b10b053d4d3b8222af77228795ee8b6ed5f48",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_pencil.imageset/eva_pencil.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_pencil.imageset/eva_pencil.png",
+      "sha256": "547e5f88c496cd45f64113ebc05c8d1ffa2362c0dbde4f9843c9f43ee98a1222",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_point_left.imageset/eva_point_left.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_point_left.imageset/eva_point_left.png",
+      "sha256": "1d6a581a8ba8cb53dee17be69be72427dbd3e2a415237c96c0f3e68c356cce4b",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_point_right.imageset/eva_point_right.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_point_right.imageset/eva_point_right.png",
+      "sha256": "3d60da1ecc9af99b8a10e5da77dedaa25f1c8bafe4d0fb903d092712a863b557",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_running.imageset/eva_running.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_running.imageset/eva_running.png",
+      "sha256": "abd42ad3a3d53f28c224301adf2b82a8123a1f4a031764187ee0dc62eca91151",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_sitting.imageset/eva_sitting.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_sitting.imageset/eva_sitting.png",
+      "sha256": "e336ed8733cdad9627d2f81dae3d1329abd922ae32f957f1fd2a82f5017fe71b",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_sleepy.imageset/eva_sleepy.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_sleepy.imageset/eva_sleepy.png",
+      "sha256": "e11bd0392ddfb47d97fe8ec12855f1c755a4f2540b1c4589160544333225f1bd",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_surprised.imageset/eva_surprised.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_surprised.imageset/eva_surprised.png",
+      "sha256": "55e66a2e8ab3d280c7676c946dddd3d7723cfd3ef7bbdbdc47d2d0c7eae46bef",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_thinking.imageset/eva_thinking.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_thinking.imageset/eva_thinking.png",
+      "sha256": "5076e824b96203f20013a812061fd295bdab0f841a559db69d1584a021db70eb",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/EvaMascot/eva_worried.imageset/eva_worried.png": {
+      "path": "LifeBoard/Assets.xcassets/EvaMascot/eva_worried.imageset/eva_worried.png",
+      "sha256": "e5420a532e56ad3a8ba2712b6c77cf117504aafbd5fcc7674e6f15c2534288ad",
+      "pixels": [
+        1254,
+        1254
+      ]
+    },
+    "LifeBoard/Assets.xcassets/HeroWelcomePoster.imageset/HeroWelcomePoster.jpg": {
+      "path": "LifeBoard/Assets.xcassets/HeroWelcomePoster.imageset/HeroWelcomePoster.jpg",
+      "sha256": "9899aa205bf37726196e17e94b0f76ced2623f177965b4d847a604f5ffd211f2",
+      "pixels": [
+        1928,
+        1076
+      ]
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@1x.png",
+      "sha256": "ca7bbbaa47d0b41911242a7846ff67ffad484413ff435ba9855f6ba7bc560b40",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "bodyMetric-dark-card.png",
+      "master_sha256": "f26d19adb2bad720ce7e557a7fa30bb76f3e9191409c371fbe430196b50c00a1"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@2x.png",
+      "sha256": "001b85003d9be6872200a2941dc0bd15983ef3ee78f25bee305f8ef9a004cd12",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "bodyMetric-dark-card.png",
+      "master_sha256": "f26d19adb2bad720ce7e557a7fa30bb76f3e9191409c371fbe430196b50c00a1"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/dark@3x.png",
+      "sha256": "26b8786c46ed6f7e84d2a0478e171e95b97aa3a1ea0a349cfba7096ce4416b64",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "bodyMetric-dark-card.png",
+      "master_sha256": "f26d19adb2bad720ce7e557a7fa30bb76f3e9191409c371fbe430196b50c00a1"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@1x.png",
+      "sha256": "9c098a285688a0532633cd609819dd96ae443d52eff40920550f616c068c36ce",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "bodyMetric-light-card.png",
+      "master_sha256": "fbccb345141cf54a3b4a7e1e21cfd74f055259a0e75335009b47d76d22c25998"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@2x.png",
+      "sha256": "d95569fee7d8a4f07363722695debac2ce0faed608635c8e48f922cbe3d1dbf5",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "bodyMetric-light-card.png",
+      "master_sha256": "fbccb345141cf54a3b4a7e1e21cfd74f055259a0e75335009b47d76d22c25998"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_bodyMetric.imageset/light@3x.png",
+      "sha256": "66521b5b545e347b01737aa605f8e9e1d0ced9b5e98c8ba4f71667e870d6e2f6",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "bodyMetric-light-card.png",
+      "master_sha256": "fbccb345141cf54a3b4a7e1e21cfd74f055259a0e75335009b47d76d22c25998"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@1x.png",
+      "sha256": "e6427ab0ceff006ac3548303b171a46f0390496480580067f7d1596e381862ee",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "care-dark-card.png",
+      "master_sha256": "bb8497da39abf232cd36d92406c24f22b853269141a2afb80654284012473b39"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@2x.png",
+      "sha256": "337b0116f4b014dab56cd3ea24f88d0ab96c44a184f296c7ec1ddf5948d65b70",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "care-dark-card.png",
+      "master_sha256": "bb8497da39abf232cd36d92406c24f22b853269141a2afb80654284012473b39"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/dark@3x.png",
+      "sha256": "ef521ec10f4b12d821704185a0fbb39882d641bb6574ec1001ede8bd67d136a7",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "care-dark-card.png",
+      "master_sha256": "bb8497da39abf232cd36d92406c24f22b853269141a2afb80654284012473b39"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@1x.png",
+      "sha256": "393ea8adb3841253e734d3990fe7e7f7f1da185838b1cf4f9044c73a4d57d7bf",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "care-light-card.png",
+      "master_sha256": "96ba75316dc16c95726e7fe2555e6db5cefb0901b9c6c2bab4ad87fb9e2cd604"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@2x.png",
+      "sha256": "753820fd41a9e81aed0de0fcde1242419e239326bf97d20c7b77e6f4584c9c8c",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "care-light-card.png",
+      "master_sha256": "96ba75316dc16c95726e7fe2555e6db5cefb0901b9c6c2bab4ad87fb9e2cd604"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_care.imageset/light@3x.png",
+      "sha256": "f05634719d128087c38cf3f7dbe28891f00bb3d0ab04f026a9b96e1872e0c44e",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "care-light-card.png",
+      "master_sha256": "96ba75316dc16c95726e7fe2555e6db5cefb0901b9c6c2bab4ad87fb9e2cd604"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@1x.png",
+      "sha256": "ffa681aba415aba0879b8f4b8c0f6fecf796d98a2dac5fb4247a7ef18d92f26f",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "compactTimeline-dark-card.png",
+      "master_sha256": "03a2d9ff36b964f543959f37ac7a877c23597fa20d82253f71656e84c8c4b363"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@2x.png",
+      "sha256": "23134537411c3c2156ceaf43b8f0382a19b2ca400a83525aef8f6b5dfcc8e749",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "compactTimeline-dark-card.png",
+      "master_sha256": "03a2d9ff36b964f543959f37ac7a877c23597fa20d82253f71656e84c8c4b363"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/dark@3x.png",
+      "sha256": "63fc0d3b8f8b4cae86d155627b80ae60621998add13f695bf040565a5b0b3f40",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "compactTimeline-dark-card.png",
+      "master_sha256": "03a2d9ff36b964f543959f37ac7a877c23597fa20d82253f71656e84c8c4b363"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@1x.png",
+      "sha256": "666dd13ba7f938266653814fec56522c01ea70dd2259c1714bd5fc195626c342",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "compactTimeline-light-card.png",
+      "master_sha256": "f22d320c30fb18efa5b1ca5a95e450f0c15e970445d2709e22f925534d0907aa"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@2x.png",
+      "sha256": "aa7aed11c8dec5a4e9a34ae1d0bb6d69fe7ca8f409eb60c9add1b231dab6fa9a",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "compactTimeline-light-card.png",
+      "master_sha256": "f22d320c30fb18efa5b1ca5a95e450f0c15e970445d2709e22f925534d0907aa"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_compactTimeline.imageset/light@3x.png",
+      "sha256": "dc58ac63b6fdfa23cf489638f065e866043a20c199e1c507aa6f46a0f5e2d3bb",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "compactTimeline-light-card.png",
+      "master_sha256": "f22d320c30fb18efa5b1ca5a95e450f0c15e970445d2709e22f925534d0907aa"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@1x.png",
+      "sha256": "0b9ca1a7e1503769cada6aef29a378b8dd3de9e38e09ebde3e98b70a5237ee4f",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "evaConversation-dark-card.png",
+      "master_sha256": "3598d761035590860f502dc117dc2bfc4506bd554f90c5787f52467d9e1bb0ac"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@2x.png",
+      "sha256": "79c0c5137e7b90c2686f47c8f46e1657d81512f7bd7d79df9f78b1f8a5e2de3f",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "evaConversation-dark-card.png",
+      "master_sha256": "3598d761035590860f502dc117dc2bfc4506bd554f90c5787f52467d9e1bb0ac"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/dark@3x.png",
+      "sha256": "8882a775b7e5915da5bf57246365c7c4499d7f9e3df012481362a5c5499b22bd",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "evaConversation-dark-card.png",
+      "master_sha256": "3598d761035590860f502dc117dc2bfc4506bd554f90c5787f52467d9e1bb0ac"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@1x.png",
+      "sha256": "5eedc19f5a3a8f0605f17f0647178b6aa6afcde48889f50e61b0267165db94a7",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "evaConversation-light-card.png",
+      "master_sha256": "5caab21830263a16d1f591dcf162176e1aca07a3c50afa966d065885e3130132"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@2x.png",
+      "sha256": "3e6ae9e5d5a2b4c41076f2f065ead3546827c8fe47dc9bfe69484b2649b1cfa0",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "evaConversation-light-card.png",
+      "master_sha256": "5caab21830263a16d1f591dcf162176e1aca07a3c50afa966d065885e3130132"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_evaConversation.imageset/light@3x.png",
+      "sha256": "ba2d83fca0c42c5eb84544a053430267a54d9794cfd2bcf9269fcdbf0a6e7307",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "evaConversation-light-card.png",
+      "master_sha256": "5caab21830263a16d1f591dcf162176e1aca07a3c50afa966d065885e3130132"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@1x.png",
+      "sha256": "34874822d18eeea535fee28f39e02c246fa16aa9eef3965c37f2455c69d24222",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "fasting-dark-card.png",
+      "master_sha256": "33d60d4cf46a3d66df26cbedfa345542eea2739f77e987a8f413d22fb12df315"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@2x.png",
+      "sha256": "26a01b76e4afa005a3f251f5fe3c055e516cc299942a823bb9865d9b73d875bd",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "fasting-dark-card.png",
+      "master_sha256": "33d60d4cf46a3d66df26cbedfa345542eea2739f77e987a8f413d22fb12df315"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/dark@3x.png",
+      "sha256": "f1b772e2ecb01d7b1f6bf560036f48463b4593e6e4d2790b3713193f7208fac9",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "fasting-dark-card.png",
+      "master_sha256": "33d60d4cf46a3d66df26cbedfa345542eea2739f77e987a8f413d22fb12df315"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@1x.png",
+      "sha256": "cfb63a710d92f0665f9547c921a331d40027689c0278726b3cffed2b9d7bff51",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "fasting-light-card.png",
+      "master_sha256": "f72ecea754758a2c907ad211cf38f77cb714bec3147821ea9ebfb49c81364edf"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@2x.png",
+      "sha256": "bb3367fcd3cf1ee30e5e120a7119d8deea6337642e80df7abc6e5b290539c7c9",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "fasting-light-card.png",
+      "master_sha256": "f72ecea754758a2c907ad211cf38f77cb714bec3147821ea9ebfb49c81364edf"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_fasting.imageset/light@3x.png",
+      "sha256": "9ea70f22d7fcfc7c71fa1165ec10461e73df5e0f4b3a3ef26a34ca9179b27499",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "fasting-light-card.png",
+      "master_sha256": "f72ecea754758a2c907ad211cf38f77cb714bec3147821ea9ebfb49c81364edf"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@1x.png",
+      "sha256": "8b64f427b3e95a0d01023295ea4261a4690e686bc6210a086a0b6610ea3d66b5",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "focusNow-dark-card.png",
+      "master_sha256": "352953f5300ba23e9e1317dd060da4884f851f424b00619573e334cb6a70ef55"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@2x.png",
+      "sha256": "b4524f3c703a35c8815c2c157987866f365601e8099589f8aa80da7e90a1cb7b",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "focusNow-dark-card.png",
+      "master_sha256": "352953f5300ba23e9e1317dd060da4884f851f424b00619573e334cb6a70ef55"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/dark@3x.png",
+      "sha256": "7b58fd29d78ea3f92c0c2c75937692f459add384a481aaee435267aa2e7ea277",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "focusNow-dark-card.png",
+      "master_sha256": "352953f5300ba23e9e1317dd060da4884f851f424b00619573e334cb6a70ef55"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@1x.png",
+      "sha256": "f9904dca153507f06910915523e91257bd6c17a4c5b5928ba84a81176dab1f39",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "focusNow-light-card.png",
+      "master_sha256": "afac534b44f4b8e2a1def5b86d8e689bb90ab410ad4e94eabb65c42cf4d6abb5"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@2x.png",
+      "sha256": "ef1b201bd81fb8dd03735a0efc67252904cb3b87c727442b024a42c51415c779",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "focusNow-light-card.png",
+      "master_sha256": "afac534b44f4b8e2a1def5b86d8e689bb90ab410ad4e94eabb65c42cf4d6abb5"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_focusNow.imageset/light@3x.png",
+      "sha256": "a76d219b1e2461ff8d83a1dca7dbec2ba031b9dccffbb226bd5bdaa9df874076",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "focusNow-light-card.png",
+      "master_sha256": "afac534b44f4b8e2a1def5b86d8e689bb90ab410ad4e94eabb65c42cf4d6abb5"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@1x.png",
+      "sha256": "75e5db55501279ddc82bf91663a66b0ec43ad459d26d148f55a9895367de690f",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "goals-dark-card.png",
+      "master_sha256": "16f23633f2a2cd7209a1113cb7d3575342e2c09b8c3451c4bb120319c60c185d"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@2x.png",
+      "sha256": "c73dd11a222a050bd9469c8c569803cdf34b90b14b735a599864be15d1518ed0",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "goals-dark-card.png",
+      "master_sha256": "16f23633f2a2cd7209a1113cb7d3575342e2c09b8c3451c4bb120319c60c185d"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/dark@3x.png",
+      "sha256": "b386b7346b2f8a55eb8958bca5825c13e1239e1f9556f8f9f3a7dc256968536f",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "goals-dark-card.png",
+      "master_sha256": "16f23633f2a2cd7209a1113cb7d3575342e2c09b8c3451c4bb120319c60c185d"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@1x.png",
+      "sha256": "66fb52c933fc6f5fe0c441265d0a5686b1ee0b17154b11aae44f9c37ac274d89",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "goals-light-card.png",
+      "master_sha256": "85ff3ae2fb98cbebf8fc94d34029e904a1acecdf5a751f82bb14fe19c8de9196"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@2x.png",
+      "sha256": "83c62e259751c1cf35d56991b1262565572007f1637789036b42080a26109e73",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "goals-light-card.png",
+      "master_sha256": "85ff3ae2fb98cbebf8fc94d34029e904a1acecdf5a751f82bb14fe19c8de9196"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_goals.imageset/light@3x.png",
+      "sha256": "52ade27078ff454ced842c6d58a6706d57530d104525996b40f5d372fbcb7e13",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "goals-light-card.png",
+      "master_sha256": "85ff3ae2fb98cbebf8fc94d34029e904a1acecdf5a751f82bb14fe19c8de9196"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@1x.png",
+      "sha256": "e75fe1cc19ba99b91701243ba96d0af3fffd8e6d0ee5b49c37ffc4f3dd081b23",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "journal-dark-card.png",
+      "master_sha256": "7b79ad995f8df27d434d66a9b6af1c89d3ba98a6a4509bc181fecf1a012bfcf1"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@2x.png",
+      "sha256": "fce7849453b3b92ec7826399c1452f36e30ce620bc3df72cea410ee53e92c22b",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "journal-dark-card.png",
+      "master_sha256": "7b79ad995f8df27d434d66a9b6af1c89d3ba98a6a4509bc181fecf1a012bfcf1"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/dark@3x.png",
+      "sha256": "88b1f30ae5fb8dd6d87b9923b9f1cbc8e1cdd34ab126e76d7edf61e56e9ac46d",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "journal-dark-card.png",
+      "master_sha256": "7b79ad995f8df27d434d66a9b6af1c89d3ba98a6a4509bc181fecf1a012bfcf1"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@1x.png",
+      "sha256": "9a2c1a1598378af564745423436395b656c2766494e3e3ebdc8268ec2d774061",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "journal-light-card.png",
+      "master_sha256": "cc2da1b2ef0af6226feec080acfd57b227751dab9f1adcbf0428997578593431"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@2x.png",
+      "sha256": "06193a943d00f31e94955b8f477f5bb126f82dacda5e6ea22a07365eab55800f",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "journal-light-card.png",
+      "master_sha256": "cc2da1b2ef0af6226feec080acfd57b227751dab9f1adcbf0428997578593431"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_journal.imageset/light@3x.png",
+      "sha256": "b07a0fc4f6e705bee5eb0859d1f93563c06385ffd041317e5d23c099aa463a94",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "journal-light-card.png",
+      "master_sha256": "cc2da1b2ef0af6226feec080acfd57b227751dab9f1adcbf0428997578593431"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@1x.png",
+      "sha256": "51db03afea925384737294ceb6e4a5dc61990b597441d66dd348291f44866ba1",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "lifeMoment-dark-card.png",
+      "master_sha256": "8c343584b98641153632a20028cbfa3635192f0178f2eb5b41b8f5aa8128b1f4"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@2x.png",
+      "sha256": "721a5a2f4cfba35f5d0dec986b44cd8495eeb1ea1da175c63b34e03dfd873960",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "lifeMoment-dark-card.png",
+      "master_sha256": "8c343584b98641153632a20028cbfa3635192f0178f2eb5b41b8f5aa8128b1f4"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/dark@3x.png",
+      "sha256": "cc5f5c9bf0c2980112da4fb181892c1aa4cab35a75822304dd726700d5a70312",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "lifeMoment-dark-card.png",
+      "master_sha256": "8c343584b98641153632a20028cbfa3635192f0178f2eb5b41b8f5aa8128b1f4"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@1x.png",
+      "sha256": "c5762c18179b64b6cba7e48448f7302f06e8ed374e48f1feec66fa553b90e2bd",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "lifeMoment-light-card.png",
+      "master_sha256": "71df79196bc3d76344491ae2ed079a8615c3f8dd850a9a5214551df915c36d5a"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@2x.png",
+      "sha256": "9f87a63cb2903ed7c6e8cf705094e57c0dbebd67d7c0cb568aff942ee76bbe6a",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "lifeMoment-light-card.png",
+      "master_sha256": "71df79196bc3d76344491ae2ed079a8615c3f8dd850a9a5214551df915c36d5a"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeMoment.imageset/light@3x.png",
+      "sha256": "592c492547104d52ad46da370ff705d1245eaaeccd3879997189226b62789d39",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "lifeMoment-light-card.png",
+      "master_sha256": "71df79196bc3d76344491ae2ed079a8615c3f8dd850a9a5214551df915c36d5a"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@1x.png",
+      "sha256": "af6f7d838e6a25b535e51f15a02bb5c607311b6c9dafaa5c3ff613a24b6abdb6",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "lifeSnapshot-dark-card.png",
+      "master_sha256": "e18086c54f45b3341f0b319ed18e968116bf34b15bd9790ef9993e4a53b3c78a"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@2x.png",
+      "sha256": "108da103f1fcf8ac2e149acd3aec5fad9711306d5606de33de6476bcded5c1dd",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "lifeSnapshot-dark-card.png",
+      "master_sha256": "e18086c54f45b3341f0b319ed18e968116bf34b15bd9790ef9993e4a53b3c78a"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/dark@3x.png",
+      "sha256": "b4e0354174af4248d5033829516e8ebf591467904197ba13560f803ef3aba010",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "lifeSnapshot-dark-card.png",
+      "master_sha256": "e18086c54f45b3341f0b319ed18e968116bf34b15bd9790ef9993e4a53b3c78a"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@1x.png",
+      "sha256": "16f0b1de11de2130a2adb5fb1c66bec61bcc91c9ec1c6723050f7c226fa6baa7",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "lifeSnapshot-light-card.png",
+      "master_sha256": "6faa17518b7d8a2969a2a7b7565eeff83117b08f26f55885a78836a75b2459da"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@2x.png",
+      "sha256": "9357db08ddb035887f415770bfa0ae38c6c93118c2198b6e07253a8f290a4f8b",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "lifeSnapshot-light-card.png",
+      "master_sha256": "6faa17518b7d8a2969a2a7b7565eeff83117b08f26f55885a78836a75b2459da"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_lifeSnapshot.imageset/light@3x.png",
+      "sha256": "cbe10f1670935c81c8506048b2032ed31127a9623de1a69198868d898d123efb",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "lifeSnapshot-light-card.png",
+      "master_sha256": "6faa17518b7d8a2969a2a7b7565eeff83117b08f26f55885a78836a75b2459da"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@1x.png",
+      "sha256": "518cde23466b2d1add2ffa58ee74914431f4e00a805d833c39ebc0e7a684c874",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "logMeal-dark-card.png",
+      "master_sha256": "f9064efeeb73241d9d1f86a37b8308c8b88639af6aa4e7bce64bda7461e4d7be"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@2x.png",
+      "sha256": "c96a9196731823823965ae721018f83b691400f155b7f03ad70e0ad675a0e460",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "logMeal-dark-card.png",
+      "master_sha256": "f9064efeeb73241d9d1f86a37b8308c8b88639af6aa4e7bce64bda7461e4d7be"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/dark@3x.png",
+      "sha256": "0893bb9583703acd16c6cda18cee740394efa8ea1b8b37d93b348fc5e9c23620",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "logMeal-dark-card.png",
+      "master_sha256": "f9064efeeb73241d9d1f86a37b8308c8b88639af6aa4e7bce64bda7461e4d7be"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@1x.png",
+      "sha256": "1c0bbafd02746fe239f73f60d896e2e849bcb41c16ef204a25d8a39d19074287",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "logMeal-light-card.png",
+      "master_sha256": "1f4672c57c50f67239baa34f404e89b8e9194e3dabb4b3f132e327d8067f77f6"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@2x.png",
+      "sha256": "5656b2fdd5af5cac1079d52221b1152b4cfc557b51d6dfe7604b989f240fe246",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "logMeal-light-card.png",
+      "master_sha256": "1f4672c57c50f67239baa34f404e89b8e9194e3dabb4b3f132e327d8067f77f6"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_logMeal.imageset/light@3x.png",
+      "sha256": "767dd00a29f855cf1ef3ae85b1f5133e27561dc5f2166739637edf67d2bd5181",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "logMeal-light-card.png",
+      "master_sha256": "1f4672c57c50f67239baa34f404e89b8e9194e3dabb4b3f132e327d8067f77f6"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@1x.png",
+      "sha256": "8e147b2523338ce01c7a96516dcc80cb2c2087d4b06896eb414f8cee6eff345d",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "movement-dark-card.png",
+      "master_sha256": "dc080ca168e3a85ebbb4ad8149345dc37441b6c5e3e514848aefdfd30aede209"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@2x.png",
+      "sha256": "b25534f15adb116c621a1506ce87268aa93d526ee0f8a10069579018509f31e7",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "movement-dark-card.png",
+      "master_sha256": "dc080ca168e3a85ebbb4ad8149345dc37441b6c5e3e514848aefdfd30aede209"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/dark@3x.png",
+      "sha256": "47f20e8446cd2aab7f2b2408b9ab8bdc8d30a42a31bcad6c686757f507b8220c",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "movement-dark-card.png",
+      "master_sha256": "dc080ca168e3a85ebbb4ad8149345dc37441b6c5e3e514848aefdfd30aede209"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@1x.png",
+      "sha256": "f61b1171b6b88370fb20bd41d3dd2bf40205b6aee787ccfc37420719533d8185",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "movement-light-card.png",
+      "master_sha256": "7e8d5a8811819d8b4e5fbc669ae820086332bee7c90f2f628ac6d697df747664"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@2x.png",
+      "sha256": "16e4dfaf58cd724209022f3f89cb7e6fe4011f1cfd169b3e4641687fc67a5152",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "movement-light-card.png",
+      "master_sha256": "7e8d5a8811819d8b4e5fbc669ae820086332bee7c90f2f628ac6d697df747664"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_movement.imageset/light@3x.png",
+      "sha256": "18faae650f8966dd429e91fe3eb2cc43fcd35faf420bc436b66703c7207d8736",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "movement-light-card.png",
+      "master_sha256": "7e8d5a8811819d8b4e5fbc669ae820086332bee7c90f2f628ac6d697df747664"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@1x.png",
+      "sha256": "5b508654a95341041e23332aa6d1283c38802b3a9a4f2362f42497e8fff3553a",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "nutritionSummary-dark-card.png",
+      "master_sha256": "30a580188861385082b53620db0997d8c3a9409c0c53d8c58bb59e7f25bd0995"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@2x.png",
+      "sha256": "e73bcc0dfe5c5eff2f0b1691e8aef61f34025d2676a38715a3643a23a12c1b84",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "nutritionSummary-dark-card.png",
+      "master_sha256": "30a580188861385082b53620db0997d8c3a9409c0c53d8c58bb59e7f25bd0995"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/dark@3x.png",
+      "sha256": "e5eccad6feccf8e7ad093509ad2720ce1bba1aad69119ff2a4e66ddf7c33b51d",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "nutritionSummary-dark-card.png",
+      "master_sha256": "30a580188861385082b53620db0997d8c3a9409c0c53d8c58bb59e7f25bd0995"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@1x.png",
+      "sha256": "57001a0b6135f39e2d0c045d6d136f217ec3a641ee3efd081f25827e2d7be934",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "nutritionSummary-light-card.png",
+      "master_sha256": "16dde489fad2c16965fa7f77478e34462c3faf5fad024a5d776cce21ba6a22ec"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@2x.png",
+      "sha256": "10fd0d8b590956838d9b516fed18ee5f58e5d4c19c86479de8fed6999356b315",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "nutritionSummary-light-card.png",
+      "master_sha256": "16dde489fad2c16965fa7f77478e34462c3faf5fad024a5d776cce21ba6a22ec"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_nutritionSummary.imageset/light@3x.png",
+      "sha256": "96eaf6a8ad71fc52edcc35b992911a14e4a2edcd27382db7d4690f6b42109f25",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "nutritionSummary-light-card.png",
+      "master_sha256": "16dde489fad2c16965fa7f77478e34462c3faf5fad024a5d776cce21ba6a22ec"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@1x.png",
+      "sha256": "7bca5e1a9efbcb7827c0901cb1c30ee6afd34da5543aea82383461b9914c5b05",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "progressReflection-dark-card.png",
+      "master_sha256": "a5fc4532713aebc4549c7e9f453155884dd1cefbe35db66b12107f48069df634"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@2x.png",
+      "sha256": "9078a353c1144447871ef5bc4bad69d77812bd1b7b7eaab67eadb85787a4abda",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "progressReflection-dark-card.png",
+      "master_sha256": "a5fc4532713aebc4549c7e9f453155884dd1cefbe35db66b12107f48069df634"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/dark@3x.png",
+      "sha256": "bba0a97f5ded02a8a01036c2e3fc9a99c6951d743331e48d1d2331903b4f0329",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "progressReflection-dark-card.png",
+      "master_sha256": "a5fc4532713aebc4549c7e9f453155884dd1cefbe35db66b12107f48069df634"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@1x.png",
+      "sha256": "f0b60ce55fc8f58d6cd26d3de173bae78a7163759d897ac1e5d5f179e75907bd",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "progressReflection-light-card.png",
+      "master_sha256": "2ffc4f8ba3da290eda9845ccdb9921a3e8770b67f546347dcb5e051503b72b93"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@2x.png",
+      "sha256": "8a848653d32c3db5bc85409f3f5bebdbe39f7f6762dc7fedcd810a159a103d9c",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "progressReflection-light-card.png",
+      "master_sha256": "2ffc4f8ba3da290eda9845ccdb9921a3e8770b67f546347dcb5e051503b72b93"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_progressReflection.imageset/light@3x.png",
+      "sha256": "6952802c8dc6e284e46607182549c4af88b070e7abd7d09120b01d343dbad1a9",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "progressReflection-light-card.png",
+      "master_sha256": "2ffc4f8ba3da290eda9845ccdb9921a3e8770b67f546347dcb5e051503b72b93"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@1x.png",
+      "sha256": "ca8360ac1c72e0eaa10e9869db97a7f674d9b6a7932e226871283600d46499c0",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "quickCapture-dark-card.png",
+      "master_sha256": "4655e483f78723e3aff8e1f0976e56e8a33d3e80facc0e12d28d51f342921b5e"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@2x.png",
+      "sha256": "02deff5d99836dc4678df611ddfe5055ab384b244928b3d5a908a068a76fa801",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "quickCapture-dark-card.png",
+      "master_sha256": "4655e483f78723e3aff8e1f0976e56e8a33d3e80facc0e12d28d51f342921b5e"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/dark@3x.png",
+      "sha256": "b50d64b0311722925185dc3f770bc9753bcc3410ac43d98d148400adb4c004f7",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "quickCapture-dark-card.png",
+      "master_sha256": "4655e483f78723e3aff8e1f0976e56e8a33d3e80facc0e12d28d51f342921b5e"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@1x.png",
+      "sha256": "81c08fbf191e2ba4f857238b8050d5798a40e28153d4402645761046053d1abc",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "quickCapture-light-card.png",
+      "master_sha256": "c5ce2267aa19d1a8f1065a46471db7c06a97a3d8aa49a4189e267f6b2e64a848"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@2x.png",
+      "sha256": "24c7de2bcf9dd0d8b734f1b99c5d2fb61f06a629ca67a06d9969d5748eab8080",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "quickCapture-light-card.png",
+      "master_sha256": "c5ce2267aa19d1a8f1065a46471db7c06a97a3d8aa49a4189e267f6b2e64a848"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_quickCapture.imageset/light@3x.png",
+      "sha256": "50ed878149a1252cc8a154f7e52e1605f47b237682873e6e4ade06743a275870",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "quickCapture-light-card.png",
+      "master_sha256": "c5ce2267aa19d1a8f1065a46471db7c06a97a3d8aa49a4189e267f6b2e64a848"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@1x.png",
+      "sha256": "3511f0dc7df64bd96830de87732a52e9f54dbcefc478622feafbdddd62e8abf8",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "recentMeal-dark-card.png",
+      "master_sha256": "037771986bb7f5a025d51c022fd57142e4020bd534a2e3c2a63de104ea9feda0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@2x.png",
+      "sha256": "38cecd90d678620c2e5cdac6d6d698eeebe5f2ba4f935b158d7e5d5b4c038e3e",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "recentMeal-dark-card.png",
+      "master_sha256": "037771986bb7f5a025d51c022fd57142e4020bd534a2e3c2a63de104ea9feda0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/dark@3x.png",
+      "sha256": "b34c68dbe351a75007eba1723e9dfd89b80bb6bbda108f9483f95823f6faa196",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "recentMeal-dark-card.png",
+      "master_sha256": "037771986bb7f5a025d51c022fd57142e4020bd534a2e3c2a63de104ea9feda0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@1x.png",
+      "sha256": "8162ec35268b7c1eca78ba2f9e45a6338db07ba0731122a9d19f70cf4b9a75cd",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "recentMeal-light-card.png",
+      "master_sha256": "a37018c3c46cfc42d85ca4f54f74780a96be02d9236e812392542bd7287b6eb8"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@2x.png",
+      "sha256": "5a7ad8f1cb482e4d592a7849a75930ec7cf5e6ff6c36664659b3be950fd3247b",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "recentMeal-light-card.png",
+      "master_sha256": "a37018c3c46cfc42d85ca4f54f74780a96be02d9236e812392542bd7287b6eb8"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_recentMeal.imageset/light@3x.png",
+      "sha256": "457428b81fcce8f0af2035d3e29c4fd170f3d14d4dc12a8257ef947d46c01690",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "recentMeal-light-card.png",
+      "master_sha256": "a37018c3c46cfc42d85ca4f54f74780a96be02d9236e812392542bd7287b6eb8"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@1x.png",
+      "sha256": "bfbf5d789e01a18db4104dc6369b60a85f315fdd64abdfcafb5cd525169c6923",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "routines-dark-card.png",
+      "master_sha256": "d6170d86b0066a41d9efc0b0681e227af34df9ff2da4137b0ff3a22996fee532"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@2x.png",
+      "sha256": "62da2371d0dbee8419c5dab06db672a87412fc9a3520c4471164e3103ea9684d",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "routines-dark-card.png",
+      "master_sha256": "d6170d86b0066a41d9efc0b0681e227af34df9ff2da4137b0ff3a22996fee532"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/dark@3x.png",
+      "sha256": "5734cb2a7810b69722a043e5aa2f0700e96cdb21ec88abac294f6b18f1b17f26",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "routines-dark-card.png",
+      "master_sha256": "d6170d86b0066a41d9efc0b0681e227af34df9ff2da4137b0ff3a22996fee532"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@1x.png",
+      "sha256": "532a59b308df96e6d89d6c23854eb5939a9012e9d50d8a7bcbb6d57d42cd9ce9",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "routines-light-card.png",
+      "master_sha256": "5244bd4041a82383232308debf97b1765fb54a6274e847b10f5ba7ffead3289c"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@2x.png",
+      "sha256": "98efd4ea3d2682826220970f3438253363e4612ad6a5764438eddce87773b919",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "routines-light-card.png",
+      "master_sha256": "5244bd4041a82383232308debf97b1765fb54a6274e847b10f5ba7ffead3289c"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_routines.imageset/light@3x.png",
+      "sha256": "3ad3d88869dc9fbe6a8c2a818db38d2c829b60177c760f2935d133c26ae593e8",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "routines-light-card.png",
+      "master_sha256": "5244bd4041a82383232308debf97b1765fb54a6274e847b10f5ba7ffead3289c"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@1x.png",
+      "sha256": "184ba8cbb43d92bdcd8aef3a28596193c54d7c312f962636c99edca1116e5e2b",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "scheduleCapacity-dark-card.png",
+      "master_sha256": "3c5fcba4a270ec61a3833ab6fe0229abbe4da9661174ef9cbec89ec0b86247ab"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@2x.png",
+      "sha256": "22194f30745aeace795cb20a23689462481bdf31261da2bc49d533a5daaedb62",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "scheduleCapacity-dark-card.png",
+      "master_sha256": "3c5fcba4a270ec61a3833ab6fe0229abbe4da9661174ef9cbec89ec0b86247ab"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/dark@3x.png",
+      "sha256": "11a83a5ddede59ffa4bfe1a304ee422af507c2c9da111556c717c7cb948a5fa0",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "scheduleCapacity-dark-card.png",
+      "master_sha256": "3c5fcba4a270ec61a3833ab6fe0229abbe4da9661174ef9cbec89ec0b86247ab"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@1x.png",
+      "sha256": "873f9c64468e616ebdf898730bcb6efa76694ac8d38118a81d7feb11f0215187",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "scheduleCapacity-light-card.png",
+      "master_sha256": "dd297a2706187a535c56fd16acb342996a855131059d1487055a5ac087c0e6e6"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@2x.png",
+      "sha256": "6b3b296496e0ffd3d87fb68fa1cce15513f72e281d344733a41c3250a1ac23e4",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "scheduleCapacity-light-card.png",
+      "master_sha256": "dd297a2706187a535c56fd16acb342996a855131059d1487055a5ac087c0e6e6"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_scheduleCapacity.imageset/light@3x.png",
+      "sha256": "31faca5c9ebaabc53e8855e1897778eb3b4423e32ec927b9ff74a5a7ad6bddb8",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "scheduleCapacity-light-card.png",
+      "master_sha256": "dd297a2706187a535c56fd16acb342996a855131059d1487055a5ac087c0e6e6"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@1x.png",
+      "sha256": "f65218678dcd1df2df3df07f0a6e6fc1892330316f6b50dbf2b8cc978030e746",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "setupChecklist-dark-card.png",
+      "master_sha256": "e55b64be9ee020d3edcf73eba96dd3344c99bda349a4227e885c3dc44bc5e1d0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@2x.png",
+      "sha256": "73d6738ae747cdf8f608e0b4030fbb74758d767976c5f546174a9d52225cb5b9",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "setupChecklist-dark-card.png",
+      "master_sha256": "e55b64be9ee020d3edcf73eba96dd3344c99bda349a4227e885c3dc44bc5e1d0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/dark@3x.png",
+      "sha256": "fde40ebcb0563629da81a30393bfc27c0c01642b03e58beef633f37ea8b2e4f8",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "setupChecklist-dark-card.png",
+      "master_sha256": "e55b64be9ee020d3edcf73eba96dd3344c99bda349a4227e885c3dc44bc5e1d0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@1x.png",
+      "sha256": "2e4a0260613301f882afe8def7f9e80792195fcfed369fddb4528ff16d425144",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "setupChecklist-light-card.png",
+      "master_sha256": "ff4343f0a33b251f0e027951bd9824088a033561219941d8dfa0036aa33a4562"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@2x.png",
+      "sha256": "0b6eccb1b7ce77ac3fc8e69d92e47132db6fc3b92cd32f31d8457b313379e0b6",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "setupChecklist-light-card.png",
+      "master_sha256": "ff4343f0a33b251f0e027951bd9824088a033561219941d8dfa0036aa33a4562"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_setupChecklist.imageset/light@3x.png",
+      "sha256": "08b4a663c0e7b14d080f1fae14f58c9f6ac3cd7e8a9d0859fee870d0fe2ef575",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "setupChecklist-light-card.png",
+      "master_sha256": "ff4343f0a33b251f0e027951bd9824088a033561219941d8dfa0036aa33a4562"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@1x.png",
+      "sha256": "0a4fe1fccfb0ad1f01e475a7b2080c317da152935ffdba4675a749b060dd017f",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "sleep-dark-card.png",
+      "master_sha256": "c6ff9d71e8931924abcf4f90591add5361007ec89ad79df74835684d11a7d9e4"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@2x.png",
+      "sha256": "0f84e5cad1d450673a3731ad9591d51f90df26ee5496282cadfe84e2693561de",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "sleep-dark-card.png",
+      "master_sha256": "c6ff9d71e8931924abcf4f90591add5361007ec89ad79df74835684d11a7d9e4"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/dark@3x.png",
+      "sha256": "c247f2cda14c194d006b625ea02b6b746fb6268364517efe0e3747ac1b31017f",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "sleep-dark-card.png",
+      "master_sha256": "c6ff9d71e8931924abcf4f90591add5361007ec89ad79df74835684d11a7d9e4"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@1x.png",
+      "sha256": "1bfdd350d6e92bfd75e644cea188a336fef5f70686cb429f6f9a9584cbd9ba15",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "sleep-light-card.png",
+      "master_sha256": "c97ce2192d33331f6d59a517fb588ee119517d42b5e23c8607f66e1e31e738a7"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@2x.png",
+      "sha256": "0813aa1e44ec0755c08903105332a168a07b85683cd217b2a7d23a41af39258e",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "sleep-light-card.png",
+      "master_sha256": "c97ce2192d33331f6d59a517fb588ee119517d42b5e23c8607f66e1e31e738a7"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_sleep.imageset/light@3x.png",
+      "sha256": "2c6bdb3568ee3e33918ec0dd7d9bca416b9118303695ac2a6d2f461110e98c1c",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "sleep-light-card.png",
+      "master_sha256": "c97ce2192d33331f6d59a517fb588ee119517d42b5e23c8607f66e1e31e738a7"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@1x.png",
+      "sha256": "5e02a4869544ca9d6be21937b332d5e2f3f41f00fdc174dcdbdb4923d0918116",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "tasks-dark-card.png",
+      "master_sha256": "9fb83776abfb463c68139204ceee889df05311a78410ad7b2742cae6445fa4e0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@2x.png",
+      "sha256": "e807cc12c415d95c45e8ec59fcdd6a5d0d13a93bd8ca58195f383bc83e73b6e3",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "tasks-dark-card.png",
+      "master_sha256": "9fb83776abfb463c68139204ceee889df05311a78410ad7b2742cae6445fa4e0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/dark@3x.png",
+      "sha256": "2a2afb056bbaa98697813b0448d4ec498a50721204af79648200f97b010f4cc0",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "tasks-dark-card.png",
+      "master_sha256": "9fb83776abfb463c68139204ceee889df05311a78410ad7b2742cae6445fa4e0"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@1x.png",
+      "sha256": "f850c49c3378fc0b0cc23e3df4e41f7c337a5745f2f80d2d57f72eeba935562f",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "tasks-light-card.png",
+      "master_sha256": "027753260588405346a6cd8efee2a0b15f0a1fb6923616056460b5f6dc5a0c0b"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@2x.png",
+      "sha256": "c5d8a8db45e7c69de174dabbf80c85c18348c005f2455737001c3e5a6bb7a72b",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "tasks-light-card.png",
+      "master_sha256": "027753260588405346a6cd8efee2a0b15f0a1fb6923616056460b5f6dc5a0c0b"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_tasks.imageset/light@3x.png",
+      "sha256": "074df7af2532983a3fb1fd2d533545b018a5333690f51d0dd8d0df8bb2dd92ad",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "tasks-light-card.png",
+      "master_sha256": "027753260588405346a6cd8efee2a0b15f0a1fb6923616056460b5f6dc5a0c0b"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@1x.png",
+      "sha256": "665995e53b77a98df11899d0b25c70d543c8b8f170e2481c1996091806fd966a",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "workout-dark-card.png",
+      "master_sha256": "5fcaff410bf5bf87cf563980363f74c54bcab29aa71b17324a1a0edc50616fe5"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@2x.png",
+      "sha256": "d2bcfbfce533d7d516cf9d042336e38a97b95b6fb26b97d4dda9b9c99aac2e4e",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "workout-dark-card.png",
+      "master_sha256": "5fcaff410bf5bf87cf563980363f74c54bcab29aa71b17324a1a0edc50616fe5"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/dark@3x.png",
+      "sha256": "c23ca094615ed97511caf9dcc926be7a46e43c50f98b82e0174ae2e504998532",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "workout-dark-card.png",
+      "master_sha256": "5fcaff410bf5bf87cf563980363f74c54bcab29aa71b17324a1a0edc50616fe5"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@1x.png",
+      "sha256": "78f33cb6c88a1a7ddcda3d88b0291d89c1ca4e0e7fd9d00c4d402a4bfe51601c",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "workout-light-card.png",
+      "master_sha256": "2cf3c791c875059846c220b1fc68a21f56096344aac29e83f0e53914822f68ab"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@2x.png",
+      "sha256": "26d0536915e515e4fe349d6c7a870fe12fbb0cc2adda2e6ff19ed4b9dbbc5af7",
+      "pixels": [
+        512,
+        512
+      ],
+      "master": "workout-light-card.png",
+      "master_sha256": "2cf3c791c875059846c220b1fc68a21f56096344aac29e83f0e53914822f68ab"
+    },
+    "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/HomeCardScenes/HomeCardScene_workout.imageset/light@3x.png",
+      "sha256": "00c5e7baa965513ab3296551a3ad44aea7e7bdcc7c4b8b1b98116e394562c02f",
+      "pixels": [
+        768,
+        768
+      ],
+      "master": "workout-light-card.png",
+      "master_sha256": "2cf3c791c875059846c220b1fc68a21f56096344aac29e83f0e53914822f68ab"
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Angry_Large.imageset/Angry_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Angry_Large.imageset/Angry_Large.png",
+      "sha256": "08a3946f1da542cde903219e2f3ccf12c7281e91c48f6f0aae4187e9c70cb4fa",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Angry_Mini.imageset/Angry_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Angry_Mini.imageset/Angry_Mini.png",
+      "sha256": "26f75999c5cd39a914be2861a69052153539ae710a6f8ca722e6334dc6aff274",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Angry_face.imageset/Angry_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Angry_face.imageset/Angry_face.png",
+      "sha256": "5abdb7fdd59a0b70738d418ca9fe74681141932b39728e0a48a0e8f2b6889a34",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Anxious_Large.imageset/Anxious_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Anxious_Large.imageset/Anxious_Large.png",
+      "sha256": "00425c990faff301b03d8f1520987a9bd228189ba8ff1cd5343b4c3ea3d424cf",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Anxious_Mini.imageset/Anxious_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Anxious_Mini.imageset/Anxious_Mini.png",
+      "sha256": "c7841da80292f17031b05944dcf0cacb7d1402e5fb61f1d795c93615e0fa0af7",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Anxious_face.imageset/Anxious_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Anxious_face.imageset/Anxious_face.png",
+      "sha256": "9937f43782422ef1cc6f2cad55f4f6fabcc42156a5c812b91dddb7815f56d95e",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Calm_Large.imageset/Calm_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Calm_Large.imageset/Calm_Large.png",
+      "sha256": "89b0b4b08df7b7fca4c0eb68252fe39797627b29cacb4e25735142b7d2272267",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Calm_Mini.imageset/Calm_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Calm_Mini.imageset/Calm_Mini.png",
+      "sha256": "34c7954ea1cace723bfff6ab83315823794cae589b1d874a4dbd5c083c56d9ca",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Calm_face.imageset/Calm_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Calm_face.imageset/Calm_face.png",
+      "sha256": "9669e0ad36ae30c19f17ec623d4020805c564fad1463b6980ab0ac35182058e7",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Difficult_Glow.imageset/Difficult_Glow.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Difficult_Glow.imageset/Difficult_Glow.png",
+      "sha256": "eb0d3bf41db3fbe7b3398d244e2860b63a00cf45a357fd97e07a110f944abc5f",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Excited_Large.imageset/Excited_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Excited_Large.imageset/Excited_Large.png",
+      "sha256": "84ff78afb3ae5b00c5c46acd0a74a0d59445ec7bc2c404677d608b16792c16bd",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Excited_Mini.imageset/Excited_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Excited_Mini.imageset/Excited_Mini.png",
+      "sha256": "aa26abba7e6a33b3289baf15a6529d30a1c0a793f25c4f973c2393245dba78af",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Excited_face.imageset/Excited_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Excited_face.imageset/Excited_face.png",
+      "sha256": "c1252558abacdeeb987c971bff3f4bb9438288583f0d287fe6be97d28b4ce7bf",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Grateful_Large.imageset/Grateful_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Grateful_Large.imageset/Grateful_Large.png",
+      "sha256": "ce1abbfb3676083ddc6e559b810de08c525910858b108b784b3567323cca4e0e",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Grateful_Mini.imageset/Grateful_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Grateful_Mini.imageset/Grateful_Mini.png",
+      "sha256": "1497832acd9d54b14a77752488028d07d57513d237a6e2cafa1692f65059ed84",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Grateful_face.imageset/Grateful_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Grateful_face.imageset/Grateful_face.png",
+      "sha256": "f9d01ff2226295212d19fa6393699ba17dfacecbcfdd622e70aa4d331ea93048",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Happy_Large.imageset/Happy_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Happy_Large.imageset/Happy_Large.png",
+      "sha256": "21c83bb41b5005fb449e2b8555aa7cbf4e8fb11b9b4cb35d03a97e7d2e349283",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Happy_Mini.imageset/Happy_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Happy_Mini.imageset/Happy_Mini.png",
+      "sha256": "75062892065678ff36465425b0c9f972b6a151600398e86e45ab1916ffa96214",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Happy_face.imageset/Happy_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Happy_face.imageset/Happy_face.png",
+      "sha256": "94241508ab55bf382be6c79ba4cedc53f0c4c8def19279698c6c25d321fdadc8",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Neutral_Glow.imageset/Neutral_Glow.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Neutral_Glow.imageset/Neutral_Glow.png",
+      "sha256": "0d6caa3f37085979eab4de07bc02840cbcc3ad381af8e6f83a76aca99ddfd21b",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Neutral_face.imageset/Neutral_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Neutral_face.imageset/Neutral_face.png",
+      "sha256": "e096621ee7cc05e8309dbb8bc8e00c71dd2129e752984dee15fdede96ddee8a2",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/NoMood_Neutral_Large.imageset/NoMood_Neutral_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/NoMood_Neutral_Large.imageset/NoMood_Neutral_Large.png",
+      "sha256": "b4ffe3d8d8ab8e1d07f1735dcc58c8b38946aae36e2638fe981860548d075ad5",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/NoMood_Neutral_Mini.imageset/NoMood_Neutral_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/NoMood_Neutral_Mini.imageset/NoMood_Neutral_Mini.png",
+      "sha256": "4f9c08833a399794c2f2d880d17e3c5129075a57caa38e898f76fed990d46769",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Positive_Glow.imageset/Positive_Glow.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Positive_Glow.imageset/Positive_Glow.png",
+      "sha256": "7bc7c312c04eb1576f10b376f1c86fe9af9183a66318e162cff1f622a8ca0a10",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sad_Large.imageset/Sad_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sad_Large.imageset/Sad_Large.png",
+      "sha256": "6a65d0b338f2126f7bacb7d588a5dd1b0e472efc6aa20861aeef6b4d8578c481",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sad_Mini.imageset/Sad_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sad_Mini.imageset/Sad_Mini.png",
+      "sha256": "f6817081c83b52e922099ba63ce3a3c7157442ae2a23f3aec0e8d583b7919bb2",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sad_face.imageset/Sad_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sad_face.imageset/Sad_face.png",
+      "sha256": "eb5267453f485b3edc54ce217380a2e6b38be508726331a8900eab026b4d464e",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sleepy_face.imageset/Sleepy_face.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Sleepy_face.imageset/Sleepy_face.png",
+      "sha256": "37ba6b938ad838b31fff618170ddf4f666133466010a58967ac46215e4c79983",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Tired_Large.imageset/Tired_Large.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Tired_Large.imageset/Tired_Large.png",
+      "sha256": "6b7f82a202c8558a1994b6e4e7b43d1350dc107fad6563dc7e2636d59219dac2",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Tired_Mini.imageset/Tired_Mini.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardJournal/Moods/Tired_Mini.imageset/Tired_Mini.png",
+      "sha256": "5cf5d88a39732ea87e0749e7fd36fdfbebf2551c29b9d8589c077784dff70245",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardLogo.imageset/LifeBoardLogo@1x.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardLogo.imageset/LifeBoardLogo@1x.png",
+      "sha256": "9dbbee951e10ca2d88a05b7c8cd07f1857c4f82eab64431dcd8d2da414e47809",
+      "pixels": [
+        64,
+        64
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardLogo.imageset/LifeBoardLogo@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardLogo.imageset/LifeBoardLogo@2x.png",
+      "sha256": "21a9b33469ee6c871f2632896afeb8a0f3a488e4dce88dbe2451dab23095401d",
+      "pixels": [
+        128,
+        128
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardLogo.imageset/LifeBoardLogo@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardLogo.imageset/LifeBoardLogo@3x.png",
+      "sha256": "0c259e0e9aa98ef1c2ef97c777c6bd2db0e249f5f17cd332c8af095c6f8802a3",
+      "pixels": [
+        192,
+        192
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardSplashIcon.imageset/LifeBoardSplashIcon.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardSplashIcon.imageset/LifeBoardSplashIcon.png",
+      "sha256": "21a9b33469ee6c871f2632896afeb8a0f3a488e4dce88dbe2451dab23095401d",
+      "pixels": [
+        128,
+        128
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardSplashIcon.imageset/LifeBoardSplashIcon@2x.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardSplashIcon.imageset/LifeBoardSplashIcon@2x.png",
+      "sha256": "cd0dc74b035be7a8468476e0227e4c6a872ea2276eca40a9e9484f0a566298ab",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/LifeBoardSplashIcon.imageset/LifeBoardSplashIcon@3x.png": {
+      "path": "LifeBoard/Assets.xcassets/LifeBoardSplashIcon.imageset/LifeBoardSplashIcon@3x.png",
+      "sha256": "9d7178b426de47799364053551f091bf9d4ebc0f2eeaa646e319a4d9f4385d46",
+      "pixels": [
+        384,
+        384
+      ],
+      "master": "LifeBoardMark.png",
+      "master_sha256": "33005c6112fda8e30373fae5b647ec2b2176373b53fb1035f395899e42229d2e"
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/materialBackDrop/backdropFrontImage.imageset/Backdrop BG-1.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/materialBackDrop/backdropFrontImage.imageset/Backdrop BG-1.png",
+      "sha256": "c2bfd7b54722579cc35547de0edbc90acbde06028203767f054f8578aa3d7560",
+      "pixels": [
+        720,
+        1280
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/materialBackDrop/backdropFrontImage.imageset/Backdrop BG-2.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/materialBackDrop/backdropFrontImage.imageset/Backdrop BG-2.png",
+      "sha256": "8ff47980981c34ff956dad9d08239d4dea55bae3f7daaf32cde5b285905ae169",
+      "pixels": [
+        1080,
+        1920
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/materialBackDrop/backdropFrontImage.imageset/Backdrop BG.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/materialBackDrop/backdropFrontImage.imageset/Backdrop BG.png",
+      "sha256": "8ce11c93549ad6bae1f40701d59c7bfb2186a54b14669b011e64106d2f315b16",
+      "pixels": [
+        360,
+        640
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_add_White.imageset/baseline_add_white_36dp-1.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_add_White.imageset/baseline_add_white_36dp-1.png",
+      "sha256": "83759d5aef3203dbf933939505ad7bcea4e7460e9be719a7cf8cdd4ddb9ac15b",
+      "pixels": [
+        36,
+        36
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_add_White.imageset/baseline_add_white_36dp.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_add_White.imageset/baseline_add_white_36dp.png",
+      "sha256": "19ed2ce1ab76f3c16c9809eb01a1950adb2c939dde311ed57fae2372906455ce",
+      "pixels": [
+        72,
+        72
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_close.imageset/baseline_close_black_36dp-1.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_close.imageset/baseline_close_black_36dp-1.png",
+      "sha256": "7ef8d09eb88c76aeb6045579120c8ad5e00e08a5810bc5471d80ece7364368b0",
+      "pixels": [
+        36,
+        36
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_close.imageset/baseline_close_black_36dp.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_close.imageset/baseline_close_black_36dp.png",
+      "sha256": "e0b908d3c3ad4b46141004a0f99488d786d9b0193d9f11e5997c03dbd3e2d52e",
+      "pixels": [
+        72,
+        72
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_day_White.imageset/baseline_wb_sunny_white_36dp-1.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_day_White.imageset/baseline_wb_sunny_white_36dp-1.png",
+      "sha256": "2bbd576e32ffa2f6cb9fed313816703a87062313d87b727521b1780d0cebc542",
+      "pixels": [
+        72,
+        72
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_day_White.imageset/baseline_wb_sunny_white_36dp.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_day_White.imageset/baseline_wb_sunny_white_36dp.png",
+      "sha256": "d6a916efa4f1b6dbf6625d7d02ed16d52f4816fa6c058f5db67dbb90673a0074",
+      "pixels": [
+        36,
+        36
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_done_White.imageset/baseline_done_white_36dp-1.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_done_White.imageset/baseline_done_white_36dp-1.png",
+      "sha256": "d51d5566220c85b0d699335d81005b8154560a1ef6d9026e05c93709c961190a",
+      "pixels": [
+        72,
+        72
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_done_White.imageset/baseline_done_white_36dp.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_done_White.imageset/baseline_done_white_36dp.png",
+      "sha256": "942b718e797237c7a17f9b56158bfa81beb3e1ba03d85d6d7d72e39645967e05",
+      "pixels": [
+        36,
+        36
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_evening_White.imageset/baseline_nights_stay_white_36dp-1.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_evening_White.imageset/baseline_nights_stay_white_36dp-1.png",
+      "sha256": "af2af052ed24a3f1d55b176d1ed188895123eb9b069f6e2172ccdab0c8a12f6c",
+      "pixels": [
+        72,
+        72
+      ]
+    },
+    "LifeBoard/Assets.xcassets/Material_Icons/material_evening_White.imageset/baseline_nights_stay_white_36dp.png": {
+      "path": "LifeBoard/Assets.xcassets/Material_Icons/material_evening_White.imageset/baseline_nights_stay_white_36dp.png",
+      "sha256": "9b170bb8494c31369151142fe8db1aae83d4bed6323406ae198304bce24cfcfd",
+      "pixels": [
+        36,
+        36
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_cup.imageset/rescue_decor_cup.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_cup.imageset/rescue_decor_cup.png",
+      "sha256": "8fc20ac02c3aa8b4528bdc355d2768cc0ad15c5a91b3e4e2f3f2be16355c88ee",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_moonrise.imageset/rescue_decor_moonrise.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_moonrise.imageset/rescue_decor_moonrise.png",
+      "sha256": "8fcb1d02430f727b9eda41e10d5e0a8eeb2d4c485deaa7e30f854344b91aec9b",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_plant.imageset/rescue_decor_plant.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_plant.imageset/rescue_decor_plant.png",
+      "sha256": "ca4af186afe588ea9809d8bdb7b025666d18f3fd9db66887e2605a7afa4e5765",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_shield.imageset/rescue_decor_shield.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_shield.imageset/rescue_decor_shield.png",
+      "sha256": "81a4c00c0907b256327f1976154687837bb5df92c1afd3997467a95f84ec7704",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_sparkles.imageset/rescue_decor_sparkles.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_sparkles.imageset/rescue_decor_sparkles.png",
+      "sha256": "53e9b2a16fd3b4811642db5d712cd6e448c41e81d077ec7dc8a4870673da421d",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_sunrise.imageset/rescue_decor_sunrise.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/rescue_decor_sunrise.imageset/rescue_decor_sunrise.png",
+      "sha256": "0c6f88c84957f49d16ceb9f1760f142325efbd83209d14870cd4f6922e6fc687",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_cloud.imageset/sunrise_decor_cloud.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_cloud.imageset/sunrise_decor_cloud.png",
+      "sha256": "9bc4622cf67ef8a35bf90518d9eb74bb9bfcf6d9332cbebb44fbaadbdf769815",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_decision_sign.imageset/sunrise_decor_decision_sign.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_decision_sign.imageset/sunrise_decor_decision_sign.png",
+      "sha256": "783bf20894909e58fc4072393821f12f0d382e1e9b6accf5d0882152937f0a1c",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_growth_plant.imageset/sunrise_decor_growth_plant.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_growth_plant.imageset/sunrise_decor_growth_plant.png",
+      "sha256": "89b4358d8daeddc87a569467249c9cd30a14aed76b32c8e62809e3cab71b1e58",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_happy_sun.imageset/sunrise_decor_happy_sun.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_happy_sun.imageset/sunrise_decor_happy_sun.png",
+      "sha256": "14cc7ca4b49c0824437f0bc7515f5dc99a53a95e65756cfd2f3800c0803ba8fa",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_mountain.imageset/sunrise_decor_mountain.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_mountain.imageset/sunrise_decor_mountain.png",
+      "sha256": "5105064aa93485a4ef1aa86773c6c718484d3a75dec3508422bf075df2edb287",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_subtle_leaf.imageset/sunrise_decor_subtle_leaf.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_subtle_leaf.imageset/sunrise_decor_subtle_leaf.png",
+      "sha256": "b3e343c446748b684a5ae07023c335cf4a507e505b7bbf41547c56de5f635600",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_thinking_cup.imageset/sunrise_decor_thinking_cup.png": {
+      "path": "LifeBoard/Assets.xcassets/SunriseDecor/sunrise_decor_thinking_cup.imageset/sunrise_decor_thinking_cup.png",
+      "sha256": "a511bae899f641b8092e332c8b4d72ae550a61d2c9eafa4da8a6d8de31a572e4",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Assets.xcassets/TableViewCell/at-12x12.imageset/at.pdf": {
+      "path": "LifeBoard/Assets.xcassets/TableViewCell/at-12x12.imageset/at.pdf",
+      "sha256": "a045503c882a0ed8d6f54f3254d163e09a0ccee091a5bdb47413a974db0433ae"
+    },
+    "LifeBoard/Assets.xcassets/TableViewCell/excelIcon.imageset/excelIcon.pdf": {
+      "path": "LifeBoard/Assets.xcassets/TableViewCell/excelIcon.imageset/excelIcon.pdf",
+      "sha256": "168c5989aa829c568d10efa7434c4acff1a3e174d1695873264c0bb499277577"
+    },
+    "LifeBoard/Assets.xcassets/TableViewCell/shared-12x12.imageset/people.pdf": {
+      "path": "LifeBoard/Assets.xcassets/TableViewCell/shared-12x12.imageset/people.pdf",
+      "sha256": "83fd1b9ac3e9c5b2ba0bed9beb74fdd7f473f34d7f677d6f931a61419b271a1e"
+    },
+    "LifeBoard/Assets.xcassets/TableViewCell/success-12x12.imageset/success.pdf": {
+      "path": "LifeBoard/Assets.xcassets/TableViewCell/success-12x12.imageset/success.pdf",
+      "sha256": "fcf1782c1c98a720be95695fbd706c43cac866bed391e3b2742cef3b4b1edee4"
+    },
+    "LifeBoard/Assets.xcassets/routine_evening_strip.imageset/Evening_Strip.png": {
+      "path": "LifeBoard/Assets.xcassets/routine_evening_strip.imageset/Evening_Strip.png",
+      "sha256": "ea8f26cf2d619d56edca3ad7544e7f7b3e0edd198dab06d9703a4f4ccad70871",
+      "pixels": [
+        1086,
+        362
+      ]
+    },
+    "LifeBoard/Assets.xcassets/routine_morning_strip.imageset/Morning_Strip.png": {
+      "path": "LifeBoard/Assets.xcassets/routine_morning_strip.imageset/Morning_Strip.png",
+      "sha256": "91d00f54c661cfef7beb8c6b1638d084498c84cd3c2a6d4f1057487d4c9e05f5",
+      "pixels": [
+        1086,
+        362
+      ]
+    },
+    "LifeBoard/Features/Eva/EvaLottie00-lite.json": {
+      "path": "LifeBoard/Features/Eva/EvaLottie00-lite.json",
+      "sha256": "265beb62b888e12724d05c538b85461f8aaa6739f8b4cc5847f33a882e14066d"
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Cloudlet/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Cloudlet/spritesheet.webp",
+      "sha256": "f04cd45d742808d28833ec216da54ec48fe42d25f94c0bd35cb71ba0796e3447",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Dude/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Dude/spritesheet.webp",
+      "sha256": "80c5ff2c7e1f3598590a66a5a1c6477fb0cece461787af5fc23dfaa98b971c00",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Elon/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Elon/spritesheet.webp",
+      "sha256": "31065117c4aee6aaead8ef27c4997bf65e23ed5df2dd8598f36d3f99f6cbb9b8",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Friday/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Friday/spritesheet.webp",
+      "sha256": "ed9e54c8ffda464797b7ed3513b1b8b3277d94dbf8b1879a1f051b9f6f5b74d5",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Johnny/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Johnny/spritesheet.webp",
+      "sha256": "43f2e85eefeaa7166b63d54be77a758234a36ff54e05afebc32bcae9111f64ed",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Maddie/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Maddie/spritesheet.webp",
+      "sha256": "90d3a59c0d1707a78a82786cc68525424f745253275126b822ce8a453170c485",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Paperclip/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Paperclip/spritesheet.webp",
+      "sha256": "a6260b70986330f6e631d50736d729133f5469b9b1a0c72303d7ab54afa94dee",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Punch/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Punch/spritesheet.webp",
+      "sha256": "0a144a76308399351f057a45af1fd61bc518dbefd0cf9358b287f16c91830118",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Retriever/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Retriever/spritesheet.webp",
+      "sha256": "73726af0ab8e084f82a09140f1f320dd75b167cab3506a94accadd02ed132dee",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Sato/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Sato/spritesheet.webp",
+      "sha256": "9ba753bb4d2f489fa8fd9ba6bb7c7f515e08fbd2bc3a81f99fcf808dab9d9aad",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Steve/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Steve/spritesheet.webp",
+      "sha256": "0093ab05bf40b0ea762f27b3d2b5d3385b7d049c19146ca87cdf0f00eeb2182d",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/Theo/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/Theo/spritesheet.webp",
+      "sha256": "e47c2f1dfed2018aa72f4d82b8820aae002d5863381345587435255443a2cc85",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/MascotSprites/YesMan/spritesheet.webp": {
+      "path": "LifeBoard/Features/Eva/MascotSprites/YesMan/spritesheet.webp",
+      "sha256": "f563303b93241f36eca15ec6b2c372f4ea5605d2e007a872ff300a8c790a5272",
+      "pixels": [
+        1536,
+        1872
+      ]
+    },
+    "LifeBoard/Features/Eva/loading-animation.json": {
+      "path": "LifeBoard/Features/Eva/loading-animation.json",
+      "sha256": "7e109edb698886573bb2def8d31ce1f9277ce7a6c965e0c600639ab4f3b3dca7"
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Angry_Large.imageset/Angry_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Angry_Large.imageset/Angry_Large.png",
+      "sha256": "08a3946f1da542cde903219e2f3ccf12c7281e91c48f6f0aae4187e9c70cb4fa",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Angry_Mini.imageset/Angry_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Angry_Mini.imageset/Angry_Mini.png",
+      "sha256": "26f75999c5cd39a914be2861a69052153539ae710a6f8ca722e6334dc6aff274",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Angry_face.imageset/Angry_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Angry_face.imageset/Angry_face.png",
+      "sha256": "5abdb7fdd59a0b70738d418ca9fe74681141932b39728e0a48a0e8f2b6889a34",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Anxious_Large.imageset/Anxious_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Anxious_Large.imageset/Anxious_Large.png",
+      "sha256": "00425c990faff301b03d8f1520987a9bd228189ba8ff1cd5343b4c3ea3d424cf",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Anxious_Mini.imageset/Anxious_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Anxious_Mini.imageset/Anxious_Mini.png",
+      "sha256": "c7841da80292f17031b05944dcf0cacb7d1402e5fb61f1d795c93615e0fa0af7",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Anxious_face.imageset/Anxious_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Anxious_face.imageset/Anxious_face.png",
+      "sha256": "9937f43782422ef1cc6f2cad55f4f6fabcc42156a5c812b91dddb7815f56d95e",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Calm_Large.imageset/Calm_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Calm_Large.imageset/Calm_Large.png",
+      "sha256": "89b0b4b08df7b7fca4c0eb68252fe39797627b29cacb4e25735142b7d2272267",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Calm_Mini.imageset/Calm_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Calm_Mini.imageset/Calm_Mini.png",
+      "sha256": "34c7954ea1cace723bfff6ab83315823794cae589b1d874a4dbd5c083c56d9ca",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Calm_face.imageset/Calm_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Calm_face.imageset/Calm_face.png",
+      "sha256": "9669e0ad36ae30c19f17ec623d4020805c564fad1463b6980ab0ac35182058e7",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Difficult_Glow.imageset/Difficult_Glow.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Difficult_Glow.imageset/Difficult_Glow.png",
+      "sha256": "eb0d3bf41db3fbe7b3398d244e2860b63a00cf45a357fd97e07a110f944abc5f",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Excited_Large.imageset/Excited_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Excited_Large.imageset/Excited_Large.png",
+      "sha256": "84ff78afb3ae5b00c5c46acd0a74a0d59445ec7bc2c404677d608b16792c16bd",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Excited_Mini.imageset/Excited_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Excited_Mini.imageset/Excited_Mini.png",
+      "sha256": "aa26abba7e6a33b3289baf15a6529d30a1c0a793f25c4f973c2393245dba78af",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Excited_face.imageset/Excited_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Excited_face.imageset/Excited_face.png",
+      "sha256": "c1252558abacdeeb987c971bff3f4bb9438288583f0d287fe6be97d28b4ce7bf",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Grateful_Large.imageset/Grateful_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Grateful_Large.imageset/Grateful_Large.png",
+      "sha256": "ce1abbfb3676083ddc6e559b810de08c525910858b108b784b3567323cca4e0e",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Grateful_Mini.imageset/Grateful_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Grateful_Mini.imageset/Grateful_Mini.png",
+      "sha256": "1497832acd9d54b14a77752488028d07d57513d237a6e2cafa1692f65059ed84",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Grateful_face.imageset/Grateful_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Grateful_face.imageset/Grateful_face.png",
+      "sha256": "f9d01ff2226295212d19fa6393699ba17dfacecbcfdd622e70aa4d331ea93048",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Happy_Large.imageset/Happy_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Happy_Large.imageset/Happy_Large.png",
+      "sha256": "21c83bb41b5005fb449e2b8555aa7cbf4e8fb11b9b4cb35d03a97e7d2e349283",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Happy_Mini.imageset/Happy_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Happy_Mini.imageset/Happy_Mini.png",
+      "sha256": "75062892065678ff36465425b0c9f972b6a151600398e86e45ab1916ffa96214",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Happy_face.imageset/Happy_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Happy_face.imageset/Happy_face.png",
+      "sha256": "94241508ab55bf382be6c79ba4cedc53f0c4c8def19279698c6c25d321fdadc8",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Neutral_Glow.imageset/Neutral_Glow.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Neutral_Glow.imageset/Neutral_Glow.png",
+      "sha256": "0d6caa3f37085979eab4de07bc02840cbcc3ad381af8e6f83a76aca99ddfd21b",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Neutral_face.imageset/Neutral_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Neutral_face.imageset/Neutral_face.png",
+      "sha256": "e096621ee7cc05e8309dbb8bc8e00c71dd2129e752984dee15fdede96ddee8a2",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/NoMood_Neutral_Large.imageset/NoMood_Neutral_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/NoMood_Neutral_Large.imageset/NoMood_Neutral_Large.png",
+      "sha256": "b4ffe3d8d8ab8e1d07f1735dcc58c8b38946aae36e2638fe981860548d075ad5",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/NoMood_Neutral_Mini.imageset/NoMood_Neutral_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/NoMood_Neutral_Mini.imageset/NoMood_Neutral_Mini.png",
+      "sha256": "4f9c08833a399794c2f2d880d17e3c5129075a57caa38e898f76fed990d46769",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Positive_Glow.imageset/Positive_Glow.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Positive_Glow.imageset/Positive_Glow.png",
+      "sha256": "7bc7c312c04eb1576f10b376f1c86fe9af9183a66318e162cff1f622a8ca0a10",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sad_Large.imageset/Sad_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sad_Large.imageset/Sad_Large.png",
+      "sha256": "6a65d0b338f2126f7bacb7d588a5dd1b0e472efc6aa20861aeef6b4d8578c481",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sad_Mini.imageset/Sad_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sad_Mini.imageset/Sad_Mini.png",
+      "sha256": "f6817081c83b52e922099ba63ce3a3c7157442ae2a23f3aec0e8d583b7919bb2",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sad_face.imageset/Sad_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sad_face.imageset/Sad_face.png",
+      "sha256": "eb5267453f485b3edc54ce217380a2e6b38be508726331a8900eab026b4d464e",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sleepy_face.imageset/Sleepy_face.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Sleepy_face.imageset/Sleepy_face.png",
+      "sha256": "37ba6b938ad838b31fff618170ddf4f666133466010a58967ac46215e4c79983",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Tired_Large.imageset/Tired_Large.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Tired_Large.imageset/Tired_Large.png",
+      "sha256": "6b7f82a202c8558a1994b6e4e7b43d1350dc107fad6563dc7e2636d59219dac2",
+      "pixels": [
+        627,
+        627
+      ]
+    },
+    "LifeBoard/Features/Journal/Resources/Moods.xcassets/Tired_Mini.imageset/Tired_Mini.png": {
+      "path": "LifeBoard/Features/Journal/Resources/Moods.xcassets/Tired_Mini.imageset/Tired_Mini.png",
+      "sha256": "5cf5d88a39732ea87e0749e7fd36fdfbebf2551c29b9d8589c077784dff70245",
+      "pixels": [
+        79,
+        79
+      ]
+    },
+    "LifeBoard/LifeBoardDesign/Animations/lb_confetti.json": {
+      "path": "LifeBoard/LifeBoardDesign/Animations/lb_confetti.json",
+      "sha256": "cb3961f8d58c578cdf16a80091b36f9260ae90cdc6306370b8d95ac5e6f7cae3"
+    },
+    "HeroWelcomeHighCompressMb.mp4": {
+      "path": "HeroWelcomeHighCompressMb.mp4",
+      "sha256": "89d7f67951dc419f8141b67553347d610737ac5a912cf591f4349c8ed28873cf"
+    }
+  }
+}

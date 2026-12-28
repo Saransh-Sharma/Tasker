@@ -41,6 +41,7 @@ extension Notification.Name {
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    private let ambientClock = AmbientActivityClock()
     private var foundationDomainMaintenance: FoundationDomainMaintenance?
     /// This window's navigation. The first window uses the shared coordinator,
     /// which widgets, intents and restoration already address; each further
@@ -69,11 +70,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var routesDeferredBehindOnboarding: [() -> Void] = []
     private var deferredRouteDrainTask: Task<Void, Never>?
 
-    /// Executes scene.
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        // Use this method to optionally configure and attach the UIWindow `window` to the provided UIWindowScene `scene`.
-        // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
-        // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let windowScene = (scene as? UIWindowScene) else { return }
         let sceneIdentifier = session.persistentIdentifier
         if let primary = Self.primarySceneIdentifier, primary != sceneIdentifier {
@@ -100,6 +97,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // their own navigation stack, alerts, share sheets — falls back to the
         // window's tint, which was unset and therefore system blue.
         window?.tintColor = SemanticColorTokens.foundationSystemTint
+        #if DEBUG
+        // Hosted unit tests need a real scene, but booting Home and Eva here
+        // blocks their main-queue work. UI tests run XCTest in another process.
+        if NSClassFromString("XCTestCase") != nil {
+            window?.rootViewController = UIViewController()
+            window?.makeKeyAndVisible()
+            return
+        }
+        #endif
         // Test and evidence fixture only. The shell's `.preferredColorScheme`
         // never reached the window, so `-LIFEBOARD_VISUAL_APPEARANCE=dark` alone
         // produced light screens — every "dark" capture taken without also
@@ -145,7 +151,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
-    /// Executes renderRoot.
     func renderRoot(for rootMode: LaunchRootMode) {
         switch rootMode {
         case .loading, .home:
@@ -441,13 +446,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             // `layoutClass.isPad` branch and readable-width cap below stayed at
             // the environment's `.phone` default on iPad and Mac.
             root: AnyView(
-                foundationRoot.lifeboardLiveLayoutEnvironment(
+                foundationRoot.environment(\.ambientActivityClock, ambientClock).lifeboardLiveLayoutEnvironment(
                     initial: LayoutResolver.classify(windowScene: window?.windowScene)
                 )
             ),
             presentationDependencies: CompositionRoot.shared,
             router: foundationCoordinator.router
         )
+
+        foundationController.onCoverageChanged = { [weak self] in self?.ambientClock.setCovered($0) }
 
         navigationEventCoordinator?.stop()
         let navigationEventCoordinator = NavigationEventCoordinator(
@@ -506,7 +513,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         return foundationController
     }
 
-    /// Executes sceneDidDisconnect.
     func sceneDidDisconnect(_ scene: UIScene) {
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
         if Self.primarySceneIdentifier == scene.session.persistentIdentifier {
@@ -530,7 +536,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         motionConstraintObservers.removeAll()
     }
 
-    /// Executes sceneDidBecomeActive.
     func sceneDidBecomeActive(_ scene: UIScene) {
         if !ProcessInfo.processInfo.arguments.contains("-UI_TESTING"),
            ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
@@ -543,12 +548,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Compile signature Metal effects off the first-use path so the first bloom/reveal is smooth.
         SignatureShaders.warmUp()
         removeJournalPrivacyShield()
-        AmbientActivityClock.shared.noteInteraction()
-        AmbientActivityClock.shared.setCovered(acceptsAppCommands == false)
+        ambientClock.setActive(true)
+        ambientClock.noteInteraction()
     }
 
     /// Feeds `AmbientActivityClock` from every touch in this window, so the
-    /// sky can settle when nobody is using the app. The recognizer never
+    /// sky can use a lower cadence between interactions. The recognizer never
     /// recognizes, cancels, or delays anything.
     private func installAmbientActivityObserver() {
         guard let window,
@@ -557,13 +562,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         let observer = AmbientActivityTouchObserver(target: nil, action: nil)
         observer.configurePassive()
-        observer.onTouchesBegan = { [weak self] in
-            AmbientActivityClock.shared.noteInteraction()
-            AmbientActivityClock.shared.setCovered(self?.acceptsAppCommands == false)
-        }
-        observer.onTouchesMoved = {
-            AmbientActivityClock.shared.noteInteraction()
-        }
+        observer.onTouchesBegan = { [weak self] in self?.ambientClock.beginInteraction() }
+        observer.onTouchesMoved = { [weak self] in self?.ambientClock.noteInteraction() }
         window.addGestureRecognizer(observer)
     }
 
@@ -579,8 +579,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
-    /// Executes sceneWillResignActive.
     func sceneWillResignActive(_ scene: UIScene) {
+        ambientClock.setActive(false)
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
         // Called when the scene will move from an active state to an inactive state.
         // This may occur due to temporary interruptions (ex. an incoming phone call).
@@ -590,7 +590,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         installJournalPrivacyShieldIfNeeded(for: .willResignActive)
     }
 
-    /// Executes sceneWillEnterForeground.
     func sceneWillEnterForeground(_ scene: UIScene) {
         // Called as the scene transitions from the background to the foreground.
         // Use this method to undo the changes made on entering the background.
@@ -603,7 +602,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         NotificationCenter.default.post(name: .lifeboardProcessWidgetActionCommand, object: nil)
     }
 
-    /// Executes sceneDidEnterBackground.
     func sceneDidEnterBackground(_ scene: UIScene) {
         // Called as the scene transitions from the foreground to the background.
         // Use this method to save data, release shared resources, and store enough scene-specific state information

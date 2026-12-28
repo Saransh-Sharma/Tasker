@@ -731,6 +731,21 @@ final class EvaActivationTests: XCTestCase {
         XCTAssertEqual(AssistantIdentityText.readyStatus(for: sato), "Sato is ready")
     }
 
+    @MainActor
+    func testStarterReplacementMatchesOnlyOriginalDraftAndThread() {
+        let id = UUID()
+        let command = SlashCommandInvocation(id: .project, projectQuery: "Desk")
+        let choice = ChatView.StarterReplacement(starter: .dayOverviewPrompt, threadID: id,
+                                                draft: "Morning", command: command)
+        XCTAssertTrue(choice.matches(threadID: id, draft: "Morning", command: command))
+        XCTAssertFalse(choice.matches(threadID: nil, draft: "Morning", command: command))
+        XCTAssertFalse(choice.matches(threadID: UUID(), draft: "Morning", command: command))
+        XCTAssertFalse(choice.matches(threadID: id, draft: "Edited", command: command))
+        XCTAssertFalse(choice.matches(threadID: id, draft: "Morning", command: nil))
+        XCTAssertFalse(choice.matches(threadID: id, draft: "Morning",
+                                      command: .init(id: .project, projectQuery: "Other")))
+    }
+
     func testActivationStarterPromptsLeadWithDayOverview() {
         XCTAssertEqual(EvaStarterPrompt.activationDefaults.first, EvaStarterPrompt.dayOverviewPrompt)
         XCTAssertEqual(EvaStarterPrompt.dayOverviewPrompt.submissionText, "How is my day looking today?")
@@ -2041,7 +2056,7 @@ final class EvaStubURLProtocol: URLProtocol, @unchecked Sendable {
 
 @MainActor
 final class EvaAutomaticActivationTests: XCTestCase {
-    func testFreshInstallAutomaticallyActivatesOnceAcrossEntryPoints() async throws {
+    func testFreshInstallWaitsForConsentThenJoinsActivationAcrossEntryPoints() async throws {
         let name = "eva.automatic.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
@@ -2061,13 +2076,19 @@ final class EvaAutomaticActivationTests: XCTestCase {
                 ready = true
             }
         )
+        let unconfirmed = await coordinator.ensureActivated(source: .appLaunch)
+        XCTAssertFalse(unconfirmed)
+        XCTAssertEqual(coordinator.state, .needsActivation)
+        XCTAssertEqual(activations, 0)
+        XCTAssertNil(EvaCloudActivationRecordStore.load(defaults: defaults))
+        EvaCloudActivationRecordStore.save(grants: [.journal], origin: .userSelection, defaults: defaults)
         async let launch = coordinator.ensureActivated(source: .appLaunch)
         async let chat = coordinator.ensureActivated(source: .chatSend)
         let results = await [launch, chat]
         XCTAssertEqual(results, [true, true])
         XCTAssertEqual(activations, 1)
-        XCTAssertEqual(Set(grants), Set(EvaConsentPolicy.Grant.allCases))
-        XCTAssertEqual(EvaCloudActivationRecordStore.load(defaults: defaults)?.origin, .automaticDefaults)
+        XCTAssertEqual(grants, [.journal])
+        XCTAssertEqual(EvaCloudActivationRecordStore.load(defaults: defaults)?.origin, .userSelection)
         XCTAssertNil(EvaCloudActivationReceiptStore.load(defaults: defaults))
         XCTAssertEqual(coordinator.state, .ready)
     }
@@ -2131,6 +2152,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.apple-recovery.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
         let sessions = EvaCloudSessionStore(inMemory: true)
         try await sessions.save(EvaSessionCredentials(accountId: "linked", familyId: UUID(),
             accessToken: "test", accessTokenExpiresAt: .distantPast, refreshToken: "test",
@@ -2149,6 +2171,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.stop.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
         var continuation: CheckedContinuation<Void, Never>?
         let coordinator = EvaCloudAccessCoordinator(account: EvaCloudAccountState(),
             defaults: defaults, sessionStore: EvaCloudSessionStore(inMemory: true),
@@ -2157,10 +2180,13 @@ final class EvaAutomaticActivationTests: XCTestCase {
                 await withCheckedContinuation { continuation = $0 }
             })
         let activation = _Concurrency.Task { await coordinator.ensureActivated(source: .appLaunch) }
-        while continuation == nil { await _Concurrency.Task.yield() }
+        let timeout = ContinuousClock.now.advanced(by: .seconds(5))
+        while continuation == nil && .now < timeout { await _Concurrency.Task.yield() }
+        let pending = try XCTUnwrap(continuation, "Expected a confirmed bootstrap to reach the fake")
         let stop = _Concurrency.Task { await coordinator.stopAutomaticActivation() }
-        while coordinator.automaticActivationAllowed { await _Concurrency.Task.yield() }
-        continuation?.resume()
+        while coordinator.automaticActivationAllowed && .now < timeout { await _Concurrency.Task.yield() }
+        XCTAssertFalse(coordinator.automaticActivationAllowed)
+        pending.resume()
         let activated = await activation.value
         await stop.value
         XCTAssertFalse(activated)

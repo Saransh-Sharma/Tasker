@@ -247,7 +247,7 @@ struct HealthConnectPromptSheet: View {
             }
             actions
         }
-        .background(Color.lifeboard(.bgCanvas).ignoresSafeArea())
+        .background { FeatureScenicCanvas(.bodyMetric) }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         // No haptic on appear: a sheet arriving is not something the person

@@ -92,14 +92,7 @@ struct EvaSectionCard<Content: View>: View {
             content()
         }
         .padding(metrics.cardPadding)
-        .lifeboardPremiumSurface(
-            cornerRadius: metrics.cardRadius,
-            fillColor: Color.lifeboard(.surfacePrimary).opacity(0.98),
-            strokeColor: Color.lifeboard(.strokeHairline),
-            accentColor: Color.lifeboard(.accentSecondary).opacity(0.45),
-            level: .e1,
-            useNativeGlass: false
-        )
+        .lifeBoardWidgetGlass(cornerRadius: metrics.cardRadius)
     }
 }
 
@@ -172,7 +165,7 @@ struct EvaCollapsedNoteField: View {
                     .font(.lifeboard(.caption1))
                     .foregroundStyle(Color.lifeboard(.textSecondary))
 
-                TextField(placeholder, text: $text, axis: .vertical)
+                TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.lifeboard(.body))
                     .foregroundStyle(Color.lifeboard(.textPrimary))
@@ -263,7 +256,7 @@ struct EvaGoalComposer: View {
         let canCommit = draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && !isDisabled
 
         HStack(alignment: .center, spacing: Theme.Spacing.sm) {
-            TextField(placeholder, text: $draftText)
+            TextField(placeholder, text: $draftText, prompt: Text(placeholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)))
                 .textFieldStyle(.plain)
                 .font(.lifeboard(.body))
                 .foregroundStyle(Color.lifeboard(.textPrimary))
@@ -395,14 +388,7 @@ struct EvaInstallProgressCard: View {
                 .monospacedDigit()
         }
         .padding(Theme.Spacing.lg)
-        .lifeboardPremiumSurface(
-            cornerRadius: Theme.CornerRadius.xl,
-            fillColor: Color.lifeboard(.surfacePrimary),
-            strokeColor: Color.lifeboard(.strokeHairline),
-            accentColor: Color.lifeboard(.accentSecondary),
-            level: .e1,
-            useNativeGlass: false
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.xl)
     }
 }
 
@@ -451,14 +437,7 @@ struct EvaRecoveryCard: View {
                 .foregroundStyle(Color.lifeboard(.textSecondary))
         }
         .padding(Theme.Spacing.xl)
-        .lifeboardPremiumSurface(
-            cornerRadius: Theme.CornerRadius.modal,
-            fillColor: Color.lifeboard(.surfacePrimary),
-            strokeColor: Color.lifeboard(.strokeHairline),
-            accentColor: Color.lifeboard(.accentSecondary),
-            level: .e2,
-            useNativeGlass: false
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.modal)
     }
 }
 

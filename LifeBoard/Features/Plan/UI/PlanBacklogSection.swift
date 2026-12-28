@@ -44,24 +44,31 @@ struct PlanBacklogSection: View {
                     bulkReceiptBar(bulkReceipt.receipt)
                 }
                 if !selectedTaskIDs.isEmpty { bulkActionBar }
+                let filtered = snapshot.groups.mapValues { filteredBacklogTasks($0) }
                 ForEach(BacklogGroup.allCases, id: \.self) { group in
-                    let values = filteredBacklogTasks(snapshot.groups[group] ?? [])
+                    let values = filtered[group] ?? []
                     if !values.isEmpty {
-                        PlanSectionHeader(title(group), systemImage: symbol(group))
-                        ForEach(values) { task in
-                            PlanTaskCard(
-                                store: store,
-                                task: task,
-                                planned: task.metadata.planningDay != nil,
-                                lens: lens,
-                                selectedTaskIDs: $selectedTaskIDs,
-                                pendingBacklogDeletionTaskIDs: $pendingBacklogDeletionTaskIDs,
-                                showsBacklogDeletionConfirmation: $showsBacklogDeletionConfirmation,
-                                pendingFocusSetup: $pendingFocusSetup,
-                                onOpenTask: onOpenTask
-                            )
-                            .lifeBoardScrollEntrance()
+                        LazyVStack(spacing: 0) {
+                            PlanSectionHeader(title(group), systemImage: symbol(group))
+                            ForEach(values) { task in
+                                PlanTaskCard(
+                                    store: store,
+                                    task: task,
+                                    planned: task.metadata.planningDay != nil,
+                                    lens: lens,
+                                    selectedTaskIDs: $selectedTaskIDs,
+                                    pendingBacklogDeletionTaskIDs: $pendingBacklogDeletionTaskIDs,
+                                    showsBacklogDeletionConfirmation: $showsBacklogDeletionConfirmation,
+                                    pendingFocusSetup: $pendingFocusSetup,
+                                    onOpenTask: onOpenTask
+                                )
+                                .lifeBoardScrollEntrance()
+                            }
                         }
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+                        .background(Color(SemanticColorTokens.foundationSurfaceRecessed),
+                                    in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                     }
                 }
                 if snapshot.groups.values.allSatisfy(\.isEmpty) {
@@ -70,6 +77,9 @@ struct PlanBacklogSection: View {
                         detail: nil,
                         symbol: "checkmark.seal"
                     )
+                } else if filtered.values.allSatisfy(\.isEmpty) {
+                    StatusSurface(state: .empty, title: String(localized: "No matching tasks"), message: "",
+                                  actionTitle: String(localized: "Clear filters"), action: clearFilters)
                 }
             } else {
                 // Loading and empty are different states, and this branch is the
@@ -77,6 +87,15 @@ struct PlanBacklogSection: View {
                 PlanBacklogSkeleton()
             }
         }
+    }
+
+    private func clearFilters() {
+        backlogSearch = ""
+        backlogContextFilter = .all
+        backlogReadinessFilter = .all
+        backlogEnergyFilter = .all
+        backlogDurationFilter = .all
+        backlogProjectFilter = .all
     }
 
     private var backlogControls: some View {
@@ -139,6 +158,8 @@ struct PlanBacklogSection: View {
             }
             .scrollIndicators(.hidden)
             .font(.subheadline)
+            .buttonStyle(.lifeBoardChip)
+            .tint(Color(SemanticColorTokens.inkPrimary))
         }
         .padding(12)
         .background(Color(SemanticColorTokens.foundationSurfaceRecessed), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
@@ -273,9 +294,9 @@ struct PlanBacklogSection: View {
     }
 
     private func filteredBacklogTasks(_ values: [PlanningTaskSummary]) -> [PlanningTaskSummary] {
-        values.filter { task in
-            let matchesSearch = backlogSearch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || task.title.localizedCaseInsensitiveContains(backlogSearch)
+        let query = backlogSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        return values.filter { task in
+            let matchesSearch = query.isEmpty || task.title.localizedCaseInsensitiveContains(query)
             let matchesContext: Bool
             switch backlogContextFilter {
             case .all: matchesContext = true

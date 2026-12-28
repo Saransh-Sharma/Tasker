@@ -27,71 +27,41 @@ struct PlanOrientationBar: View {
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var stacksDay: Bool { lens == .day && typeSize.isAccessibilitySize }
+
     var body: some View {
-        HStack(spacing: 4) {
-            if lens == .day {
-                stepButton(-1, symbol: "chevron.left", label: "Previous day")
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                if lens == .day {
+        Group {
+            if stacksDay {
+                VStack(alignment: .leading, spacing: 8) {
                     dayTitle
                     capacityLine
-                } else {
-                    Text(lens.rawValue)
-                        .lifeboardFont(.headline)
-                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                }
-            }
-            .padding(.leading, lens == .day ? 0 : 12)
-            Spacer(minLength: 8)
-            if store.lastMutationReceiptID != nil {
-                Button { Task { await store.undoLastMutation() } } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                        .frame(width: 44, height: 44)
-                }
-                // Not bare "Undo": a receipt's Undo is often on screen at the
-                // same time, and two identical labels are indistinguishable.
-                .accessibilityLabel("Undo last planning change")
-                .accessibilityIdentifier("plan.header.undo")
-            }
-            if lens == .day {
-                if isShowingToday == false {
-                    Button("Today") {
-                        Haptic.pick.play()
-                        Task { await store.select(day: PlanningDay(date: Date())) }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 44, maximum: 52), spacing: 4)], alignment: .leading, spacing: 4) {
+                        stepButton(-1, symbol: "chevron.left", label: "Previous day")
+                        stepButton(1, symbol: "chevron.right", label: "Next day")
+                        controls
                     }
-                    .lifeboardFont(.buttonSmall)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel("Return to today")
+                    // Cap symbol sizes within the fixed tap targets, never reading text.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
-                stepButton(1, symbol: "chevron.right", label: "Next day")
-                if let onAskEva {
-                    Button {
-                        Haptic.pick.play()
-                        onAskEva()
-                    } label: {
-                        Image(systemName: "sparkles")
-                            .lifeboardFont(.buttonSmall)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+            } else {
+                HStack(spacing: 4) {
+                    if lens == .day {
+                        stepButton(-1, symbol: "chevron.left", label: "Previous day")
+                        VStack(alignment: .leading, spacing: 4) {
+                            dayTitle
+                            capacityLine
+                        }
+                    } else {
+                        Text(lens.rawValue)
+                            .lifeboardFont(.headline)
+                            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                            .padding(.leading, 12)
                     }
-                    .accessibilityLabel("Ask Eva about today")
-                    .accessibilityIdentifier("plan.header.askEva")
-                }
-                if let presentation {
-                    Button {
-                        Haptic.pick.play()
-                        presentation.toggle()
-                    } label: {
-                        Image(systemName: presentation.showsAgenda ? "calendar.day.timeline.left" : "list.bullet")
-                            .lifeboardFont(.buttonSmall)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .disabled(presentation.isForced)
-                    .accessibilityLabel(presentation.showsAgenda ? "Show as timeline" : "Show as agenda")
-                    .accessibilityHint(presentation.isForced ? "Agenda only at this setting" : "")
-                    .accessibilityIdentifier("plan.day.presentation.toggle")
+                    Spacer(minLength: 8)
+                    controls
                 }
             }
         }
@@ -108,6 +78,68 @@ struct PlanOrientationBar: View {
         .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
     }
 
+    @ViewBuilder
+    private var controls: some View {
+        if store.lastMutationReceiptID != nil {
+            Button { Task { await store.undoLastMutation() } } label: {
+                Image(systemName: "arrow.uturn.backward")
+                    .frame(width: 44, height: 44)
+            }
+            // Not bare "Undo": a receipt's Undo is often on screen at the
+            // same time, and two identical labels are indistinguishable.
+            .accessibilityLabel("Undo last planning change")
+            .accessibilityIdentifier("plan.header.undo")
+        }
+        if lens == .day {
+            if isShowingToday == false {
+                Button {
+                    Haptic.pick.play()
+                    Task { await store.select(day: PlanningDay(date: Date())) }
+                } label: {
+                    if stacksDay {
+                        Image(systemName: "calendar.badge.clock")
+                    } else {
+                        Text("Today")
+                    }
+                }
+                .lifeboardFont(.buttonSmall)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel("Return to today")
+            }
+            if !stacksDay {
+                stepButton(1, symbol: "chevron.right", label: "Next day")
+            }
+            if let onAskEva {
+                Button {
+                    Haptic.pick.play()
+                    onAskEva()
+                } label: {
+                    Image(systemName: "sparkles")
+                        .lifeboardFont(.buttonSmall)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Ask Eva about today")
+                .accessibilityIdentifier("plan.header.askEva")
+            }
+            if let presentation {
+                Button {
+                    Haptic.pick.play()
+                    presentation.toggle()
+                } label: {
+                    Image(systemName: presentation.showsAgenda ? "calendar.day.timeline.left" : "list.bullet")
+                        .lifeboardFont(.buttonSmall)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(presentation.isForced)
+                .accessibilityLabel(presentation.showsAgenda ? "Show as timeline" : "Show as agenda")
+                .accessibilityHint(presentation.isForced ? "Agenda only at this setting" : "")
+                .accessibilityIdentifier("plan.day.presentation.toggle")
+            }
+        }
+    }
+
     private var dayTitle: some View {
         Button {
             Haptic.pick.play()
@@ -116,7 +148,8 @@ struct PlanOrientationBar: View {
             Text(PlanCapacityCopy.dayTitle(store.selectedDay))
                 .lifeboardFont(.headline)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .lineLimit(2)
+                .lineLimit(stacksDay ? nil : 2)
+                .fixedSize(horizontal: false, vertical: stacksDay)
                 .multilineTextAlignment(.leading)
         }
         .accessibilityHint("Choose a day")
@@ -172,7 +205,9 @@ struct PlanOrientationBar: View {
                             ? Color(SemanticColorTokens.inkPrimary)
                             : Color(SemanticColorTokens.inkSecondary)
                     )
-                    .lineLimit(1)
+                    .lineLimit(stacksDay ? nil : 1)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: stacksDay)
             }
             .lifeboardFont(.caption1)
             .animation(MotionProfile.localState.animation(reduceMotion: reduceMotion), value: capacity?.remainingKnownCapacity)
@@ -224,7 +259,8 @@ struct PlanActionsMenu: View {
         } label: {
             Image(systemName: "ellipsis.circle")
                 .lifeboardFont(.headline)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

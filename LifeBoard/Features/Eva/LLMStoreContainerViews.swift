@@ -41,7 +41,7 @@ struct LLMStoreUnavailableView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
     }
 }
 
@@ -62,7 +62,7 @@ struct LLMStoreLoadingView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("eva.store.loading")
         .onAppear { onAppear?() }

@@ -1,0 +1,3 @@
+LifeBoard/Assets.xcassets/**/*.pdf binary
+LifeBoard/Assets.xcassets/SceneLighting/**/*.bin binary
+DesignAssets/Blender/**/*.blend binary

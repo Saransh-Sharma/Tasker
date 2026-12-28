@@ -49,10 +49,6 @@ public struct HomeCardPresentationStyle: Equatable, Sendable {
         }
     }
 
-    static func showsScene(availability: HomeCardSnapshotAvailability?, hasUserMedia: Bool) -> Bool {
-        !hasUserMedia && (availability == .ready || availability == .empty)
-    }
-
     var minimumHeight: CGFloat {
         switch preset {
         case .compact: 104

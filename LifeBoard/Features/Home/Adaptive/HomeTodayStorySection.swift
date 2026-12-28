@@ -83,55 +83,54 @@ struct HomeUpNextItem: Identifiable, Equatable {
 /// "/overdue". It replaced "Day ahead", which never showed an event and whose
 /// empty state sent people to Eva instead of letting them capture.
 struct HomeTodayStorySection: View {
-    let projectionAdapter: HomeProjectionCoordinator
     let lifeOSStore: HomeLifeOSProjectionStore
     let router: AppRouter
-    var captureRouter: CaptureRouter? = nil
     let palette: DaypartPalette
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            let items = Self.upNextItems(lifeOSStore: lifeOSStore, now: context.date)
-            VStack(alignment: .leading, spacing: 12) {
-                HomeSectionHeading(
-                    "Up next",
-                    state: items.isEmpty ? nil : "Today",
-                    palette: palette
-                )
-                VStack(spacing: 0) {
-                    if items.isEmpty {
-                        HomeUpNextEmptyRow(
-                            palette: palette,
-                            hasTasksToday: lifeOSStore.taskAgenda.dueTasks.isEmpty == false
-                        ) {
-                            if let captureRouter {
-                                captureRouter.request(kind: .task, source: .shell)
-                            } else {
-                                router.navigate(.planDay, in: .plan)
+            let now = referenceTime(context.date)
+            let items = Self.upNextItems(lifeOSStore: lifeOSStore, now: now)
+            if !items.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    HomeSectionHeading("Up next", palette: palette)
+                    VStack(spacing: 0) {
+                        ForEach(items) { item in
+                            HomeUpNextRow(item: item, now: now, palette: palette) {
+                                // A task opens itself on Home's stack; a block or a
+                                // calendar event only makes sense inside the day.
+                                if let taskID = item.taskID {
+                                    router.navigate(.taskDetail(taskID), in: .home)
+                                } else {
+                                    router.navigate(.planDay, in: .plan)
+                                }
+                            }
+                            if item.id != items.last?.id {
+                                Divider()
                             }
                         }
-                    }
-                    ForEach(items) { item in
-                        HomeUpNextRow(item: item, now: context.date, palette: palette) {
-                            // A task opens itself on Home's stack; a block or a
-                            // calendar event only makes sense inside the day.
-                            if let taskID = item.taskID {
-                                router.navigate(.taskDetail(taskID), in: .home)
-                            } else {
-                                router.navigate(.planDay, in: .plan)
-                            }
-                        }
-                        if item.id != items.last?.id {
-                            Divider().padding(.leading, 70)
-                        }
-                    }
 
+                    }
+                    .padding(.horizontal, 16)
+                    .lifeBoardWidgetGlass(palette: palette, homeTile: true)
                 }
-                .padding(.horizontal, 16)
-                .lifeBoardRaisedClayCard(palette: palette)
+                .padding(.top, 20)
+                .accessibilityIdentifier("home.todayStory")
             }
         }
-        .accessibilityIdentifier("home.todayStory")
+    }
+
+    private func referenceTime(_ current: Date) -> Date {
+        #if DEBUG && targetEnvironment(simulator)
+        if HomeProductionEvidenceProfile.enabled {
+            switch HomeProductionEvidenceProfile.arrangement {
+            case "scheduled": return HomeReferenceClock.now
+            case "closed": return HomeReferenceClock.now.addingTimeInterval(12 * 3600)
+            default: break
+            }
+        }
+        #endif
+        return current
     }
 
     /// Plan's day snapshot only counts tasks that carry a planning day, but a
@@ -151,6 +150,7 @@ struct HomeTodayStorySection: View {
 private struct HomeUpNextRow: View {
     /// Grows with Dynamic Type; a fixed 58 wrapped "10:30 AM" onto two or three
     /// lines at large sizes.
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) var timeColumnWidth: CGFloat = 58
 
     let item: HomeUpNextItem
@@ -159,7 +159,7 @@ private struct HomeUpNextRow: View {
     let onOpen: () -> Void
 
     private var timeText: String {
-        item.isHappeningNow ? "Now" : item.startAt.formatted(date: .omitted, time: .shortened)
+        item.isHappeningNow ? String(localized: "Now") : item.startAt.formatted(date: .omitted, time: .shortened)
     }
 
     private var detailText: String {
@@ -179,28 +179,39 @@ private struct HomeUpNextRow: View {
 
     var body: some View {
         Button(action: onOpen) {
-            HStack(alignment: .center, spacing: 12) {
+            let stacked = typeSize.isAccessibilitySize
+            let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+            layout {
                 Text(timeText)
                     .lifeboardFont(.caption1)
                     .fontWeight(.semibold)
                     .monospacedDigit()
                     .foregroundStyle(item.isHappeningNow ? palette.color(for: .foreground) : palette.color(for: .foregroundSecondary))
-                    .frame(width: timeColumnWidth, alignment: .leading)
+                    .frame(width: stacked ? nil : timeColumnWidth, alignment: .leading)
                 VStack(alignment: .leading, spacing: 4) {
-                    Label(item.title, systemImage: item.symbol)
+                    Group {
+                        if stacked { Text(item.title) }
+                        else { Label(item.title, systemImage: item.symbol) }
+                    }
                         .lifeboardFont(.support)
                         .fontWeight(.semibold)
-                        .lineLimit(2)
+                        .lineLimit(stacked ? nil : 2)
                     Text(detailText)
                         .lifeboardFont(.caption1)
                         .foregroundStyle(palette.color(for: .foregroundSecondary))
                 }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .lifeboardFont(.caption1)
-                    .foregroundStyle(palette.color(for: .foregroundSecondary))
-                    .accessibilityHidden(true)
+                .fixedSize(horizontal: false, vertical: true)
+                if !stacked {
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .lifeboardFont(.caption1)
+                        .flipsForRightToLeftLayoutDirection(true)
+                        .foregroundStyle(palette.color(for: .foregroundSecondary))
+                        .accessibilityHidden(true)
+                }
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
@@ -248,59 +259,7 @@ struct HomeUpNextRescueRow: View {
     }
 }
 
-private struct HomeUpNextEmptyRow: View {
-    /// Grows with Dynamic Type; a fixed 58 wrapped "10:30 AM" onto two or three
-    /// lines at large sizes.
-    @ScaledMetric(relativeTo: .caption) var timeColumnWidth: CGFloat = 58
-
-    let palette: DaypartPalette
-    /// Today's task list sits right below; "nothing is scheduled" would read
-    /// as a contradiction next to it, so the line talks about times instead.
-    var hasTasksToday: Bool = false
-    let onCapture: () -> Void
-
-    var body: some View {
-        Button(action: onCapture) {
-            HStack(spacing: 12) {
-                Image(systemName: "sun.max")
-                    .lifeboardFont(.headline)
-                    .frame(width: timeColumnWidth, alignment: .leading)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(hasTasksToday ? "Nothing else scheduled today" : "Nothing planned today")
-                        .lifeboardFont(.support)
-                        .fontWeight(.semibold)
-                    Text("Add a task")
-                        .lifeboardFont(.caption1)
-                        .foregroundStyle(palette.color(for: .foregroundSecondary))
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "plus.circle")
-                    .lifeboardFont(.headline)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.upNext.empty")
-    }
-}
-
 @MainActor
 enum HomePlanningHandoff {
     static var pending: (PlanningDay, PlanningScenario)?
-}
-
-/// Whether Home's day is quiet enough to say so once.
-///
-/// "Up next" and "Today's tasks" used to render two large empty cards saying
-/// nearly the same thing. When both are empty — and only once the agenda has
-/// actually loaded, so a slow launch never hides a real task list — Home says
-/// it in one line.
-enum HomeQuietDay {
-    static func isQuiet(upNextCount: Int, agendaTaskCount: Int, hasLoaded: Bool) -> Bool {
-        hasLoaded && upNextCount == 0 && agendaTaskCount == 0
-    }
 }

@@ -300,27 +300,19 @@ final class LLMRuntimeCoordinator {
         cancelDeferredPrewarm(reason: "chat_entry_rescheduled")
         cancelIdleUnload()
 
-        if delaySeconds <= 0 {
-            deferredPrewarmRequestKey = requestKey
-            deferredPrewarmTask = Task { @MainActor in
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-                guard self.deferredPrewarmRequestKey == requestKey else { return }
-                self.deferredPrewarmRequestKey = nil
-                self.deferredPrewarmTask = nil
-                await self.primeSelectedModelForChatEntry(trigger: trigger)
-            }
-            return
-        }
-
-        let delayNanoseconds = UInt64(max(0, delaySeconds) * 1_000_000_000)
+        // Count the delay from the request. A busy main actor can already
+        // consume some or all of that interval before this task starts.
+        let deadline = ContinuousClock.now + .seconds(max(0, delaySeconds))
         deferredPrewarmRequestKey = requestKey
         deferredPrewarmTask = Task { @MainActor in
-            do {
-                try await Task.sleep(nanoseconds: delayNanoseconds)
-            } catch {
-                self.deferredPrewarmTask = nil
-                return
+            if ContinuousClock.now < deadline {
+                do {
+                    try await Task.sleep(until: deadline, clock: .continuous)
+                } catch {
+                    // Cancellation already cleared this request. A newer
+                    // one may own the handle now, even with the same key.
+                    return
+                }
             }
             guard !Task.isCancelled else { return }
             guard self.deferredPrewarmRequestKey == requestKey else { return }

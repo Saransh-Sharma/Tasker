@@ -1,0 +1,23 @@
+{
+  "com.saransh1337.To-Do-List": {
+    "version": "2.3.1",
+    "build": "9",
+    "sdk": "iphoneos26.5",
+    "arch": "arm64",
+    "Assets.car": "3f7c61c52b6ec43035978b4daa0ac9c96cd61dba02ff3f5deeda33bd5a228667",
+    "default.metallib": "7d365a1e29b006debaa1d69ff40f6f22fe0bb704c42a550f13ccfebd629d930c",
+    "LifeBoard": "8af5c0d41ce571803126a6b982ece667bbb764a1af0e5babc562d841be29938e"
+  },
+  "com.saransh1337.To-Do-List.ShareExtension": {
+    "version": "2.3.1",
+    "build": "9",
+    "sdk": "iphoneos26.5",
+    "arch": "arm64"
+  },
+  "com.saransh1337.To-Do-List.TaskerWidgets": {
+    "version": "2.3.1",
+    "build": "9",
+    "sdk": "iphoneos26.5",
+    "arch": "arm64"
+  }
+}

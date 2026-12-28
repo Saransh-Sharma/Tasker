@@ -9,8 +9,8 @@ struct CreditsView: View {
     var body: some View {
         Form {
             Section(header: Text("Open source")
-                .font(.lifeboard(.caption1))
-                .foregroundColor(Color.lifeboard(.textTertiary))
+                .font(.lifeboard(.headline))
+                .foregroundColor(Color.lifeboard(.textPrimary))
             ) {
                 Link(destination: URL(string: "https://github.com/ml-explore/mlx-swift")!) {
                     HStack {
@@ -51,7 +51,7 @@ struct CreditsView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Acknowledgements")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

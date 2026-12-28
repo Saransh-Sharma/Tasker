@@ -12,21 +12,11 @@ struct PrimaryButton: View {
                     Image(systemName: systemImage)
                 }
                 Text(title)
-            }
-            .font(ClayTypography.chip)
-            .foregroundStyle(Color.lifeboard(.accentOnPrimary))
-            .frame(minHeight: 48)
-            .padding(.horizontal, ClayLayoutMetrics.lg)
-            .background {
-                LinearGradient(
-                    colors: [ClayColorTokens.violetFill, ClayColorTokens.violetFillDeep],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .clipShape(Capsule())
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .buttonStyle(.plain)
-        .contentShape(Capsule())
+        // Keep the ink paired with its own fill in both appearances.
+        .buttonStyle(.lifeBoardPrimaryCompact)
     }
 }

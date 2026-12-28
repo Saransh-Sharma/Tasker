@@ -177,24 +177,18 @@ struct SettingsToggleRow: View {
                         .foregroundStyle(Color.lifeboard(.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let summaryText, !summaryText.isEmpty {
+                    Text(summaryText)
+                        .font(.lifeboard(.caption1))
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                }
             }
-            // The title owns the row's width; trailing values truncate first.
-            // Without this a summary and chevron crushed "Due Soon Nudges" to
-            // three letters a line.
-            .layoutPriority(1)
-
-            Spacer(minLength: SwiftUITokens.spacing.s12)
-
-            if let summaryText, summaryText.isEmpty == false {
-                Text(summaryText)
-                    .font(.lifeboard(.caption1))
-                    .foregroundStyle(Color.lifeboard(.textSecondary))
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(1)
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Toggle("", isOn: $isOn)
                 .labelsHidden()
+                .fixedSize()
                 .tint(Color.lifeboard(.accentPrimary))
                 .accessibilityLabel(Text(title))
         }
@@ -247,27 +241,18 @@ struct SettingsToggleSummaryRow<ExpandedContent: View>: View {
                                     .foregroundStyle(Color.lifeboard(.textSecondary))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
-                        }
-                        // The title owns the row's width; trailing values truncate first.
-                        // Without this a summary and chevron crushed "Due Soon Nudges" to
-                        // three letters a line.
-                        .layoutPriority(1)
-
-                        Spacer(minLength: SwiftUITokens.spacing.s12)
-
-                        HStack(spacing: SwiftUITokens.spacing.s8) {
-                            if let summaryText = descriptor.summaryText, summaryText.isEmpty == false {
+                            if let summaryText = descriptor.summaryText, !summaryText.isEmpty {
                                 Text(summaryText)
                                     .font(.lifeboard(.caption1))
                                     .foregroundStyle(Color.lifeboard(.textSecondary))
-                                    .multilineTextAlignment(.trailing)
-                                    .lineLimit(1)
                             }
-
-                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                                .font(.lifeboard(.caption2))
-                                .foregroundStyle(Color.lifeboard(.textQuaternary))
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.lifeboard(.caption2))
+                            .foregroundStyle(Color.lifeboard(.textQuaternary))
                     }
                     .contentShape(Rectangle())
                 }
@@ -275,6 +260,7 @@ struct SettingsToggleSummaryRow<ExpandedContent: View>: View {
 
                 Toggle("", isOn: $isOn)
                     .labelsHidden()
+                    .fixedSize()
                     .tint(Color.lifeboard(.accentPrimary))
                     .accessibilityLabel(Text(descriptor.title))
             }
@@ -528,27 +514,18 @@ struct SettingsNavigationRow: View {
                         .background(badgeBackground(for: inlineBadge.tone))
                         .clipShape(Capsule())
                 }
-            }
-            // The title owns the row's width; trailing values truncate first.
-            // Without this a summary and chevron crushed "Due Soon Nudges" to
-            // three letters a line.
-            .layoutPriority(1)
-
-            Spacer(minLength: SwiftUITokens.spacing.s12)
-
-            HStack(spacing: SwiftUITokens.spacing.s8) {
-                if let trailingStatus = descriptor.trailingStatus, trailingStatus.isEmpty == false {
+                if let trailingStatus = descriptor.trailingStatus, !trailingStatus.isEmpty {
                     Text(trailingStatus)
                         .font(.lifeboard(.caption1))
                         .foregroundColor(.lifeboard(.textSecondary))
-                        .multilineTextAlignment(.trailing)
-                        .lineLimit(1)
                 }
-
-                Image(systemName: "chevron.right")
-                    .font(.lifeboard(.meta))
-                    .foregroundColor(.lifeboard(.textQuaternary))
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.right")
+                .font(.lifeboard(.meta))
+                .foregroundColor(.lifeboard(.textQuaternary))
         }
         .frame(maxWidth: .infinity, minHeight: SettingsMetrics.navigationRowMinHeight, alignment: .leading)
         .contentShape(Rectangle())

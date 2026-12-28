@@ -393,3 +393,34 @@ public final class CompositionRoot: @unchecked Sendable {
         repositoryBundle?.makeCachedProjectRepository() ?? projectRepository
     }
 }
+
+extension AppBootstrapCoordinator {
+    func composeGraph(
+        container: NSPersistentCloudKitContainer,
+        syncModeProvider: @escaping @Sendable () -> PersistentSyncMode
+    ) throws -> AppGraph {
+        let persistence = LifeBoardPersistenceStack(container: container)
+        let repositories = persistence.makeRepositoryBundle(syncModeProvider: syncModeProvider)
+        let compatibilityRoot = CompositionRoot.shared
+        compatibilityRoot.configure(with: repositories)
+        try compatibilityRoot.assertV3RuntimeReady()
+
+        guard let notificationService = compatibilityRoot.notificationService else {
+            throw BootstrapFailure.dependencyGraph()
+        }
+
+        return AppGraph(
+            persistence: persistence,
+            repositories: repositories,
+            useCases: AppUseCases(coordinator: compatibilityRoot.useCaseCoordinator),
+            featureFactories: FeatureRouteFactories(
+                makeHomeViewModel: { compatibilityRoot.makeHomeViewModel() }
+            ),
+            platformServices: AppPlatformServices(
+                notifications: notificationService,
+                reminders: compatibilityRoot.remindersProvider,
+                calendarEvents: compatibilityRoot.calendarEventsProvider
+            )
+        )
+    }
+}

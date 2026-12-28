@@ -273,11 +273,7 @@ private struct HabitLibrarySummaryHeader: View {
             }
         }
         .padding(spacing.s16)
-        .lifeboardPremiumSurface(
-            cornerRadius: Theme.CornerRadius.card,
-            fillColor: Color.lifeboard.surfacePrimary,
-            accentColor: Color.lifeboard.accentSecondary
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.card)
     }
 }
 
@@ -336,11 +332,7 @@ private struct HabitLibraryControlRail: View {
                 }
             }
             .padding(spacing.s4)
-            .lifeboardChromeSurface(
-                cornerRadius: Theme.CornerRadius.pill,
-                accentColor: Color.lifeboard.accentSecondary,
-                level: .e1
-            )
+            .lifeBoardWidgetGlass(.floating, cornerRadius: Theme.CornerRadius.pill)
 
             HStack(spacing: spacing.s8) {
                 Image(systemName: "magnifyingglass")

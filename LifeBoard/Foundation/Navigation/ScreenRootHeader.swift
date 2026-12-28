@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 
@@ -59,157 +58,182 @@ struct ScreenRootHeader: View {
             // the other roots name a destination.
             titleRespondsToTouch: destination == .home || destination == .track
         )
-        VStack(alignment: .trailing, spacing: 8) {
-            AppRootHeader(
-                model: model,
-                captureExpanded: captureState.isExpanded,
-                usesInverseInk: AtmosphereDescriptor.usesInverseHeaderInk(
-                    for: atmosphereSnapshot.phase
-                ),
-                onCapture: {
-                    withAnimation(MotionProfile.controlMorph.animation(reduceMotion: reduceMotion)) {
-                        captureState.isExpanded.toggle()
-                        captureState.highlightedKind = nil
-                        captureRippleTrigger &+= 1
-                    }
-                    Haptic.pick.play()
-                },
-                // No back arrow on the Eva root: it is a tab, and the dock
-                // is how every root is left. A "Back to Home" there implied
-                // Eva was pushed on top of Home.
-                leadingAccessory: nil,
-                contextAccessory: contextAccessory,
-                secondaryActions: AnyView(
-                    // Home's controls outgrew a menu. Atmosphere is a sequence
-                    // — a day — and a menu can only list it; SwiftUI menus
-                    // render buttons, pickers and toggles, never a slider. So
-                    // Home opens a panel, and the other roots keep the menu,
-                    // whose two rows do not justify a sheet.
-                    Group {
-                        if destination == .home {
-                            Button {
-                                showsHomeDisplayPanel = true
-                                Haptic.pick.play()
-                            } label: {
-                                Image(systemName: "ellipsis")
-                                    .frame(width: 44, height: 44)
-                            }
-                        } else {
-                            Menu {
-                                // Add-to-Home was fully built — placement sheet,
-                                // receipt and Undo — and nothing ever set the
-                                // request, so the whole personalisation loop was
-                                // unreachable.
-                                if let kinds = homeCardKinds, kinds.isEmpty == false {
-                                    Menu("Add to Home", systemImage: "plus.rectangle.on.rectangle") {
-                                        ForEach(kinds, id: \.self) { kind in
-                                            if let descriptor = DefaultDashboardWidgetRegistry.shared.descriptor(for: kind) {
-                                                Button(descriptor.title) {
-                                                    homeCardPlacementRequest = .init(kind: kind, destination: destination)
-                                                }
+        AppRootHeader(
+            model: model,
+            captureExpanded: captureState.isExpanded,
+            usesInverseInk: AtmosphereDescriptor.usesInverseHeaderInk(
+                for: atmosphereSnapshot.phase
+            ),
+            onCapture: {
+                withAnimation(MotionProfile.controlMorph.animation(reduceMotion: reduceMotion)) {
+                    captureState.isExpanded.toggle()
+                    captureState.highlightedKind = nil
+                    captureRippleTrigger &+= 1
+                }
+                Haptic.pick.play()
+            },
+            // No back arrow on the Eva root: it is a tab, and the dock
+            // is how every root is left. A "Back to Home" there implied
+            // Eva was pushed on top of Home.
+            leadingAccessory: nil,
+            contextAccessory: contextAccessory,
+            secondaryActions: AnyView(
+                // Home's controls outgrew a menu. Atmosphere is a sequence
+                // — a day — and a menu can only list it; SwiftUI menus
+                // render buttons, pickers and toggles, never a slider. So
+                // Home opens a panel, and the other roots keep the menu,
+                // whose two rows do not justify a sheet.
+                Group {
+                    if destination == .home {
+                        Button {
+                            showsHomeDisplayPanel = true
+                            Haptic.pick.play()
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                .frame(width: 44, height: 44)
+                        }
+                    } else {
+                        Menu {
+                            // Add-to-Home was fully built — placement sheet,
+                            // receipt and Undo — and nothing ever set the
+                            // request, so the whole personalisation loop was
+                            // unreachable.
+                            if let kinds = homeCardKinds, kinds.isEmpty == false {
+                                Menu("Add to Home", systemImage: "plus.rectangle.on.rectangle") {
+                                    ForEach(kinds, id: \.self) { kind in
+                                        if let descriptor = DefaultDashboardWidgetRegistry.shared.descriptor(for: kind) {
+                                            Button(descriptor.title) {
+                                                homeCardPlacementRequest = .init(kind: kind, destination: destination)
                                             }
                                         }
                                     }
-                                    .accessibilityIdentifier("home.addToHome.\(destination.rawValue)")
-                                    Divider()
                                 }
-                                if destination == .plan {
-                                    // Starting a session was reachable only from
-                                    // a task or a block inside the day.
-                                    Button("Focus session", systemImage: "timer") {
-                                        runtime.router.push(.focusSession(nil), in: .plan)
-                                    }
-                                    .accessibilityIdentifier("foundation.plan.focusSession")
-                                    Divider()
-                                }
-                                if destination == .eva {
-                                    // The chats list (search, export, applied
-                                    // changes) hung off the legacy chat host's
-                                    // nav bar and had no entry on this root.
-                                    Button("Chats", systemImage: "text.below.folder") {
-                                        NotificationCenter.default.post(name: .toggleChatHistory, object: nil)
-                                    }
-                                    .accessibilityIdentifier("foundation.eva.chats")
-                                    Divider()
-                                }
-                                Button("Settings", systemImage: "gearshape") {
-                                    runtime.router.push(.settings, in: destination)
-                                }
-                            } label: {
-                                Image(systemName: "ellipsis")
-                                    .frame(width: 44, height: 44)
+                                .accessibilityIdentifier("home.addToHome.\(destination.rawValue)")
+                                Divider()
                             }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    // The control sits where the celestial body does. On clear
-                    // glass a secondary glyph read grey-on-sun (dark) and
-                    // grey-on-moon (night); a surface backing under the glass
-                    // keeps a known ground whatever drifts behind it.
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
-                    .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
-                    .accessibilityLabel("More")
-                    .accessibilityIdentifier("foundation.more.\(destination.rawValue)")
-                )
-            )
-
-            if captureState.isExpanded, headerOwnsCapture {
-                // Five columns truncate every title to one letter at
-                // accessibility sizes; the tray becomes a list of rows there.
-                let usesAccessibilityLayout = dynamicTypeSize.isAccessibilitySize
-                let trayLayout = usesAccessibilityLayout
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                    : AnyLayout(HStackLayout(spacing: 8))
-                trayLayout {
-                    ForEach(primaryCaptureKinds, id: \.self) { kind in
-                        Button {
-                            onCommitCapture(kind)
+                            if destination == .plan {
+                                // Starting a session was reachable only from
+                                // a task or a block inside the day.
+                                Button("Focus session", systemImage: "timer") {
+                                    runtime.router.push(.focusSession(nil), in: .plan)
+                                }
+                                .accessibilityIdentifier("foundation.plan.focusSession")
+                                Divider()
+                            }
+                            if destination == .eva {
+                                // The chats list (search, export, applied
+                                // changes) hung off the legacy chat host's
+                                // nav bar and had no entry on this root.
+                                Button("Chats", systemImage: "text.below.folder") {
+                                    NotificationCenter.default.post(name: .toggleChatHistory, object: nil)
+                                }
+                                .accessibilityIdentifier("foundation.eva.chats")
+                                Divider()
+                            }
+                            Button("Settings", systemImage: "gearshape") {
+                                runtime.router.push(.settings, in: destination)
+                            }
                         } label: {
-                            if usesAccessibilityLayout {
-                                HStack(spacing: 12) {
-                                    Image(systemName: kind.systemImage)
-                                        .lifeboardFont(.headline)
-                                    Text(trayTitle(kind))
-                                        .font(.body.weight(.semibold))
-                                }
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .contentShape(Rectangle())
-                            } else {
-                                VStack(spacing: 4) {
-                                    Image(systemName: kind.systemImage)
-                                        .lifeboardFont(.headline)
-                                    Text(trayTitle(kind))
-                                        .font(.caption2.weight(.semibold))
-                                        .lineLimit(1)
-                                }
-                                .frame(maxWidth: .infinity, minHeight: 54)
-                                .contentShape(Rectangle())
-                            }
+                            Image(systemName: "ellipsis")
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                .frame(width: 44, height: 44)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                        .accessibilityLabel("Capture \(trayTitle(kind))")
                     }
                 }
-                .padding(8)
-                .frame(maxWidth: 430)
-                .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
-                .lifeBoardGlassIdentity(.captureTray)
-                .background {
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .fill(Color(SemanticColorTokens.foundationCanvasSoft).opacity(0.44))
-                        .lifeboardContextLens(trigger: captureRippleTrigger)
+                .buttonStyle(.plain)
+                // The control sits where the celestial body does. On clear
+                // glass a secondary glyph read grey-on-sun (dark) and
+                // grey-on-moon (night); a surface backing under the glass
+                // keeps a known ground whatever drifts behind it.
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
+                .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
+                .accessibilityLabel("More")
+                .accessibilityIdentifier("foundation.more.\(destination.rawValue)")
+            )
+        )
+        // Opening the palette must not renegotiate the height of the header.
+        // A compressed action row can move Close directly behind the first item.
+        .fixedSize(horizontal: false, vertical: true)
+        .overlay {
+            if captureState.isExpanded, headerOwnsCapture {
+                GeometryReader { bounds in
+                    capturePalette
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .offset(y: bounds.size.height + 8)
                 }
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
-                }
-                .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .topTrailing)))
-                .accessibilityIdentifier("foundation.capture.palette")
+                .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .bottomTrailing)))
             }
         }
         .zIndex(20)
+    }
+
+    private var capturePalette: some View {
+        // Five columns truncate every title to one letter at
+        // accessibility sizes; the tray becomes a list of rows there.
+        let usesAccessibilityLayout = dynamicTypeSize.isAccessibilitySize
+        let trayLayout = usesAccessibilityLayout
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let actions = trayLayout {
+            ForEach(primaryCaptureKinds, id: \.self) { kind in
+                Button {
+                    onCommitCapture(kind)
+                } label: {
+                    if usesAccessibilityLayout {
+                        HStack(spacing: 12) {
+                            Image(systemName: kind.systemImage)
+                                .font(.headline)
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                .frame(width: 36)
+                            Text(trayTitle(kind))
+                                .font(.body.weight(.semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    } else {
+                        VStack(spacing: 4) {
+                            Image(systemName: kind.systemImage)
+                                .lifeboardFont(.headline)
+                            Text(trayTitle(kind))
+                                .font(.caption2.weight(.semibold))
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .accessibilityLabel("Capture \(trayTitle(kind))")
+            }
+        }
+        return Group {
+            if usesAccessibilityLayout {
+                // Bound the list to the navigation viewport, even on SE.
+                ScrollView { actions }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .containerRelativeFrame(.vertical) { height, _ in height >= 720 ? 350 : height * 0.36 }
+            } else {
+                actions.fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: 430)
+        .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
+        .lifeBoardGlassIdentity(.captureTray)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .fill(Color(SemanticColorTokens.foundationCanvasSoft).opacity(usesAccessibilityLayout ? 0.94 : 0.44))
+                .lifeboardContextLens(trigger: captureRippleTrigger)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
+        }
+        .accessibilityIdentifier("foundation.capture.palette")
     }
 }
 
@@ -220,6 +244,7 @@ struct ScreenRootHeader: View {
 /// or in a second date row repeated beneath the header.
 private struct HomeModeMenu: View {
     let router: AppRouter
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -240,10 +265,13 @@ private struct HomeModeMenu: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text("·").accessibilityHidden(true)
+                if !typeSize.isAccessibilitySize {
+                    Text("·").accessibilityHidden(true)
+                }
                 Text(router.dashboardMode.title)
                 Image(systemName: "chevron.down")
                     .lifeboardFont(.caption2)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityHidden(true)
             }
             .lifeboardFont(.buttonSmall)

@@ -1,0 +1,988 @@
+{
+  "scope": "Source inventory. Declarations may be conditional or share a host. Counts do not establish UI test coverage.",
+  "roots": [
+    "home",
+    "plan",
+    "track",
+    "insights",
+    "eva"
+  ],
+  "routes": [
+    "taskDetail",
+    "habitBoard",
+    "habitLibrary",
+    "habitDetail",
+    "trackerDetail",
+    "careLibrary",
+    "health",
+    "project",
+    "routines",
+    "routine",
+    "goals",
+    "goal",
+    "lifeMoments",
+    "journalDay",
+    "journalSearch",
+    "weeklyReflection",
+    "notesLibrary",
+    "note",
+    "knowledgeFolder",
+    "planDay",
+    "planWeek",
+    "backlog",
+    "focusSession",
+    "focusHistory",
+    "dayClose",
+    "dayOpen",
+    "weeklyPlanner",
+    "weeklyPlanningWorkspace",
+    "weeklyReview",
+    "trackHistory",
+    "wellness",
+    "nutrition",
+    "fasting",
+    "insightEvidence",
+    "healthInsight",
+    "settings",
+    "settingsDetail",
+    "tokenGallery",
+    "referenceDashboard"
+  ],
+  "settings": [
+    "setupCenter",
+    "planAndOrganize",
+    "calendarAndHealth",
+    "eva",
+    "reminders",
+    "lookAndFeel",
+    "dataAndHelp",
+    "lifeManagement",
+    "llm",
+    "chats",
+    "models",
+    "recovery",
+    "notices"
+  ],
+  "assetRoles": {
+    "Decorations, buttons, brand and feedback": 49,
+    "Illustrations with paired lighting": 234,
+    "Static system icons": 36,
+    "Landscape, wide fallback and celestial": 30,
+    "EVA character and animation assets": 33,
+    "Onboarding film and poster": 2,
+    "Journal illustrations in both bundles": 60
+  },
+  "featureDeclarations": {
+    "sheet": 140,
+    "confirmationDialog": 38,
+    "fullScreenCover": 2,
+    "popover": 1
+  },
+  "locations": [
+    {
+      "file": "LifeBoard/Features/Eva/ChatHostViewController.swift",
+      "line": 1239,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Cloud/EvaCloudSettingsView.swift",
+      "line": 208,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/UI/SunriseEvaSheets.swift",
+      "line": 55,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/UI/SunriseEvaSheets.swift",
+      "line": 56,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/UI/SunriseEvaSheets.swift",
+      "line": 57,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/UI/SunriseEvaSheets.swift",
+      "line": 58,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/UI/SunriseEvaSheets.swift",
+      "line": 67,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/UI/SunriseEvaSheets.swift",
+      "line": 1187,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/ChatView.swift",
+      "line": 271,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/ChatsListView.swift",
+      "line": 242,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift",
+      "line": 316,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift",
+      "line": 345,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift",
+      "line": 357,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift",
+      "line": 380,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift",
+      "line": 389,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView.swift",
+      "line": 215,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView.swift",
+      "line": 232,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Settings/ChatsSettingsView.swift",
+      "line": 58,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Eva/Views/Settings/ModelsSettingsView.swift",
+      "line": 86,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Habits/UI/AddHabitSheetView.swift",
+      "line": 108,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Habits/UI/HabitBoardViews.swift",
+      "line": 544,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Habits/UI/HabitBoardViews.swift",
+      "line": 550,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Habits/UI/HabitDetailScreen.swift",
+      "line": 534,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Habits/UI/HabitLibraryView.swift",
+      "line": 143,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Habits/UI/HabitLibraryView.swift",
+      "line": 151,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/HealthSync/HealthConnectionViews.swift",
+      "line": 118,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/HealthSync/HealthConnectionViews.swift",
+      "line": 119,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/HealthSync/HealthHubView.swift",
+      "line": 114,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/HealthSync/HealthHubView.swift",
+      "line": 117,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/HealthSync/HealthHubView.swift",
+      "line": 123,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 94,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 103,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 116,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 119,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 124,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 127,
+      "kind": "fullScreenCover"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 1140,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 1161,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift",
+      "line": 1169,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeMomentsViews.swift",
+      "line": 241,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeMomentsViews.swift",
+      "line": 315,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Health/UI/LifeMomentsViews.swift",
+      "line": 427,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Home/Adaptive/AdaptiveHomeChrome.swift",
+      "line": 80,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/Adaptive/AdaptiveHomeChrome.swift",
+      "line": 109,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Home/Adaptive/AdaptiveHomeChrome.swift",
+      "line": 179,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/Adaptive/AdaptiveHomeChrome.swift",
+      "line": 199,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/Adaptive/HomeHabitsToday.swift",
+      "line": 142,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/Adaptive/HomeHabitsToday.swift",
+      "line": 147,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueChrome.swift",
+      "line": 169,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueChrome.swift",
+      "line": 182,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueChrome.swift",
+      "line": 185,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueChrome.swift",
+      "line": 237,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalBrowseSections.swift",
+      "line": 250,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalDayCard.swift",
+      "line": 241,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalDayCard.swift",
+      "line": 246,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalDayCard.swift",
+      "line": 262,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalDayCard.swift",
+      "line": 277,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 101,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 112,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 127,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 133,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 141,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 151,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 163,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 165,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 167,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 172,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 174,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 191,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalModuleView.swift",
+      "line": 413,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Journal/UI/JournalPhotoViews.swift",
+      "line": 264,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 111,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 120,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 125,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 1392,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 1408,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 1415,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 1422,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift",
+      "line": 2818,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveOnboardingView.swift",
+      "line": 138,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveOnboardingView.swift",
+      "line": 313,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/PowerUp/EvaPowerUpView.swift",
+      "line": 88,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/PowerUp/EvaPowerUpView.swift",
+      "line": 91,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/PowerUp/EvaPowerUpView.swift",
+      "line": 94,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/Steps/LifeWeaveRevealStep.swift",
+      "line": 106,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Onboarding/LifeWeave/Steps/LifeWeaveRevealStep.swift",
+      "line": 109,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/Inbox/InboxView.swift",
+      "line": 154,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/Inbox/InboxView.swift",
+      "line": 174,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanOrientationBar.swift",
+      "line": 163,
+      "kind": "popover"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanRootView+Alerts.swift",
+      "line": 9,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanRootView.swift",
+      "line": 296,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanRootView.swift",
+      "line": 302,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanRootView.swift",
+      "line": 307,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanRootView.swift",
+      "line": 321,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/PlanRootView.swift",
+      "line": 339,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Plan/UI/TaskExecutionLibraryView.swift",
+      "line": 146,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Projects/UI/ProjectManagementView.swift",
+      "line": 71,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Projects/UI/ProjectManagementView.swift",
+      "line": 97,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Projects/UI/ProjectManagementView.swift",
+      "line": 102,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/Components/SettingsNavigationRow.swift",
+      "line": 411,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 62,
+      "kind": "fullScreenCover"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 65,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 73,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 87,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 101,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 115,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 132,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift",
+      "line": 135,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/SettingsRootView.swift",
+      "line": 146,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift",
+      "line": 117,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift",
+      "line": 120,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift",
+      "line": 121,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift",
+      "line": 126,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift",
+      "line": 144,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/AddTaskDatePresetRow.swift",
+      "line": 81,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/AddTaskMetadataRow.swift",
+      "line": 48,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/AddTaskSheetView.swift",
+      "line": 177,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/AddTaskSheetView.swift",
+      "line": 180,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift",
+      "line": 140,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift",
+      "line": 145,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift",
+      "line": 148,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift",
+      "line": 258,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 106,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 121,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 128,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 135,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 151,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 167,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 184,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/BehaviorAreaViews.swift",
+      "line": 201,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/FastingComposerViews.swift",
+      "line": 154,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 1201,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 1947,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 1959,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 1997,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2005,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2011,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2017,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2022,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2023,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2039,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2056,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2094,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2108,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2215,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2221,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2226,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2402,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 2438,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 3238,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 3558,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift",
+      "line": 4363,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/MedicationViews.swift",
+      "line": 353,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackFastingViews.swift",
+      "line": 121,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackFastingViews.swift",
+      "line": 267,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackFastingViews.swift",
+      "line": 279,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackFastingViews.swift",
+      "line": 284,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackGoalComposers.swift",
+      "line": 280,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 109,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 118,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 133,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 140,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 147,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 163,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 181,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 198,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 211,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 221,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 236,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackRootView.swift",
+      "line": 250,
+      "kind": "confirmationDialog"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackStarterPackViews.swift",
+      "line": 22,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Track/UI/TrackerHistoryView.swift",
+      "line": 103,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlannerView.swift",
+      "line": 89,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlannerView.swift",
+      "line": 93,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlannerView.swift",
+      "line": 101,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlannerView.swift",
+      "line": 112,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlanningWorkspaceView.swift",
+      "line": 144,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlanningWorkspaceView.swift",
+      "line": 145,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyPlanningWorkspaceView.swift",
+      "line": 146,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyReviewView.swift",
+      "line": 163,
+      "kind": "sheet"
+    },
+    {
+      "file": "LifeBoard/Features/Weekly/UI/WeeklyReviewView.swift",
+      "line": 347,
+      "kind": "confirmationDialog"
+    }
+  ]
+}

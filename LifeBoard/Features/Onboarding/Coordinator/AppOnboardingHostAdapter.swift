@@ -42,6 +42,18 @@ final class ApplicationHostController: UIViewController, AppOnboardingHostAdapte
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    var onCoverageChanged: ((Bool) -> Void)?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        onCoverageChanged?(false)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        onCoverageChanged?(true)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         let host = UIHostingController(rootView: root)

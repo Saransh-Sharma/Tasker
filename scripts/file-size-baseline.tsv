@@ -140,7 +140,7 @@ LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView+EvaProposalAndDayOver
 # trap, which is the part worth keeping. Largest type is unchanged at 106.
 LifeBoard/Features/Eva/Views/Shared/EvaMediaView.swift	814	21	106
 LifeBoard/Features/Health/HealthSync/HealthKitGateway.swift	689	5	598
-LifeBoard/Features/Health/HealthSync/HealthSyncLedger.swift	582	7	430
+LifeBoard/Features/Health/Data/HealthSyncLedger.swift	582	7	430
 LifeBoard/Features/Health/HealthSync/HealthSyncModels.swift	491	23	80
 LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift	2302	24	482
 LifeBoard/Features/Journal/Data/LifeBoardPhaseIIPersistence.swift	1863	14	1380
@@ -206,7 +206,7 @@ Packages/LifeBoardCalendar/Sources/LifeBoardCalendar/CalendarIntegrationService.
 LifeBoard/Persistence/Services/CoreSchedulingEngine.swift	730	4	612
 LifeBoard/Persistence/Sync/WriteClosedRepositoryAdapters.swift	762	17	105
 LifeBoard/TestingSupport/HomeUITestWorkspaceSeeder.swift	1989	6	1822
-LifeBoard/TestingSupport/MarketingScreenshotScenarioSeeder.swift	523	1	513
+LifeBoard/Features/Home/Data/MarketingScreenshotScenarioSeeder.swift	521	1	512
 LifeBoard/Features/Insights/Domain/CalculateAnalyticsUseCase.swift	1277	14	878
 LifeBoard/UseCases/Coordinator/LifeManagementDestructiveFlowCoordinator.swift	451	8	406
 LifeBoard/UseCases/Coordinator/UseCaseCoordinator.swift	559	9	430

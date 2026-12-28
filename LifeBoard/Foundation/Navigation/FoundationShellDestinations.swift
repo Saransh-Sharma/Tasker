@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 
@@ -34,22 +33,17 @@ extension FoundationShell {
         atmosphereSnapshot: AtmosphereSnapshot
     ) -> some View {
         NavigationStack(path: pathBinding(for: destination)) {
-            ZStack {
+            ZStack(alignment: .top) {
                 activeAtmosphere(for: destination, snapshot: atmosphereSnapshot)
                 ScreenScaffold(mode: .ambient, placement: .root(destination)) {
                     VStack(spacing: 0) {
-                        // The regular-width root switcher is the first row of the
-                        // root's own column. As a `safeAreaInset` on the TabView
-                        // (and then on each tab) it never reached inside the
-                        // navigation stack, and floated over every root header:
-                        // "Go…", "Pla", Eva's title hidden entirely.
-                        //
-                        // Keeps the five roots directly reachable to touch,
-                        // pointer, keyboard, VoiceOver, and Switch Control at
-                        // every regular width. Detail and ritual routes keep
-                        // their own navigation bar and need no second switcher.
+                        // TabView safe-area insets do not reach the inner
+                        // stack. Reserve the switcher's actual height in the
+                        // root column so its glass can never cover the header.
                         if usesExpandedShell, router.path(for: destination).isEmpty {
-                            expandedRootSwitcher(router: router)
+                            Color.clear.frame(height: measuredSwitcherHeight)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
                         }
                         if V2FeatureFlags.lifeBoardPremiumIAV5Enabled,
                            router.path(for: destination).isEmpty {
@@ -78,7 +72,7 @@ extension FoundationShell {
                         ZStack {
                             // The warp rides the background plane only. SurfaceCard
                             // content, text and charts must never distort.
-                            activeAtmosphere(for: destination, snapshot: atmosphereSnapshot)
+                            activeAtmosphere(for: destination, snapshot: atmosphereSnapshot, route: route)
                                 .lifeboardCardMorphWarp(
                                     origin: .center,
                                     trigger: routeTransitionTrigger
@@ -104,7 +98,7 @@ extension FoundationShell {
                         }
                     } else {
                         ZStack {
-                            activeAtmosphere(for: destination, snapshot: atmosphereSnapshot)
+                            activeAtmosphere(for: destination, snapshot: atmosphereSnapshot, route: route)
                             ScreenScaffold(
                                 mode: route.screenMode,
                                 placement: .root(destination),
@@ -153,26 +147,32 @@ extension FoundationShell {
     @ViewBuilder
     func activeAtmosphere(
         for destination: Destination,
-        snapshot: AtmosphereSnapshot
+        snapshot: AtmosphereSnapshot,
+        route: AppRoute? = nil
     ) -> some View {
         if destination == runtime.router.selectedDestination {
+            let front = runtime.router.path(for: destination).last == route
             AdaptiveAtmosphere(
                 snapshot: snapshot,
-                placement: .root(destination),
+                placement: route.map { $0.screenMode == .focused ? .focusedPresentation : .secondary } ?? .root(destination),
                 requestedTier: runtime.preferences.renderingTier,
                 comfortProfile: runtime.preferences.comfortProfile
             )
-            .lifeboardDaypartBloom(
-                center: .topTrailing,
-                trigger: daypartBloomTrigger,
-                daypart: snapshot.semanticDaypart
-            )
+            .environment(\.lifeBoardRootActivity, RootActivityState(
+                isSelected: front && route?.screenMode != .critical,
+                sceneIsActive: bridgedScenePhase == .active
+            ))
+            // AdaptiveAtmosphere owns the phase transition. A second distortion
+            // here would rasterize the live Metal view on every root change.
             .ignoresSafeArea()
         } else {
             Color.clear
         }
     }
 
+}
+
+extension FoundationShell {
     @MainActor
     func addCardToHome(
         _ kind: DashboardWidgetKind,

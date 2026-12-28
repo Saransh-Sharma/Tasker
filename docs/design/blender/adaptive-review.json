@@ -1,0 +1,181 @@
+{
+  "scope": "iPhone 16 Simulator with seeded data. These measurements do not describe physical phone performance.",
+  "before": {
+    "LifeBoard.debug.dylib": "debdf1971deb7db63a5424cc1692af5c5caa7fcda9619f78664bb5447f9a9970",
+    "Assets.car": "7d1b386ea4ce07d483082880648336b900ea6459252e514f6e107ee99a7a7812",
+    "default.metallib": "cd3e400e66818e8c512b8647c7ee0b678c36b25c6405f1d0783914300845fdb1"
+  },
+  "after": {
+    "LifeBoard.debug.dylib": "2ad0f614c64a23ff4b490f955808f94ac7a7ab3fa644cf0a9d742be7c53906cc",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "routes": [
+    "capture",
+    "eva",
+    "evaHistory",
+    "home",
+    "insights",
+    "plan",
+    "settings-chats",
+    "track"
+  ],
+  "pairs": 13,
+  "dark": 2,
+  "supplementaryBuild": {
+    "LifeBoard.debug.dylib": "2ad0f614c64a23ff4b490f955808f94ac7a7ab3fa644cf0a9d742be7c53906cc",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "additionalCaptures": 53,
+  "settings": [
+    "calendarAndHealth",
+    "chats",
+    "dataAndHelp",
+    "eva",
+    "lifeManagement",
+    "llm",
+    "lookAndFeel",
+    "models",
+    "notices",
+    "planAndOrganize",
+    "recovery",
+    "reminders",
+    "setupCenter"
+  ],
+  "motion": {
+    "home": {
+      "frames": 572,
+      "seconds": 90.019,
+      "presentationsPerSecond": 6.34,
+      "videoSHA256": "47e6a8b8d5e57e7cd68e9626fdb63142e628fccdf3c02a2ced479c40012e78cf",
+      "glass": true,
+      "titleInkRetention": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "movingRegionsAt21Seconds": {
+        "flock": 874,
+        "disc": 411,
+        "lake": 26193
+      }
+    },
+    "eva": {
+      "frames": 1158,
+      "seconds": 90.046,
+      "presentationsPerSecond": 12.85,
+      "videoSHA256": "8517dc2252f49e4452108b0312ab6f2f63b05a270434e96e5741e41c401a49cf",
+      "glass": true,
+      "titleInkRetention": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "movingRegionsAt21Seconds": {
+        "flock": 917,
+        "disc": 318,
+        "lake": 0
+      }
+    }
+  },
+  "coverage": {
+    "roots": [
+      "eva",
+      "home",
+      "insights",
+      "plan",
+      "track"
+    ],
+    "paths": [
+      "backlog",
+      "careLibrary",
+      "dayClose",
+      "dayOpen",
+      "fasting",
+      "focusHistory",
+      "focusSession",
+      "goal",
+      "goals",
+      "habitBoard",
+      "habitDetail",
+      "habitLibrary",
+      "health",
+      "healthInsight",
+      "insightEvidence",
+      "journalDay",
+      "journalSearch",
+      "knowledgeFolder",
+      "lifeMoments",
+      "note",
+      "notesLibrary",
+      "nutrition",
+      "planDay",
+      "planWeek",
+      "project",
+      "referenceDashboard",
+      "routine",
+      "routines",
+      "settings",
+      "settingsDetail",
+      "taskDetail",
+      "tokenGallery",
+      "trackHistory",
+      "trackerDetail",
+      "weeklyPlanner",
+      "weeklyPlanningWorkspace",
+      "weeklyReflection",
+      "weeklyReview",
+      "wellness"
+    ],
+    "missingRecord": [
+      "goal",
+      "habitDetail",
+      "journalDay",
+      "knowledgeFolder",
+      "note",
+      "routine",
+      "trackerDetail"
+    ],
+    "panels": [
+      "capture",
+      "evaHistory"
+    ]
+  },
+  "settingsRechecks": {
+    "settings-eva": {
+      "LifeBoard.debug.dylib": "09e88ffdf46c397c0ecc4c96fbab74da70f4fe12042e6a63a7bdf0660dbbbb53",
+      "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+      "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+    },
+    "settings-llm": {
+      "LifeBoard.debug.dylib": "09e88ffdf46c397c0ecc4c96fbab74da70f4fe12042e6a63a7bdf0660dbbbb53",
+      "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+      "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+    },
+    "settings-models": {
+      "LifeBoard.debug.dylib": "71a0891b85f82f22313a4ee2e2677280510990405e4e71ddeee536f49a54e87e",
+      "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+      "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+    },
+    "settings": {
+      "LifeBoard.debug.dylib": "09e88ffdf46c397c0ecc4c96fbab74da70f4fe12042e6a63a7bdf0660dbbbb53",
+      "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+      "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+    }
+  }
+}

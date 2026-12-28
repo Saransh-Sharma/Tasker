@@ -11414,7 +11414,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test")
 
         let morningIDs = Set(
             notificationService.scheduled
@@ -11486,7 +11486,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_no_duplicate_nightly")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_no_duplicate_nightly")
 
         let grouped = Dictionary(grouping: notificationService.scheduled.filter { $0.kind == .nightlyRetrospective }) { request in
             "\(request.route.payload)#\(Int(request.fireDate.timeIntervalSince1970))"
@@ -11522,7 +11522,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_exact_xp")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_exact_xp")
 
         let nightly = notificationService.scheduled.first(where: { $0.id == "daily.nightly.20260224" })
         XCTAssertEqual(
@@ -11552,7 +11552,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_no_exact_xp")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_no_exact_xp")
 
         let nightly = notificationService.scheduled.first(where: { $0.id == "daily.nightly.20260224" })
         XCTAssertEqual(
@@ -11580,7 +11580,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             dayLoopClosureLog: closureLog
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_closed_day_suppression")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_closed_day_suppression")
 
         let todayStamp = DayLoopClosureLog.stamp(for: nowDate, calendar: calendar)
         XCTAssertFalse(notificationService.scheduled.contains {
@@ -11617,7 +11617,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test")
 
         let reminderID = "task.reminder.\(reminderTask.id.uuidString)"
         let reminder = notificationService.scheduled.first(where: { $0.id == reminderID })
@@ -11688,7 +11688,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test")
 
         XCTAssertTrue(notificationService.canceledIDs.contains(where: { $0.hasPrefix("task.reminder.") }))
         XCTAssertTrue(notificationService.canceledIDs.contains(where: { $0.hasPrefix("task.snooze.") }))
@@ -11716,10 +11716,10 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "first")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "first")
         let firstScheduleCalls = notificationService.scheduleInvocationIDs.count
 
-        reconcileAndWait(orchestrator, reason: "second_same_state")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "second_same_state")
 
         XCTAssertEqual(notificationService.scheduleInvocationIDs.count, firstScheduleCalls)
         XCTAssertTrue(notificationService.canceledIDs.isEmpty)
@@ -11746,7 +11746,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "first")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "first")
         let firstScheduleCalls = notificationService.scheduleInvocationIDs.count
 
         notificationService.pending = notificationService.pending.map { pending in
@@ -11763,7 +11763,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             )
         }
 
-        reconcileAndWait(orchestrator, reason: "changed_pending")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "changed_pending")
 
         XCTAssertEqual(notificationService.scheduleInvocationIDs.count, firstScheduleCalls + 1)
         XCTAssertTrue(notificationService.canceledIDs.contains(reminderID))
@@ -11798,7 +11798,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_due_soon_lead")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_due_soon_lead")
 
         guard let dueSoon = notificationService.scheduled.first(where: { $0.kind == .dueSoon }) else {
             return XCTFail("Expected due soon notification")
@@ -11843,7 +11843,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_quiet_hours_task")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_quiet_hours_task")
 
         let reminderID = "task.reminder.\(reminderTask.id.uuidString)"
         guard let reminder = notificationService.scheduled.first(where: { $0.id == reminderID }) else {
@@ -11890,7 +11890,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
             now: { nowDate }
         )
 
-        reconcileAndWait(orchestrator, reason: "unit_test_quiet_hours_daily")
+        reconcileAndWait(orchestrator, service: notificationService, reason: "unit_test_quiet_hours_daily")
 
         guard let morning = notificationService.scheduled.first(where: { $0.kind == .morningPlan && $0.id == "daily.morning.20260224" }) else {
             return XCTFail("Expected morning plan notification")
@@ -11908,16 +11908,14 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
 
     private func reconcileAndWait(
         _ orchestrator: TaskNotificationOrchestrator,
+        service: CapturingNotificationService,
         reason: String,
         timeout: TimeInterval = 1.0
     ) {
         let expectation = expectation(description: "notification reconcile finished")
+        service.didApplyPendingRequests = { expectation.fulfill() }
+        defer { service.didApplyPendingRequests = nil }
         orchestrator.reconcile(reason: reason)
-        // reconcile() has no completion callback, so we drain async work with a fixed
-        // delay. Use a safer margin than 0.1s to reduce flakiness on slow CI.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            expectation.fulfill()
-        }
         waitForExpectations(timeout: timeout)
     }
 }
@@ -12545,6 +12543,7 @@ final class LifeBoardNotificationActionHandlerTests: XCTestCase {
 }
 
 private final class CapturingNotificationService: NotificationServiceProtocol {
+    var didApplyPendingRequests: (() -> Void)?
     var scheduled: [LocalNotificationRequest] = []
     var canceledIDs: [String] = []
     var pending: [PendingNotificationRequest] = []
@@ -12584,7 +12583,10 @@ private final class CapturingNotificationService: NotificationServiceProtocol {
     }
 
     func pendingRequests(completion: @escaping @Sendable ([PendingNotificationRequest]) -> Void) {
+        // Reconciliation cancels and schedules synchronously inside this callback.
+        // Signal only after those mutations, including a pass with no changes.
         completion(pending)
+        didApplyPendingRequests?()
     }
 }
 
@@ -16800,6 +16802,17 @@ final class HomeUpNextItemTests: XCTestCase {
         return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
     }
 
+    func testUntimedTasksStayInTodayWithoutAnUpNextPlaceholder() {
+        let id = UUID()
+        let task = PlanningTaskSummary(id: id, title: "Sketch", dueDate: now, metadata: .init(taskID: id))
+        let agenda = HomeTaskAgendaProjection.build(tasks: [task], selectedDate: now, calendar: calendar)
+        XCTAssertEqual(agenda.tasks.map(\.id), [id])
+        XCTAssertTrue(HomeUpNextItem.build(commitments: [], blocks: [], plannedTasks: agenda.tasks,
+                                           now: now, calendar: calendar).isEmpty)
+        XCTAssertEqual(HomeTileDisplay.resolve(availability: .empty, empty: agenda.tasks.isEmpty,
+                                               pinned: false, customizing: false, loaded: true), .content)
+    }
+
     func testShowsWhatIsAheadTodaySoonestFirstIncludingWhatIsUnderWay() {
         let taskID = UUID()
         let items = HomeUpNextItem.build(
@@ -17357,14 +17370,38 @@ final class TaskEditorChipCopyTests: XCTestCase {
 
 
 final class HomeQuietDayTests: XCTestCase {
-    func testAQuietDayIsSaidOnceAndNeverBeforeTheAgendaLoads() {
-        XCTAssertTrue(HomeQuietDay.isQuiet(upNextCount: 0, agendaTaskCount: 0, hasLoaded: true))
-        XCTAssertFalse(HomeQuietDay.isQuiet(upNextCount: 0, agendaTaskCount: 0, hasLoaded: false))
-        XCTAssertFalse(HomeQuietDay.isQuiet(upNextCount: 1, agendaTaskCount: 0, hasLoaded: true))
-        XCTAssertFalse(HomeQuietDay.isQuiet(upNextCount: 0, agendaTaskCount: 2, hasLoaded: true))
+    func testOnlyConfirmedEmptyAutomaticCardsDisappear() {
+        func display(_ availability: HomeCardSnapshotAvailability?, rowsEmpty: Bool? = nil,
+                     pinned: Bool = false, editing: Bool = false, loaded: Bool = true) -> HomeTileDisplay {
+            .resolve(availability: availability, empty: rowsEmpty, pinned: pinned, customizing: editing, loaded: loaded)
+        }
+        XCTAssertEqual(display(.empty), .hidden)
+        XCTAssertEqual(display(.ready, rowsEmpty: true, pinned: true), .shortcut)
+        XCTAssertEqual(display(.empty, rowsEmpty: false), .content)
+        XCTAssertEqual(display(.empty, editing: true), .content)
+        XCTAssertEqual(display(.empty, loaded: false), .content)
+        XCTAssertEqual(display(nil), .content)
+        XCTAssertEqual(HomeTileDisplay.resolve(availability: .empty, empty: true, pinned: false,
+                                               customizing: false, loaded: true, needsAttention: true), .content)
+        XCTAssertNotEqual(DashboardLayoutRevision(), DashboardLayoutRevision(shortcut: true))
+        for state in [HomeCardSnapshotAvailability.unavailable, .degraded, .redacted] {
+            XCTAssertEqual(display(state, rowsEmpty: true), .content)
+        }
+    }
+
+    func testHidingAnEmptyCardPreservesRefreshAndReappearance() {
+        let card = DashboardWidgetPlacementValue(id: UUID(), widgetKind: "tasks", semanticSize: .wide, ordinal: 0)
+        var plan = HomeDashboardRenderPlan.empty
+        plan.today = [card]
+        plan.visible = [card]
+        plan.resolvedKinds[card.id] = .tasks
+        plan.effectivePresets[card.id] = .wide
+        let filtered = plan.displaying { _, _, _ in .hidden }
+        XCTAssertTrue(filtered.today.isEmpty)
+        XCTAssertEqual(filtered.visible, [card])
+        XCTAssertEqual(plan.displaying { _, _, _ in .content }.today, [card])
     }
 }
-
 
 final class HomeRepairPhaseTests: XCTestCase {
     func testRepairAlwaysPassesThroughAPreviewAndEndsOnTheDeck() {

@@ -2620,7 +2620,7 @@ private struct KnowledgeBlockEditor: View {
                 Label(attachmentForBlock?.fileName ?? block.text, systemImage: attachmentForBlock == nil ? "doc.badge.ellipsis" : "doc")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             default:
-                TextField(placeholder, text: $block.text, axis: .vertical).lineLimit(2...12)
+                TextField(placeholder, text: $block.text, prompt: Text(placeholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical).lineLimit(2...12)
             }
         }
         .padding(.horizontal, usesInsetSurface ? 14 : 2)

@@ -66,7 +66,7 @@ struct AddTaskTitleField: View {
                         .accessibilityHidden(true)
                 }
 
-                TextField(placeholder, text: $text)
+                TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(Color.lifeboard.textSecondary))
                     .font(.lifeboard(.body))
                     .foregroundStyle(Color.lifeboard.textPrimary)
                     .focused($isFocused)
@@ -75,7 +75,7 @@ struct AddTaskTitleField: View {
                     .accessibilityIdentifier("addTask.titleField")
             }
             .padding(.horizontal, spacing.s16)
-            .frame(height: spacing.buttonHeight)
+            .frame(minHeight: spacing.buttonHeight)
             .background(
                 RoundedRectangle(cornerRadius: corner.r2, style: .continuous)
                     .fill(isFocused ? Color.lifeboard.surfacePrimary : Color.lifeboard.surfaceSecondary)

@@ -89,13 +89,7 @@ struct AdvancedFilterSheetView: View {
                     .padding(.vertical, 4)
                     .padding(.horizontal, spacing.s4)
                     .padding(.vertical, spacing.s8)
-                    .lifeboardPremiumSurface(
-                        cornerRadius: 20,
-                        fillColor: Color.lifeboard.surfacePrimary,
-                        strokeColor: Color.lifeboard.strokeHairline,
-                        accentColor: Color.lifeboard.accentSecondary,
-                        level: .e1
-                    )
+                    .lifeBoardWidgetGlass(cornerRadius: 20)
                 }
 
                 Section {
@@ -198,11 +192,7 @@ struct AdvancedFilterSheetView: View {
                                         .lifeboardFont(.headline)
                                         .foregroundStyle(Color.lifeboard.statusDanger)
                                         .frame(width: 36, height: 36)
-                                        .lifeboardChromeSurface(
-                                            cornerRadius: Radius.card,
-                                            accentColor: Color.lifeboard.statusDanger,
-                                            level: .e1
-                                        )
+                                        .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
                                 }
                                 .buttonStyle(.plain)
                             }

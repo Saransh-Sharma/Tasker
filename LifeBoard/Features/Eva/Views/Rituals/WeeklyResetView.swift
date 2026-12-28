@@ -476,7 +476,7 @@ extension WeeklyResetView {
     private func resetField(_ label: String, placeholder: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label).lifeboardFont(.bodyStrong)
-            TextField(placeholder, text: text, axis: .vertical)
+            TextField(placeholder, text: text, prompt: Text(placeholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                 .lineLimit(2...4)
                 .textFieldStyle(.plain)
                 // Clay well, not the system rounded border: that drew a pure white

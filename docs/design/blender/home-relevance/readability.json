@@ -1,0 +1,1512 @@
+{
+  "source": "Dedicated iPhone 16, synthetic data. Route, variant and rendered tier checked separately for each fixture.",
+  "method": "Local Vision OCR (fast English). Approximate contrast between 1st and 99th percentile linear luminance within each recognized region. Excludes system bars. Includes disabled controls and dimmed content under sheets. Missed words, mixed backgrounds and symbols can bias results. Triage only.",
+  "expectedRoutes": 61,
+  "screens": [
+    {
+      "build": "F",
+      "route": "capture",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": [
+        {
+          "y": 462,
+          "ratio": 1.84
+        }
+      ]
+    },
+    {
+      "build": "F",
+      "route": "capture",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 17,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "care",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "care",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "dayClose",
+      "appearance": "dark",
+      "phase": "night",
+      "regions": 17,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "dayClose",
+      "appearance": "light",
+      "phase": "night",
+      "regions": 17,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "dayOpen",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 7,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "dayOpen",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 7,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "eva",
+      "appearance": "dark",
+      "phase": "dawn",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "eva",
+      "appearance": "light",
+      "phase": "dawn",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "evaHistory",
+      "appearance": "dark",
+      "phase": "night",
+      "regions": 20,
+      "review": [
+        {
+          "y": 102,
+          "ratio": 3.56
+        },
+        {
+          "y": 202,
+          "ratio": 3.92
+        },
+        {
+          "y": 271,
+          "ratio": 4.12
+        },
+        {
+          "y": 288,
+          "ratio": 4.12
+        },
+        {
+          "y": 322,
+          "ratio": 3.79
+        },
+        {
+          "y": 323,
+          "ratio": 3.92
+        },
+        {
+          "y": 393,
+          "ratio": 4.37
+        }
+      ]
+    },
+    {
+      "build": "F",
+      "route": "evaHistory",
+      "appearance": "light",
+      "phase": "night",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "fasting",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "fasting",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "goals",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "goals",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "habitBoard",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "habitBoard",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "home",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 24,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "home",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 24,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "insights",
+      "appearance": "dark",
+      "phase": "goldenHour",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "insights",
+      "appearance": "light",
+      "phase": "goldenHour",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "journal",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "journal",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "notes",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "notes",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "plan",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "plan",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "project",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 22,
+      "review": [
+        {
+          "y": 409,
+          "ratio": 4.39
+        }
+      ]
+    },
+    {
+      "build": "F",
+      "route": "project",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 22,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "routines",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "routines",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "settings-eva",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "settings-eva",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "settings",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "settings",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "task",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "task",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "track",
+      "appearance": "dark",
+      "phase": "twilight",
+      "regions": 26,
+      "review": [
+        {
+          "y": 619,
+          "ratio": 4.26
+        }
+      ]
+    },
+    {
+      "build": "F",
+      "route": "track",
+      "appearance": "light",
+      "phase": "twilight",
+      "regions": 26,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "week",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "F",
+      "route": "week",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "backlog",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "backlog",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "body",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 22,
+      "review": [
+        {
+          "y": 284,
+          "ratio": 4.39
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "body",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 22,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "capture",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": [
+        {
+          "y": 460,
+          "ratio": 3.1
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "capture",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": [
+        {
+          "y": 460,
+          "ratio": 2.15
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "focus",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "focus",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "focusHistory",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "focusHistory",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "goals",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "goals",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "habitLibrary",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "habitLibrary",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "health",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "health",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "healthInsight",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "healthInsight",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "home",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 24,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "home",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 23,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "insightEvidence",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "insightEvidence",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 14,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "journal",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "journal",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingFolder",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingFolder",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 16,
+      "review": [
+        {
+          "y": 318,
+          "ratio": 1.8
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "missingGoal",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingGoal",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingHabit",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingHabit",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingJournalDay",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 8,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingJournalDay",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 8,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingNote",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingNote",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingRoutine",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingRoutine",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingTracker",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "missingTracker",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "moment",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "moment",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "movement",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": [
+        {
+          "y": 284,
+          "ratio": 4.39
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "movement",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 21,
+      "review": [
+        {
+          "y": 583,
+          "ratio": 2.3
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "nutrition",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": [
+        {
+          "y": 445,
+          "ratio": 4.39
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "nutrition",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "planDay",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "planDay",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "project",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 22,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "reference",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 24,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "reference",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 24,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "reflection",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "reflection",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 20,
+      "review": [
+        {
+          "y": 309,
+          "ratio": 2.33
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "settings-calendarAndHealth",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-calendarAndHealth",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-chats",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 6,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-chats",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 6,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-dataAndHelp",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-dataAndHelp",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-lifeManagement",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": [
+        {
+          "y": 401,
+          "ratio": 4.15
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "settings-lifeManagement",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": [
+        {
+          "y": 401,
+          "ratio": 3.08
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "settings-llm",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-llm",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-lookAndFeel",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-lookAndFeel",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 12,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-models",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 17,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-models",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 17,
+      "review": [
+        {
+          "y": 541,
+          "ratio": 3.83
+        },
+        {
+          "y": 708,
+          "ratio": 3.83
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "settings-notices",
+      "appearance": "dark",
+      "phase": "night",
+      "regions": 5,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-notices",
+      "appearance": "light",
+      "phase": "night",
+      "regions": 5,
+      "review": [
+        {
+          "y": 126,
+          "ratio": 3.52
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "settings-planAndOrganize",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-planAndOrganize",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-recovery",
+      "appearance": "dark",
+      "phase": "night",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-recovery",
+      "appearance": "light",
+      "phase": "night",
+      "regions": 9,
+      "review": [
+        {
+          "y": 159,
+          "ratio": 3.92
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "settings-reminders",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-reminders",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-setupCenter",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 16,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "settings-setupCenter",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 16,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "sleep",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": [
+        {
+          "y": 284,
+          "ratio": 4.39
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "sleep",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "task",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "task",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "tokens",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "tokens",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "track",
+      "appearance": "dark",
+      "phase": "twilight",
+      "regions": 26,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "track",
+      "appearance": "light",
+      "phase": "twilight",
+      "regions": 26,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "trackHistory",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "trackHistory",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "weeklyPlanner",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "weeklyPlanner",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "weeklyReview",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": [
+        {
+          "y": 473,
+          "ratio": 4.39
+        },
+        {
+          "y": 776,
+          "ratio": 2.97
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "weeklyReview",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "weeklyWorkspace",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "weeklyWorkspace",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "G",
+      "route": "workout",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": [
+        {
+          "y": 284,
+          "ratio": 4.39
+        }
+      ]
+    },
+    {
+      "build": "G",
+      "route": "workout",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "backlog",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 22,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "backlog",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 22,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "body",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "body",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 19,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "capture",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "capture",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 18,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "healthInsight",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "healthInsight",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "journal",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "journal",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 10,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "movement",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "movement",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 16,
+      "review": [
+        {
+          "y": 583,
+          "ratio": 2.3
+        }
+      ]
+    },
+    {
+      "build": "H",
+      "route": "nutrition",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "nutrition",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "reflection",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "reflection",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 13,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-lifeManagement",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-lifeManagement",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-models",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 17,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-models",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 17,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-notices",
+      "appearance": "dark",
+      "phase": "night",
+      "regions": 5,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-notices",
+      "appearance": "light",
+      "phase": "night",
+      "regions": 5,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-recovery",
+      "appearance": "dark",
+      "phase": "night",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "settings-recovery",
+      "appearance": "light",
+      "phase": "night",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "sleep",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "sleep",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "weeklyPlanner",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "weeklyPlanner",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "weeklyReview",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "weeklyReview",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 9,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "weeklyWorkspace",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 21,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "weeklyWorkspace",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 11,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "workout",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "H",
+      "route": "workout",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 15,
+      "review": []
+    },
+    {
+      "build": "J",
+      "route": "plan",
+      "appearance": "dark",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    },
+    {
+      "build": "J",
+      "route": "plan",
+      "appearance": "light",
+      "phase": "morning",
+      "regions": 20,
+      "review": []
+    }
+  ]
+}

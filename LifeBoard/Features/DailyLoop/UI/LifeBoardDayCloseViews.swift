@@ -85,7 +85,7 @@ struct DayCloseRoute: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 16) {
                 switch store.loadState {
                 case .loading:
                     loadingLanes
@@ -310,7 +310,7 @@ struct DayCloseRoute: View {
                 .lifeBoardMotion(.threadAdvance, value: actProgress)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 16) {
                 reconcile
                 reflect
                 anchor
@@ -612,14 +612,12 @@ struct DayCloseRoute: View {
 // MARK: - SurfaceCard surface
 
 extension View {
-    /// Local twin of Plan's `foundationClayCard`, which is `fileprivate` to its
-    /// own file. Same primitive, same radius, same padding — deliberately not a
-    /// new shadow geometry, and not worth widening Plan's access just to share
-    /// four lines.
+    /// Use the shared material and keep the evening action clear of the dock.
     func dayCloseCard() -> some View {
         self
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .lifeBoardWidgetGlass(.raised, cornerRadius: Radius.card)
     }
 }

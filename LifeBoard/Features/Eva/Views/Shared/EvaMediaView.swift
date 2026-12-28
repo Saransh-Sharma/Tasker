@@ -526,252 +526,26 @@ private struct MascotPersonaChoiceContent: View {
     }
 }
 
-#if canImport(UIKit)
-struct MascotSpriteAnimationView: View {
-    let persona: AssistantMascotPersona
-    let animation: MascotAnimation
-    let animate: Bool
-
-    @State private var frames: [Int: UIImage] = [:]
-
-    @ViewBuilder
-    var body: some View {
-        Group {
-            if animate {
-                ActiveVisibleTimeline(every: 0.13) { timeline in
-                    frameView(index: frameIndex(for: timeline.date))
-                }
-            } else {
-                frameView(index: 0)
-            }
-        }
-        .task(id: "\(persona.id.rawValue)-\(animation.rawValue)") {
-            frames = await MascotSpriteFrameSource.shared.frames(persona: persona, animation: animation)
-        }
-    }
-
-    private func frameIndex(for date: Date) -> Int {
-        let tick = Int(date.timeIntervalSinceReferenceDate / 0.13)
-        return tick % animation.frameCount
-    }
-
-    @ViewBuilder
-    private func frameView(index: Int) -> some View {
-        if let image = frames[index] {
-            Image(uiImage: image)
-                .resizable()
-                .interpolation(.none)
-                .antialiased(false)
-                .scaledToFit()
-        } else {
-            Image(systemName: "sparkles")
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(Color.lifeboard(.accentPrimary))
-        }
-    }
-}
-
-@MainActor
-final class MascotSpriteFrameSource {
-    static let shared = MascotSpriteFrameSource()
-
-    struct CacheCounts: Equatable {
-        let sheets: Int
-        let frames: Int
-    }
-
-    nonisolated static let sheetPixelWidth = 1536
-    nonisolated static let sheetPixelHeight = 1872
-    nonisolated static let columns = 8
-    nonisolated static let rows = 9
-    nonisolated static let cellWidth = 192
-    nonisolated static let cellHeight = 208
-
-    private let decoder = MascotSpriteFrameDecoder()
-    private var observers: [NSObjectProtocol] = []
-
-    private init(notificationCenter: NotificationCenter = .default) {
-        observers.append(
-            notificationCenter.addObserver(
-                forName: UIApplication.didReceiveMemoryWarningNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in
-                    await self?.clearCaches(reason: "memory_warning")
-                }
-            }
-        )
-        observers.append(
-            notificationCenter.addObserver(
-                forName: UIApplication.didEnterBackgroundNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in
-                    await self?.clearCaches(reason: "app_backgrounded")
-                }
-            }
-        )
-    }
-
-    deinit {
-        MainActor.assumeIsolated {
-            for observer in observers {
-                NotificationCenter.default.removeObserver(observer)
-            }
-        }
-    }
-
-    func frame(persona: AssistantMascotPersona, animation: MascotAnimation, index: Int) async -> UIImage? {
-        let clampedIndex = max(0, min(index, animation.frameCount - 1))
-        return await frames(persona: persona, animation: animation, indices: [clampedIndex])[clampedIndex]
-    }
-
-    func frames(persona: AssistantMascotPersona, animation: MascotAnimation) async -> [Int: UIImage] {
-        await frames(persona: persona, animation: animation, indices: Array(0..<animation.frameCount))
-    }
-
-    private func frames(
-        persona: AssistantMascotPersona,
-        animation: MascotAnimation,
-        indices: [Int]
-    ) async -> [Int: UIImage] {
-        guard let url = spritesheetURL(for: persona) else { return [:] }
-        let decoded = await decoder.frames(
-            personaID: persona.id,
-            animation: animation,
-            indices: indices,
-            spritesheetURL: url
-        )
-        return decoded.mapValues { frame in
-            UIImage(cgImage: frame.image, scale: 1, orientation: .up)
-        }
-    }
-
-    func metadataURL(for persona: AssistantMascotPersona) -> URL? {
-        guard let folder = persona.resourceFolderName else { return nil }
-        return Bundle.main.url(forResource: "pet", withExtension: "json", subdirectory: "MascotSprites/\(folder)")
-            ?? Bundle.main.url(forResource: "pet", withExtension: "json", subdirectory: "LLM/MascotSprites/\(folder)")
-    }
-
-    func spritesheetURL(for persona: AssistantMascotPersona) -> URL? {
-        guard let folder = persona.resourceFolderName else { return nil }
-        return Bundle.main.url(forResource: "spritesheet", withExtension: "webp", subdirectory: "MascotSprites/\(folder)")
-            ?? Bundle.main.url(forResource: "spritesheet", withExtension: "webp", subdirectory: "LLM/MascotSprites/\(folder)")
-    }
-
-    func clearCaches(reason: String) async {
-        let previousCounts = await decoder.clearCaches()
-        MemoryDiagnostics.checkpoint(
-            event: "mascot_sprite_cache_cleared",
-            message: "Cleared decoded mascot sprite caches",
-            fields: ["reason": reason],
-            counts: [
-                "previous_sheet_count": previousCounts.sheets,
-                "previous_frame_count": previousCounts.frames
-            ]
-        )
-    }
-
-    func cacheCounts() async -> CacheCounts {
-        await decoder.cacheCounts()
-    }
-}
-
-private struct MascotSpriteDecodedFrame: @unchecked Sendable {
-    let image: CGImage
-}
-
-private actor MascotSpriteFrameDecoder {
-    private var sheetCache: [AssistantMascotID: MascotSpriteDecodedFrame] = [:]
-    private var frameCache: [String: MascotSpriteDecodedFrame] = [:]
-
-    func frames(
-        personaID: AssistantMascotID,
-        animation: MascotAnimation,
-        indices: [Int],
-        spritesheetURL: URL
-    ) -> [Int: MascotSpriteDecodedFrame] {
-        guard let sheet = sheet(personaID: personaID, url: spritesheetURL) else { return [:] }
-        var result: [Int: MascotSpriteDecodedFrame] = [:]
-        for rawIndex in indices {
-            let clampedIndex = max(0, min(rawIndex, animation.frameCount - 1))
-            let cacheKey = "\(personaID.rawValue)-\(animation.rawValue)-\(clampedIndex)"
-            if let cached = frameCache[cacheKey] {
-                result[clampedIndex] = cached
-                continue
-            }
-            let rect = CGRect(
-                x: clampedIndex * MascotSpriteFrameSource.cellWidth,
-                y: animation.rowIndex * MascotSpriteFrameSource.cellHeight,
-                width: MascotSpriteFrameSource.cellWidth,
-                height: MascotSpriteFrameSource.cellHeight
-            )
-            guard let cropped = sheet.image.cropping(to: rect) else { continue }
-            let decoded = MascotSpriteDecodedFrame(image: cropped)
-            frameCache[cacheKey] = decoded
-            result[clampedIndex] = decoded
-        }
-        return result
-    }
-
-    func clearCaches() -> MascotSpriteFrameSource.CacheCounts {
-        let previousCounts = cacheCounts()
-        sheetCache.removeAll()
-        frameCache.removeAll()
-        return previousCounts
-    }
-
-    func cacheCounts() -> MascotSpriteFrameSource.CacheCounts {
-        MascotSpriteFrameSource.CacheCounts(sheets: sheetCache.count, frames: frameCache.count)
-    }
-
-    private func sheet(personaID: AssistantMascotID, url: URL) -> MascotSpriteDecodedFrame? {
-        if let cached = sheetCache[personaID] {
-            return cached
-        }
-        guard let data = try? Data(contentsOf: url),
-              let image = UIImage(data: data)?.cgImage else {
-            return nil
-        }
-        let decoded = MascotSpriteDecodedFrame(image: image)
-        sheetCache[personaID] = decoded
-        return decoded
-    }
-}
-#else
-struct MascotSpriteAnimationView: View {
-    let persona: AssistantMascotPersona
-    let animation: MascotAnimation
-    let animate: Bool
-
-    var body: some View {
-        Image(systemName: "sparkles")
-            .resizable()
-            .scaledToFit()
-    }
-}
-#endif
-
 #if os(iOS) || os(visionOS)
 struct EvaLoopingLottieView: UIViewRepresentable {
     let animationName: String
+    var play = true
+    var quiet = false
 
     func makeUIView(context: Context) -> LottieAnimationView {
         let configuration = LottieConfiguration(renderingEngine: .coreAnimation)
         let animationView = LottieAnimationView(name: animationName, configuration: configuration)
         animationView.loopMode = .loop
         animationView.contentMode = .scaleAspectFit
-        animationView.play()
+        animationView.animationSpeed = quiet ? 0.5 : 1
+        if play { animationView.play() }
         return animationView
     }
 
     func updateUIView(_ uiView: LottieAnimationView, context: Context) {
-        if uiView.isAnimationPlaying == false {
-            uiView.play()
-        }
+        uiView.animationSpeed = quiet ? 0.5 : 1
+        if play && !uiView.isAnimationPlaying { uiView.play() }
+        if !play && uiView.isAnimationPlaying { uiView.pause() }
     }
 
     static func dismantleUIView(_ uiView: LottieAnimationView, coordinator: ()) {
@@ -782,6 +556,22 @@ struct EvaLoopingLottieView: UIViewRepresentable {
 
 struct EvaLoopingLottieContainer: View {
     let size: CGFloat
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.lifeBoardRootActivity) private var activity
+    @Environment(\.ambientActivityClock) private var clock
+    @Environment(PresentationPreferences.self) private var preferences: PresentationPreferences?
+    @State private var visible = true
+    @State private var powerRevision = 0
+
+    private var play: Bool {
+        _ = powerRevision
+        return visible && scenePhase == .active && activity.performsContinuousWork
+            && clock?.isCovered != true && !HomeReferenceClock.freezesArtwork
+            && AmbientRenderingPolicy.resolve(requestedTier: preferences?.renderingTier ?? .ambient2D,
+                comfortProfile: preferences?.comfortProfile ?? .balanced,
+                reduceMotion: reduceMotion).allowsIdleMotion
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -795,7 +585,8 @@ struct EvaLoopingLottieContainer: View {
                     .foregroundStyle(Color.lifeboard(.accentPrimary))
             } else {
                 #if os(iOS) || os(visionOS)
-                EvaLoopingLottieView(animationName: EvaMediaAsset.introLottieName)
+                EvaLoopingLottieView(animationName: EvaMediaAsset.introLottieName,
+                                     play: play, quiet: ProcessInfo.processInfo.isLowPowerModeEnabled || clock?.streaming == true)
                     .frame(width: size * 0.72, height: size * 0.72)
                 #else
                 Image(systemName: "sparkles")
@@ -810,5 +601,10 @@ struct EvaLoopingLottieContainer: View {
         // `size`; the outer frame only *reported* `size`, because frames do not clip.
         // The result was a several-hundred-point disc drawn behind Eva's empty state.
         .frame(width: size, height: size).clipShape(Circle())
+        .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in powerRevision &+= 1 }
+        .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in powerRevision &+= 1 }
     }
 }

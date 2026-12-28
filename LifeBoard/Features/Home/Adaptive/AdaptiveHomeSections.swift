@@ -16,11 +16,7 @@ struct HomeSectionHeading: View {
         self.palette = palette
     }
 
-    // Headings are drawn straight on the scene, so whichever one lands on the
-    // night sky takes the fixed inverse ink. Only "Now" used to be flagged,
-    // and in light appearance "Start today" rendered cocoa on the night sky at
-    // 1.9:1; a forced flag also turned "Now" light when it sat lower, on the
-    // paper band, at 2.4:1.
+    // Section headings sit on the landscape, outside the cards.
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
@@ -82,7 +78,7 @@ struct AdaptiveHomeNowSection: View {
                     captureRouter: captureRouter,
                     palette: palette
                 )
-                .lifeBoardFloatingClayCard(palette: palette)
+                .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette, homeTile: true)
             } else if let candidate = store.contextSelection.candidates.first {
                 HomeContextCard(
                     candidate: candidate,
@@ -141,12 +137,16 @@ struct AdaptiveHomeLoopSpine: View {
     let now: AdaptiveHomeNowSection
     let ritual: HomeDayRitualRow
     let repair: HomeSpineRepairBody
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            let stacked = typeSize.isAccessibilitySize
+            let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            layout {
                 Text(HomeSectionCopy.spineTitle(for: stage))
-                    .font(Typography.sectionTitle())
+                    .font(stage == .rest ? .subheadline.weight(.semibold) : Typography.sectionTitle())
                     .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 // The count belongs to whichever heading survives. `.act` used
                 // to stack the spine's title above `nowSection`'s own, so the
@@ -167,7 +167,7 @@ struct AdaptiveHomeLoopSpine: View {
                         .monospacedDigit()
                         .lineLimit(1)
                 }
-                Spacer(minLength: 8)
+                if !stacked { Spacer(minLength: 8) }
                 if let rhythm = HomeSectionCopy.dayLoopRhythmText(dayLoopSummary) {
                     Text(rhythm)
                         .font(.caption)
@@ -180,8 +180,8 @@ struct AdaptiveHomeLoopSpine: View {
                         // facts. Both numbers carry equal weight
                         // because the anti-guilt mechanism here is arithmetic,
                         // not copy.
-                        .lineLimit(2)
-                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(stacked ? .leading : .trailing)
                         // No kinetic text here: this line is evidence, and the
                         // kinetic greeting belongs to greetings addressed to
                         // the person, never to numbers they are meant to read.
@@ -198,7 +198,8 @@ struct AdaptiveHomeLoopSpine: View {
             case .repair:
                 repair
             case .rest:
-                HomeSpineRestBody()
+                // The heading already contains the closed status and rhythm.
+                EmptyView()
             }
         }
         .lifeBoardMotion(.cardReflow, value: stage)
@@ -299,6 +300,7 @@ struct AdaptiveHomeUserSpaceSection: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: 44)
                         .fixedSize()
+                        .nightSkyAwareForeground(ambientPalette.color(for: .foreground))
                         .accessibilityHint("Restores the previous Home arrangement")
                         .accessibilityIdentifier("home.layoutUndo")
                     }
@@ -307,6 +309,7 @@ struct AdaptiveHomeUserSpaceSection: View {
                             store.beginCustomization()
                         } label: {
                             Image(systemName: "slider.horizontal.3")
+                                .nightSkyAwareForeground(ambientPalette.color(for: .foreground))
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -322,15 +325,7 @@ struct AdaptiveHomeUserSpaceSection: View {
                 }
             }
 
-            if placements.isEmpty, store.isCustomizing == false {
-                // Empty is a success state here: one short line, and the
-                // customize control beside the heading fills it.
-                Text("No cards yet")
-                    .font(.subheadline)
-                    .foregroundStyle(ambientPalette.color(for: .foregroundSecondary))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("home.userSpace.empty")
-            } else {
+            if !placements.isEmpty || store.isCustomizing {
                 DashboardFlowLayout(
                     isRegular: horizontalSizeClass == .regular,
                     usesSingleColumn: dynamicTypeSize.isAccessibilitySize

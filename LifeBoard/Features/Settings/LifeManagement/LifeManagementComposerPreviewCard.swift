@@ -100,13 +100,7 @@ struct LifeManagementComposerPreviewCard: View {
                 endPoint: .bottomTrailing
             )
         )
-        .lifeboardPremiumSurface(
-            cornerRadius: Theme.CornerRadius.card,
-            fillColor: .clear,
-            strokeColor: ClayColorTokens.whiteStroke.opacity(0.16),
-            accentColor: accentColor,
-            level: .e2
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.card)
         .animation(reduceMotion ? nil : LifeBoardAnimation.heroEmphasis, value: previewSignature)
     }
 }

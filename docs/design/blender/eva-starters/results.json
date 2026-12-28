@@ -1,0 +1,1020 @@
+{
+  "platform": "iPhone 16 Simulator",
+  "method": "Completed Metal command buffers observed on the app main thread from second 6 to one second before the milestone. Consecutive complete five-second intervals. No recording or screenshots. CPU is a percentage of one simulator host core. No physical device measurements.",
+  "targetFPS": 20.0,
+  "maximumGapMs": 100.0,
+  "routesRequired": [
+    "care",
+    "eva",
+    "home",
+    "insights",
+    "plan",
+    "settings-eva",
+    "track"
+  ],
+  "missingOrFailed": [],
+  "scenes": {
+    "eva": {
+      "asset": "CelestialDawnBackground",
+      "size": "590x1278",
+      "root": "eva",
+      "path": "",
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1844,
+      "fps": 22.22,
+      "fiveSecondCounts": [
+        111,
+        111,
+        111,
+        111,
+        111,
+        112,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        112,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 51.575,
+      "maxGapMs": 83.075,
+      "gpuP95ms": 0.13,
+      "cpuPercent": 3.506,
+      "maxDrawableMs": 7.922,
+      "peakUs": {
+        "before": {
+          "offered": 29406971,
+          "requested": 29407045,
+          "acquired": 29407081,
+          "encoded": 29407190,
+          "callback": 29408220,
+          "observed": 29408304,
+          "point": 29408304,
+          "gpuDuration": 116
+        },
+        "after": {
+          "offered": 29490015,
+          "requested": 29490033,
+          "acquired": 29490052,
+          "encoded": 29490139,
+          "callback": 29491357,
+          "observed": 29491379,
+          "point": 29491379,
+          "gpuDuration": 148
+        }
+      },
+      "surface": {
+        "scene": "eva",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 90,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "home": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "root": "home",
+      "path": "",
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1845,
+      "fps": 22.23,
+      "fiveSecondCounts": [
+        112,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        112,
+        111,
+        111,
+        111,
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 51.921,
+      "maxGapMs": 63.111,
+      "gpuP95ms": 0.137,
+      "cpuPercent": 3.713,
+      "maxDrawableMs": 26.119,
+      "peakUs": {
+        "before": {
+          "offered": 51073485,
+          "requested": 51073534,
+          "acquired": 51073582,
+          "encoded": 51073706,
+          "callback": 51076271,
+          "observed": 51076337,
+          "point": 51076337,
+          "gpuDuration": 108
+        },
+        "after": {
+          "offered": 51119724,
+          "requested": 51119776,
+          "acquired": 51123400,
+          "encoded": 51123530,
+          "callback": 51139352,
+          "observed": 51139448,
+          "point": 51139448,
+          "gpuDuration": 102
+        }
+      },
+      "surface": {
+        "scene": "home",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 90,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "care": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "root": "track",
+      "path": "careLibrary",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 311,
+      "fps": 22.21,
+      "fiveSecondCounts": [
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 51.794,
+      "maxGapMs": 57.201,
+      "gpuP95ms": 0.146,
+      "cpuPercent": 3.443,
+      "maxDrawableMs": 0.19,
+      "peakUs": {
+        "before": {
+          "offered": 11813494,
+          "requested": 11813527,
+          "acquired": 11813555,
+          "encoded": 11813657,
+          "callback": 11817041,
+          "observed": 11817103,
+          "point": 11817103,
+          "gpuDuration": 114
+        },
+        "after": {
+          "offered": 11859269,
+          "requested": 11859307,
+          "acquired": 11859337,
+          "encoded": 11859431,
+          "callback": 11874211,
+          "observed": 11874304,
+          "point": 11874304,
+          "gpuDuration": 71
+        }
+      },
+      "surface": {
+        "scene": "secondary",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 21,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "evaHistory": {
+      "asset": "CelestialNightBackground",
+      "size": "590x1278",
+      "root": "eva",
+      "path": "",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 311,
+      "fps": 22.21,
+      "fiveSecondCounts": [
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 52.44,
+      "maxGapMs": 60.037,
+      "gpuP95ms": 0.145,
+      "cpuPercent": 4.903,
+      "maxDrawableMs": 17.045,
+      "peakUs": {
+        "before": {
+          "offered": 4300796,
+          "requested": 4300825,
+          "acquired": 4310441,
+          "encoded": 4310542,
+          "callback": 4311408,
+          "observed": 4311452,
+          "point": 4311452,
+          "gpuDuration": 70
+        },
+        "after": {
+          "offered": 4346528,
+          "requested": 4346549,
+          "acquired": 4363594,
+          "encoded": 4363665,
+          "callback": 4371447,
+          "observed": 4371489,
+          "point": 4371489,
+          "gpuDuration": 81
+        }
+      },
+      "surface": {
+        "scene": "eva",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "true",
+        "marker": 21,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "insights": {
+      "asset": "CelestialGoldenHourBackground",
+      "size": "590x1278",
+      "root": "insights",
+      "path": "",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 311,
+      "fps": 22.21,
+      "fiveSecondCounts": [
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 54.546,
+      "maxGapMs": 60.652,
+      "gpuP95ms": 0.132,
+      "cpuPercent": 3.227,
+      "maxDrawableMs": 0.097,
+      "peakUs": {
+        "before": {
+          "offered": 9059104,
+          "requested": 9059234,
+          "acquired": 9059331,
+          "encoded": 9059440,
+          "callback": 9060306,
+          "observed": 9060351,
+          "point": 9060351,
+          "gpuDuration": 76
+        },
+        "after": {
+          "offered": 9103159,
+          "requested": 9103208,
+          "acquired": 9103251,
+          "encoded": 9103394,
+          "callback": 9120923,
+          "observed": 9121004,
+          "point": 9121004,
+          "gpuDuration": 96
+        }
+      },
+      "surface": {
+        "scene": "insights",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 21,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "plan": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "root": "plan",
+      "path": "",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 311,
+      "fps": 22.21,
+      "fiveSecondCounts": [
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 53.07,
+      "maxGapMs": 74.116,
+      "gpuP95ms": 0.113,
+      "cpuPercent": 7.745,
+      "maxDrawableMs": 0.081,
+      "peakUs": {
+        "before": {
+          "offered": 10362196,
+          "requested": 10362213,
+          "acquired": 10362232,
+          "encoded": 10362298,
+          "callback": 10366944,
+          "observed": 10366979,
+          "point": 10366979,
+          "gpuDuration": 43
+        },
+        "after": {
+          "offered": 10408251,
+          "requested": 10408284,
+          "acquired": 10408322,
+          "encoded": 10408422,
+          "callback": 10441037,
+          "observed": 10441095,
+          "point": 10441095,
+          "gpuDuration": 100
+        }
+      },
+      "surface": {
+        "scene": "plan",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 21,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "settings-eva": {
+      "asset": "CelestialMorningBackground",
+      "size": "590x1278",
+      "root": "eva",
+      "path": "settingsDetail",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 311,
+      "fps": 22.21,
+      "fiveSecondCounts": [
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 53.852,
+      "maxGapMs": 62.377,
+      "gpuP95ms": 0.139,
+      "cpuPercent": 3.328,
+      "maxDrawableMs": 0.13,
+      "peakUs": {
+        "before": {
+          "offered": 13717386,
+          "requested": 13717427,
+          "acquired": 13717458,
+          "encoded": 13717560,
+          "callback": 13719131,
+          "observed": 13719203,
+          "point": 13719203,
+          "gpuDuration": 46
+        },
+        "after": {
+          "offered": 13762661,
+          "requested": 13762704,
+          "acquired": 13762746,
+          "encoded": 13762853,
+          "callback": 13781494,
+          "observed": 13781580,
+          "point": 13781580,
+          "gpuDuration": 75
+        }
+      },
+      "surface": {
+        "scene": "secondary",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 21,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "track": {
+      "asset": "CelestialTwilightBackground",
+      "size": "590x1278",
+      "root": "track",
+      "path": "",
+      "source": "completion",
+      "seconds": 14,
+      "frames": 311,
+      "fps": 22.21,
+      "fiveSecondCounts": [
+        111,
+        111
+      ],
+      "worstFiveSecondFPS": 22.2,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 51.67,
+      "maxGapMs": 60.013,
+      "gpuP95ms": 0.122,
+      "cpuPercent": 3.028,
+      "maxDrawableMs": 0.104,
+      "peakUs": {
+        "before": {
+          "offered": 543248,
+          "requested": 543283,
+          "acquired": 543313,
+          "encoded": 543393,
+          "callback": 544201,
+          "observed": 544259,
+          "point": 544259,
+          "gpuDuration": 72
+        },
+        "after": {
+          "offered": 588148,
+          "requested": 588192,
+          "acquired": 588227,
+          "encoded": 588311,
+          "callback": 604197,
+          "observed": 604273,
+          "point": 604273,
+          "gpuDuration": 81
+        }
+      },
+      "surface": {
+        "scene": "track",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 21,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    }
+  },
+  "baseline": {
+    "LifeBoard.debug.dylib": "c700ddbe149eb5b953230e54376282e2b0e8f88d24bb9054ba121dcc7765d151",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "measured": {
+    "LifeBoard.debug.dylib": "2af13cc53c26d74bc813612e8746222fe1ffbf01688208f568eb94e0c872051f",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "after": {
+    "LifeBoard.debug.dylib": "2af13cc53c26d74bc813612e8746222fe1ffbf01688208f568eb94e0c872051f",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "earlierProduct": "710a214ea21341e4db105956155e55184dd2c8c2",
+  "product": "0adaf3ce9244a1ff1d11087df0ffc6e54968ac9d",
+  "repeat": {
+    "eva": {
+      "asset": "CelestialDawnBackground",
+      "size": "590x1278",
+      "root": "eva",
+      "path": "",
+      "source": "completion",
+      "seconds": 83,
+      "frames": 1843,
+      "fps": 22.2,
+      "fiveSecondCounts": [
+        111,
+        111,
+        111,
+        111,
+        112,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        111,
+        112,
+        111,
+        110
+      ],
+      "worstFiveSecondFPS": 22.0,
+      "reducedFrames": 0,
+      "skippedBusy": 0,
+      "gapP95ms": 52.304,
+      "maxGapMs": 148.341,
+      "gpuP95ms": 0.131,
+      "cpuPercent": 3.585,
+      "maxDrawableMs": 0.54,
+      "peakUs": {
+        "before": {
+          "offered": 78544025,
+          "requested": 78544055,
+          "acquired": 78544084,
+          "encoded": 78544154,
+          "callback": 78545426,
+          "observed": 78545449,
+          "point": 78545449,
+          "gpuDuration": 95
+        },
+        "after": {
+          "offered": 78588487,
+          "requested": 78588523,
+          "acquired": 78588559,
+          "encoded": 78588659,
+          "callback": 78596886,
+          "observed": 78693789,
+          "point": 78693789,
+          "gpuDuration": 113
+        }
+      },
+      "surface": {
+        "scene": "eva",
+        "viewport": "393.0x852.0",
+        "scale": "3.0",
+        "dark": "false",
+        "marker": 90,
+        "quality": "full",
+        "changes": 0,
+        "thermal": 0,
+        "lowPower": false
+      }
+    },
+    "passed": false
+  },
+  "images": {
+    "after.png": "775c76cc31371184cb086cf0a1d6bbce24e06201e5efeaa2c9173efa6d79bc4c",
+    "before.png": "887a1b510c36d3efb14a0d73bcd75e3b39e25d71079a0898a25269a41a1d9be9",
+    "day.png": "5f3e7935d63a00665cb3dd5654d584f1c2299b1fcce7174f112d0036da05fc9d",
+    "plan.png": "2cb18fff596d067e97c6e38b02f6d4e0c2181e80866f245c3ad2745d698dbd2d"
+  },
+  "preview": {
+    "LifeBoard.debug.dylib": "371e9aa8fa462683a4f8389d255faae5d53b17fbebe11767c505ecb6ac78e2ed",
+    "Assets.car": "3f7c61c52b6ec43035978b4daa0ac9c96cd61dba02ff3f5deeda33bd5a228667",
+    "default.metallib": "b3ff21b1d53b0d7548fa4e249117c05c2da0c4239c4c865b7bce6b1e0a9a3c18"
+  },
+  "visibleWaterChanges": [
+    {
+      "camera": "eva-dawn-light-mixed.mp4",
+      "frames": 1541,
+      "excludedInMeasuredWindow": 4,
+      "crop": [
+        806,
+        2044,
+        330,
+        144
+      ],
+      "binStartSeconds": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "updatesPerSecondByLumaThreshold": {
+        "0.25": [
+          23.2,
+          23.6,
+          23.4,
+          23.4
+        ],
+        "0.5": [
+          23.0,
+          22.4,
+          22.2,
+          22.2
+        ],
+        "0.75": [
+          22.2,
+          22.2,
+          22.2,
+          22.0
+        ]
+      },
+      "description": "Mean absolute 8-bit luminance change from the previous decoded frame."
+    },
+    {
+      "camera": "home-morning-light-mixed.mp4",
+      "frames": 1333,
+      "excludedInMeasuredWindow": 0,
+      "crop": [
+        806,
+        1558,
+        330,
+        144
+      ],
+      "binStartSeconds": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "updatesPerSecondByLumaThreshold": {
+        "0.25": [
+          22.8,
+          23.4,
+          23.0,
+          23.6
+        ],
+        "0.5": [
+          22.8,
+          22.8,
+          22.6,
+          23.2
+        ],
+        "0.75": [
+          21.2,
+          20.0,
+          16.4,
+          12.4
+        ]
+      },
+      "description": "Mean absolute 8-bit luminance change from the previous decoded frame."
+    }
+  ],
+  "lateMotion": {
+    "eva": [
+      {
+        "end": 19,
+        "regions": {
+          "sky": {
+            "mean": 0.781,
+            "over8": 3
+          },
+          "flock": {
+            "mean": 4.527,
+            "over8": 1099
+          },
+          "disc": {
+            "mean": 1.158,
+            "over8": 586
+          },
+          "lake": {
+            "mean": 13.461,
+            "over8": 19349
+          },
+          "title": {
+            "mean": 0.758,
+            "over8": 0
+          },
+          "menu": {
+            "mean": 0.012,
+            "over8": 0
+          }
+        },
+        "titleInkRetention": 1.0
+      },
+      {
+        "end": 21,
+        "regions": {
+          "sky": {
+            "mean": 0.44,
+            "over8": 0
+          },
+          "flock": {
+            "mean": 3.647,
+            "over8": 942
+          },
+          "disc": {
+            "mean": 0.672,
+            "over8": 345
+          },
+          "lake": {
+            "mean": 14.221,
+            "over8": 21334
+          },
+          "title": {
+            "mean": 0.437,
+            "over8": 0
+          },
+          "menu": {
+            "mean": 0.011,
+            "over8": 0
+          }
+        },
+        "titleInkRetention": 1.0
+      },
+      {
+        "end": 25,
+        "regions": {
+          "sky": {
+            "mean": 0.788,
+            "over8": 6
+          },
+          "flock": {
+            "mean": 4.475,
+            "over8": 1069
+          },
+          "disc": {
+            "mean": 1.201,
+            "over8": 731
+          },
+          "lake": {
+            "mean": 16.094,
+            "over8": 22319
+          },
+          "title": {
+            "mean": 0.774,
+            "over8": 0
+          },
+          "menu": {
+            "mean": 0.029,
+            "over8": 0
+          }
+        },
+        "titleInkRetention": 1.0
+      }
+    ],
+    "home": [
+      {
+        "end": 19,
+        "regions": {
+          "sky": {
+            "mean": 0.56,
+            "over8": 0
+          },
+          "flock": {
+            "mean": 4.209,
+            "over8": 1011
+          },
+          "disc": {
+            "mean": 1.347,
+            "over8": 916
+          },
+          "lake": {
+            "mean": 9.117,
+            "over8": 28094
+          },
+          "title": {
+            "mean": 0.45,
+            "over8": 0
+          },
+          "menu": {
+            "mean": 0.042,
+            "over8": 0
+          }
+        },
+        "titleInkRetention": 1.0
+      },
+      {
+        "end": 21,
+        "regions": {
+          "sky": {
+            "mean": 0.6,
+            "over8": 0
+          },
+          "flock": {
+            "mean": 4.499,
+            "over8": 1081
+          },
+          "disc": {
+            "mean": 1.247,
+            "over8": 769
+          },
+          "lake": {
+            "mean": 7.842,
+            "over8": 24204
+          },
+          "title": {
+            "mean": 0.479,
+            "over8": 0
+          },
+          "menu": {
+            "mean": 0.065,
+            "over8": 0
+          }
+        },
+        "titleInkRetention": 1.0
+      },
+      {
+        "end": 25,
+        "regions": {
+          "sky": {
+            "mean": 0.285,
+            "over8": 0
+          },
+          "flock": {
+            "mean": 3.5,
+            "over8": 922
+          },
+          "disc": {
+            "mean": 0.578,
+            "over8": 227
+          },
+          "lake": {
+            "mean": 6.94,
+            "over8": 20754
+          },
+          "title": {
+            "mean": 0.23,
+            "over8": 0
+          },
+          "menu": {
+            "mean": 0.039,
+            "over8": 0
+          }
+        },
+        "titleInkRetention": 1.0
+      }
+    ]
+  },
+  "tests": {
+    "units": [
+      "LifeBoardTests.ChatCancellationPolicyTests/testDisappearCancelsGenerationSlashAndEvaluatorAndRestoresDraft",
+      "LifeBoardTests.ChatCancellationPolicyTests/testEvaluatorRuntimePhaseCancellationLogsAndCancelsEvaluator",
+      "LifeBoardTests.ChatCancellationPolicyTests/testNoActiveWorkDecisionDoesNotLogOrCancelEvaluator",
+      "LifeBoardTests.ChatCancellationPolicyTests/testSlashCommandTaskCancellationLogsWithoutCancellingEvaluator",
+      "LifeBoardTests.ChatCancellationPolicyTests/testStopButtonRestoresSubmittedDraft",
+      "LifeBoardTests.ChatCancellationPolicyTests/testThreadChangedDoesNotRestoreSubmittedDraft",
+      "LifeBoardTests.ChatCancellationPolicyTests/testThreadChangePolicyCancelsClearThreadDuringGeneration",
+      "LifeBoardTests.ChatCancellationPolicyTests/testThreadChangePolicyCancelsRealSwitchDuringGeneration",
+      "LifeBoardTests.ChatCancellationPolicyTests/testThreadChangePolicyIgnoresThreadSwitchWhenNoGenerationIsActive",
+      "LifeBoardTests.ChatCancellationPolicyTests/testThreadChangePolicyPreservesFirstGeneratedThreadAttach",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testLiveOutputStateBuildsAssistantRenderModel",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testLiveOutputStateDoesNotRenderWhenIdleAndEmpty",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testLiveOutputStateKeepsStableRenderIdentityAcrossTextChanges",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testLiveOutputStateRendersDuringPendingPhaseEvenWithoutText",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testPendingStatusTextUsesActivationSpecificCopy",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testRenderModelHashChangesWhenSourceModelChanges",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testSnapshotPrecomputesRenderModelsAndUndoTimerFlag",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testSnapshotSplitsPlainTextThinkingForReasoningDistilledModel",
+      "LifeBoardTests.ChatTranscriptSnapshotTests/testSnapshotUsesPersistedSourceModelNameForAssistantSanitization",
+      "LifeBoardTests.ComposerCompressionPolicyTests/testAmbientVisualPhasePreservesPositionThroughRepeatedVisibilityChanges",
+      "LifeBoardTests.EvaActivationTests/testChatRenderModelHidesVisibleThinkingButKeepsAnswer",
+      "LifeBoardTests.EvaActivationTests/testCloudAccessStatePreservesQuotaAndPolicyRecovery",
+      "LifeBoardTests.EvaActivationTests/testCloudActivationReceiptRejectsStaleDisclosureRevision",
+      "LifeBoardTests.EvaActivationTests/testCloudActivationReceiptRoundTripsConfirmedGrants",
+      "LifeBoardTests.EvaActivationTests/testCloudSetupIsPrimaryAndOfflineSetupRemainsAvailable",
+      "LifeBoardTests.EvaActivationTests/testCoordinatorSuccessfulInstallPersistsPreparedModelAndOpensFirstWin",
+      "LifeBoardTests.EvaActivationTests/testCoordinatorSwitchRecoveryToFastUpdatesChosenModelAndReentersInstall",
+      "LifeBoardTests.EvaActivationTests/testEvaMascotAssetsAreBundled",
+      "LifeBoardTests.EvaActivationTests/testEvaMascotPlacementResolverMapsCoreProductStates",
+      "LifeBoardTests.EvaActivationTests/testEvaMascotPlacementResolverMapsOnboardingAndCoachingStates",
+      "LifeBoardTests.EvaActivationTests/testEvaMascotPlacementResolverMapsRiskTimelineAndMilestoneStates",
+      "LifeBoardTests.EvaActivationTests/testEvaMascotSizeTiersStayInExpectedRanges",
+      "LifeBoardTests.EvaActivationTests/testHomePromptChipsAppendGuidePromptsWithoutDuplicateIDsOrSubmissions",
+      "LifeBoardTests.EvaActivationTests/testHomePromptChipsLeadWithCuratedOrderThenRemainingGuidePrompts",
+      "LifeBoardTests.EvaActivationTests/testHomePromptChipsUseCuratedAndInheritedGuideIcons",
+      "LifeBoardTests.EvaActivationTests/testInstallEstimatorKeepsEtaCalculatingUntilProgressStabilizes",
+      "LifeBoardTests.EvaActivationTests/testLeadingNavigationRoutesRecoveryToModelChoice",
+      "LifeBoardTests.EvaActivationTests/testMascotPersonaCatalogContainsEvaAndSpritePersonas",
+      "LifeBoardTests.EvaActivationTests/testMascotPlacementResolverMapsSpriteAnimations",
+      "LifeBoardTests.EvaActivationTests/testMascotSpriteAssetsAreBundled",
+      "LifeBoardTests.EvaActivationTests/testMascotSpriteProviderClearsDecodedCaches",
+      "LifeBoardTests.EvaActivationTests/testMascotSpriteSheetContract",
+      "LifeBoardTests.EvaActivationTests/testProviderChoiceDoesNotAutoResumeCloudAfterOfflineSelection",
+      "LifeBoardTests.EvaActivationTests/testStarterReplacementMatchesOnlyOriginalDraftAndThread",
+      "LifeBoardTests.EvaAutomaticActivationTests/testDisabledCloudDoesNotHydrateOrActivate",
+      "LifeBoardTests.EvaAutomaticActivationTests/testDisablingDuringActivationDrainsWorkAndDoesNotPublishReady",
+      "LifeBoardTests.EvaAutomaticActivationTests/testExistingAppleSessionRequiresRecoveryWithoutCreatingGuest",
+      "LifeBoardTests.EvaAutomaticActivationTests/testFreshInstallWaitsForConsentThenJoinsActivationAcrossEntryPoints",
+      "LifeBoardTests.EvaAutomaticActivationTests/testInterruptedActivationUsesStoredRestrictionsAndBacksOff",
+      "LifeBoardTests.EvaAutomaticActivationTests/testMigratesOldRestrictionsEvenWhenDisclosureRevisionIsStale",
+      "LifeBoardTests.EvaAutomaticActivationTests/testMissingAgeMetadataDoesNotBlockReadyAccount",
+      "LifeBoardTests.EvaClayStyleTests/testEvaClayActionColorsReadInBothAppearances",
+      "LifeBoardTests.EvaClayStyleTests/testEvaClayIncreasedContrastKeepsCardsDarkAndSeparated",
+      "LifeBoardTests.EvaClayStyleTests/testEvaClaySurfacesResolveDarkAndReadable",
+      "LifeBoardTests.EvaPlaybackCompletionTrackerTests/testEarlyBufferCompletionWaitsForTheStreamToEndAndResetClearsState",
+      "LifeBoardTests.EvaPlaybackCompletionTrackerTests/testFinishesImmediatelyWhenStreamContainsNoPlayableFrames",
+      "LifeBoardTests.EvaPlaybackCompletionTrackerTests/testFinishesOnlyAfterTheLastScheduledBufferCompletes",
+      "LifeBoardTests.HabitDetailStyleTests/testHabitDetailBackgroundStopsResolveDark",
+      "LifeBoardTests.HabitDetailStyleTests/testHabitDetailDarkSeparatorsAndSelectionRingsRemainVisible",
+      "LifeBoardTests.HabitDetailStyleTests/testHabitDetailEditorSurfacesMaintainTextContrast",
+      "LifeBoardTests.LLMModelRegistryTests/testAIChatModeRouterDisplayNameStripsProviderPrefixesCaseInsensitively",
+      "LifeBoardTests.LLMModelRegistryTests/testAIChatModeRouterDoesNotMarkIdealSelectionAsFallback",
+      "LifeBoardTests.LLMModelRegistryTests/testAIChatModeRouterDoesNotPromptDownloadWhenUnsupportedModelsAreAlreadyInstalled",
+      "LifeBoardTests.LLMModelRegistryTests/testAIChatModeRouterUsesGenericInstallBannerWhenNoModelsAreInstalled",
+      "LifeBoardTests.LLMModelRegistryTests/testAvailableModelsContainsExpandedLocalModelCatalog",
+      "LifeBoardTests.LLMModelRegistryTests/testBonsaiMetadataUsesDedicatedBudgetAndTuning",
+      "LifeBoardTests.LLMModelRegistryTests/testBonsaiUsesNoExtraStopTokens",
+      "LifeBoardTests.LLMModelRegistryTests/testClaudeDistilledModelTracksRequestedSourceModel",
+      "LifeBoardTests.LLMModelRegistryTests/testCompactModelDisplayNameSupportsBonsaiProviderPrefix",
+      "LifeBoardTests.LLMModelRegistryTests/testCompatibilityReflectsCurrentRuntimeSupport",
+      "LifeBoardTests.LLMModelRegistryTests/testDefaultModelIsQwenPointSix",
+      "LifeBoardTests.LLMModelRegistryTests/testInstallCatalogGroupsTextModelsBySection",
+      "LifeBoardTests.LLMModelRegistryTests/testOptiQModelMetadataIsExposed",
+      "LifeBoardTests.LLMModelRegistryTests/testPersistedModelNormalizationRemovesOldMultimodalModelEntries",
+      "LifeBoardTests.LLMModelRegistryTests/testPersistedModelNormalizationRemovesUnsupportedLegacyModels",
+      "LifeBoardTests.LLMModelRegistryTests/testPreferredActiveModelNamePrefersDefaultModelWhenBothAreInstalled",
+      "LifeBoardTests.LLMModelRegistryTests/testPreferredActiveModelNameSkipsTemporarilyUnavailableModels",
+      "LifeBoardTests.LLMModelRegistryTests/testPreferredActiveModelNameUsesBestInstalledTextModelWhenDefaultMissing",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptHistoryDoesNotInjectRecapEvenForFullStrategy",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptHistoryDropsTemplateGarbage",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptHistoryIncludesSlashCommandSummary",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptHistoryRespectsTokenBudgetAndKeepsLatestSuffix",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptHistoryWithoutRecapDropsOldestTurnFirst",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptMigrationPreservesCustomPrompt",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptMigrationUpdatesLegacyBuiltInPromptOnly",
+      "LifeBoardTests.LLMModelRegistryTests/testPromptMigrationUpdatesPreviousBuiltInDefaultPrompt",
+      "LifeBoardTests.LLMModelRegistryTests/testResolvedBudgetUsesDedicatedBonsaiTokenBudget",
+      "LifeBoardTests.LLMModelRegistryTests/testResolvedBudgetUsesProvidedModelRatherThanDefaultModel",
+      "LifeBoardTests.LLMModelRegistryTests/testSmokeTesterClassifiesCatalogEntries",
+      "LifeBoardTests.LLMModelRegistryTests/testSmokeTesterRunCapturesSuccessMetrics",
+      "LifeBoardTests.LLMModelRegistryTests/testSmokeTesterRunClearsDiagnosticsOnFailure",
+      "LifeBoardTests.LLMModelRegistryTests/testSystemPromptComposerPreservesTaskContextUnderOverflow",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testBackgroundUnloadCancelledWhenForegrounded",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testBackgroundUnloadTriggersAfterDelay",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testBeginUserTurnClearsCancelledOutputStateWithoutUnloadingModel",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testCancelGenerationClearsThinkingWhenNotRunning",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testCancelGenerationIfActiveCancelsEvaluator",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testDefaultBackgroundUnloadDelayIs45Seconds",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testDeferredChatEntryPrewarmCancelsBeforeExecution",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testDeferredChatEntryPrewarmDedupesMatchingRequests",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testEnsureReadyFallsBackToDefaultTextModelAfterPrepareFailure",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testEnsureReadyFallsBackToDefaultTextModelWhenSelectedModelUnsupported",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testEnsureReadySupportsQwen35TextCatalogEntry",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testEnterChatScreenTriggersImmediatePrewarm",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testExitChatScreenUnloadsImmediately",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testMemoryWarningNotificationTriggersUnload",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testNoPrewarmWhenFeatureFlagDisabled",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testPrewarmEligibilityPolicyAllowsHealthyRecentRequest",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testPrewarmEligibilityPolicyBlocksThermalLowPowerStaleAndSessionPressure",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testPrewarmNormalizesRetiredCurrentModelBeforePreparing",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testPromptFocusPrewarmHonorsRequestedDelay",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testReleaseSessionSchedulesIdleUnload",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testRepeatedPrewarmSkipsAfterFirstActivation",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testSwitchModelRejectsUnknownCompatibility",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testSwitchModelRejectsUnsupportedLegacyModelName",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testSwitchModelSupportsQwen35TextCatalogEntry",
+      "LifeBoardTests.LLMRuntimeCoordinatorTests/testZeroDelayChatEntryPrewarmRunsImmediately",
+      "LifeBoardTests.LLMVisibleOutputFormatterTests/testFormatterStripsThinkBlocksAndTemplateArtifacts",
+      "LifeBoardTests.LLMVisibleOutputFormatterTests/testFormatterTrimsLongVisibleOutputToCharacterBudget",
+      "LifeBoardTests.LifeOSFoundationContractTests/testAmbientClockIsWindowLocalAndHandlesOverlappingEvaStreams",
+      "LifeBoardTests.LifeOSFoundationContractTests/testEvaIsEvictedOnTheWayOutAndStillRendersWhileSelected",
+      "LifeBoardTests.LifeOSFoundationContractTests/testFocusedPresentationDoesNotDisableShadersButStillStopsIdleMotion",
+      "LifeBoardTests.LifeOSFoundationContractTests/testFullMotionOverrideDoesNotDefeatLowPowerOrThermalGates",
+      "LifeBoardTests.LifeOSFoundationContractTests/testIdleMeasurementExcludesLaunchAndCountsMissedFrames",
+      "LifeBoardTests.LifeOSFoundationContractTests/testMotionPreferenceRespectsReduceMotionAcrossThePolicyLayer",
+      "LifeBoardTests.LifeOSFoundationContractTests/testMovingLightRejectsImperceptibleChanges",
+      "LifeBoardTests.LifeOSFoundationContractTests/testNightInkTracksTheWholeLakeAtEveryScrollPosition",
+      "LifeBoardTests.LifeOSFoundationContractTests/testPresentationPreferencesDefaultToPlayfulWithFullMotionEnabled",
+      "LifeBoardTests.LifeOSFoundationContractTests/testRenderingPolicyHonorsComfortAndAccessibility",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicBudgetMaintainsHysteresis",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicDrawableRespectsPixelLimitAfterRounding",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicDriverSharesOnePulseAndStopsWhenEmpty",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicInteractionExpiresAndDoesNotReplayAfterInterruption",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicMailboxOnlyKeepsTheNewestPose",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicMailboxRetiresWithoutReplayingPendingWork",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicMeasurementDoesNotMixScreensOrHidePressure",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicPeakJoinsTheTwoFramesAroundTheGap",
+      "LifeBoardTests.LifeOSFoundationContractTests/testScenicProbeReportsSingleFiveSecondWindow",
+      "LifeBoardTests.LifeOSFoundationContractTests/testSharedMotionPolicyDisablesPremiumEffectsUnderEveryConstraint",
+      "LifeBoardTests.LifeOSFoundationContractTests/testSharedMotionPolicySeparatesFocusedAndCalmIdleMotionFromDirectInteraction",
+      "LifeBoardTests.LifeOSFoundationContractTests/testSkyLightIsContinuousAtWaterAndWindWraps",
+      "LifeBoardTests.SunriseHeaderAssetTests/testCelestialAssetsHaveTransparentOuterCorners",
+      "LifeBoardTests.SunriseHeaderAssetTests/testCelestialDescriptorAndAssetManifestIsComplete",
+      "LifeBoardTests.SunriseHeaderAssetTests/testCelestialPhaseFixtureParsesEveryPhaseAndRejectsUnknownValues",
+      "LifeBoardTests.SunriseHeaderAssetTests/testPressScaleAndCelebrationTimingHonorMotionContract",
+      "LifeBoardTests.SunriseHeaderAssetTests/testSixCelestialPhaseBoundaries",
+      "LifeBoardTests.SunriseHeaderAssetTests/testSunriseTokensResolveDarkModeGlassAwayFromNearWhite",
+      "LifeBoardTests.TaskDetailStyleTests/testTaskDetailBackgroundStopsResolveDark",
+      "LifeBoardTests.TaskDetailStyleTests/testTaskDetailCapsuleAndTaskFitTonesRemainReadable",
+      "LifeBoardTests.TaskDetailStyleTests/testTaskDetailHeroAndDisclosureSurfacesMaintainTextContrast",
+      "LifeBoardTests.TaskDetailStyleTests/testTaskDetailMetricTilesAndEditorRowsMaintainContrast"
+    ],
+    "new-ui": [
+      "LifeBoardUITests.LifeBoardUITests/testEvaStarterProtectsAndCanReplaceAnUnsentDraft"
+    ],
+    "more-ui": [
+      "LifeBoardUITests.LifeBoardUITests/testDepthLargeTextHeaderAndEvaPrivacy",
+      "LifeBoardUITests.LifeBoardUITests/testDepthNavigationAndEvaReturnToPlan",
+      "LifeBoardUITests.LifeBoardUITests/testFoundationEvaComposerClearsDockAndKeyboard",
+      "LifeBoardUITests.LifeBoardUITests/testFoundationEvaComposerClearsDockAtLargestAccessibilitySize",
+      "LifeBoardUITests.LifeBoardUITests/testFoundationEvaKeyboardBarAndCommandDraft",
+      "LifeBoardUITests.LifeBoardUITests/testFoundationEvaTapWhileTypingStillActs",
+      "LifeBoardUITests.LifeWeaveOnboardingUITests/testEvaDataUseIsOneTapFromReady"
+    ],
+    "ax2-ui": [
+      "LifeBoardUITests.LifeBoardUITests/testEvaStartersStackAboveComposerAtLargestTextSize"
+    ]
+  }
+}

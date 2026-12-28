@@ -10,9 +10,10 @@ enum HomeCardPreviewFixtures {
         PlanningTaskSummary(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index+1))!,
             title: title, dueDate: date, metadata: .init(taskID: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index+1))!, updatedAt: date))
     }
-    static let careRows: [HomeCardQueueRow] = (1...5).map { index in
-        .init(id: UUID(uuidString: String(format: "00000000-0000-0000-0001-%012d", index))!,
-            title: "Medication decision", symbol: "pills", detail: "Scheduled")
+    @MainActor static let careRows: [HomeCardQueueRow] = (1...5).map { index in
+        let row = HomeSectionCopy.medicationRow(name: nil, scheduledAt: date, isPastDue: true)
+        return .init(id: UUID(uuidString: String(format: "00000000-0000-0000-0001-%012d", index))!,
+                     title: row.title, symbol: "pills", detail: row.detail)
     }
     static let routineRows: [HomeCardQueueRow] = ["Morning stretch", "Read for 10 min", "Water the plants", "Prepare a walking bag", "Evening wind-down"].enumerated().map { index, title in
         .init(id: UUID(uuidString: String(format: "00000000-0000-0000-0002-%012d", index+1))!, title: title, symbol: "figure.mind.and.body")

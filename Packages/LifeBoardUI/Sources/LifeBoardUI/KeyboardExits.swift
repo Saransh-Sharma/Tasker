@@ -21,6 +21,8 @@ import LifeBoardTokens
 /// - A lone inserted `"\n"`, anywhere in the text, is the Return key.
 /// - A short replacement ending in one `"\n"` is too: autocorrect commits its
 ///   correction and the newline in the same update ("dont" → "don't\n").
+/// - So is a letter or two and one `"\n"`: a busy main thread can deliver the
+///   last keystrokes and Return together ("tomorro" → "tomorrow\n").
 /// - Any other insertion carrying a newline is a paste. It keeps its lines;
 ///   only a newline left at the very end is trimmed, so a copied line does not
 ///   send itself.
@@ -40,6 +42,10 @@ public enum ReturnKeyPolicy {
     /// Autocorrect replaces a word at a time. Anything longer arriving with a
     /// newline in one update was pasted over a selection, not typed.
     static let maximumCorrectionLength = 32
+
+    /// Letters that may still be in flight when Return arrives. Longer than
+    /// this with nothing replaced reads as a paste, which must not send itself.
+    static let maximumPendingKeystrokes = 2
 
     public static func classify(old: String, new: String) -> Change {
         guard old != new, new.contains("\n") else { return .edit }
@@ -62,7 +68,8 @@ public enum ReturnKeyPolicy {
 
         if newlines == 1, inserted.last == "\n" {
             let typed = inserted.dropLast()
-            if typed.isEmpty || (removed.isEmpty == false && typed.count <= maximumCorrectionLength) {
+            let limit = removed.isEmpty ? maximumPendingKeystrokes : maximumCorrectionLength
+            if typed.count <= limit {
                 var text = after
                 text.remove(at: after.count - suffix - 1)
                 return .returnKey(String(text))

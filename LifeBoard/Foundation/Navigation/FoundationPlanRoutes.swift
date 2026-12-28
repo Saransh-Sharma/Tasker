@@ -50,7 +50,7 @@ struct PlanRollbackRouteView: View {
         .frame(maxWidth: 430)
         .lifeBoardPaperCard()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(SemanticColorTokens.foundationSurfaceSolid).ignoresSafeArea())
+        .background { FeatureScenicCanvas(.tasks) }
         .navigationTitle("Plan")
         .accessibilityIdentifier("plan.rollback")
     }

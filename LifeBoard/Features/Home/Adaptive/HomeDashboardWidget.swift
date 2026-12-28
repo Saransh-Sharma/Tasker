@@ -23,6 +23,7 @@ struct HomeDashboardWidget: View {
     let moodEnergy: Int?
     @Binding var showsMoodDial: Bool
     @Binding var expandedTaskWidgetIDs: Set<UUID>
+    var shortcut = false
     let onOpenWidget: (DashboardWidgetKind) -> Void
 
     var body: some View {
@@ -47,89 +48,20 @@ struct HomeDashboardWidget: View {
                 .padding(.horizontal, 4)
             }
 
-            Group {
-                if preset == .compact {
-                    HomeGlanceWidget(
-                        kind: kind,
-                        daypart: daypart,
-                        store: store,
-                        lifeOSStore: lifeOSStore,
-                        router: router,
-                        palette: palette,
-                        onOpenWidget: onOpenWidget
-                    )
-                } else if preset == .standard {
-                    // Standard cards must preserve their meaningful primary actions.
-                    // Collapsing these into a generic "Open" tile made capture,
-                    // recovery, and evidence routes undiscoverable in the curated
-                    // two-column Home layout.
-                    switch kind {
-                    case .care:
-                        careWidget
-                    case .tasks:
-                        tasksWidget
-                    case .routines:
-                        routinesWidget
-                    case .scheduleCapacity:
-                        capacityWidget
-                    case .journal:
-                        journalWidget
-                    case .progressReflection:
-                        progressWidget
-                    default:
-                        archetypeWidget
+            if shortcut && !store.isCustomizing {
+                if kind == .tasks {
+                    // Another day may still hold work. The date control lives
+                    // in the full card, so an empty Today keeps it here.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { shortcutButton; HomeTaskAgendaDatePicker(store: lifeOSStore) }
+                        VStack(alignment: .leading, spacing: 4) { shortcutButton; HomeTaskAgendaDatePicker(store: lifeOSStore) }
                     }
                 } else {
-                    switch kind {
-                    case .focusNow:
-                        focusNowWidget
-                    case .lifeSnapshot:
-                        lifeSnapshotWidget
-                    case .care:
-                        careWidget
-                    case .tasks:
-                        tasksWidget
-                    case .routines:
-                        routinesWidget
-                    case .scheduleCapacity:
-                        capacityWidget
-                    case .quickCapture:
-                        HomeQuickCaptureWidget(captureRouter: captureRouter, palette: palette)
-                    case .compactTimeline:
-                        HomeTimelineWidget(
-                            projectionAdapter: projectionAdapter,
-                            router: router,
-                            palette: palette
-                        )
-                    case .journal:
-                        journalWidget
-                    case .progressReflection:
-                        progressWidget
-                    case .fasting:
-                        HomeFastingWidget(
-                            lifeOSStore: lifeOSStore,
-                            palette: palette,
-                            onOpen: { onOpenWidget(.fasting) }
-                        )
-                    default:
-                        // Was `EmptyView()`. Eleven registered kinds — goals,
-                        // body metric, workout, sleep, movement, nutrition,
-                        // recent meal, log meal, life moment, saved Eva
-                        // insight and setup — reached this branch and drew
-                        // nothing. Accessibility text sizes force this preset,
-                        // so those cards were blank for anyone using large
-                        // type. Every kind now has an archetype, and every
-                        // archetype draws.
-                        archetypeWidget
-                    }
+                    shortcutButton
                 }
+            } else {
+                tile
             }
-            .modifier(HomeCardIllustratedSurface(
-                style: .init(kind: kind, preset: preset),
-                palette: palette,
-                showsScene: showsDecorativeScene
-            ))
-            .frame(minHeight: preset.minimumCardHeight)
         }
         .modifier(
             HomeCardReorderModifier(
@@ -150,11 +82,142 @@ struct HomeDashboardWidget: View {
         #endif
     }
 
-    private var showsDecorativeScene: Bool {
-        let snapshot = lifeOSStore.cardSnapshot(kind: kind, size: preset)
-        let hasMedia: Bool
-        if case .moment(let moment) = snapshot?.payload { hasMedia = moment.imagePath != nil } else { hasMedia = false }
-        return HomeCardPresentationStyle.showsScene(availability: snapshot?.availability, hasUserMedia: hasMedia)
+
+    private var shortcutButton: some View {
+        let target = HomeWidgetRouteResolver.target(
+            for: kind, resolution: lifeOSStore.cardResolution(kind: kind, size: preset), daypart: daypart
+        )
+        return Button {
+            switch kind {
+            case .tasks: captureRouter.request(kind: .task, source: .widget)
+            case .care: router.navigate(.careLibrary, in: .track)
+            case .recentMeal: router.openLeaf(.nutrition(.logMeal), in: .track)
+            case .evaConversation: router.select(.eva)
+            default:
+                if let target { router.openLeaf(target.route, in: .track) }
+                else { onOpenWidget(kind) }
+            }
+        } label: {
+            Label(shortcutTitle(target), systemImage: HomeSectionCopy.symbol(for: kind, store: store))
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(palette.color(for: .foreground))
+        .lifeBoardWidgetGlass(cornerRadius: 20, palette: palette, homeTile: true)
+        .accessibilityIdentifier(shortcutIdentifier)
+    }
+
+    private var shortcutIdentifier: String {
+        switch kind {
+        case .tasks: "home.tasks.add"
+        case .care, .routines: "home.\(kind.rawValue).open"
+        case .scheduleCapacity: "home.capacity.openDay"
+        case .compactTimeline: "home.timeline.openDay"
+        case .progressReflection: "home.progress.openInsights"
+        default: "home.shortcut.\(kind.rawValue)"
+        }
+    }
+
+    private func shortcutTitle(_ target: HomeWidgetOpenTarget?) -> String {
+        switch kind {
+        case .tasks: String(localized: "Add a task")
+        case .care: String(localized: "Open Care")
+        case .recentMeal: String(localized: "Log meal")
+        case .evaConversation: String(localized: "Open Eva")
+        case .scheduleCapacity, .compactTimeline: String(localized: "Open Plan")
+        case .progressReflection: String(localized: "Open Insights")
+        case .setupChecklist: String(localized: "Resume setup")
+        default: target?.actionTitle ?? store.registry.descriptor(for: kind)?.title ?? String(localized: "Open")
+        }
+    }
+
+    private var tile: some View {
+        Group {
+            if preset == .compact {
+                HomeGlanceWidget(
+                    kind: kind,
+                    daypart: daypart,
+                    store: store,
+                    lifeOSStore: lifeOSStore,
+                    router: router,
+                    palette: palette,
+                    onOpenWidget: onOpenWidget
+                )
+            } else if preset == .standard {
+                // Standard cards must preserve their meaningful primary actions.
+                // Collapsing these into a generic "Open" tile made capture,
+                // recovery, and evidence routes undiscoverable in the curated
+                // two-column Home layout.
+                switch kind {
+                case .care:
+                    careWidget
+                case .tasks:
+                    tasksWidget
+                case .routines:
+                    routinesWidget
+                case .scheduleCapacity:
+                    capacityWidget
+                case .journal:
+                    journalWidget
+                case .progressReflection:
+                    progressWidget
+                default:
+                    archetypeWidget
+                }
+            } else {
+                switch kind {
+                case .focusNow:
+                    focusNowWidget
+                case .lifeSnapshot:
+                    lifeSnapshotWidget
+                case .care:
+                    careWidget
+                case .tasks:
+                    tasksWidget
+                case .routines:
+                    routinesWidget
+                case .scheduleCapacity:
+                    capacityWidget
+                case .quickCapture:
+                    HomeQuickCaptureWidget(captureRouter: captureRouter, palette: palette)
+                case .compactTimeline:
+                    HomeTimelineWidget(
+                        projectionAdapter: projectionAdapter,
+                        router: router,
+                        palette: palette
+                    )
+                case .journal:
+                    journalWidget
+                case .progressReflection:
+                    progressWidget
+                case .fasting:
+                    HomeFastingWidget(
+                        lifeOSStore: lifeOSStore,
+                        palette: palette,
+                        onOpen: { onOpenWidget(.fasting) }
+                    )
+                default:
+                    // Was `EmptyView()`. Eleven registered kinds — goals,
+                    // body metric, workout, sleep, movement, nutrition,
+                    // recent meal, log meal, life moment, saved Eva
+                    // insight and setup — reached this branch and drew
+                    // nothing. Accessibility text sizes force this preset,
+                    // so those cards were blank for anyone using large
+                    // type. Every kind now has an archetype, and every
+                    // archetype draws.
+                    archetypeWidget
+                }
+            }
+        }
+        .modifier(HomeTileSurface(
+            style: .init(kind: kind, preset: preset),
+            palette: palette
+        ))
+        .frame(minHeight: preset.minimumCardHeight)
     }
 
     private var archetypeWidget: some View {

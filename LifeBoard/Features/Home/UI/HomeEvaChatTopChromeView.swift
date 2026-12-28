@@ -93,13 +93,7 @@ struct HomeEvaChatTopChromeView: View {
                 .lifeboardFont(.headline)
                 .foregroundStyle(EvaChatSunriseGlass.navyMuted)
                 .frame(width: 44, height: 44)
-                .lifeboardPremiumSurface(
-                    cornerRadius: Radius.card,
-                    fillColor: EvaChatSunriseGlass.glassFill,
-                    strokeColor: EvaChatSunriseGlass.glassBorder,
-                    accentColor: EvaChatSunriseGlass.primary,
-                    level: .e1
-                )
+                .lifeBoardWidgetGlass(cornerRadius: Radius.card)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

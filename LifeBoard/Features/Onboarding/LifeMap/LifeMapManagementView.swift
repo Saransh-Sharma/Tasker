@@ -67,7 +67,7 @@ struct LifeMapManagementView: View {
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.lifeSnapshot) }
         .navigationTitle("Life map")
         .navigationBarTitleDisplayMode(.inline)
         .task {

@@ -9,9 +9,16 @@ struct PlanCapacityCard: View {
     @Binding var showsWorkingHours: Bool
     var onMakeItFit: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var capacityLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
+            capacityLayout {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(capacity.overloadDuration > 0 ? "Over capacity" : "Open time")
                         .font(.headline)
@@ -19,16 +26,22 @@ struct PlanCapacityCard: View {
                         .font(.caption)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }
-                Spacer()
-                NumericRoll(
-                    value: capacity.usableDuration / 3_600,
-                    fractionDigits: capacity.usableDuration.truncatingRemainder(dividingBy: 3_600) == 0 ? 0 : 1,
-                    unit: String(localized: "hr")
-                )
-                    .accessibilityLabel("\(PlanSectionCopy.duration(capacity.usableDuration)) usable")
-                Button { showsWorkingHours = true } label: { Image(systemName: "slider.horizontal.3") }
+                if !typeSize.isAccessibilitySize { Spacer() }
+                HStack {
+                    NumericRoll(
+                        value: capacity.usableDuration / 3_600,
+                        fractionDigits: capacity.usableDuration.truncatingRemainder(dividingBy: 3_600) == 0 ? 0 : 1,
+                        unit: String(localized: "hr")
+                    )
+                        .accessibilityLabel("\(PlanSectionCopy.duration(capacity.usableDuration)) usable")
+                    if typeSize.isAccessibilitySize { Spacer() }
+                    Button { showsWorkingHours = true } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Working hours")
+                }
             }
             ProgressView(value: PlanSectionCopy.loadFraction(capacity))
                 .tint(PlanSectionCopy.loadColor(capacity))
@@ -37,12 +50,12 @@ struct PlanCapacityCard: View {
             CelestialDaypartIndicator()
                 .frame(height: 44)
                 .accessibilityIdentifier("plan.capacity.daypart")
-            HStack {
+            capacityLayout {
                 Label(
                     "\(PlanSectionCopy.duration(capacity.plannedEstimatedDuration)) planned",
                     systemImage: "checkmark.circle"
                 )
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 if capacity.isEstimateIncomplete {
                     Label(
                         capacity.missingEstimateCount == 1
@@ -71,7 +84,7 @@ struct PlanCapacityCard: View {
             }
         }
         .homeAmbientArtwork(.scheduleCapacity)
-        .foundationClayCard()
+        .foundationClayCard(floating: true)
         .accessibilityIdentifier("plan.capacity")
     }
 }

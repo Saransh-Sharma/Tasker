@@ -25,29 +25,37 @@ struct ChatsListView: View {
     @Environment(\.requestReview) private var requestReview
 
     var body: some View {
+        let query = settledSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        let visible = Self.listedThreads(threads, excluding: receipts.pendingDeletedThreadIDs, query: query)
+        let hits = query.isEmpty ? [] : Self.messageHits(in: visible, query: query)
         NavigationStack {
             ZStack {
                 EvaChatSunriseBackground()
 
-                if filteredThreads.isEmpty {
-                    emptyState
+                if visible.isEmpty {
+                    ScrollView {
+                        emptyState(isSearching: !query.isEmpty)
+                    }
+                    .defaultScrollAnchor(.center, for: .alignment)
+                    .scrollBounceBehavior(.basedOnSize)
                 } else {
                     List(selection: $selection) {
                         #if os(macOS)
                         Section {} // adds some space below the search bar on mac
                         #endif
-                        if settledSearch.isEmpty == false, messageHits.isEmpty == false {
+                        if hits.isEmpty == false {
                             Section("Messages") {
-                                ForEach(messageHits) { hit in
+                                ForEach(hits) { hit in
                                     Button {
-                                        guard let thread = threads.first(where: { $0.id == hit.threadID }) else { return }
+                                        guard !receipts.pendingDeletedThreadIDs.contains(hit.threadID),
+                                              let thread = visible.first(where: { $0.id == hit.threadID }) else { return }
                                         // The thread opens at the message that matched,
                                         // not at its bottom.
                                         EvaChatScrollTarget.shared.messageID = hit.messageID
                                         setCurrentThread(thread)
                                     } label: {
                                         VStack(alignment: .leading, spacing: 4) {
-                                            Text(ChatSearchHighlight.attributed(hit.snippet, query: settledSearch))
+                                            Text(ChatSearchHighlight.attributed(hit.snippet, query: query))
                                                 .font(.lifeboard(.body))
                                                 .foregroundStyle(EvaChatSunriseGlass.navy)
                                                 .lineLimit(3)
@@ -56,13 +64,16 @@ struct ChatsListView: View {
                                                 .foregroundStyle(EvaChatSunriseGlass.navyMuted)
                                         }
                                         .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(Theme.Spacing.sm)
+                                        .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
                                     }
                                     .accessibilityIdentifier("eva.search.hit.\(hit.messageID.uuidString)")
                                     .listRowBackground(Color.clear)
                                 }
                             }
                         }
-                        ForEach(Array(filteredThreads.enumerated()), id: \.element.id) { index, thread in
+                        ForEach(Array(visible.enumerated()), id: \.element.id) { index, thread in
+                            let first = thread.messages.min { $0.sortTimestamp < $1.sortTimestamp }
                             HStack(spacing: Theme.Spacing.md) {
                                 ZStack {
                                     Circle()
@@ -75,7 +86,7 @@ struct ChatsListView: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 2) {
-                                    if let firstMessage = thread.sortedMessages.first {
+                                    if let firstMessage = first {
                                         Text(firstMessage.content)
                                             .lineLimit(1)
                                             .font(.lifeboard(.bodyEmphasis))
@@ -95,13 +106,13 @@ struct ChatsListView: View {
                             }
                             .padding(.horizontal, Theme.Spacing.sm)
                             .padding(.vertical, Theme.Spacing.sm)
-                            .lifeboardPremiumSurface(
-                                cornerRadius: Radius.card,
-                                fillColor: EvaChatSunriseGlass.glassFill,
-                                strokeColor: EvaChatSunriseGlass.glassBorder,
-                                accentColor: EvaChatSunriseGlass.primary,
-                                level: .e1
-                            )
+                            .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Radius.card)
+                                    .strokeBorder(Color.lifeboard(.strokeHairline), lineWidth: 1)
+                                    .allowsHitTesting(false)
+                            }
+                            .contentShape(Rectangle())
                             .staggeredAppearance(index: index)
                             #if os(macOS)
                                 .swipeActions {
@@ -122,7 +133,7 @@ struct ChatsListView: View {
                                 .contextMenu {
                                     ShareLink(
                                         item: exportMarkdown(for: thread),
-                                        preview: SharePreview(thread.sortedMessages.first?.content ?? String(localized: "Chat with \(AssistantIdentityText.currentSnapshot().displayName)"))
+                                        preview: SharePreview(first?.content ?? String(localized: "Chat with \(AssistantIdentityText.currentSnapshot().displayName)"))
                                     ) {
                                         Label("Export chat", systemImage: "square.and.arrow.up")
                                     }
@@ -138,7 +149,7 @@ struct ChatsListView: View {
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                         }
-                        .onDelete(perform: deleteThreads)
+                        .onDelete { deleteThreads(at: $0, in: visible) }
                     }
                     .onChange(of: selection) {
                         setCurrentThread(selection)
@@ -153,6 +164,7 @@ struct ChatsListView: View {
                 }
             }
             .navigationTitle("Chats")
+            .observeScenicPanel("evaHistory")
             #if os(iOS) || os(visionOS)
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $search, prompt: "Search chats")
@@ -183,10 +195,8 @@ struct ChatsListView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(action: {
                             selection = nil
-                            // create new thread
                             setCurrentThread(nil)
 
-                            // ask for review if appropriate
                             requestReviewIfAppropriate()
                         }) {
                             Image(systemName: "plus")
@@ -202,10 +212,8 @@ struct ChatsListView: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button(action: {
                             selection = nil
-                            // create new thread
                             setCurrentThread(nil)
 
-                            // ask for review if appropriate
                             requestReviewIfAppropriate()
                         }) {
                             Label("New", systemImage: "plus")
@@ -236,7 +244,7 @@ struct ChatsListView: View {
         }
     }
 
-    private var messageHits: [ChatSearchIndex.Hit] {
+    static func messageHits(in threads: [Thread], query: String) -> [ChatSearchIndex.Hit] {
         let snapshots = threads.flatMap { thread in
             thread.messages.map { message in
                 ChatMessageSnapshot(
@@ -248,7 +256,7 @@ struct ChatsListView: View {
                 )
             }
         }
-        return ChatSearchIndex.search(settledSearch, in: snapshots, limit: 20)
+        return ChatSearchIndex.search(query, in: snapshots, limit: 20)
     }
 
     private func exportMarkdown(for thread: Thread) -> String {
@@ -266,7 +274,7 @@ struct ChatsListView: View {
         )
     }
 
-    private var emptyState: some View {
+    private func emptyState(isSearching: Bool) -> some View {
         VStack(spacing: Theme.Spacing.lg) {
             ZStack {
                 Circle()
@@ -279,36 +287,45 @@ struct ChatsListView: View {
             }
 
             VStack(spacing: Theme.Spacing.xs) {
-                Text(threads.isEmpty ? "No chats yet" : "No results")
+                Text(!isSearching ? "No chats yet" : "No results")
                     .font(.lifeboard(.headline))
                     .foregroundStyle(EvaChatSunriseGlass.navy)
-                Text(threads.isEmpty ? "Ask \(AssistantIdentityText.currentSnapshot().displayName) anything to start." : "Try another search.")
+                Text(!isSearching ? "Ask \(AssistantIdentityText.currentSnapshot().displayName) anything to start." : "Try another search.")
                     .font(.lifeboard(.callout))
                     .foregroundStyle(EvaChatSunriseGlass.navyMuted)
             }
+            .multilineTextAlignment(.center)
+            if !isSearching {
+                Button("Write a message") {
+                    isPromptFocused = true
+                    dismiss()
+                }
+                .buttonStyle(.lifeBoardChip)
+            } else {
+                Button("Clear search") {
+                    search = ""
+                    settledSearch = ""
+                }
+                .buttonStyle(.lifeBoardChip)
+            }
         }
         .padding(Theme.Spacing.xl)
-        .lifeboardPremiumSurface(
-            cornerRadius: 28,
-            fillColor: EvaChatSunriseGlass.glassFill,
-            strokeColor: EvaChatSunriseGlass.glassBorder,
-            accentColor: EvaChatSunriseGlass.primary,
-            level: .e1
-        )
+        .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
         .padding(.horizontal, Theme.Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    var filteredThreads: [Thread] {
+    // A deletion awaiting Undo must disappear from both search sections.
+    // Build snippets from the same filtered snapshot used by selection.
+    static func listedThreads(_ threads: [Thread], excluding hidden: Set<UUID>, query: String) -> [Thread] {
         threads.filter { thread in
-            guard receipts.pendingDeletedThreadIDs.contains(thread.id) == false else { return false }
-            return settledSearch.isEmpty || thread.messages.contains { message in
-                message.content.localizedCaseInsensitiveContains(settledSearch)
+            guard !hidden.contains(thread.id) else { return false }
+            return query.isEmpty || thread.messages.contains { message in
+                message.content.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }
     }
 
-    /// Executes requestReviewIfAppropriate.
     func requestReviewIfAppropriate() {
         if appManager.numberOfVisits - appManager.numberOfVisitsOfLastRequest >= 5 {
             requestReview() // can only be prompted if the user hasn't given a review in the last year, so it will prompt again when apple deems appropriate
@@ -318,8 +335,7 @@ struct ChatsListView: View {
 
     /// Swipe-to-delete. Deletion is soft until its receipt settles; see
     /// `requestDeletion(_:)`.
-    private func deleteThreads(at offsets: IndexSet) {
-        let visible = filteredThreads
+    private func deleteThreads(at offsets: IndexSet, in visible: [Thread]) {
         let targets = offsets.compactMap { visible.indices.contains($0) ? visible[$0] : nil }
         selection = nil
         for thread in targets { requestDeletion(thread) }
@@ -379,7 +395,6 @@ struct ChatsListView: View {
         }
     }
 
-    /// Executes setCurrentThread.
     private func setCurrentThread(_ thread: Thread? = nil) {
         currentThread = thread
         isPromptFocused = true

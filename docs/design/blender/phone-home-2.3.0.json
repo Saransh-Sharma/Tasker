@@ -1,0 +1,27 @@
+{
+  "source": "drawable",
+  "scene": "home",
+  "asset": "CelestialNightBackground",
+  "size": "607x1316",
+  "viewport": "430.0x932.0",
+  "dark": false,
+  "marker": 12,
+  "seconds": 5,
+  "frames": 129,
+  "fps": 25.8,
+  "fiveSecondCounts": [
+    129
+  ],
+  "worstFiveSecondFPS": 25.8,
+  "failures": [
+    "Missing 90-second milestone"
+  ],
+  "gpuP95ms": 10.794,
+  "cpuPercent": 37.685,
+  "maxDrawableMs": 0.446,
+  "gapP95ms": 49.944,
+  "maxGapMs": 66.584,
+  "skippedBusy": 0,
+  "reducedFrames": 0,
+  "thermal": 0
+}

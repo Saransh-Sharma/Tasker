@@ -80,19 +80,20 @@ struct PlanDaySection: View {
                         PlanAnytimeRow(tasks: anytimeToday(snapshot), onOpenTask: onOpenTask)
                     }
                     if snapshot.blocks.isEmpty, snapshot.commitments.isEmpty, snapshot.plannedTasks.isEmpty {
-                        // Canvas mode used to show no empty-day line at all;
-                        // agenda mode had one. The open windows below are the
-                        // next step, so this only names the state.
-                        // On clay, not bare: this line can sit on the night sky,
-                        // where secondary ink alone did not read.
-                        Label("Nothing planned", systemImage: "sun.max")
-                            .lifeboardFont(.support)
-                            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
-                            .accessibilityIdentifier("plan.canvas.openDay")
+                        Button {
+                            showsBlockComposer = true
+                        } label: {
+                            Label("Add time block", systemImage: "plus.circle")
+                                .lifeboardFont(.support)
+                                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
+                        .accessibilityIdentifier("plan.canvas.openDay")
                     }
                     ZStack(alignment: .bottom) {
                         VStack(spacing: 0) {

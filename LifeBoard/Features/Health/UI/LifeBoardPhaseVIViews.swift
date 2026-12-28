@@ -60,7 +60,7 @@ struct NutritionView: View {
         .accessibilityIdentifier("nutrition.timeline")
         // Paper grain, like every sibling feature root. Nutrition was the only
         // one of the three still on a flat canvas fill.
-        .background { GrainedCanvas() }
+        .background { FeatureScenicCanvas(.nutritionSummary) }
         .navigationTitle("Nutrition")
         // Inline only. The large title was drawn over the screen's own hero
         // heading, so "Nutrition" and "Today's nourishment" overprinted each
@@ -421,30 +421,6 @@ struct NutritionView: View {
         }
     }
 
-    private func healthStatusCard(
-        title: String,
-        detail: String,
-        symbol: String,
-        actionTitle: String? = nil,
-        action: (() -> Void)? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
-            Text(detail)
-                .font(.caption)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .lifeBoardClaySurface(.resting)
-        .accessibilityElement(children: .contain)
-    }
-
     private func macro(_ title: String, value: Double?, unit: String) -> some View {
         MetricHero(
             label: title,
@@ -649,7 +625,7 @@ private struct NutritionMealSectionView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .homeAmbientArtwork(.recentMeal)
-        .lifeBoardClaySurface(.raised)
+        .lifeBoardWidgetGlass()
     }
 
     private var loggedCalories: Int {
@@ -1044,36 +1020,6 @@ enum WellnessDeletedRecord {
     }
 }
 
-private enum WellnessSection: String, CaseIterable, Identifiable {
-    case body, workouts, sleep, movement
-
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .body: String(localized: "Body")
-        case .workouts: String(localized: "Workouts")
-        case .sleep: String(localized: "Sleep")
-        case .movement: String(localized: "Movement")
-        }
-    }
-    var addTitle: String {
-        switch self {
-        case .body: String(localized: "Add value")
-        case .workouts: String(localized: "Add workout")
-        case .sleep: String(localized: "Add sleep note")
-        case .movement: String(localized: "Add movement")
-        }
-    }
-    var healthDomain: HealthDomain {
-        switch self {
-        case .body: .body
-        case .workouts: .workouts
-        case .sleep: .sleep
-        case .movement: .activity
-        }
-    }
-}
-
 /// Today's state for whichever wellness area is showing, as the screen's hero.
 ///
 /// This replaces two hand-rolled cards — `summaryCard` and `todayCard` — that
@@ -1153,7 +1099,7 @@ struct WellnessView: View {
         }
         .accessibilityIdentifier("wellness.workspace")
         .background {
-            GrainedCanvas()
+            FeatureScenicCanvas(section.artwork)
         }
         .navigationTitle(section.title)
         .searchable(text: $searchText, prompt: "Search \(section.title.lowercased())")
@@ -1232,7 +1178,8 @@ struct WellnessView: View {
     @ViewBuilder
     private var focusedContent: some View {
         if case let .failed(message) = store.state {
-            StatusSurface(state: .recoverableError, title: String(localized: "Couldn’t load wellness"), message: message)
+            StatusSurface(state: .recoverableError, title: String(localized: "Couldn’t load wellness"), message: message,
+                          actionTitle: String(localized: "Try again"), action: { Task { await store.load(kind: kind) } })
         } else if store.state == .loading {
             ProgressView("Loading…")
                 .frame(maxWidth: .infinity, minHeight: 160)
@@ -1263,7 +1210,7 @@ struct WellnessView: View {
            let status = healthSnapshot?.statuses[section.healthDomain] {
             switch status.signal {
             case .setupRequired:
-                statusNotice(
+                healthStatusCard(
                     title: String(localized: "Apple Health not connected"),
                     detail: String(localized: "Connect to import records from Health."),
                     symbol: "heart.text.clipboard",
@@ -1271,31 +1218,31 @@ struct WellnessView: View {
                     action: { educationDomain = section.healthDomain }
                 )
             case .writeDenied:
-                statusNotice(
+                healthStatusCard(
                     title: String(localized: "Saving to Health is off"),
                     detail: String(localized: "You can still log here."),
                     symbol: "hand.raised"
                 )
             case .unavailable:
-                statusNotice(
+                healthStatusCard(
                     title: String(localized: "Apple Health unavailable"),
                     detail: String(localized: "You can still log here."),
                     symbol: "heart.slash"
                 )
             case .stale:
-                statusNotice(
+                healthStatusCard(
                     title: String(localized: "Health data may be out of date"),
                     detail: String(localized: "Refreshes automatically."),
                     symbol: "arrow.clockwise"
                 )
             case .offline, .partial:
-                statusNotice(
+                healthStatusCard(
                     title: String(localized: "Some Health data missing"),
                     detail: String(localized: "Refreshes automatically."),
                     symbol: "arrow.clockwise"
                 )
             case .protectedDataLocked:
-                statusNotice(
+                healthStatusCard(
                     title: String(localized: "Health data is locked"),
                     detail: String(localized: "Unlock to refresh."),
                     symbol: "lock"
@@ -1423,48 +1370,21 @@ struct WellnessView: View {
         }
     }
 
-    private func statusNotice(
-        title: String,
-        detail: String,
-        symbol: String,
-        actionTitle: String? = nil,
-        action: (() -> Void)? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
-            Text(detail)
-                .font(.caption)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .lifeBoardClaySurface(.resting)
-        .accessibilityElement(children: .contain)
+    // Health permissions and recovery already have a dedicated notice.
+    // Keep manual logging available even when no integration is available.
+    private func emptyState(title: String) -> some View {
+        StatusSurface(state: .noRecord, title: title, message: "",
+                      actionTitle: section.addTitle, action: beginAdd)
     }
 
-    private func emptyState(title: String, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            StatusSurface(state: .noRecord, title: title, message: String(localized: "Log one here or connect Apple Health."))
-            HStack(spacing: 12) {
-                Button(section.addTitle) { beginAdd() }.buttonStyle(.lifeBoardPrimary)
-                if shouldOfferHealthConnection {
-                    Button("Connect Health") { educationDomain = section.healthDomain }.buttonStyle(.lifeBoardChip)
-                }
-            }
-        }
+    private var noMatches: some View {
+        StatusSurface(state: .empty, title: String(localized: "No results for “\(searchText)”"),
+                      message: "", actionTitle: String(localized: "Clear search"),
+                      action: { searchText = "" })
     }
 
-    private var shouldOfferHealthConnection: Bool {
-        guard V2FeatureFlags.healthIntegrationsV1Enabled,
-              let status = healthSnapshot?.statuses[section.healthDomain] else { return false }
-        if case .neverRequested = status.readRequestState { return true }
-        return false
+    private var searching: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func beginAdd() {
@@ -2067,7 +1987,8 @@ private extension Comparable { func clamped(to range: ClosedRange<Self>) -> Self
 /// file.
 extension WellnessView {
     private var bodyMetricsSection: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let samples = filteredSamples
+        return VStack(alignment: .leading, spacing: 18) {
             LensPicker(
                 "Body metric",
                 selection: $kind,
@@ -2077,38 +1998,35 @@ extension WellnessView {
                 identifier: \.rawValue
             )
             todayCard
-            if store.samples.isEmpty {
-                emptyState(title: String(localized: "No \(kind.title.lowercased()) entries"), symbol: "waveform.path.ecg")
-            } else {
-                wellnessChart
-            }
+            if !store.samples.isEmpty { wellnessChart }
             sourceConflictsSection
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeader("History")
-                if filteredSamples.isEmpty, searchText.isEmpty == false {
-                    Text("No results for “\(searchText)”")
-                        .font(.subheadline).foregroundStyle(Color(SemanticColorTokens.inkSecondary)).padding(.vertical, 8)
+            if !samples.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionHeader("History")
+                    ForEach(samples) { sample in
+                        WellnessHistoryRow(
+                            timestamp: sample.observedAt,
+                            value: display(sample),
+                            provenance: sourceLabel(sample.source),
+                            isImported: sample.source.permitsManualCorrection == false,
+                            note: sample.note,
+                            edit: sample.source.permitsManualCorrection ? { beginEdit(sample) } : nil,
+                            delete: sample.source.permitsManualCorrection ? { Task { await store.delete(sample, kind: kind) } } : nil
+                        )
+                    }
                 }
-                ForEach(filteredSamples) { sample in
-                    WellnessHistoryRow(
-                        timestamp: sample.observedAt,
-                        value: display(sample),
-                        provenance: sourceLabel(sample.source),
-                        isImported: sample.source.permitsManualCorrection == false,
-                        note: sample.note,
-                        edit: sample.source.permitsManualCorrection ? { beginEdit(sample) } : nil,
-                        delete: sample.source.permitsManualCorrection ? { Task { await store.delete(sample, kind: kind) } } : nil
-                    )
-                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("\(kind.title) history table")
+            } else if searching {
+                noMatches
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("\(kind.title) history table")
         }
     }
 
     private var workoutsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if let latest = filteredWorkouts.first {
+        let workouts = filteredWorkouts
+        return VStack(alignment: .leading, spacing: 16) {
+            if let latest = workouts.first {
                 WellnessHero(
                     label: latest.activityKind,
                     reading: .recorded(value: Self.durationLabel(latest.duration), unit: nil),
@@ -2117,8 +2035,10 @@ extension WellnessView {
                     actionTitle: section.addTitle,
                     action: beginAdd, sceneKind: .workout
                 )
+            } else if searching {
+                noMatches
             } else {
-                emptyState(title: String(localized: "No workouts yet"), symbol: "figure.run")
+                emptyState(title: String(localized: "No workouts yet"))
             }
             if store.workouts.isEmpty == false {
                 // The trailing-week rollup is two facts, so it reads as two
@@ -2151,8 +2071,8 @@ extension WellnessView {
                 )
                 .frame(height: 120)
             }
-            SectionHeader("History")
-            ForEach(filteredWorkouts) { workout in
+            if !workouts.isEmpty { SectionHeader("History") }
+            ForEach(workouts) { workout in
                 WellnessHistoryRow(
                     timestamp: workout.startedAt,
                     value: "\(workout.activityKind) · \(Self.durationLabel(workout.duration))",
@@ -2178,8 +2098,10 @@ extension WellnessView {
                     actionTitle: section.addTitle,
                     action: beginAdd, sceneKind: .sleep
                 )
+            } else if searching {
+                noMatches
             } else {
-                emptyState(title: String(localized: "No sleep logged yet"), symbol: "bed.double")
+                emptyState(title: String(localized: "No sleep logged yet"))
             }
             if nights.isEmpty == false {
                 let recent = Array(nights.prefix(7))
@@ -2215,7 +2137,7 @@ extension WellnessView {
                 )
                 .frame(height: 120)
             }
-            SectionHeader("History")
+            if !nights.isEmpty { SectionHeader("History") }
             ForEach(nights) { night in
                 let editable = night.samples.count == 1
                     ? night.samples.first(where: { $0.source.permitsManualCorrection })
@@ -2238,6 +2160,7 @@ extension WellnessView {
     private var movementSection: some View {
         let summary = movementSummary
         let stepPoints = movementStepPoints
+        let movements = filteredMovements
         return VStack(alignment: .leading, spacing: 16) {
             if summary.steps != nil || summary.distanceMeters != nil || summary.activeEnergyKilocalories != nil {
                 WellnessHero(
@@ -2248,24 +2171,20 @@ extension WellnessView {
                     actionTitle: section.addTitle,
                     action: beginAdd, sceneKind: .movement
                 )
-            } else {
-                emptyState(title: String(localized: "No movement yet"), symbol: "figure.walk")
+            } else if !searching {
+                emptyState(title: String(localized: "No movement yet"))
             }
             if stepPoints.count > 1 {
                 TrendChart(points: stepPoints, tint: Color(SemanticColorTokens.foundationSageInk), unit: "steps")
                     .frame(height: 120)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader("Logged here")
-                Text("Not added to Apple Health totals.")
-                    .font(.caption)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                if filteredMovements.isEmpty {
-                    Text("Nothing logged here")
-                        .font(.subheadline)
+            if !movements.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader("Logged here")
+                    Text("Not added to Apple Health totals.")
+                        .font(.caption)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                } else {
-                    ForEach(filteredMovements) { movement in
+                    ForEach(movements) { movement in
                         WellnessHistoryRow(
                             timestamp: movement.startedAt,
                             value: movement.steps.map { "\($0.formatted()) steps" } ?? "Movement",
@@ -2277,6 +2196,8 @@ extension WellnessView {
                         )
                     }
                 }
+            } else if searching {
+                noMatches
             }
         }
     }
@@ -2299,4 +2220,30 @@ extension WellnessView {
         return .recorded(value: "Recorded", unit: nil)
     }
 
+}
+
+@MainActor
+private func healthStatusCard(
+    title: String,
+    detail: String,
+    symbol: String,
+    actionTitle: String? = nil,
+    action: (() -> Void)? = nil
+) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+        Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+        Text(detail)
+            .font(.caption)
+            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+        if let actionTitle, let action {
+            Button(actionTitle, action: action)
+                .tint(Color(SemanticColorTokens.foundationSunInk))
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
+        }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(14)
+    .lifeBoardClaySurface(.resting)
+    .accessibilityElement(children: .contain)
 }

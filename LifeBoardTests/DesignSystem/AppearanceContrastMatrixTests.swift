@@ -41,9 +41,9 @@ final class AppearanceContrastMatrixTests: XCTestCase {
     /// image-policy tests rather than against a flat fallback surface.
     private func floor(for role: LegibilityRole) -> CGFloat? {
         switch role {
-        case .primary, .secondary, .action, .link, .destructive, .onAccent:
+        case .primary, .secondary, .action, .link, .destructive, .onAccent, .metadata, .tertiary:
             return 4.5
-        case .metadata, .tertiary, .success, .warning, .focusRing:
+        case .success, .warning, .focusRing:
             return 3.0
         case .disabled, .inverse, .onImage:
             return nil
@@ -93,7 +93,7 @@ final class AppearanceContrastMatrixTests: XCTestCase {
             ("navy", ClayColorTokens.navy, 4.5),
             ("navySoft", ClayColorTokens.navySoft, 4.5),
             ("navyMuted", ClayColorTokens.navyMuted, 4.5),
-            ("textTertiary", ClayColorTokens.textTertiary, 3.0)
+            ("textTertiary", ClayColorTokens.textTertiary, 4.5)
         ]
         let surfaces: [(String, Color)] = [
             ("canvas", ClayColorTokens.canvas), ("warmCanvas", ClayColorTokens.warmCanvas),

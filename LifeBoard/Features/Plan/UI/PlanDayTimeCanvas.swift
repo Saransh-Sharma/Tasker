@@ -239,13 +239,10 @@ struct PlanDayTimeCanvas: View {
         ForEach(0...hourSpan, id: \.self) { offset in
             let hour = startHour + offset
             HStack(spacing: 8) {
-                // The ruler sits straight on the daypart scene, not a card. The
-                // sky runs 0.3–0.8 luminance across phases; tertiary ink measured
-                // 1.9:1 at night and 3.2:1 at morning in light appearance, and
-                // only primary ink clears 4.5:1 across the whole range.
+                // Ruler text is exposed to the lake, unlike block labels.
                 Text(hourLabel(hour))
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                     .frame(width: rulerWidth - 8, alignment: .trailing)
                 Rectangle()
                     .fill(Color(SemanticColorTokens.foundationHairline).opacity(offset % 2 == 0 ? 0.72 : 0.42))

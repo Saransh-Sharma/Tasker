@@ -1,4 +1,3 @@
-import CoreData
 import Foundation
 import Observation
 
@@ -82,35 +81,6 @@ final class AppBootstrapCoordinator: AppBootstrapping {
             return await recoveryOperation(action)
         }
         return await bootstrap()
-    }
-
-    func composeGraph(
-        container: NSPersistentCloudKitContainer,
-        syncModeProvider: @escaping @Sendable () -> PersistentSyncMode
-    ) throws -> AppGraph {
-        let persistence = LifeBoardPersistenceStack(container: container)
-        let repositories = persistence.makeRepositoryBundle(syncModeProvider: syncModeProvider)
-        let compatibilityRoot = CompositionRoot.shared
-        compatibilityRoot.configure(with: repositories)
-        try compatibilityRoot.assertV3RuntimeReady()
-
-        guard let notificationService = compatibilityRoot.notificationService else {
-            throw BootstrapFailure.dependencyGraph()
-        }
-
-        return AppGraph(
-            persistence: persistence,
-            repositories: repositories,
-            useCases: AppUseCases(coordinator: compatibilityRoot.useCaseCoordinator),
-            featureFactories: FeatureRouteFactories(
-                makeHomeViewModel: { compatibilityRoot.makeHomeViewModel() }
-            ),
-            platformServices: AppPlatformServices(
-                notifications: notificationService,
-                reminders: compatibilityRoot.remindersProvider,
-                calendarEvents: compatibilityRoot.calendarEventsProvider
-            )
-        )
     }
 
     private static func unavailableFailure() -> BootstrapFailure {

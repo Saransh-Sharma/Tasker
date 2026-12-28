@@ -158,13 +158,26 @@ abort('error: no Swift sources found for module-boundary analysis') if files.emp
 imports_by_file = Hash.new { |hash, key| hash[key] = Set.new }
 parse_failures = []
 
-files.each_slice(100) do |slice|
-  stdout, stderr, status = Open3.capture3('xcrun', 'swiftc', '-frontend', '-dump-parse', *slice)
+# Without explicit primaries swiftc emits a tree for only the first input.
+# Bound the AST size and require evidence that every requested file was parsed.
+parse_batch = lambda do |slice|
+  inputs = slice.flat_map { |file| ['-primary-file', file] }
+  stdout, stderr, status = Open3.capture3('xcrun', 'swiftc', '-frontend', '-dump-parse', *inputs)
+  # Swift 6.3 can crash looking up inherited types across unrelated files.
+  # Discard partial output and parse every file in the affected batch alone.
+  # A compiler diagnostic, a missing tree or an isolated crash still fails CI.
+  if status.signaled? && slice.length > 1
+    warn "warning: Swift parser signal #{status.termsig}. Rechecking #{slice.length} inputs separately."
+    slice.each { |file| parse_batch.call([file]) }
+    next
+  end
   unless status.success?
-    parse_failures << stderr
+    parse_failures << "#{slice.join(', ')} (#{status}): #{stderr}"
     next
   end
 
+  # Adjacent (and platform-empty) trees can share a single output line.
+  parsed = stdout.scan(/\(source_file "([^"]+)"/).flatten.to_set
   stdout.each_line do |line|
     match = line.match(/\(import_decl .*?range=\[([^:]+(?:\/[^:]+)*):\d+:\d+ .*? module="([^"]+)"/)
     next unless match
@@ -172,7 +185,11 @@ files.each_slice(100) do |slice|
     absolute = Pathname(match[1]).expand_path
     imports_by_file[absolute.to_s] << match[2].split('.').first
   end
+  missing = slice - parsed.to_a
+  parse_failures << "Missing syntax trees: #{missing.join(', ')}" unless missing.empty?
 end
+
+files.each_slice(16, &parse_batch)
 
 unless parse_failures.empty?
   warn 'error: Swift parser failed while constructing the import graph:'
@@ -190,6 +207,13 @@ files.each do |absolute|
 
   imports_by_file[absolute].each do |imported|
     next unless internal_modules.include?(imported)
+    # The app links the transcription product for dictation. Navigation and
+    # feature views consume the controller, never the package itself.
+    if owner == 'LifeBoard' && imported == 'LifeBoardTranscription' &&
+       !%w[LifeBoard/App/LifeBoardModuleImports.swift LifeBoard/Foundation/UniversalDictationController.swift].include?(relative)
+      violations << "#{relative}: use the app dictation controller"
+      next
+    end
     next if imported == owner || adjacency.fetch(owner).include?(imported)
     next if exceptions.include?("#{relative}\t#{imported}")
 

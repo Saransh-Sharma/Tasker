@@ -412,13 +412,7 @@ private struct WeeklyRitualHero: View {
         // 24 is the hero radius `DESIGN.md` calls "the continuity"; 28 belongs
         // to sheets and modal presentations.
         .featureHeaderArtwork(scene ?? .plan, enabled: scene != nil, cornerRadius: Radius.hero)
-        .lifeboardPremiumSurface(
-            cornerRadius: Radius.hero,
-            fillColor: Color.lifeboard.surfacePrimary,
-            strokeColor: Color.lifeboard.strokeHairline.opacity(0.82),
-            accentColor: Color.lifeboard.accentSecondary,
-            level: .e2
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Radius.hero)
     }
 }
 
@@ -491,13 +485,7 @@ struct WeeklySectionCard<Content: View>: View {
             content
         }
         .padding(spacing.cardPadding)
-        .lifeboardPremiumSurface(
-            cornerRadius: 24,
-            fillColor: Color.lifeboard.surfacePrimary,
-            strokeColor: Color.lifeboard.strokeHairline.opacity(0.78),
-            accentColor: accent,
-            level: .e2
-        )
+        .lifeBoardWidgetGlass(cornerRadius: 24)
     }
 }
 
@@ -559,13 +547,7 @@ struct WeeklyStickyActionBar<Leading: View, Trailing: View>: View {
         }
         .padding(.horizontal, spacing.s16)
         .padding(.vertical, spacing.s8)
-        .lifeboardPremiumSurface(
-            cornerRadius: Radius.card,
-            fillColor: Color.lifeboard.surfacePrimary.opacity(0.98),
-            strokeColor: Color.lifeboard.strokeHairline.opacity(0.82),
-            accentColor: Color.lifeboard.accentSecondary,
-            level: .e2
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
     }
 }
 

@@ -13,8 +13,6 @@ struct HomeOnboardingGuidanceBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            EvaMascotView(placement: .featureDiscovery, size: .chip)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(state.title)
                     .lifeboardFont(.headline)
@@ -24,11 +22,11 @@ struct HomeOnboardingGuidanceBanner: View {
                     .foregroundStyle(OnboardingTheme.textSecondary)
                 if state.isInvitation {
                     HStack(spacing: 12) {
-                        Button(String(localized: "Set up"), action: onStart)
-                            .lifeboardFont(.caption1)
+                        // The 44 pt frame belongs in the label: outside the
+                        // button it adds space without adding a tap target.
+                        Button(action: onStart) { actionLabel(String(localized: "Set up")) }
                             .accessibilityIdentifier("home.onboarding.lifeMap.start")
-                        Button(String(localized: "Not now"), action: onDismiss)
-                            .lifeboardFont(.caption1)
+                        Button(action: onDismiss) { actionLabel(String(localized: "Not now")) }
                             .foregroundStyle(OnboardingTheme.textSecondary)
                             .accessibilityIdentifier("home.onboarding.lifeMap.dismiss")
                     }
@@ -37,12 +35,16 @@ struct HomeOnboardingGuidanceBanner: View {
             }
             Spacer()
         }
-        .padding(16)
-        .background(OnboardingTheme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .stroke(OnboardingTheme.border, lineWidth: 1)
-        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
         .accessibilityIdentifier("home.onboarding.guide")
+    }
+
+    private func actionLabel(_ title: String) -> some View {
+        Text(title)
+            .lifeboardFont(.callout)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 }

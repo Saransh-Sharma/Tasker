@@ -31,6 +31,17 @@ final class KeyboardExitsTests: XCTestCase {
         XCTAssertEqual(ReturnKeyPolicy.classify(old: "", new: "\n"), .returnKey(""))
     }
 
+    func testLastLettersDeliveredTogetherWithReturnStillSend() {
+        // A busy main thread hands the field one update for several keystrokes.
+        // Read as a paste, Return dropped its newline and left the draft unsent.
+        XCTAssertEqual(
+            ReturnKeyPolicy.classify(old: "Buy oat milk tomorro", new: "Buy oat milk tomorrow\n"),
+            .returnKey("Buy oat milk tomorrow")
+        )
+        XCTAssertEqual(ReturnKeyPolicy.classify(old: "Buy mi", new: "Buy milk\n"), .returnKey("Buy milk"))
+        XCTAssertEqual(ReturnKeyPolicy.classify(old: "Buy m", new: "Buy milk\n"), .trimmed("Buy milk"))
+    }
+
     func testAPastedLineDoesNotSendItself() {
         XCTAssertEqual(ReturnKeyPolicy.classify(old: "", new: "Buy milk\n"), .trimmed("Buy milk"))
         XCTAssertEqual(

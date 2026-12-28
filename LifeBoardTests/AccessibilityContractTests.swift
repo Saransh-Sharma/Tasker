@@ -24,10 +24,10 @@ final class AccessibilityContractTests: XCTestCase {
     /// one vocabulary says nothing about the other.
     func testInkOverSurfaceContrastClearsWCAGInEveryAppearance() {
         let inks: [(String, UIColor, CGFloat)] = [
-            // 4.5:1 is the body-text floor; tertiary is metadata-only at 3:1.
+            // Tertiary includes small dates and other metadata that must be readable.
             ("inkPrimary", SemanticColorTokens.inkPrimary, 4.5),
             ("inkSecondary", SemanticColorTokens.inkSecondary, 4.5),
-            ("inkTertiary", SemanticColorTokens.inkTertiary, 3.0)
+            ("inkTertiary", SemanticColorTokens.inkTertiary, 4.5)
         ]
         let surfaces: [(String, UIColor)] = [
             ("foundationCanvas", SemanticColorTokens.foundationCanvas),

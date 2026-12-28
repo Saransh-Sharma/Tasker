@@ -365,6 +365,20 @@ private struct SettingsCategoryPressStyle: ButtonStyle {
 
 struct SettingsCategoryHeading: View {
     let route: SettingsDetailRoute
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var motif: DashboardWidgetKind {
+        switch route {
+        case .eva, .llm, .chats, .models: .evaConversation
+        case .calendarAndHealth: .bodyMetric
+        case .planAndOrganize, .reminders: .tasks
+        case .dataAndHelp, .recovery, .notices: .journal
+        case .lookAndFeel: .lifeMoment
+        case .setupCenter, .lifeManagement: .setupChecklist
+        }
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: SwiftUITokens.spacing.s12) {
@@ -381,7 +395,15 @@ struct SettingsCategoryHeading: View {
                     .lifeboardFont(.caption1)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
             }
-            Spacer()
+            Spacer(minLength: 0)
+            if typeSize < .xxLarge && !opaque && contrast == .standard {
+                ViewThatFits(in: .horizontal) {
+                    HomeCardScene(style: .init(kind: motif, preset: .wide))
+                        .frame(width: 72, height: 64)
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .layoutPriority(-1)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("settings.detail.heading.\(route.rawValue)")
@@ -438,6 +460,7 @@ struct SettingsLookAndFeelView: View {
                         requestedTier: preferences.renderingTier,
                         comfortProfile: preferences.comfortProfile
                     )
+                    .environment(\.scenicInset, true)
                     .lifeboardDaypartCrossDissolve(trigger: daypartTrigger, daypart: resolvedDaypart)
 
                     HStack(spacing: 8) {

@@ -6,7 +6,7 @@ import LifeBoardContracts
 
 extension JournalModuleView {
     @ViewBuilder
-    func weeklyReflection(report: WeeklyReflectionReport, palette: DaypartPalette) -> some View {
+    func weeklyReflection(report: WeeklyReflectionReport, palette: DaypartPalette, newEntry: @escaping () -> Void) -> some View {
         let weekEntries = store.allDays.filter { day in
             day.day >= report.weekStart && day.day <= report.weekEnd
         }
@@ -76,6 +76,10 @@ extension JournalModuleView {
                 .onAppear { developReflectionIfNeeded(report.id) }
                 .onChange(of: report.id) { _, id in developReflectionIfNeeded(id) }
 
+            if report.density == .empty, weekEntries.isEmpty, store.reflectionReports.isEmpty, store.selectedReflection == nil {
+                Button("New entry", action: newEntry).buttonStyle(.lifeBoardPrimary)
+                reflectionExportStatus(palette: palette)
+            } else {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         Menu {
@@ -152,6 +156,7 @@ extension JournalModuleView {
                     }
                     reflectionExportStatus(palette: palette)
                 }
+            }
     }
 
     private func developReflectionIfNeeded(_ id: UUID) {

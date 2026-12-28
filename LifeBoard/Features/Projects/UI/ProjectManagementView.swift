@@ -237,7 +237,7 @@ struct ProjectManagementView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
             }
-            .background(Color.lifeboard(.bgCanvas))
+            .background { FeatureScenicCanvas(.tasks) }
             .navigationTitle(selected.project.name)
         } else {
             StatusSurface(
@@ -288,11 +288,7 @@ struct ProjectManagementView: View {
                             .textFieldStyle(TokenTextFieldStyle())
                     }
                     .padding(16)
-                    .lifeboardChromeSurface(
-                        cornerRadius: Theme.CornerRadius.card,
-                        accentColor: Color.lifeboard.accentSecondary,
-                        level: .e2
-                    )
+                    .lifeBoardWidgetGlass(.floating, cornerRadius: Theme.CornerRadius.card)
                 }
                 .padding(16)
             }
@@ -508,7 +504,7 @@ extension ProjectManagementView {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.lifeboard.textSecondary)
-            TextField(prompt, text: text, axis: .vertical)
+            TextField(prompt, text: text, prompt: Text(prompt).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                 .lineLimit(2...5)
                 .textFieldStyle(.plain)
                 // Clay well, not the system rounded border: that drew a pure white

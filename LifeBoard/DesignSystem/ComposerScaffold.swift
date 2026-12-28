@@ -481,7 +481,7 @@ public struct ComposerSection<Content: View>: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
             .homeAmbientArtwork(ambientKind, cornerRadius: cornerRadius)
-            .lifeBoardClaySurface(depth, cornerRadius: cornerRadius)
+            .lifeBoardWidgetGlass(depth, cornerRadius: cornerRadius, enabled: ambientKind != nil)
 
             if let footer {
                 Text(footer)

@@ -51,7 +51,7 @@ struct HomeNeedsAttentionSection: View {
             }
         }
         .padding(14)
-        .lifeBoardRaisedClayCard(palette: palette)
+        .lifeBoardWidgetGlass(palette: palette, homeTile: true)
         .accessibilityIdentifier("home.needsAttention")
     }
 }
@@ -154,7 +154,7 @@ struct HomeContextCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-        .lifeBoardFloatingClayCard(palette: palette)
+        .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette, homeTile: true)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(candidate.title)
         .accessibilityHint(candidate.reason.message)

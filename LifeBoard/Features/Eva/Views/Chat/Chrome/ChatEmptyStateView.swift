@@ -7,9 +7,12 @@ struct ChatEmptyStateView: View {
     let commandSuggestions: [SlashCommandDescriptor]
     let onSelectStarterPrompt: (EvaStarterPrompt) -> Void
     let onSelectSuggestion: (SlashCommandDescriptor) -> Void
+    let canChooseStarter: Bool
+    let hasDraft: Bool
     let onOpenEvaGuide: () -> Void
     var onReviewContext: (() -> Void)? = nil
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lifeBoardMotionContext) private var motionContext
 
@@ -115,13 +118,7 @@ struct ChatEmptyStateView: View {
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.lg)
-            .lifeboardPremiumSurface(
-                cornerRadius: Theme.CornerRadius.xl,
-                fillColor: EvaChatSunriseGlass.glassFill,
-                strokeColor: EvaChatSunriseGlass.glassBorder,
-                accentColor: EvaChatSunriseGlass.primary,
-                level: .e2
-            )
+            .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.xl)
             .enhancedStaggeredAppearance(index: 0)
 
             promptCarousel
@@ -143,11 +140,20 @@ struct ChatEmptyStateView: View {
                             .lifeboardFont(.screenTitle)
                             .foregroundStyle(EvaChatSunriseGlass.primary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(alignment: .trailing) {
+                        HomeCardScene(style: .init(kind: .evaConversation, preset: .wide),
+                                      assetName: FeatureHeaderScene.eva.assetName)
+                            .frame(height: 62)
+                            .offset(y: -5)
+                            .opacity(typeSize.isAccessibilitySize ? 0.14 : 1)
+                            .allowsHitTesting(false)
+                    }
 
                     Text("What do you need to plan?")
                         .lifeboardFont(.title1)
                         .foregroundStyle(EvaChatSunriseGlass.navy)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
 
                     // What the assistant can see and change, said once, with
@@ -158,7 +164,16 @@ struct ChatEmptyStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("chat.emptyState.scope")
 
-                    HStack(spacing: Theme.Spacing.sm) {
+                    if typeSize.isAccessibilitySize {
+                        Text("Type / for commands")
+                            .lifeboardFont(.callout)
+                            .foregroundStyle(EvaChatSunriseGlass.navy)
+                    }
+
+                    let actions = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.sm))
+                        : AnyLayout(HStackLayout(spacing: Theme.Spacing.sm))
+                    actions {
                         guideButton
                         if let onReviewContext {
                             Button("What \(identity.displayName) sees", action: onReviewContext)
@@ -178,14 +193,28 @@ struct ChatEmptyStateView: View {
 
             Spacer(minLength: Theme.Spacing.xl)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Spacing.md) {
-                    ForEach(promptChips) { chip in
-                        structuredExampleChip(chip)
-                    }
+            // A horizontal scroller inside the AX welcome can inherit the
+            // shortest chip height and clip the other example prompts.
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: Theme.Spacing.md) {
+                    ForEach(promptChips) { chip in structuredExampleChip(chip) }
                 }
                 .padding(.horizontal, Theme.Spacing.xl)
-                .padding(.bottom, Theme.Spacing.sm)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Theme.Spacing.md) {
+                        ForEach(promptChips) { chip in
+                            structuredExampleChip(chip)
+                                .containerRelativeFrame(.horizontal) { width, _ in
+                                    min(320, width * 0.82)
+                                }
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.bottom, Theme.Spacing.sm)
+                }
+                .contentMargins(.horizontal, Theme.Spacing.xl, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
             }
         }
         .accessibilityElement(children: .contain)
@@ -222,11 +251,7 @@ struct ChatEmptyStateView: View {
             .foregroundStyle(EvaChatSunriseGlass.primary)
             .padding(.horizontal, Theme.Spacing.md)
             .frame(minHeight: 44)
-            // A second glass surface on a screen whose composer is already
-            // glass. Clay keeps the one-per-screen claim intact.
-            .background {
-                Color.clear.lifeBoardClaySurface(.resting, cornerRadius: Radius.pill)
-            }
+            .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.pill)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(identity.displayName) help")
@@ -239,36 +264,46 @@ struct ChatEmptyStateView: View {
         Button {
             onSelectStarterPrompt(chip.prompt)
         } label: {
-            HStack(alignment: .top, spacing: Theme.Spacing.sm) {
+            HStack(alignment: .center, spacing: Theme.Spacing.md) {
                 Image(systemName: chip.icon)
-                    .lifeboardFont(.caption1)
+                    .lifeboardFont(.callout)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(EvaChatSunriseGlass.primary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 36, height: 36)
                     .background(EvaChatSunriseGlass.assistantSurface, in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
+                    .overlay { Circle().strokeBorder(EvaChatSunriseGlass.assistantBorder, lineWidth: 1) }
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(chip.prompt.title)
                         .lifeboardFont(.callout)
+                        .fontWeight(.semibold)
                         .foregroundStyle(EvaChatSunriseGlass.navy)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(chip.prompt.submissionText)
-                        .lifeboardFont(.caption1)
-                        .foregroundStyle(EvaChatSunriseGlass.navyMuted)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if chip.prompt.submissionText != chip.prompt.title {
+                        Text(chip.prompt.submissionText)
+                            .lifeboardFont(.caption1)
+                            .foregroundStyle(EvaChatSunriseGlass.navyMuted)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.vertical, Theme.Spacing.md)
-            // Was a hard 236pt, which clipped its own two lines at large text
-            // sizes. A minimum lets the chip grow with the words in it.
-            .frame(minWidth: 236, maxWidth: 320, alignment: .leading)
-            .frame(minHeight: 78, alignment: .leading)
-            // Clay, not glass: `DESIGN.md` reserves glass for the composer, the
-            // privacy bar and the one hero, and these chips are content.
-            .lifeBoardClaySurface(.raised, cornerRadius: Radius.row)
+            .padding(Theme.Spacing.md)
+            .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
+            // Stationary paper keeps previews readable over the moving lake.
+            .background(Color.lifeboard(.surfacePrimary), in: .rect(cornerRadius: Radius.row))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                    .strokeBorder(EvaChatSunriseGlass.glassBorder, lineWidth: 1)
+            }
+            .contentShape(.rect(cornerRadius: Radius.row))
         }
+        .disabled(!canChooseStarter)
         .buttonStyle(.plain)
+        .accessibilityIdentifier("chat.starter.\(chip.id)")
+        .accessibilityLabel(Text(chip.prompt.submissionText))
+        .accessibilityHint(hasDraft ? Text("Asks before replacing your draft") : Text("Sends this message"))
         .lifeboardPressFeedback()
     }
 
@@ -300,7 +335,7 @@ struct ChatEmptyStateView: View {
             .foregroundStyle(EvaChatSunriseGlass.primary)
             .padding(.horizontal, Theme.Spacing.md)
             .padding(.vertical, Theme.Spacing.sm)
-            .background(EvaChatSunriseGlass.assistantSurface)
+            .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.pill)
             .clipShape(Capsule())
             .overlay(Capsule().stroke(EvaChatSunriseGlass.assistantBorder, lineWidth: 1))
         }

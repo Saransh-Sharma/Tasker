@@ -23,7 +23,7 @@ private struct TrackFastingSurface: ViewModifier {
         if isHero {
             content.lifeBoardHeroSurface(palette: palette)
         } else {
-            content.lifeBoardClaySurface(.raised)
+            content.lifeBoardWidgetGlass(palette: palette)
         }
     }
 }
@@ -259,7 +259,7 @@ struct FastingDestinationView: View {
             .padding(20)
         }
         .accessibilityIdentifier("fasting.workspace")
-        .background { GrainedCanvas() }
+        .background { FeatureScenicCanvas(.fasting) }
         .navigationTitle("Fasting")
         .navigationBarTitleDisplayMode(.inline)
         .task { await reload() }

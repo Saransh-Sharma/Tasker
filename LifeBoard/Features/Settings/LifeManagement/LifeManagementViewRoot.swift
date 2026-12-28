@@ -29,7 +29,7 @@ struct LifeManagementView: View {
                 compactBrowser
             }
         }
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.setupChecklist) }
         .navigationTitle("Life management")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("settings.lifeManagement.view")

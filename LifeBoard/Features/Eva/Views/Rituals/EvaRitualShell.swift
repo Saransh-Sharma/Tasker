@@ -73,6 +73,10 @@ struct EvaRitualShell<Content: View, Footer: View>: View {
                 footer()
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                    .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
+                    // The glass stops at its own silhouette. Without paper
+                    // under it, scrolled cards show in the home-indicator strip.
                     .background(Color(SemanticColorTokens.foundationSurfaceRaised))
             }
         }
@@ -108,6 +112,7 @@ struct EvaRitualEvidenceDisclosure: View {
         } label: {
             Label("Details", systemImage: "sparkle.magnifyingglass")
                 .lifeboardFont(.headline)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
         }
         .foundationClayCard()
         .accessibilityIdentifier("eva.ritual.evidence")

@@ -1,0 +1,1539 @@
+{
+  "fixture": "LifeBoard Artwork iPhone 16 simulator, ReleaseQualification, selected tests across multiple builds.",
+  "runs": {
+    "1": "first selection",
+    "2": "additional selection",
+    "3": "guide and scroll",
+    "4": "navigation and reachability",
+    "5": "interaction retests",
+    "6": "E contrast",
+    "7": "E regression",
+    "8": "G shader and layout",
+    "9": "H regression and interaction",
+    "10": "I composer and compact chrome",
+    "11": "J Plan controls and large text"
+  },
+  "uniquePassing": {
+    "LifeBoardTests": 265,
+    "LifeBoardUITests": 25
+  },
+  "tests": {
+    "LifeBoardTests": {
+      "AccessibilityContractTests.testEveryMotionProfileRespectsReduceMotion": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed",
+        "11 passed"
+      ],
+      "AccessibilityContractTests.testFullMotionPreferenceCannotOverrideSystemReduceMotion": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed",
+        "11 passed"
+      ],
+      "AccessibilityContractTests.testIncreasedContrastNeverWeakensPrimaryInk": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed",
+        "11 passed"
+      ],
+      "AccessibilityContractTests.testInkOverSurfaceContrastClearsWCAGInEveryAppearance": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed",
+        "11 passed"
+      ],
+      "AccessibilityContractTests.testMotionProfilesDoAnimateWhenReduceMotionIsOff": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed",
+        "11 passed"
+      ],
+      "AppearanceContrastMatrixTests.testClayInksClearClaySurfaces": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "AppearanceContrastMatrixTests.testClayRoleInksClearTheirOwnSoftSurface": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "AppearanceContrastMatrixTests.testEveryLegibilityRoleClearsEveryFlatSurfaceContext": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "AppearanceContrastMatrixTests.testFoundationAccentInksClearFoundationPlanes": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testDisappearCancelsGenerationSlashAndEvaluatorAndRestoresDraft": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testEvaluatorRuntimePhaseCancellationLogsAndCancelsEvaluator": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testNoActiveWorkDecisionDoesNotLogOrCancelEvaluator": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testSlashCommandTaskCancellationLogsWithoutCancellingEvaluator": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testStopButtonRestoresSubmittedDraft": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testThreadChangePolicyCancelsClearThreadDuringGeneration": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testThreadChangePolicyCancelsRealSwitchDuringGeneration": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testThreadChangePolicyIgnoresThreadSwitchWhenNoGenerationIsActive": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testThreadChangePolicyPreservesFirstGeneratedThreadAttach": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatCancellationPolicyTests.testThreadChangedDoesNotRestoreSubmittedDraft": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testLiveOutputStateBuildsAssistantRenderModel": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testLiveOutputStateDoesNotRenderWhenIdleAndEmpty": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testLiveOutputStateKeepsStableRenderIdentityAcrossTextChanges": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testLiveOutputStateRendersDuringPendingPhaseEvenWithoutText": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testPendingStatusTextUsesActivationSpecificCopy": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testRenderModelHashChangesWhenSourceModelChanges": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testSnapshotPrecomputesRenderModelsAndUndoTimerFlag": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testSnapshotSplitsPlainTextThinkingForReasoningDistilledModel": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ChatTranscriptSnapshotTests.testSnapshotUsesPersistedSourceModelNameForAssistantSanitization": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testClayPlanesAgreeAcrossBothColourVocabularies": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testClayPlanesAreOpaque": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testContactShadeIsPerceptibleInBothAppearances": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testDistinctSurfaceRolesResolveToDistinctColours": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testInkStillClearsTheBodyFloorOnEveryClaySurface": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testInnerHighlightIsPerceptibleInBothAppearances": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testMutedCanvasNeverOutranksTheCardAboveIt": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testSpecularRimIsPerceptibleInBothAppearances": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ClayMaterialContrastTests.testTheLitHalfOfTheMaterialCarriesRealWeight": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "ComposerCompressionPolicyTests.testADraftNeverCompresses": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testAmbientVisualPhasePreservesPositionThroughRepeatedVisibilityChanges": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCancelledRefreshWaiterDoesNotCancelNewerRefresh": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCardPresentationIgnoresFetchTimeButIncludesRouteAndAvailability": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCommittedRefreshCancellationReleasesCallerWithoutCancellingPublication": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCommittedRefreshDeactivationCannotFinishNewGenerationWaiters": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCommittedRefreshDoesNotAcknowledgeUnpublishedDomain": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCommittedRefreshNeverReportsOldProjectionAsApplied": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCommittedRefreshReleasesSatisfiedCallerBeforeNewerWorkFinishes": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testCompressionRequiresAnActiveDownwardDrag": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testDashboardFramePlannerMatchesReferenceAcrossMixedSpansAndReflow": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testDashboardRenderPlanCacheBuildsOncePerMeaningfulSignature": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testEveryActiveStateSuppressesCompression": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testFiniteEffectCleanupExpiresMountedGeneration": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testFocusedStillNeverCompressesWhileEditing": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testHomeDeactivationRetainsActiveDirtyRequestForReactivation": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testHomeProviderRegistryDoesNotRetainProjectionStore": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testHomeRefreshCoordinatorCoalescesBurstToLatestGeneration": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testHomeRefreshCoordinatorDefersUntilStable": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testHomeRefreshRejectsSupersededProviderResultAndMergesReasons": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testHysteresisHoldsTheOrbBetweenThresholds": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testImmediateHomeRefreshBypassesExistingDebounce": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testInsightsRenderSnapshotHandlesFiveHundredEvidenceRowsOnce": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testInvisiblePeriodicClockHasNoRecurringEntries": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testMaintenanceRetriesAreBoundedAndIndependentByDomain": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testNoOpHomeLoadDoesNotPublishAnotherCommit": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testPerformanceAnimationFlagPrecedence": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testPreviewReceiptKeyboardAndVoiceOverEachSuppress": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testRestingSettlingAndIdleFocusedAreCompressible": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testRestorationRejectsLateEnqueueAfterNewerFlush": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testRestorationWriterCoalescesAndFlushesNewestSnapshot": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testReturningToTopRestores": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testRootActivityRequiresSelectionAndForeground": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testRootCompletionRejectsOldGeneration": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testScrollResetPublishesOneGenerationAndClearsIntent": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testShallowScrollDoesNotCompress": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testThousandOffsetsPublishOnlyDecisionBoundaries": [
+        "10 passed"
+      ],
+      "ComposerCompressionPolicyTests.testVisualTimelineRegistrationDoesNotDoubleCountAndReleases": [
+        "10 passed"
+      ],
+      "DesignContractTests.testClayDepthRadiiComeFromTheContractVocabulary": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed"
+      ],
+      "DesignContractTests.testColourTableMatchesTheContract": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed"
+      ],
+      "DesignContractTests.testRoundedVocabularyMatchesTheContract": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed"
+      ],
+      "DesignContractTests.testSpacingRhythmMatchesTheContract": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed"
+      ],
+      "DesignContractTests.testTypeScaleMatchesTheContract": [
+        "6 passed",
+        "8 passed",
+        "9 passed",
+        "10 passed"
+      ],
+      "EvaActivationTests.testChatRenderModelHidesVisibleThinkingButKeepsAnswer": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testCloudAccessStatePreservesQuotaAndPolicyRecovery": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testCloudActivationReceiptRejectsStaleDisclosureRevision": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testCloudActivationReceiptRoundTripsConfirmedGrants": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testCloudSetupIsPrimaryAndOfflineSetupRemainsAvailable": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testCoordinatorSuccessfulInstallPersistsPreparedModelAndOpensFirstWin": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testCoordinatorSwitchRecoveryToFastUpdatesChosenModelAndReentersInstall": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testEvaMascotAssetsAreBundled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testEvaMascotPlacementResolverMapsCoreProductStates": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testEvaMascotPlacementResolverMapsOnboardingAndCoachingStates": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testEvaMascotPlacementResolverMapsRiskTimelineAndMilestoneStates": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testEvaMascotSizeTiersStayInExpectedRanges": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testHomePromptChipsAppendGuidePromptsWithoutDuplicateIDsOrSubmissions": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testHomePromptChipsLeadWithCuratedOrderThenRemainingGuidePrompts": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testHomePromptChipsUseCuratedAndInheritedGuideIcons": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testInstallEstimatorKeepsEtaCalculatingUntilProgressStabilizes": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testLeadingNavigationRoutesRecoveryToModelChoice": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testMascotPersonaCatalogContainsEvaAndSpritePersonas": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testMascotPlacementResolverMapsSpriteAnimations": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testMascotSpriteAssetsAreBundled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testMascotSpriteProviderClearsDecodedCaches": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testMascotSpriteSheetContract": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testProviderChoiceDoesNotAutoResumeCloudAfterOfflineSelection": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaActivationTests.testStarterReplacementMatchesOnlyOriginalDraftAndThread": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testDisabledCloudDoesNotHydrateOrActivate": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testDisablingDuringActivationDrainsWorkAndDoesNotPublishReady": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testExistingAppleSessionRequiresRecoveryWithoutCreatingGuest": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testFreshInstallWaitsForConsentThenJoinsActivationAcrossEntryPoints": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testInterruptedActivationUsesStoredRestrictionsAndBacksOff": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testMigratesOldRestrictionsEvenWhenDisclosureRevisionIsStale": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaAutomaticActivationTests.testMissingAgeMetadataDoesNotBlockReadyAccount": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaClayStyleTests.testEvaClayActionColorsReadInBothAppearances": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaClayStyleTests.testEvaClayIncreasedContrastKeepsCardsDarkAndSeparated": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaClayStyleTests.testEvaClaySurfacesResolveDarkAndReadable": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaPlaybackCompletionTrackerTests.testEarlyBufferCompletionWaitsForTheStreamToEndAndResetClearsState": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaPlaybackCompletionTrackerTests.testFinishesImmediatelyWhenStreamContainsNoPlayableFrames": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "EvaPlaybackCompletionTrackerTests.testFinishesOnlyAfterTheLastScheduledBufferCompletes": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HabitDetailStyleTests.testHabitDetailBackgroundStopsResolveDark": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HabitDetailStyleTests.testHabitDetailDarkSeparatorsAndSelectionRingsRemainVisible": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HabitDetailStyleTests.testHabitDetailEditorSurfacesMaintainTextContrast": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testBrighterScenesNeedAtLeastAsMuchScrim": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testContrastRatioIsSymmetricAndBounded": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testFallbackSharesTheHeroGeometry": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testHeroRadiusIsTheSharedSilhouette": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testHeroRadiusSitsBetweenCardAndModal": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testLargeTextFloorIsNeverStricterThanBodyText": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testLuminanceEndpoints": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testScrimAlwaysReachesTheBodyTextFloor": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testScrimClearsTheFloorForSecondaryInkToo": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testScrimIsSizedForTheBrightestSceneStopNotTheCanvas": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testSpecularRimDefaultsToItsDepthRadius": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HeroSurfaceTests.testSpecularRimIsAbsentFromWells": [
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testLongTaskCopyWrapsInsideNarrowCardAtDefaultTextSize": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testMissingUserMediaKeepsMediaPrecedenceAndNativeExcerpt": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testMountedPreviewPreservesInjectedRouterAndLayoutState": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testPreviewDependencyBoundaryHasNoDomainIOOrTimers": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testProtectedAndDeletedSourcesDoNotRenderSensitivePayloadOrScene": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testRenderingTaskStatesNeverInvokesMutationOrNavigationCallbacks": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardIsolationTests.testWarmArtworkLoadReusesPreparedImageAndKeepsAppearanceSeparate": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testAccessibilityPreviewRemainsMeasurableForEveryKind": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testAmbientExemplarReview": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testExportInstrumentedElementSpecifications": [
+        "2 skipped"
+      ],
+      "HomeCardPresentationTests.testFeatureAndCardArtworkHaveIndependentCacheIdentities": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testFeatureHeaderArtworkAndNormalSizeReview": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testGlassAndSolidTilesHaveEqualIntrinsicHeights": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testPairedAndSolitaryCardsUseProductionFramePlanner": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testPreviewDimensionsAndRenderEvidence": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testProductionAdapterAndPreviewGeometryParity": [
+        "2 failed",
+        "5 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testRegistryCoverageAndDeterministicFixtures": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testSceneImagePreparationIsCoalescedAndReused": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testSelectedSizeLivesInDraftAndCancelRestoresLayout": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testTileHasNoIllustrationAndKeepsNativeBoundsInBothDirections": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeCardPresentationTests.testUnsupportedSizeCannotEnterDraft": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeQuietDayTests.testHidingAnEmptyCardPreservesRefreshAndReappearance": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeQuietDayTests.testOnlyConfirmedEmptyAutomaticCardsDisappear": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeTaskAgendaProjectionTests.testBuildReturnsDeduplicatedOverdueThenSelectedDayDeadlines": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeTaskAgendaProjectionTests.testBuildUsesCalendarDayBoundariesAcrossDaylightSavingTime": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeTaskAgendaProjectionTests.testChangingSelectedDateMovesEarlierDeadlineIntoOverdueBucket": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeUpNextItemTests.testATaskOnBothThePlanAndTheAgendaAppearsOnce": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeUpNextItemTests.testDropsAnInternalBlockThatReappearsAsACommitment": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeUpNextItemTests.testShowsWhatIsAheadTodaySoonestFirstIncludingWhatIsUnderWay": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "HomeUpNextItemTests.testUntimedTasksStayInTodayWithoutAnUpNextPlaceholder": [
+        "2 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testAIChatModeRouterDisplayNameStripsProviderPrefixesCaseInsensitively": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testAIChatModeRouterDoesNotMarkIdealSelectionAsFallback": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testAIChatModeRouterDoesNotPromptDownloadWhenUnsupportedModelsAreAlreadyInstalled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testAIChatModeRouterUsesGenericInstallBannerWhenNoModelsAreInstalled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testAvailableModelsContainsExpandedLocalModelCatalog": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testBonsaiMetadataUsesDedicatedBudgetAndTuning": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testBonsaiUsesNoExtraStopTokens": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testClaudeDistilledModelTracksRequestedSourceModel": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testCompactModelDisplayNameSupportsBonsaiProviderPrefix": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testCompatibilityReflectsCurrentRuntimeSupport": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testDefaultModelIsQwenPointSix": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testInstallCatalogGroupsTextModelsBySection": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testOptiQModelMetadataIsExposed": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPersistedModelNormalizationRemovesOldMultimodalModelEntries": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPersistedModelNormalizationRemovesUnsupportedLegacyModels": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPreferredActiveModelNamePrefersDefaultModelWhenBothAreInstalled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPreferredActiveModelNameSkipsTemporarilyUnavailableModels": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPreferredActiveModelNameUsesBestInstalledTextModelWhenDefaultMissing": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptHistoryDoesNotInjectRecapEvenForFullStrategy": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptHistoryDropsTemplateGarbage": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptHistoryIncludesSlashCommandSummary": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptHistoryRespectsTokenBudgetAndKeepsLatestSuffix": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptHistoryWithoutRecapDropsOldestTurnFirst": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptMigrationPreservesCustomPrompt": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptMigrationUpdatesLegacyBuiltInPromptOnly": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testPromptMigrationUpdatesPreviousBuiltInDefaultPrompt": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testResolvedBudgetUsesDedicatedBonsaiTokenBudget": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testResolvedBudgetUsesProvidedModelRatherThanDefaultModel": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testSmokeMeasuresFirstCallbackAndRequiresCompleteSample": [
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testSmokePinsOfflineModelWithoutWritingPreferences": [
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testSmokeTesterClassifiesCatalogEntries": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testSmokeTesterRunCapturesSuccessMetrics": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testSmokeTesterRunClearsDiagnosticsOnFailure": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMModelRegistryTests.testSystemPromptComposerPreservesTaskContextUnderOverflow": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testBackgroundUnloadCancelledWhenForegrounded": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testBackgroundUnloadTriggersAfterDelay": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testBeginUserTurnClearsCancelledOutputStateWithoutUnloadingModel": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testCancelGenerationClearsThinkingWhenNotRunning": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testCancelGenerationIfActiveCancelsEvaluator": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testDefaultBackgroundUnloadDelayIs45Seconds": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testDeferredChatEntryPrewarmCancelsBeforeExecution": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testDeferredChatEntryPrewarmDedupesMatchingRequests": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testEnsureReadyFallsBackToDefaultTextModelAfterPrepareFailure": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testEnsureReadyFallsBackToDefaultTextModelWhenSelectedModelUnsupported": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testEnsureReadySupportsQwen35TextCatalogEntry": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testEnterChatScreenTriggersImmediatePrewarm": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testExitChatScreenUnloadsImmediately": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testMemoryWarningNotificationTriggersUnload": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testNoPrewarmWhenFeatureFlagDisabled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testPrewarmEligibilityPolicyAllowsHealthyRecentRequest": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testPrewarmEligibilityPolicyBlocksThermalLowPowerStaleAndSessionPressure": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testPrewarmNormalizesRetiredCurrentModelBeforePreparing": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testPromptFocusPrewarmHonorsRequestedDelay": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testReleaseSessionSchedulesIdleUnload": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testRepeatedPrewarmSkipsAfterFirstActivation": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testSwitchModelRejectsUnknownCompatibility": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testSwitchModelRejectsUnsupportedLegacyModelName": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testSwitchModelSupportsQwen35TextCatalogEntry": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMRuntimeCoordinatorTests.testZeroDelayChatEntryPrewarmRunsImmediately": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMVisibleOutputFormatterTests.testFormatterStripsThinkBlocksAndTemplateArtifacts": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LLMVisibleOutputFormatterTests.testFormatterTrimsLongVisibleOutputToCharacterBudget": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testAmbientClockIsWindowLocalAndHandlesOverlappingEvaStreams": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testEvaIsEvictedOnTheWayOutAndStillRendersWhileSelected": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testFocusedPresentationDoesNotDisableShadersButStillStopsIdleMotion": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testFullMotionOverrideDoesNotDefeatLowPowerOrThermalGates": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testIdleMeasurementExcludesLaunchAndCountsMissedFrames": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testMotionPreferenceRespectsReduceMotionAcrossThePolicyLayer": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testMovingLightRejectsImperceptibleChanges": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testNightInkTracksTheWholeLakeAtEveryScrollPosition": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testNoComposerRootIsWrappedInAContentDistortingSignatureEffect": [
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testPresentationPreferencesDefaultToPlayfulWithFullMotionEnabled": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testRenderingPolicyHonorsComfortAndAccessibility": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicBudgetMaintainsHysteresis": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicDrawableRespectsPixelLimitAfterRounding": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicDriverSharesOnePulseAndStopsWhenEmpty": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicInteractionExpiresAndDoesNotReplayAfterInterruption": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicMailboxOnlyKeepsTheNewestPose": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicMailboxRetiresWithoutReplayingPendingWork": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicMeasurementDoesNotMixScreensOrHidePressure": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicPeakJoinsTheTwoFramesAroundTheGap": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testScenicProbeReportsSingleFiveSecondWindow": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testSharedMotionPolicyDisablesPremiumEffectsUnderEveryConstraint": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testSharedMotionPolicySeparatesFocusedAndCalmIdleMotionFromDirectInteraction": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testSignatureShaderRegistryExactlyMatchesMetalDeclarations": [
+        "8 passed",
+        "9 passed"
+      ],
+      "LifeOSFoundationContractTests.testSkyLightIsContinuousAtWaterAndWindWraps": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testAnytimeRowHoldsUntimedWorkAndWorkWhoseTimeBelongsToAnotherDay": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testCapacitySpeaksInOpenAndOverAndNamesMissingHours": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testDaySwipeCommitsOnlyForDeliberateSidewaysTravel": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testDecisionLineKeepsTheDecisionSlotPriority": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testNonworkingShadeFollowsWorkingHoursToTheMinute": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testOverloadBandSpillsPastTheLastWorkingInterval": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testRescuePoolIsOpenWorkDueBeforeToday": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testRulerNamesHoursPlainly": [
+        "11 passed"
+      ],
+      "PlanDayHeaderAndCanvasTests.testUnscheduledDrawerNamesWhatIsWaitingAndSettlesLikeTheWeeklyShelf": [
+        "11 passed"
+      ],
+      "SunriseHeaderAssetTests.testCelestialAssetsHaveTransparentOuterCorners": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "SunriseHeaderAssetTests.testCelestialDescriptorAndAssetManifestIsComplete": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "SunriseHeaderAssetTests.testCelestialPhaseFixtureParsesEveryPhaseAndRejectsUnknownValues": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "SunriseHeaderAssetTests.testPressScaleAndCelebrationTimingHonorMotionContract": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "SunriseHeaderAssetTests.testSixCelestialPhaseBoundaries": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "SunriseHeaderAssetTests.testSunriseTokensResolveDarkModeGlassAwayFromNearWhite": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "TaskDetailStyleTests.testTaskDetailBackgroundStopsResolveDark": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "TaskDetailStyleTests.testTaskDetailCapsuleAndTaskFitTonesRemainReadable": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "TaskDetailStyleTests.testTaskDetailHeroAndDisclosureSurfacesMaintainTextContrast": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ],
+      "TaskDetailStyleTests.testTaskDetailMetricTilesAndEditorRowsMaintainContrast": [
+        "1 passed",
+        "7 passed",
+        "8 passed",
+        "9 passed"
+      ]
+    },
+    "LifeBoardUITests": {
+      "LifeBoardUITests.testBacklogSearchCanRecoverFromNoMatches": [
+        "9 passed"
+      ],
+      "LifeBoardUITests.testClosedDayShowsTasksBeforeEmptyScheduleOrSetup": [
+        "5 passed",
+        "7 passed",
+        "8 passed"
+      ],
+      "LifeBoardUITests.testDepthLargeTextHeaderAndEvaPrivacy": [
+        "4 passed",
+        "8 passed"
+      ],
+      "LifeBoardUITests.testDepthNavigationAndEvaReturnToPlan": [
+        "4 passed"
+      ],
+      "LifeBoardUITests.testEvaGuideDefersDraftDecisionUntilDismissed": [
+        "2 failed",
+        "5 passed"
+      ],
+      "LifeBoardUITests.testEvaStarterProtectsAndCanReplaceAnUnsentDraft": [
+        "3 passed"
+      ],
+      "LifeBoardUITests.testEvaStartersStackAboveComposerAtLargestTextSize": [
+        "2 passed"
+      ],
+      "LifeBoardUITests.testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture": [
+        "10 passed"
+      ],
+      "LifeBoardUITests.testFoundationEvaComposerClearsDockAndKeyboard": [
+        "4 passed"
+      ],
+      "LifeBoardUITests.testFoundationEvaComposerClearsDockAtLargestAccessibilitySize": [
+        "4 passed"
+      ],
+      "LifeBoardUITests.testFoundationEvaKeyboardBarAndCommandDraft": [
+        "4 passed"
+      ],
+      "LifeBoardUITests.testFoundationEvaTapWhileTypingStillActs": [
+        "4 passed"
+      ],
+      "LifeBoardUITests.testFoundationHomeHabitCardOpensTheFullHabitScreen": [
+        "2 passed",
+        "7 passed"
+      ],
+      "LifeBoardUITests.testFoundationHomeLongTaskCardRemainsReachableAcrossItsFullScrollRange": [
+        "2 failed",
+        "5 passed"
+      ],
+      "LifeBoardUITests.testFoundationHomePrimaryActionsUseTypedNativeDestinations": [
+        "5 failed",
+        "6 passed",
+        "8 passed"
+      ],
+      "LifeBoardUITests.testFoundationHomeWeeklyReflectionUsesTypedProtectedRoute": [
+        "9 passed"
+      ],
+      "LifeBoardUITests.testFoundationRootsAndCaptureRemainReachableAtLargestAccessibilitySize": [
+        "9 passed",
+        "10 passed",
+        "11 passed"
+      ],
+      "LifeBoardUITests.testOpenDayOffersBlockComposer": [
+        "5 passed",
+        "7 passed"
+      ],
+      "LifeBoardUITests.testPlanDayControlsClearDateAndCapacityAtLargestTextSize": [
+        "11 passed"
+      ],
+      "LifeWeaveOnboardingUITests.testBackDoesNotDestroyAnAnswer": [
+        "9 passed"
+      ],
+      "LifeWeaveOnboardingUITests.testEvaDataUseIsOneTapFromReady": [
+        "4 passed"
+      ],
+      "LifeWeaveOnboardingUITests.testLifeMapIsSummarisedRatherThanExploded": [
+        "9 passed"
+      ],
+      "TaskCreationTests.testAddTaskCTAEnablesAfterTypingTitle": [
+        "9 passed"
+      ],
+      "TaskCreationTests.testKeyboardDoneWithEmptyTitleDoesNotDismissSheet": [
+        "9 passed"
+      ],
+      "WellnessCaptureUITests.testBodyCaptureComposerRendersItsControlsOnEveryPresentation": [
+        "9 passed"
+      ]
+    }
+  }
+}

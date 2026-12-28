@@ -15,11 +15,16 @@ products=(root/sys.argv[1]/'Build/Products').resolve()
 source=max(products.glob('*.xctestrun'),key=lambda p:p.stat().st_mtime)
 data=plistlib.loads(source.read_bytes())
 revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-sources=sorted((root/'LifeBoard').rglob('*.swift'))
-signature=hashlib.sha256(b''.join(str(p.relative_to(root)).encode()+p.read_bytes() for p in sources)).hexdigest()
+sources=sorted(p for p in (root/'LifeBoard').rglob('*') if p.is_file() and p.suffix in ('.swift','.png','.webp','.metal','.jpg','.pdf'))
+compiled=sorted(p for p in (products/'Debug-iphonesimulator'/'LifeBoard.app').glob('*') if p.name in ('Assets.car','LifeBoard','LifeBoard.debug.dylib','default.metallib'))
+if not any(x.name=='Assets.car' for x in compiled): raise SystemExit('Missing compiled artwork catalog')
+sources.extend(compiled + [root/"HeroWelcomeHighCompressMb.mp4"] + list((root/"LifeBoard").rglob("*.json")))
+signature=hashlib.sha256(b''.join(str(p.relative_to(root) if p.is_relative_to(root) else p.name).encode()+hashlib.sha256(p.read_bytes()).digest() for p in sources)).hexdigest()
+out=pathlib.Path(os.environ.get('LIFEBOARD_EVIDENCE_OUTPUT', root/'build'/'proof'/(revision[:9]+'-'+signature[:12]))).resolve()
+print(f'Saving artwork evidence in {out}')
 environment={
  'LIFEBOARD_CAPTURE_PRODUCTION_ROUTES':'1',
- 'LIFEBOARD_EVIDENCE_OUTPUT':str(root/'docs/design/home-cards/production-routes'),
+ 'LIFEBOARD_EVIDENCE_OUTPUT':str(out),
  'LIFEBOARD_EVIDENCE_ROUTES':os.environ.get('LIFEBOARD_EVIDENCE_ROUTES','home'),
  'LIFEBOARD_EVIDENCE_ARRANGEMENTS':os.environ.get('LIFEBOARD_EVIDENCE_ARRANGEMENTS','paired,solitary,mixed,lowEnergy'),
  'LIFEBOARD_EVIDENCE_APPEARANCES':os.environ.get('LIFEBOARD_EVIDENCE_APPEARANCES','light,dark'),

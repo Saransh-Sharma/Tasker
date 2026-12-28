@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 
@@ -186,6 +185,8 @@ struct ProjectRouteView: View {
                     milestoneTitle = ""
                     showsMilestoneComposer = true
                 }
+                .tint(Color(SemanticColorTokens.foundationSunInk))
+                .frame(minHeight: 44)
                 .font(.subheadline.weight(.semibold))
             }
             if snapshot.milestones.isEmpty {

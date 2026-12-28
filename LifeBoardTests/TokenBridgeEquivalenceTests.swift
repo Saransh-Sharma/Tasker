@@ -86,9 +86,9 @@ final class TokenBridgeEquivalenceTests: XCTestCase {
         )
         XCTAssertGreaterThan(TokenBridge.mappedCount, 0)
         XCTAssertEqual(
-            TokenBridge.divergentEntries.count, 6,
+            TokenBridge.divergentEntries.count, 4,
             """
-            Measured 2026-08-29: of 13 statics with a role, 7 now resolve identically. \
+            Measured 2026-12-29: of 13 statics with a role, 9 now resolve identically. \
             A change here means the palette moved — read the notes, do not just bump the number.
 
             Was 9. Three converged deliberately when the clay material was reseated: \
@@ -99,7 +99,10 @@ final class TokenBridgeEquivalenceTests: XCTestCase {
             equal by ClayMaterialContrastTests.testClayPlanesAgreeAcrossBothColourVocabularies, \
             which asserts they *must* match rather than recording that they happen to.
 
-            The 6 that remain are genuine open decisions, not debt to close blindly.
+            Then 6. inkSecondary and inkTertiary converged when the semantic roles \
+            began reading the foundation statics, one contrast contract for small text.
+
+            The 4 that remain are genuine open decisions, not debt to close blindly.
             """
         )
     }

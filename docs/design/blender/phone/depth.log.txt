@@ -1,0 +1,2 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-27 03:32:10.744 Df LifeBoard[37084:1f343a] (Foundation) ScenicView presented first frame at (590.0, 1278.0)

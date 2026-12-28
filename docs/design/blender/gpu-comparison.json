@@ -1,0 +1,96 @@
+{
+  "gpu": "Apple M4",
+  "scope": "Offscreen compute only. Median of 18 phase and trial medians and median of their p95s. No SwiftUI, asset loading, compositing, or presentation.",
+  "samplesPerRun": 60,
+  "phases": [
+    "Dawn",
+    "GoldenHour",
+    "Midday",
+    "Morning",
+    "Night",
+    "Twilight"
+  ],
+  "trials": 3,
+  "trialOrder": [
+    "previous/current",
+    "current/previous",
+    "previous/current"
+  ],
+  "previousShader": "0e1f96ed0f769d19c4e85a713061c8703d5445024c0e38259e5f30c56f826f10",
+  "currentShader": "1763473eadcfcd0c55599892d6ad4e9df34e48736ec89abe026fd91fd83792b7",
+  "interactionSmokeCases": 36,
+  "measurements": [
+    {
+      "pixels": "590×1278",
+      "mode": "spatial",
+      "previous": {
+        "medianMs": 0.206,
+        "medianOfP95Ms": 1.019
+      },
+      "current": {
+        "medianMs": 0.2055,
+        "medianOfP95Ms": 1.133
+      }
+    },
+    {
+      "pixels": "590×1278",
+      "mode": "temporal",
+      "previous": {
+        "medianMs": 0.2705,
+        "medianOfP95Ms": 1.204
+      },
+      "current": {
+        "medianMs": 0.259,
+        "medianOfP95Ms": 1.089
+      }
+    },
+    {
+      "pixels": "590×1278",
+      "mode": "temporal + scroll shutter",
+      "previous": {
+        "medianMs": 0.2765,
+        "medianOfP95Ms": 1.4205
+      },
+      "current": {
+        "medianMs": 0.272,
+        "medianOfP95Ms": 1.2245
+      }
+    },
+    {
+      "pixels": "393×852",
+      "mode": "spatial",
+      "previous": {
+        "medianMs": 0.146,
+        "medianOfP95Ms": 0.69
+      },
+      "current": {
+        "medianMs": 0.148,
+        "medianOfP95Ms": 0.7565
+      }
+    },
+    {
+      "pixels": "393×852",
+      "mode": "temporal",
+      "previous": {
+        "medianMs": 0.177,
+        "medianOfP95Ms": 0.8
+      },
+      "current": {
+        "medianMs": 0.173,
+        "medianOfP95Ms": 0.894
+      }
+    },
+    {
+      "pixels": "393×852",
+      "mode": "temporal + scroll shutter",
+      "previous": {
+        "medianMs": 0.1805,
+        "medianOfP95Ms": 0.7965
+      },
+      "current": {
+        "medianMs": 0.183,
+        "medianOfP95Ms": 0.9165
+      }
+    }
+  ]
+}

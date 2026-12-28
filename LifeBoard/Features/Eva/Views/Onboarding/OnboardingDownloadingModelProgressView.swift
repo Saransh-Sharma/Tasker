@@ -173,7 +173,7 @@ struct OnboardingDownloadingModelProgressView: View {
             }
         }
         .padding()
-        .background(Color.lifeboard(.bgCanvas))
+        .background { FeatureScenicCanvas(.evaConversation) }
         .navigationTitle("Download models")
         .toolbar(canContinue ? .hidden : .visible)
         .navigationBarBackButtonHidden()

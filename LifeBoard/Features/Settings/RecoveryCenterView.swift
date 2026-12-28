@@ -47,6 +47,8 @@ struct RecoveryCenterView: View {
 
                 diagnosticsRow
             }
+            .padding(16)
+            .lifeBoardClaySurface(.resting)
             .padding(.horizontal, spacing.screenHorizontal)
             .padding(.vertical, spacing.cardStackVertical)
         }

@@ -222,12 +222,25 @@ final class ShareCaptureModel: ObservableObject {
 }
 
 struct ShareCaptureView: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @ObservedObject var model: ShareCaptureModel
     @FocusState private var titleFocused: Bool
 
     var body: some View {
         NavigationStack {
             content
+                .scrollContentBackground(.hidden)
+                .background {
+                    Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
+                    if !reduceTransparency && contrast == .standard {
+                        LinearGradient(colors: [.clear, Color.teal.opacity(0.10)], startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea()
+                        RadialGradient(colors: [Color.orange.opacity(0.16), .clear],
+                                       center: UnitPoint(x: 0.72, y: 0.10), startRadius: 0, endRadius: 240)
+                            .ignoresSafeArea()
+                    }
+                }
                 .navigationTitle("Save to LifeBoard")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

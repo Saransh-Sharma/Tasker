@@ -1,0 +1,91 @@
+{
+  "platform": "iPhone 16 Simulator",
+  "source": "Seeded workspace, fixed environmental time",
+  "build": {
+    "LifeBoard.debug.dylib": "ca03ebf8e604acb29b5bb69a6b30b13f2dd1ecb7a5ffc604df0c77872ee4cb63",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "captures": {
+    "home-morning-light-mixed.png": {
+      "scene": "home",
+      "phase": "morning",
+      "appearance": "light",
+      "sha256": "90b26c25b67adf56cbbc4a2acd90b5914ca4acccf3acfd4821250a926f97f911",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "home-night-dark-mixed.png": {
+      "scene": "home",
+      "phase": "night",
+      "appearance": "dark",
+      "sha256": "542cdb2ef7c48dbbfd9459269eea763a11d16a43d35a055aeaa2326cf41809c9",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "eva-dawn-light-mixed.png": {
+      "scene": "eva",
+      "phase": "dawn",
+      "appearance": "light",
+      "sha256": "a5534274cfa004662bfbf8476d49cf08b29e191f2a03c9bea06f95443a9f8921",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "care-morning-light-mixed.png": {
+      "scene": "care",
+      "phase": "morning",
+      "appearance": "light",
+      "sha256": "134a366f1637997ccc1396b74b60f30ed365295f8ef5231f836f4c68845f05fe",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "plan-morning-light-mixed.png": {
+      "scene": "plan",
+      "phase": "morning",
+      "appearance": "light",
+      "sha256": "b6318d57794c7de919dc0bbb8ba4b52d59ff1c990a9d87439da32651dcb308a8",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "settings-eva-morning-light-mixed.png": {
+      "scene": "settings-eva",
+      "phase": "morning",
+      "appearance": "light",
+      "sha256": "f0480e5639d0bbaecb56cc5f2a6b15d42e6fb28e01d9e7fe397f39b2e349daf5",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "insights-goldenHour-light-mixed.png": {
+      "scene": "insights",
+      "phase": "goldenHour",
+      "appearance": "light",
+      "sha256": "ec00845b715f10de15f8e9a0c53d12f7c21b726667ff66c636bb15f116bc85cb",
+      "size": [
+        1179,
+        2556
+      ]
+    },
+    "track-twilight-light-mixed.png": {
+      "scene": "track",
+      "phase": "twilight",
+      "appearance": "light",
+      "sha256": "fb2be6e5bfc2e83afb89fbb24792c35d6687b43f0f811e0c8a12bdb4918e6074",
+      "size": [
+        1179,
+        2556
+      ]
+    }
+  }
+}

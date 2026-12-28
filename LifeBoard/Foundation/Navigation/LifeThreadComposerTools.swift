@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import LifeBoardTranscription
 import UIKit
 import VisionKit
 
@@ -236,6 +235,17 @@ extension LifeThreadComposerHost {
     func consumeFocusRequestIfNeeded() {
         guard composer.consumeFocusRequest() else { return }
         DispatchQueue.main.async { lifeThreadComposerIsFocused = true }
+    }
+
+    /// Native placeholders stay on one line, even for a multiline draft.
+    /// Preserve the complete accessible label when the visible hint is short.
+    var visibleComposerHint: String {
+        guard dynamicTypeSize.isAccessibilitySize else { return composerPlaceholder(for: composer.destination) }
+        switch composer.destination {
+        case .home, .plan: return String(localized: "Add task")
+        case .track: return String(localized: "Log")
+        case .insights, .eva: return String(localized: "Ask Eva")
+        }
     }
 
     func composerPlaceholder(for destination: Destination) -> String {

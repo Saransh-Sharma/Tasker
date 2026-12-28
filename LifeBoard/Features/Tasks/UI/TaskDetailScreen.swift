@@ -130,7 +130,7 @@ struct TaskDetailScreen: View {
             .padding(.top, spacing.s8)
             .padding(.bottom, spacing.s32)
         }
-        .background(sunriseBackground)
+        .background { FeatureScenicCanvas(.tasks) }
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("taskDetail.view")
     }
@@ -263,7 +263,7 @@ struct TaskDetailScreen: View {
                 .lifeboardFont(.buttonSmall)
                 .foregroundStyle(Color.lifeboard.textPrimary)
                 .frame(width: 44, height: 44)
-                .lifeboardChromeSurface(cornerRadius: Theme.CornerRadius.pill, accentColor: Color.lifeboard.accentSecondary)
+                .lifeBoardWidgetGlass(.floating, cornerRadius: Theme.CornerRadius.pill)
                 .accessibilityIdentifier("taskDetail.closeButton")
                 .accessibilityLabel("Close")
             }
@@ -315,12 +315,7 @@ struct TaskDetailScreen: View {
             )
         }
         .padding(spacing.s16)
-        .lifeboardPremiumSurface(
-            cornerRadius: Theme.CornerRadius.card,
-            fillColor: Color.lifeboard.surfacePrimary,
-            accentColor: taskAccentColor,
-            level: .e2
-        )
+        .lifeBoardWidgetGlass(cornerRadius: Theme.CornerRadius.card)
         // One signature moment, after persistence: `DESIGN.md` names
         // `completionBurst` for a persisted completion and caps signature
         // moments near 800 ms. This used to stack the CPU particle
@@ -354,7 +349,7 @@ struct TaskDetailScreen: View {
             }
             .buttonStyle(DetailCapsuleButtonStyle(tone: .quiet))
         }
-        .lifeboardChromeSurface(cornerRadius: Theme.CornerRadius.card, accentColor: Color.lifeboard.accentPrimary)
+        .lifeBoardWidgetGlass(.floating, cornerRadius: Theme.CornerRadius.card)
     }
 
     private var planDisclosure: some View {
@@ -706,19 +701,6 @@ struct TaskDetailScreen: View {
         .padding(spacing.s12)
         .lifeboardDenseSurface(cornerRadius: Theme.CornerRadius.md, fillColor: style.fill, strokeColor: style.stroke)
         .accessibilityIdentifier("taskDetail.taskFitHint")
-    }
-
-    private var sunriseBackground: some View {
-        LinearGradient(
-            colors: [
-                ClayColorTokens.warmCanvas,
-                ClayColorTokens.canvas,
-                ClayColorTokens.coolCanvas
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
     }
 
     private var hasReminderBinding: Binding<Bool> {

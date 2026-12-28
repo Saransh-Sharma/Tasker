@@ -109,7 +109,7 @@ struct ChatComposerView: View {
             HStack(alignment: .bottom, spacing: 0) {
                 slashButton
 
-                TextField(composerPlaceholder, text: $prompt, axis: .vertical)
+                TextField(composerPlaceholder, text: $prompt, prompt: Text(composerPlaceholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                     .focused($isPromptFocused)
                     .textFieldStyle(.plain)
                     .font(.lifeboard(.body))
@@ -316,8 +316,8 @@ extension ChatComposerView {
             onGenerate()
         } label: {
             Image(systemName: "arrow.up")
-                .font(.lifeboard(.buttonSmall))
-                .fontWeight(.semibold)
+                .font(.subheadline.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(canSubmit ? Color.lifeboard(.accentOnPrimary) : Color.lifeboard(.textQuaternary))
             #if os(iOS) || os(visionOS)
                 .frame(width: 32, height: 32)
@@ -356,7 +356,8 @@ extension ChatComposerView {
     var stopButton: some View {
         Button(action: onStop) {
             Image(systemName: "stop.fill")
-                .lifeboardFont(.caption1)
+                .font(.caption.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Color.lifeboard(.accentOnPrimary))
             #if os(iOS) || os(visionOS)
                 .frame(width: 32, height: 32)

@@ -2,12 +2,13 @@ import SwiftUI
 
 struct FlowPromptChipsView: View {
     let prompts: [EvaStarterPrompt]
-    let reduceMotion: Bool
+    let hasDraft: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
     let onSelectPrompt: (EvaStarterPrompt) -> Void
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 138), spacing: Theme.Spacing.xs, alignment: .leading)],
+            columns: [GridItem(textSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: 146), spacing: Theme.Spacing.xs, alignment: .leading)],
             alignment: .leading,
             spacing: Theme.Spacing.xs
         ) {
@@ -21,7 +22,7 @@ struct FlowPromptChipsView: View {
                             .frame(width: 20, height: 20)
                         Text(prompt.title)
                             .font(ClayTypography.chip)
-                            .lineLimit(2)
+                            .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .foregroundStyle(ClayColorTokens.violetDeep)
@@ -30,15 +31,13 @@ struct FlowPromptChipsView: View {
                     .frame(minHeight: 44)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background {
-                        Color.clear.lifeBoardSystemGlass(
-                            .regular,
-                            in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
-                            interactive: true
-                        )
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .fill(Color(SemanticColorTokens.inkPrimary).opacity(0.07))
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Send prompt: \(prompt.submissionText)")
+                .accessibilityLabel(Text(prompt.submissionText))
+                .accessibilityHint(hasDraft ? Text("Asks before replacing your draft.") : Text("Sends this prompt to Eva."))
                 .accessibilityIdentifier("eva.guide.prompt.\(prompt.id)")
                 .lifeboardPressFeedback()
             }

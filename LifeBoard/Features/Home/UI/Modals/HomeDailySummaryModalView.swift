@@ -113,12 +113,7 @@ struct DailySummaryModalView: View {
             summaryHeroMetrics
         }
         .padding(16)
-        .lifeboardPremiumSurface(
-            cornerRadius: 16,
-            fillColor: Color.lifeboard.surfacePrimary,
-            accentColor: headerAccentColor,
-            level: .e2
-        )
+        .lifeBoardWidgetGlass(cornerRadius: 16)
     }
 
     private var summaryHeroMetrics: some View {

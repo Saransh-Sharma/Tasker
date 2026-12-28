@@ -1,0 +1,338 @@
+{
+  "previous": {
+    "LifeBoard.debug.dylib": "ca03ebf8e604acb29b5bb69a6b30b13f2dd1ecb7a5ffc604df0c77872ee4cb63",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "current": {
+    "LifeBoard.debug.dylib": "c700ddbe149eb5b953230e54376282e2b0e8f88d24bb9054ba121dcc7765d151",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "pairs": [
+    {
+      "file": "eva-dawn-light-mixed.png",
+      "category": "Accessibility XXXL",
+      "route": "eva",
+      "before": "dd120747e31bcdde7d2f50a05b8116c5a5e4152e72fce85dfc98974fbfac6119",
+      "after": "692b94ccfd45d206acf7af2ffff01786a2efb4837c3f5941d53086f468a97c76",
+      "renderBefore": "CelestialDawnBackground eva enhanced3D metal",
+      "renderAfter": "CelestialDawnBackground eva enhanced3D metal"
+    },
+    {
+      "file": "home-morning-light-mixed.png",
+      "category": "Accessibility XXXL",
+      "route": "home",
+      "before": "0424fc329aa884ae5f75c1b65b505d810934583fbb98ce6eaa30544e4b0443e8",
+      "after": "7633695acced55d9b7fdf65705615bf034d8a4808bcb0ca2337e7a28f426df19",
+      "renderBefore": "CelestialMorningBackground home enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground home enhanced3D metal"
+    },
+    {
+      "file": "track-twilight-light-mixed.png",
+      "category": "Accessibility XXXL",
+      "route": "track",
+      "before": "97118566cfd670188cb47b2f02ab49ce0fd8d1bda6b4842e71b2a4601f6da0d2",
+      "after": "8ce7b34b20522ffdfeb5baac58a01ae6a29bd2f4fab24274b724b1e4b582215c",
+      "renderBefore": "CelestialTwilightBackground track enhanced3D metal",
+      "renderAfter": "CelestialTwilightBackground track enhanced3D metal"
+    },
+    {
+      "file": "capture-morning-light-mixed.png",
+      "category": "Large",
+      "route": "capture",
+      "before": "99b9e474da6a9f8dcc1b533d3c92b902102df66c60e02aa4673dce6f19cab029",
+      "after": "7cdb57aa587a57539b836779325be8b4b77869fae4d6348ffcf46a147de9a245",
+      "renderBefore": "CelestialMorningBackground home enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground home enhanced3D metal"
+    },
+    {
+      "file": "eva-dawn-light-mixed.png",
+      "category": "Large",
+      "route": "eva",
+      "before": "a60230a91044e1e9c3d03793064813f325f46ae14522d4ce46d2f7cc7f779333",
+      "after": "8408e93c5b703f9cee4caca17e04ca71f0ee6c9449287b1e33d3b33025fefdde",
+      "renderBefore": "CelestialDawnBackground eva enhanced3D metal",
+      "renderAfter": "CelestialDawnBackground eva enhanced3D metal"
+    },
+    {
+      "file": "evaHistory-night-dark-mixed.png",
+      "category": "Large",
+      "route": "evaHistory",
+      "before": "03bb64ed61e3921cca25999c5e6ce8175ee46afef28102cdedbbdbfb92763c95",
+      "after": "c9ae27fc2317796a6938d79f4717870f4117f0ad4836750c3eb23e77011727f1",
+      "renderBefore": "CelestialNightBackground eva enhanced3D metal",
+      "renderAfter": "CelestialNightBackground eva enhanced3D metal"
+    },
+    {
+      "file": "home-morning-light-mixed.png",
+      "category": "Large",
+      "route": "home",
+      "before": "96dfdd76fd48b3d5d5419c22f918bae1653b12aa0b15d7dbd72141c570ea6438",
+      "after": "da92ee91dcbe70f4e4177a2cbf11eb06e627a55c2ce331ba3c759f404b1505b8",
+      "renderBefore": "CelestialMorningBackground home enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground home enhanced3D metal"
+    },
+    {
+      "file": "planDay-morning-light-mixed.png",
+      "category": "Large",
+      "route": "planDay",
+      "before": "0a2ade0243c0241cdeb11e372d648c34a0f1284d0338904472e5aead9d6dba0a",
+      "after": "e9eacb73734193b4e70aa93a1c64bfe2ad8698c9e5ec1e02e565b6b3dc3f3f5a",
+      "renderBefore": "CelestialMorningBackground secondary enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground secondary enhanced3D metal"
+    },
+    {
+      "file": "settings-eva-morning-light-mixed.png",
+      "category": "Large",
+      "route": "settings-eva",
+      "before": "1022e427adfe5e498fa6605abe8b77ac32bb3c1ebc79d14752c66e5c49f278d1",
+      "after": "f0480e5639d0bbaecb56cc5f2a6b15d42e6fb28e01d9e7fe397f39b2e349daf5",
+      "renderBefore": "CelestialMorningBackground secondary enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground secondary enhanced3D metal"
+    },
+    {
+      "file": "settings-lookAndFeel-morning-light-mixed.png",
+      "category": "Large",
+      "route": "settings-lookAndFeel",
+      "before": "c47da2c12076ac1b134f9296ad9d04721410cd652ee83749a9f54d0dafedfbbb",
+      "after": "07c0bf2a277fe1c1e7cb73caff5faca7bc6e5251536bc6406a0d783c6c1d05fc",
+      "renderBefore": "CelestialMorningBackground focusedPresentation enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground secondary enhanced3D metal"
+    },
+    {
+      "file": "track-twilight-light-mixed.png",
+      "category": "Large",
+      "route": "track",
+      "before": "cae664c67aaf8e74c7073fecc06e2667ad94286dfd7f3324bdf29ef480ffc006",
+      "after": "dbe8298ea1f67cdc44f6390d9b3a02274ba584b6d09a78160263934b84027318",
+      "renderBefore": "CelestialTwilightBackground track enhanced3D metal",
+      "renderAfter": "CelestialTwilightBackground track enhanced3D metal"
+    },
+    {
+      "file": "home-night-light-mixed.png",
+      "category": "beforeNight",
+      "route": "home",
+      "before": "0a0122d0339d20ebeacf8b9660593a0712bab58842d27cf3347cc0b60eb0d8bb",
+      "after": "8b20ec7145983ef098e59e9c183edf6040bfc7f95bb95393b6e52e6fac3c7264",
+      "renderBefore": "CelestialNightBackground home enhanced3D metal",
+      "renderAfter": "CelestialNightBackground home enhanced3D metal"
+    },
+    {
+      "file": "plan-night-light-mixed.png",
+      "category": "beforeNight",
+      "route": "plan",
+      "before": "765529ffa89055f2bf2c02bb15676019b341e44fa3cf2acbe91dc6925e2fb2fb",
+      "after": "711fb834739636e63129fe70768720804b577ce407b7f80445d622bae23be8b0",
+      "renderBefore": "CelestialNightBackground plan enhanced3D metal",
+      "renderAfter": "CelestialNightBackground plan enhanced3D metal"
+    },
+    {
+      "file": "track-night-light-mixed.png",
+      "category": "beforeNight",
+      "route": "track",
+      "before": "2100a7b4ac200569a243e9fb0f0089a7f4e6a0641331a70f92aff1e149af398a",
+      "after": "3ea1c54fdd7c92db7047ff6940d9f58d649a7e3a412d794fbf10bfac7dd70116",
+      "renderBefore": "CelestialNightBackground track enhanced3D metal",
+      "renderAfter": "CelestialNightBackground track enhanced3D metal"
+    },
+    {
+      "file": "insights-night-light-mixed.png",
+      "category": "beforeNight",
+      "route": "insights",
+      "before": "a02d78aadfc4cbd8a83c4206e8b8a6e6369526c938b75cdd28ecfe4a7447c1ae",
+      "after": "3450e87010ac98ecffed4726350908b2f9c669d6f72315c6d5461f745d9b243f",
+      "renderBefore": "CelestialNightBackground insights enhanced3D metal",
+      "renderAfter": "CelestialNightBackground insights enhanced3D metal"
+    },
+    {
+      "file": "eva-night-light-mixed.png",
+      "category": "beforeNight",
+      "route": "eva",
+      "before": "002006c6847fc6a122a739e7fa28dd4e871f46ae4bf9b11a47cef7e74fe66057",
+      "after": "ce1e52c5750dc73aa61bffbf5b8936f1ed6843a8e3b400cf61a8b4d67d49b042",
+      "renderBefore": "CelestialNightBackground eva enhanced3D metal",
+      "renderAfter": "CelestialNightBackground eva enhanced3D metal"
+    },
+    {
+      "file": "home-morning-light-mixed.png",
+      "category": "beforeWide",
+      "route": "home",
+      "before": "a27886f3c7f6da38f02cd692504ed31623d1d1a87ff12ef7d664c7b53d2b5cd5",
+      "after": "3885e69f9b9e6f2d339a300d52a3a236b34f7134affa85d0a2cc01f2e645e51b",
+      "renderBefore": "CelestialMorningBackground home enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground home enhanced3D metal"
+    },
+    {
+      "file": "home-morning-light-mixed.png",
+      "category": "beforeWide",
+      "route": "home",
+      "before": "a2b2c841e8f527b38e935661a8a1b0b1e0d77e88e317be789e1ba1cc2878864f",
+      "after": "6d4c3515b52b36fc6a16633b6b5b5b22cf48d13c89a20300e8ac5baf55aa329e",
+      "renderBefore": "CelestialMorningBackground home enhanced3D metal",
+      "renderAfter": "CelestialMorningBackground home enhanced3D metal"
+    },
+    {
+      "file": "eva-dawn-light-mixed.png",
+      "category": "beforeWide",
+      "route": "eva",
+      "before": "0974e2abef79aa551882591bf305f41e5352bf055de4498cbc3736b8dc19bc61",
+      "after": "cc67aeeb1fde2f7ed8ebaa9e22233bf68aa35b63e8a702abe1ba55b27c1eac5c",
+      "renderBefore": "CelestialDawnBackground eva enhanced3D metal",
+      "renderAfter": "CelestialDawnBackground eva enhanced3D metal"
+    },
+    {
+      "file": "eva-dawn-light-mixed.png",
+      "category": "beforeWide",
+      "route": "eva",
+      "before": "850e90365ac046e42ad03b27f5f263b2ad914310c92caaaced38074743c6d2a7",
+      "after": "f64a7c343149e4dbec2d0daf8d2712e90e1d212f8750af2b8a846bd129a4338d",
+      "renderBefore": "CelestialDawnBackground eva enhanced3D metal",
+      "renderAfter": "CelestialDawnBackground eva enhanced3D metal"
+    }
+  ],
+  "beforeNight": {
+    "LifeBoard.debug.dylib": "8fa15f7503b287663c4ca5b496fcff9e67c6f1ade33c957646b9e576b24d6089",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "beforeWide": {
+    "LifeBoard.debug.dylib": "12148f91a89481ca9fe564d8d7cb2300d1bad6d1052dc7163f3090af90d788f3",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "afterWide": {
+    "LifeBoard.debug.dylib": "a211903c4d5dc9e935c7a7dbc21fc76cf908a72ad12efb0d531a52166172d531",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "preview": {
+    "LifeBoard.debug.dylib": "24bc168d7e76cad2fc9838d73e4ed2820b4b88aae4dbdd6776d34be8c74df01d",
+    "Assets.car": "3f7c61c52b6ec43035978b4daa0ac9c96cd61dba02ff3f5deeda33bd5a228667",
+    "default.metallib": "b3ff21b1d53b0d7548fa4e249117c05c2da0c4239c4c865b7bce6b1e0a9a3c18"
+  },
+  "testBuild": {
+    "LifeBoard.debug.dylib": "7670dddcd92ffe9463661508ffb1479f1f90550f843b9f452a93bca1542f39e5",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "note": "First 11 pairs compare previous to current. Night and iPad pairs start at beforeNight and beforeWide respectively. All after phone stills use current. The after iPad stills use afterWide. The UI test uses testBuild.",
+  "published": {
+    "capture-open.png": "a3bc5b4113e190c728652a9aaa3a8c50b8765359fabcf7ed853474a1ec7c44a8",
+    "eva-after.png": "692b94ccfd45d206acf7af2ffff01786a2efb4837c3f5941d53086f468a97c76",
+    "eva-before.png": "dd120747e31bcdde7d2f50a05b8116c5a5e4152e72fce85dfc98974fbfac6119",
+    "focus-night.png": "d9a483d6033b2cd4d6a610219a8b5f286726ff856fe563ca8115f81e728bdda4",
+    "home-after.png": "7633695acced55d9b7fdf65705615bf034d8a4808bcb0ca2337e7a28f426df19",
+    "home-before.png": "0424fc329aa884ae5f75c1b65b505d810934583fbb98ce6eaa30544e4b0443e8",
+    "night-after.png": "8b20ec7145983ef098e59e9c183edf6040bfc7f95bb95393b6e52e6fac3c7264",
+    "night-before.png": "0a0122d0339d20ebeacf8b9660593a0712bab58842d27cf3347cc0b60eb0d8bb"
+  },
+  "patches": {
+    "home Up next": {
+      "box": [
+        20,
+        371,
+        98,
+        397
+      ],
+      "before": {
+        "low": 0.0,
+        "high": 0.0167,
+        "ratio": 1.33
+      },
+      "after": {
+        "low": 0.0,
+        "high": 0.8763,
+        "ratio": 18.53
+      }
+    },
+    "home Keep steady": {
+      "box": [
+        20,
+        529,
+        140,
+        553
+      ],
+      "before": {
+        "low": 0.0012,
+        "high": 0.0167,
+        "ratio": 1.3
+      },
+      "after": {
+        "low": 0.0012,
+        "high": 0.8845,
+        "ratio": 18.25
+      }
+    },
+    "home Up next content": {
+      "box": [
+        102,
+        403,
+        254,
+        448
+      ],
+      "before": {
+        "low": 0.0037,
+        "high": 0.0195,
+        "ratio": 1.29
+      },
+      "after": {
+        "low": 0.0167,
+        "high": 0.6618,
+        "ratio": 10.68
+      }
+    },
+    "track Care": {
+      "box": [
+        18,
+        481,
+        90,
+        514
+      ],
+      "before": {
+        "low": 0.0006,
+        "high": 0.0159,
+        "ratio": 1.3
+      },
+      "after": {
+        "low": 0.0006,
+        "high": 0.8441,
+        "ratio": 17.67
+      }
+    }
+  },
+  "beforeFocus": {
+    "LifeBoard.debug.dylib": "c2eb18141d15f5ea35fab7c43bb3d774462e8e06a67b95a8475ebba367d7fd04",
+    "Assets.car": "3e8a1636767c1567a0c7d9e5e7865b6d886c637c46b21dacc79f9b234dbdc89c",
+    "default.metallib": "55a8d7454b909d51f0cb3f70fa99c6c179ec4ce3e1cdb98f08b013fc6e02b1d9"
+  },
+  "iPadEdges": {
+    "pad2": {
+      "300": {
+        "mean": 8.369,
+        "p95": 18.333
+      },
+      "1340": {
+        "mean": 10.5,
+        "p95": 22.0
+      }
+    },
+    "pad4": {
+      "300": {
+        "mean": 0.654,
+        "p95": 1.667
+      },
+      "1340": {
+        "mean": 0.606,
+        "p95": 1.333
+      }
+    }
+  },
+  "repeatNight": [
+    "e67473bb162af72411589aa5ea8292990263c050efeffc8456884d1415535e6e",
+    "b1f6cf457aa617b1eead8a2d3aed07a6950f3c0db8b7387568e1e0bfec7af110"
+  ],
+  "releaseCandidate": "710a214",
+  "simulatorTestVersion": "2.3.0 (8)",
+  "simulatorAndPreviewVersion": "2.3.0 (8)"
+}

@@ -19,6 +19,19 @@ enum HomeReferenceClock {
         return false
         #endif
     }
+    static let recordsMotion = isProductionEvidenceEnabled &&
+        ProcessInfo.processInfo.environment["LIFEBOARD_EVIDENCE_MOTION"] == "1"
+    static let freezesArtwork = isProductionEvidenceEnabled && !recordsMotion
+    @MainActor static func fixtureDate(for project: UUID) -> Date? {
+        #if DEBUG
+        guard HomeProductionEvidenceProfile.enabled else { return nil }
+        HomeProductionEvidenceProfile.projectID = project
+        return productionEvidenceDate
+        #else
+        return nil
+        #endif
+    }
+
     static var now: Date {
         if isProductionEvidenceEnabled { return productionEvidenceDate }
         return Date()
@@ -27,6 +40,7 @@ enum HomeReferenceClock {
 
 @MainActor
 final class HomeUITestWorkspaceSeeder {
+    static var host: AppDelegate? { UIApplication.shared.delegate as? AppDelegate }
     private static var hasSeededUITestEstablishedWorkspace = false
     private static var hasSeededUITestSearchWorkspace = false
     private static var hasSeededUITestRescueWorkspace = false
@@ -131,11 +145,7 @@ final class HomeUITestWorkspaceSeeder {
                     )
                 )
 
-                #if DEBUG
-                let evidenceDate: Date? = HomeProductionEvidenceProfile.enabled ? HomeProductionEvidenceProfile.date : nil
-                #else
-                let evidenceDate: Date? = nil
-                #endif
+                let evidenceDate = HomeReferenceClock.fixtureDate(for: project.id)
                 var requests = [
                     CreateTaskDefinitionRequest(
                         id: evidenceDate == nil ? UUID() : UUID(uuidString: "E7200000-0000-4000-8000-000000000001")!,
@@ -1366,8 +1376,7 @@ final class HomeUITestWorkspaceSeeder {
                     _ = try await createTaskDefinition.executeAsync(request: request)
                 }
 
-                guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
-                      let container = appDelegate.persistentContainer else {
+                guard let container = Self.host?.persistentContainer else {
                     completion()
                     return
                 }
@@ -1848,142 +1857,3 @@ final class HomeUITestWorkspaceSeeder {
         }
     }
 }
-
-#if DEBUG
-/// Explicit production evidence profile. No synthetic view replaces a route.
-/// Canonical repositories are reset/seeded by the existing UI-test launch gate.
-@MainActor
-enum HomeProductionEvidenceProfile {
-    static var enabled: Bool { HomeReferenceClock.isProductionEvidenceEnabled }
-    static let date = HomeReferenceClock.productionEvidenceDate // 2026-09-15 09:00 UTC
-    static var arrangement: String { ProcessInfo.processInfo.environment["LIFEBOARD_EVIDENCE_ARRANGEMENT"] ?? "mixed" }
-    static var route: String { ProcessInfo.processInfo.environment["LIFEBOARD_EVIDENCE_ROUTE"] ?? "home" }
-    static var layout: DashboardLayoutValue {
-        let pairs: [(DashboardWidgetKind, WidgetSizePreset)]
-        switch arrangement {
-        case "paired": pairs = [(.care, .standard), (.routines, .standard)]
-        case "solitary": pairs = [(.care, .standard)]
-        case "actions": pairs = [(.care, .wide), (.scheduleCapacity, .wide), (.progressReflection, .wide), (.journal, .wide)]
-        default: pairs = [(.care, .standard), (.routines, .standard), (.tasks, .wide), (.journal, .tall)]
-        }
-        let placements = pairs.enumerated().map { index, item in
-            var placement = DashboardWidgetPlacementValue(
-                id: UUID(uuidString: String(format: "E7100000-0000-4000-8000-%012d", index + 1))!,
-                widgetKind: item.0.rawValue, semanticSize: item.1, ordinal: index)
-            placement.updateHomeConfiguration {
-                $0.placement.ownership = .pinned
-                $0.placement.sectionOverride = .userSpace
-                $0.placement.smartSlot = nil
-            }
-            return placement
-        }
-        return DashboardLayoutValue(id: UUID(uuidString: "E7100000-0000-4000-8000-000000000000")!,
-            mode: arrangement == "lowEnergy" ? .lowEnergy : .smart, isDefault: false,
-            createdAt: date, updatedAt: date, placements: HomeGridPackingService.normalized(placements))
-    }
-    static var placementDescriptors: [[String: String]] {
-        layout.placements.map { placement in
-            [
-                "id": placement.id.uuidString,
-                "widgetKind": placement.widgetKind,
-                "semanticSize": placement.semanticSize.rawValue,
-                "ownership": placement.ownership.rawValue
-            ]
-        }
-    }
-    static func activate(runtime: FoundationCoordinator) {
-        guard enabled else { return }
-        runtime.preferences.daypartSelection = .morning
-        runtime.router.dashboardMode = arrangement == "lowEnergy" ? .lowEnergy : .smart
-        let router = runtime.router
-        switch route {
-        case "plan": router.activateRoot(.plan)
-        case "track": router.activateRoot(.track)
-        case "insights": router.activateRoot(.insights)
-        case "eva": router.activateRoot(.eva)
-        case "journal": router.openProtectedJournalRoute(.journalSearch, in: .home)
-        case "care": router.openLeaf(.careLibrary, in: .track)
-        case "routines": router.openLeaf(.routines(.library), in: .track)
-        case "goals": router.openLeaf(.goals, in: .track)
-        case "fasting": router.openLeaf(.fasting, in: .track)
-        case "body": router.openLeaf(.wellness(.bodyMetric(.bodyMass)), in: .track)
-        case "workout": router.openLeaf(.wellness(.workouts), in: .track)
-        case "sleep": router.openLeaf(.wellness(.sleep), in: .track)
-        case "movement": router.openLeaf(.wellness(.movement), in: .track)
-        case "nutrition": router.openLeaf(.nutrition(.dailySummary), in: .track)
-        case "moment": router.openLeaf(.lifeMoments(.overview), in: .track)
-        case "capture":
-            router.activateRoot(.home)
-            runtime.captureRouter.request(kind: .task, source: .shell)
-        default: router.activateRoot(.home)
-        }
-    }
-}
-
-private struct HomeProductionPlacementFrames: PreferenceKey {
-    static let defaultValue: [String: CGRect] = [:]
-    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
-        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
-    }
-}
-struct HomeProductionPlacementEvidence: ViewModifier {
-    let id: UUID
-    func body(content: Content) -> some View {
-        content.background {
-            if HomeProductionEvidenceProfile.enabled {
-                GeometryReader { geometry in
-                    Color.clear.preference(key: HomeProductionPlacementFrames.self,
-                        value: [id.uuidString: geometry.frame(in: .global)])
-                }
-            }
-        }
-    }
-}
-struct HomeProductionEvidenceModifier: ViewModifier {
-    @State private var frames: [String: CGRect] = [:]
-    @State private var cacheSnapshot = "{}"
-    func body(content: Content) -> some View {
-        content.onPreferenceChange(HomeProductionPlacementFrames.self) { frames = $0 }
-            .overlay(alignment: .topLeading) {
-                if HomeProductionEvidenceProfile.enabled {
-                    GeometryReader { geometry in
-                        Button {
-                            if let data = try? JSONSerialization.data(withJSONObject: HomeSceneImageCache.shared.designEvidenceSnapshot, options: [.sortedKeys]) {
-                                cacheSnapshot = String(data: data, encoding: .utf8) ?? "{}"
-                            }
-                        } label: { Color.clear.frame(width: 44, height: 44) }
-                        .accessibilityIdentifier("home.evidence.cache")
-                        .accessibilityLabel("Sample artwork cache")
-                        .accessibilityValue(cacheSnapshot)
-                        Color.clear.frame(width: 1, height: 1)
-                            .accessibilityElement()
-                            .accessibilityIdentifier("home.productionEvidence.geometry")
-                            .accessibilityLabel("Production evidence geometry")
-                            .accessibilityValue(metadata(geometry))
-                    }
-                }
-            }
-    }
-    private func metadata(_ geometry: GeometryProxy) -> String {
-        func rect(_ value: CGRect) -> [Double] { [value.minX, value.minY, value.width, value.height].map(Double.init) }
-        let payload: [String: Any] = [
-            "route": HomeProductionEvidenceProfile.route,
-            "arrangement": HomeProductionEvidenceProfile.arrangement,
-            "shellFrame": rect(geometry.frame(in: .global)),
-            "contentBounds": rect(geometry.frame(in: .global)),
-            "safeArea": [geometry.safeAreaInsets.top, geometry.safeAreaInsets.leading,
-                geometry.safeAreaInsets.bottom, geometry.safeAreaInsets.trailing].map(Double.init),
-            "placements": frames.mapValues(rect),
-            "placementDescriptors": HomeProductionEvidenceProfile.placementDescriptors,
-            "sourceTaskIDs": (1...6).map { String(format: "E7200000-0000-4000-8000-%012d", $0) },
-            "sourceIdentityScope": "stable seeded repository identifiers",
-            "fixtureDate": "2026-09-15T09:00:00Z",
-            "clockScope": "all evidence-owned clocks fixed to the seeded morning fixture",
-            "rendererRevision": ProcessInfo.processInfo.environment["LIFEBOARD_EVIDENCE_RENDERER_REVISION"] ?? "unrecorded"
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
-            let text = String(data: data, encoding: .utf8) else { return "{}" }
-        return text
-    }
-}
-#endif
