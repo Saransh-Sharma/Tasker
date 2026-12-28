@@ -117,5 +117,13 @@
 - [x] Exercise Backlog search recovery, Body capture twice, weekly reflection, largest-size navigation, Life Map and empty task submission.
 - [x] Isolate the synthetic MLX smoke harness from the account and test the 5% latency and throughput comparator.
 - [ ] Run the paired synthetic workload with a fixed provisioned model on dedicated hardware.
-- [ ] Repeat the 90-second hardware launches on the latest verified preview when the iPad is available. Keep the iPhone free.
+- [x] Repeat the 90-second hardware launches on the latest verified preview on the wired iPad. Keep the iPhone free.
 - [ ] Resolve the two CI directory limits, six frozen contract differences, Watch runtime and Eva Cloud audit in their respective workstreams.
+
+## Build 9 and iPad checks
+
+- [x] Verify the latest signed preview and upgrade the wired iPad in place. Verify separate Home and Eva 90-second presentations.
+- [x] Check the repeats against independent launches and unchanged presentation, resolution and quality limits.
+- [ ] Archive a separate build 9 using the tested app code, verify the app and both extensions, and validate the distribution archive.
+- [ ] Upload and confirm processing on App Store Connect. Keep the approved version intact until the release decision.
+- [ ] Submit for review with manual release when the version is eligible.

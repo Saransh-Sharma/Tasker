@@ -192,7 +192,24 @@ On iPhone the updated Home sessions ended early, including reduced detail and an
 
 The wired 11-inch iPad Pro reported 520 × 1389 for its active scenic viewport. All six Night runs passed with drawable timestamps, nominal thermal state, normal power policy, zero replaced poses and no reduced frames. The second Home observation was a fresh launch that remained on Home while waiting to open Eva. It counts only for Home. The three Eva launches used the existing Debug initial destination option. These are process relaunches without controlled cache temperature. The variation in CPU use and the higher initial cadence on Eva warrant a matched profile. They do not qualify the phone, energy use, gesture responsiveness or local inference.
 
-The newer signed arm64 preview passed local integrity and provisioning checks. The final lock check prevented the tablet upgrade. Keep its results separate from the earlier hardware measurements.
+### Morning tablet retest on December 28
+
+After rechecking the paired, unlocked 11-inch iPad Pro, its installed app process, the profiles and the signed hashes, the latest preview replaced the previous development build in place. The tested binary was the 2.3.0 (8) Debug preview from the Plan change at `797dad9`. The later Release archive uses different version metadata and no Debug override.
+
+[Six independent launches](tablet-morning.json) alternated Home and Eva on the same wired iPad in light appearance. All six passed at 520 × 1389 with a 90-second marker and drawable timestamps. The six 83-second observation intervals contain 11,068 presentations over 498 seconds and 96 complete five-second windows. Thermal state was nominal. No run reported a replaced waiting pose or reduced detail.
+
+| Launch | Frames | Mean fps | Lowest five seconds | Worst gap in ms | GPU p95 in ms | Process CPU % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home 1 | 1,845 | 22.23 | 110 | 62.526 | 0.769 | 5.20 |
+| Eva 1 | 1,844 | 22.22 | 111 | 62.526 | 0.939 | 4.80 |
+| Home 2 | 1,844 | 22.22 | 111 | 62.526 | 0.826 | 6.26 |
+| Eva 2 | 1,845 | 22.23 | 111 | 62.526 | 0.954 | 5.36 |
+| Home 3 | 1,845 | 22.23 | 111 | 62.526 | 0.839 | 6.38 |
+| Eva 3 | 1,845 | 22.23 | 110 | 62.526 | 0.939 | 5.90 |
+
+For Home 1 the [frame comparison](../validation.md#compare-successive-launches) gives 44.723 ms between offers, a 0.007 ms decrease in offer-to-callback duration and a 17.810 ms increase in presentation time relative to the callback. Together these yield the 62.526 ms peak. Across the six peak pairs this last change ranged from 17.444 to 18.488 ms. The corresponding offer-to-callback changes were all under 0.45 ms in magnitude. These pairs do not reproduce the old simulator stall. They do not justify changing the 45 ms clock or display quality.
+
+The earlier Night and current Morning runs differ in phase and cache history. No controlled improvement in power or CPU is inferred. Each trial started a new process, without flushing caches. Separate cold and warm qualification, unplugged energy, device gestures, restoration under pressure and fixed local inference remain open. Keep Atmosphere as the Release default.
 
 ## Third simulator sweep
 
