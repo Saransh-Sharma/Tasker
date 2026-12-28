@@ -1095,14 +1095,13 @@ extension PlanStore {
 
     private func synchronizeFocusPresentation(_ session: FocusSessionV2) async {
         let title = focusTitle(for: session)
-        let liveActivitiesAvailable = await FocusLiveActivityCoordinator.shared.synchronize(
+        _ = await FocusLiveActivityCoordinator.shared.synchronize(
             session: session,
             title: title
         )
         await FocusNotificationFallbackCoordinator.shared.synchronize(
             session: session,
-            title: title,
-            liveActivitiesAvailable: liveActivitiesAvailable
+            title: title
         )
     }
 

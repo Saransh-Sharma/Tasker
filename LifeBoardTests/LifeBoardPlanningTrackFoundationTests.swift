@@ -269,32 +269,31 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(session.focusedDuration(), 0)
     }
 
-    func testFocusNotificationFallbackOnlySchedulesForAuthorizedRunningSessionsWithoutLiveActivities() {
+    /// A Live Activity counts down; it does not alert. The end alert is
+    /// scheduled with or without one, so a countdown never ends in silence.
+    func testFocusEndAlertIsScheduledForEveryAuthorizedRunningSession() {
         let now = Date(timeIntervalSince1970: 1_000)
         let running = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-300))
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: running,
                 now: now,
-                liveActivitiesAvailable: false,
                 notificationsAuthorized: true
             ),
             .schedule(after: 1_500)
         )
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: running,
                 now: now,
-                liveActivitiesAvailable: true,
                 notificationsAuthorized: true
             ),
-            .cancel
+            .schedule(after: 1_500)
         )
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: running,
                 now: now,
-                liveActivitiesAvailable: false,
                 notificationsAuthorized: false
             ),
             .cancel
@@ -303,10 +302,9 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         var paused = running
         paused.state = .paused
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: paused,
                 now: now,
-                liveActivitiesAvailable: false,
                 notificationsAuthorized: true
             ),
             .cancel
@@ -317,6 +315,12 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 4_000)
         let expired = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-1_801))
         XCTAssertEqual(FocusStartupRepairPolicy.commandKind(for: expired, now: now), .pause)
+
+        // Five hours after a 30-minute session with a 10-minute pause, the
+        // record says 30 minutes.
+        var forgotten = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-18_000), accumulatedPauseDuration: 600)
+        forgotten.pausedAt = FocusStartupRepairPolicy.plannedEnd(for: forgotten)
+        XCTAssertEqual(forgotten.focusedDuration(at: now), 1_800)
 
         var paused = expired
         paused.state = .paused

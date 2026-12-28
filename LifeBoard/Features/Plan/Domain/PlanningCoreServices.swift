@@ -885,11 +885,10 @@ public actor FocusSessionCommands {
 
     private func synchronizePresentation(_ session: FocusSessionV2) async {
         let title = await Self.presentationTitle(for: session, companion: try? await companionStore.companion(sessionID: session.id), resolver: titleResolver)
-        let liveActivitiesAvailable = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
+        _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
         await FocusNotificationFallbackCoordinator.shared.synchronize(
             session: session,
-            title: title,
-            liveActivitiesAvailable: liveActivitiesAvailable
+            title: title
         )
     }
 }

@@ -270,15 +270,15 @@ final class FoundationDomainMaintenance {
             if domains.contains(.focus) { do {
                 var session = try await planning.activeSession()
                 if let current = session, let repair = FocusStartupRepairPolicy.commandKind(for: current, now: now) {
-                    if let focusCommands, repair == .pause { session = try await focusCommands.pause(sessionID: current.id).session }
-                    else { session = try await planning.handle(.init(sessionID: current.id, kind: repair, occurredAt: now)) }
+                    if let focusCommands, repair == .pause { session = try await focusCommands.pause(sessionID: current.id, at: FocusStartupRepairPolicy.plannedEnd(for: current)).session }
+                    else { session = try await planning.handle(.init(sessionID: current.id, kind: repair, occurredAt: FocusStartupRepairPolicy.plannedEnd(for: current))) }
                     changed = true
                 }
                 await FocusLiveActivityCoordinator.shared.endOrphanedActivities(except: session?.id)
                 if let session {
                     let title = try await planning.focusTaskTitle(taskID: session.taskID) ?? "Protected focus"
-                    let available = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
-                    await FocusNotificationFallbackCoordinator.shared.synchronize(session: session, title: title, liveActivitiesAvailable: available)
+                    _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
+                    await FocusNotificationFallbackCoordinator.shared.synchronize(session: session, title: title)
                     if session.state == .running {
                         let deadline = now.addingTimeInterval(max(0.1, session.targetDuration - session.focusedDuration(at: now)))
                         deadlines[.focus] = min(deadlines[.focus] ?? end, deadline)

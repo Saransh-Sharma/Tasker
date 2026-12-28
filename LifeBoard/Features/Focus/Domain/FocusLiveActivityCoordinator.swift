@@ -9,15 +9,15 @@ enum FocusNotificationFallbackDecision: Equatable {
     case cancel
 }
 
-enum FocusNotificationFallbackPolicy {
+/// Every running countdown gets an end alert. A Live Activity shows the time
+/// left but makes no sound, so relying on it let sessions end unnoticed.
+enum FocusEndAlertPolicy {
     static func decision(
         for session: FocusSessionV2,
         now: Date,
-        liveActivitiesAvailable: Bool,
         notificationsAuthorized: Bool
     ) -> FocusNotificationFallbackDecision {
-        guard liveActivitiesAvailable == false,
-              notificationsAuthorized,
+        guard notificationsAuthorized,
               session.state == .running else { return .cancel }
         let remaining = session.targetDuration - session.focusedDuration(at: now)
         return remaining > 0 ? .schedule(after: remaining) : .cancel
@@ -93,6 +93,12 @@ enum FocusStartupRepairPolicy {
         // Continue Later, or Abandon when LifeBoard becomes active again.
         return .pause
     }
+
+    /// Pausing "now" counted every hour after the timer ended as focus. The
+    /// session stops where it was planned to; Resume adds any extra time.
+    static func plannedEnd(for session: FocusSessionV2) -> Date {
+        session.startedAt.addingTimeInterval(session.accumulatedPauseDuration + session.targetDuration)
+    }
 }
 
 actor FocusNotificationFallbackCoordinator {
@@ -106,7 +112,6 @@ actor FocusNotificationFallbackCoordinator {
     func synchronize(
         session: FocusSessionV2,
         title: String,
-        liveActivitiesAvailable: Bool,
         now: Date = Date()
     ) async {
         let settings = await center.notificationSettings()
@@ -128,10 +133,9 @@ actor FocusNotificationFallbackCoordinator {
             await schedulePomodoroPhases(for: session, prefix: phasePrefix, now: now)
         }
 
-        guard case let .schedule(delay) = FocusNotificationFallbackPolicy.decision(
+        guard case let .schedule(delay) = FocusEndAlertPolicy.decision(
             for: session,
             now: now,
-            liveActivitiesAvailable: liveActivitiesAvailable,
             notificationsAuthorized: authorized
         ) else { return }
 
@@ -317,11 +321,10 @@ enum FocusLiveActivityDeepLink {
 enum FocusLiveActivityCommandRunner {
     static func run(_ command: FocusSessionCommand, repository: CoreDataPlanningRepository) async throws {
         let session = try await repository.handle(command)
-        let liveActivitiesAvailable = await FocusLiveActivityCoordinator.shared.synchronize(session: session)
+        _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session)
         await FocusNotificationFallbackCoordinator.shared.synchronize(
             session: session,
-            title: "Focus session",
-            liveActivitiesAvailable: liveActivitiesAvailable
+            title: "Focus session"
         )
         await MainActor.run {
             // Plan and Focus reload what the Lock Screen just changed.
