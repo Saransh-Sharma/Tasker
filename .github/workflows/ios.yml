@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   guardrails:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -144,7 +144,7 @@ jobs:
         run: bash scripts/check-flowctl-policy.sh
 
   unit-tests:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 180
     needs: guardrails
     steps:
@@ -206,7 +206,7 @@ jobs:
           if-no-files-found: warn
 
   screenshot-smoke:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 120
     needs: guardrails
     strategy:
@@ -278,7 +278,7 @@ jobs:
             -only-testing:LifeBoardUITests/LifeBoardUITests/testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture
 
   perf-gate:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 30
     needs: guardrails
     steps:
