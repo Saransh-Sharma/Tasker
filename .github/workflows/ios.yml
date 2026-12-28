@@ -130,17 +130,11 @@ jobs:
             done
           done
 
-      - name: Install flowctl
+      - name: Verify flowctl restrictions and any configured distribution
         env:
           FLOWCTL_DOWNLOAD_URL: ${{ secrets.FLOWCTL_DOWNLOAD_URL }}
           FLOWCTL_DOWNLOAD_SHA256: ${{ secrets.FLOWCTL_DOWNLOAD_SHA256 }}
-          FLOWCTL_ALLOW_SHIM: "0"
-        run: bash scripts/install_flowctl.sh
-
-      - name: Verify flowctl availability
-        env:
-          FLOWCTL_ALLOW_SHIM: "0"
-        run: bash scripts/verify_flowctl.sh
+        run: bash scripts/check-flowctl-policy.sh
 
   unit-tests:
     runs-on: macos-latest
