@@ -552,6 +552,28 @@ final class LLMRuntimeCoordinatorTests: XCTestCase {
         XCTAssertEqual(prepareCallCount, 0)
     }
 
+    func testCancelledSleeperCannotClearReplacementPrewarm() async {
+        V2FeatureFlags.llmChatPrewarmMode = .adaptiveOnDemand
+        let defaults = UserDefaults(suiteName: "LLMRuntimeCoordinatorTests.Replace.\(UUID().uuidString)")!
+        configureInstalledCurrentModel(qwenPointSixName, defaults: defaults)
+        let unexpected = expectation(description: "Cancelled replacement must not load a model")
+        unexpected.isInverted = true
+        let coordinator = LLMRuntimeCoordinator(
+            defaults: defaults,
+            prepareHandler: { _ in
+                unexpected.fulfill()
+                return LLMEvaluator.PrepareResult(wasAlreadyLoaded: false)
+            },
+            registerLifecycleObservers: false
+        )
+        coordinator.requestChatEntryPrewarm(trigger: "first", delaySeconds: 5)
+        await _Concurrency.Task.yield()
+        coordinator.requestChatEntryPrewarm(trigger: "replacement", delaySeconds: 0.25)
+        try? await _Concurrency.Task.sleep(nanoseconds: 30_000_000)
+        coordinator.cancelDeferredPrewarm(reason: "screen_disappeared")
+        await fulfillment(of: [unexpected], timeout: 0.4)
+    }
+
     func testDeferredChatEntryPrewarmDedupesMatchingRequests() async {
         V2FeatureFlags.llmChatPrewarmMode = .adaptiveOnDemand
         let defaults = UserDefaults(suiteName: "LLMRuntimeCoordinatorTests.DeferredDedup.\(UUID().uuidString)")!
