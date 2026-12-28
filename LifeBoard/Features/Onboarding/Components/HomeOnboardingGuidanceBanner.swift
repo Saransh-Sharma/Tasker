@@ -22,13 +22,11 @@ struct HomeOnboardingGuidanceBanner: View {
                     .foregroundStyle(OnboardingTheme.textSecondary)
                 if state.isInvitation {
                     HStack(spacing: 12) {
-                        Button(String(localized: "Set up"), action: onStart)
-                            .lifeboardFont(.callout)
-                            .frame(minHeight: 44)
+                        // The 44 pt frame belongs in the label: outside the
+                        // button it adds space without adding a tap target.
+                        Button(action: onStart) { actionLabel(String(localized: "Set up")) }
                             .accessibilityIdentifier("home.onboarding.lifeMap.start")
-                        Button(String(localized: "Not now"), action: onDismiss)
-                            .lifeboardFont(.callout)
-                            .frame(minHeight: 44)
+                        Button(action: onDismiss) { actionLabel(String(localized: "Not now")) }
                             .foregroundStyle(OnboardingTheme.textSecondary)
                             .accessibilityIdentifier("home.onboarding.lifeMap.dismiss")
                     }
@@ -41,5 +39,12 @@ struct HomeOnboardingGuidanceBanner: View {
         .padding(.vertical, 8)
         .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
         .accessibilityIdentifier("home.onboarding.guide")
+    }
+
+    private func actionLabel(_ title: String) -> some View {
+        Text(title)
+            .lifeboardFont(.callout)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 }

@@ -73,7 +73,11 @@ struct EvaRitualShell<Content: View, Footer: View>: View {
                 footer()
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
                     .lifeBoardWidgetGlass(.floating, cornerRadius: Radius.card)
+                    // The glass stops at its own silhouette. Without paper
+                    // under it, scrolled cards show in the home-indicator strip.
+                    .background(Color(SemanticColorTokens.foundationSurfaceRaised))
             }
         }
         .animation(MotionProfile.localState.animation(reduceMotion: reduceMotion), value: orientation)

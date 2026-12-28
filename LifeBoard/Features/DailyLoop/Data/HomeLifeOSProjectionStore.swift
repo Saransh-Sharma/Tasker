@@ -311,21 +311,20 @@ final class HomeLifeOSProjectionStore {
         }
     }
 
-    /// Reopens the task completed from Home.
-    ///
-    /// Plan's Undo control reads *its own* `PlanStore`, and Home holds a
-    /// separate instance, so a completion made here was unreachable from that
-    /// button. Home therefore owns a receipt of its own rather than leaving the
-    /// most repeated mutation in the product one-way.
+    /// Reopens the task completed from Home. Plan's Undo reads its own
+    /// `PlanStore`, so Home owns a receipt rather than leaving the most repeated
+    /// mutation in the product one-way. The task is let go only after the agenda
+    /// refills, or an empty Today collapses mid-read. A receipt at that point
+    /// belongs to a newer completion, which keeps its Undo.
     func undoLastTaskCompletion() async {
         guard let planningRepository, let receiptID = lastCompletionReceiptID else { return }
         do {
             try await planningRepository.undo(receiptID: receiptID)
             lastCompletionReceiptID = nil
-            lastCompletedTask = nil
             taskMutationError = nil
             mutationRevision &+= 1
             await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
+            if lastCompletionReceiptID == nil { lastCompletedTask = nil }
         } catch {
             taskMutationError = "Couldn\u{2019}t undo. The task is still complete."
         }

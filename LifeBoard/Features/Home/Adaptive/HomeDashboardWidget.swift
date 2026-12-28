@@ -49,7 +49,16 @@ struct HomeDashboardWidget: View {
             }
 
             if shortcut && !store.isCustomizing {
-                shortcutButton
+                if kind == .tasks {
+                    // Another day may still hold work. The date control lives
+                    // in the full card, so an empty Today keeps it here.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { shortcutButton; HomeTaskAgendaDatePicker(store: lifeOSStore) }
+                        VStack(alignment: .leading, spacing: 4) { shortcutButton; HomeTaskAgendaDatePicker(store: lifeOSStore) }
+                    }
+                } else {
+                    shortcutButton
+                }
             } else {
                 tile
             }

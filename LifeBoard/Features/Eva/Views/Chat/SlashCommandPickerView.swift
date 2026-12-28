@@ -123,7 +123,8 @@ private struct SlashCommandRowView: View {
         .padding(.horizontal, Theme.Spacing.md)
         .padding(.vertical, Theme.Spacing.sm)
         .frame(minHeight: 44)
-        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
+        // DESIGN.md "Glass discipline": never glass on ordinary rows.
+        .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
     }
 
     private var highlightedCommand: Text {

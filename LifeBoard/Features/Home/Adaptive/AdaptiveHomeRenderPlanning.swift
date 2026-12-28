@@ -378,7 +378,8 @@ extension AdaptiveHome {
             empty = nil
         }
         return .resolve(availability: lifeOSStore.cardSnapshot(kind: kind, size: size)?.availability,
-                        empty: empty, pinned: placement.ownership == .pinned,
+                        // A finished checklist has nothing left to resume, pinned or not.
+                        empty: empty, pinned: placement.ownership == .pinned && kind != .setupChecklist,
                         customizing: store.isCustomizing, loaded: lifeOSStore.hasLoadedCore,
                         needsAttention: needsAttention)
     }

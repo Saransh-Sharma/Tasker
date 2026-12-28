@@ -486,6 +486,7 @@ public extension View {
 public struct ChipButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isEnabled) private var isEnabled
 
     public init() {}
 
@@ -512,6 +513,9 @@ public struct ChipButtonStyle: ButtonStyle {
                 cornerRadius: Radius.pill,
                 isPressed: configuration.isPressed
             )
+            // `.bordered` dimmed itself while disabled. A custom style has to,
+            // or a chip that ignores taps looks identical to one that works.
+            .opacity(isEnabled ? 1 : 0.5)
             .contentShape(Capsule())
             .scaleEffect(reduceMotion || configuration.isPressed == false ? 1 : 0.97)
             .hoverEffect(.lift)

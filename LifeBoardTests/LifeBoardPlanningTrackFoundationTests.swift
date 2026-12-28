@@ -2591,9 +2591,21 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
             await load.value
             return XCTFail("Mutation must report its projected commit")
         }
+        // Home keeps the emptied card while a completed task is on offer to undo.
+        // Letting go before the agenda refills collapses the card for a moment.
+        let releasedAfterRefill = expectation(description: "Undo releases the card once the task is back")
+        await MainActor.run {
+            withObservationTracking { _ = store.lastCompletedTask } onChange: {
+                MainActor.assumeIsolated {
+                    if store.taskAgenda.tasks.map(\.id) == [id] { releasedAfterRefill.fulfill() }
+                }
+            }
+        }
         await store.undoLastTaskCompletion()
-        let restored = await MainActor.run { store.taskAgenda.tasks.map(\.id) }
-        XCTAssertEqual(restored, [id])
+        let restored = await MainActor.run { (store.taskAgenda.tasks.map(\.id), store.lastCompletedTask) }
+        XCTAssertEqual(restored.0, [id])
+        XCTAssertNil(restored.1)
+        await fulfillment(of: [releasedAfterRefill], timeout: 1)
         await calendar.release()
         await load.value
         let saved = await mutation.value

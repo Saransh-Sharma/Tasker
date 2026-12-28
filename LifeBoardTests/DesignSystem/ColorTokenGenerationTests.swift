@@ -72,7 +72,7 @@ final class ColorTokenGenerationTests: XCTestCase {
         let colors = Theme(index: 0).tokens.color
 
         let traits = UITraitCollection(userInterfaceStyle: .light)
-        assertEqualColor(colors.priorityNone.resolvedColor(with: traits), UIColor(lifeboardHex: "#877B68"))
+        assertEqualColor(colors.priorityNone.resolvedColor(with: traits), UIColor(lifeboardHex: "#675947"))
         assertEqualColor(colors.priorityLow.resolvedColor(with: traits), UIColor(lifeboardHex: "#5D6A4D"))
         assertEqualColor(colors.priorityHigh.resolvedColor(with: traits), UIColor(lifeboardHex: "#B5654F"))
         assertEqualColor(colors.priorityMax.resolvedColor(with: traits), UIColor(lifeboardHex: "#A14E41"))
