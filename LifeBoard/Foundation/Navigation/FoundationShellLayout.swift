@@ -44,7 +44,7 @@ extension FoundationShell {
                 // invisible roots. The dock or the switcher is the only visible
                 // tab authority; the system tab bar stays hidden.
                 TabView(selection: $router.selectedDestination) {
-                    ForEach(Destination.allCases, id: \.self) { destination in
+                    ForEach(Destination.mounted(selected: router.selectedDestination), id: \.self) { destination in
                         Tab(destination.title, systemImage: destination.systemImage, value: destination) {
                             retainedDestinationNavigation(
                                 destination,
@@ -161,7 +161,7 @@ extension FoundationShell {
                         }
                     }
                     // The dock was uncapped: at accessibility sizes an iPad kept
-                    // the dock and drew five icon-only buttons across ~1340 pt.
+                    // the dock and drew icon-only buttons across ~1340 pt.
                     .frame(maxWidth: usesDock ? 560 : 720)
                     .padding(.horizontal, usesDock ? 12 : 20)
                     .padding(.bottom, usesDock ? FoundationShell.compactChromeBottomPadding : 12)
@@ -231,7 +231,7 @@ extension FoundationShell {
         Group {
             ZStack {
                 HStack(spacing: 0) {
-                    ForEach(Destination.allCases, id: \.self) { destination in
+                    ForEach(Destination.dock, id: \.self) { destination in
                         Button {
                             router.activateRoot(destination)
                             // Intent-named rather than engine-named: this is a
@@ -244,30 +244,30 @@ extension FoundationShell {
                                     // Scales with Dynamic Type; a fixed 17pt is
                                     // the one size that cannot. Bounded at
                                     // `accessibility1` because the dock is
-                                    // fixed chrome carrying five targets — past
+                                    // fixed chrome carrying four targets — past
                                     // that the glyphs crowd each other out and
                                     // start eating the composer above them.
-                                    .font(.body.weight(router.selectedDestination == destination ? .semibold : .regular))
+                                    .font(.body.weight(router.selectedDestination.dockSelection == destination ? .semibold : .regular))
                                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                                     .modifier(
                                         DockLift(
-                                            isSelected: router.selectedDestination == destination,
+                                            isSelected: router.selectedDestination.dockSelection == destination,
                                             reduceMotion: reduceMotion
                                         )
                                     )
                                 if dynamicTypeSize.isAccessibilitySize == false {
                                     Text(destination.title)
-                                        .font(.caption2.weight(router.selectedDestination == destination ? .semibold : .regular))
+                                        .font(.caption2.weight(router.selectedDestination.dockSelection == destination ? .semibold : .regular))
                                 }
                             }
                             .foregroundStyle(
-                                router.selectedDestination == destination
+                                router.selectedDestination.dockSelection == destination
                                     ? Color(SemanticColorTokens.inkPrimary)
                                     : Color(SemanticColorTokens.inkSecondary)
                             )
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .background {
-                                if router.selectedDestination == destination {
+                                if router.selectedDestination.dockSelection == destination {
                                     Capsule()
                                         .fill(Color(SemanticColorTokens.foundationSurfaceSelected).opacity(0.9))
                                         .padding(.horizontal, 4)
@@ -294,7 +294,7 @@ extension FoundationShell {
                                 ? "Returns to the top of \(destination.title)"
                                 : ""
                         )
-                        .accessibilityAddTraits(router.selectedDestination == destination ? .isSelected : [])
+                        .accessibilityAddTraits(router.selectedDestination.dockSelection == destination ? .isSelected : [])
                         .accessibilityIdentifier("foundation.destination.\(destination.rawValue)")
                     }
                 }
@@ -365,6 +365,7 @@ extension FoundationShell {
         // show "Track" here and then its own greeting underneath, two headings
         // that filled the first screen.
         case .track: runtime.preferences.resolvedDaypart().greeting
+        case .journal: String(localized: "Journal")
         case .insights: String(localized: "Insights")
         case .eva: String(localized: "Eva")
         }
@@ -380,7 +381,7 @@ extension FoundationShell {
             dynamicTypeSize.isAccessibilitySize
                 ? Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
                 : Date().formatted(.dateTime.weekday(.wide).month(.wide).day())
-        case .plan, .insights: ""
+        case .plan, .journal, .insights: ""
         // The privacy promise moved to the lock badge on Eva's own strip,
         // which expands to the full sentence and the sharing controls on
         // tap. Repeating it here spent two wrapped lines of a chat screen
@@ -401,7 +402,7 @@ extension FoundationShell {
 
 }
 
-/// The regular-width switcher. Root shortcuts (⌘1–5) live in the main menu —
+/// The regular-width switcher. Root shortcuts (⌘1–6) live in the main menu —
 /// see `AppCommandMenu`.
 ///
 /// Two extensions rather than one, because the file-size gate measures the
@@ -412,8 +413,8 @@ extension FoundationShell {
     func expandedRootSwitcher(router: AppRouter) -> some View {
         @Bindable var router = router
         return HStack(spacing: 4) {
-            ForEach(Destination.allCases, id: \.self) { destination in
-                let isSelected = router.selectedDestination == destination
+            ForEach(Destination.dock, id: \.self) { destination in
+                let isSelected = router.selectedDestination.dockSelection == destination
                 Button {
                     // The same rule as the phone dock: a second tap on the
                     // current root returns to its top.

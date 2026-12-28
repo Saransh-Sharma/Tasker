@@ -389,6 +389,12 @@ extension FoundationShell {
                 .navigationTitle("Home")
                 .navigationBarTitleDisplayMode(.inline)
             )
+        } else if destination == .journal {
+            return AnyView(
+                JournalModuleView(repository: phaseIIRepository, initialSection: .today, router: router)
+                    .environment(\.journalDayFacts, journalDayFactsCapability)
+                    .marksJournalContentVisible()
+            )
         } else if destination == .insights {
             return AnyView(InsightsDestination(
                 repository: trackFoundationRepository,

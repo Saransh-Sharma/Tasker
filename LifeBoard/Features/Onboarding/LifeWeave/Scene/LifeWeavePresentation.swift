@@ -98,7 +98,7 @@ struct LifeWeavePresentation: Equatable {
     /// symbols and a different spelling of Eva's name — with nothing asserting
     /// the counts even matched.
     private static func strands(emphasising intent: LifeWeaveIntent?) -> [LifeWeaveStrandPresentation] {
-        Destination.allCases.map { destination in
+        (Destination.dock + [.eva]).map { destination in
             LifeWeaveStrandPresentation(
                 id: destination.rawValue,
                 title: destination.title,
@@ -120,7 +120,7 @@ struct LifeWeavePresentation: Equatable {
         case .reduceMentalLoad: .home
         case .resilientPlanning: .plan
         case .steadyRoutines: .track
-        case .wholeLifeView: .insights
+        case .wholeLifeView: .journal
         case .somethingElse: nil
         }
         return destination == raised ? 1.35 : 1

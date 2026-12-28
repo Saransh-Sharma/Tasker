@@ -4,14 +4,37 @@ public enum Destination: String, Codable, CaseIterable, Hashable, Sendable {
     case home
     case plan
     case track
+    case journal
     case insights
     case eva
+
+    /// The four tabs. Insights and Eva are still whole screens with their own
+    /// stacks, opened from where they are wanted: Insights from Track, Eva from
+    /// the header of every tab and the composer.
+    public static let dock: [Destination] = [.home, .plan, .track, .journal]
+
+    /// The screens the tab container holds: the dock, plus the one screen
+    /// outside it that is open. Never more than five, which is where the
+    /// system starts folding tabs into its own "More" list.
+    public static func mounted(selected: Destination) -> [Destination] {
+        dock + [dock.contains(selected) ? .eva : selected]
+    }
+
+    /// The tab that reads as current. Insights belongs to Track; Eva to none.
+    public var dockSelection: Destination? {
+        switch self {
+        case .home, .plan, .track, .journal: return self
+        case .insights: return .track
+        case .eva: return nil
+        }
+    }
 
     public var title: String {
         switch self {
         case .home: return "Home"
         case .plan: return "Plan"
         case .track: return "Track"
+        case .journal: return "Journal"
         case .insights: return "Insights"
         case .eva: return "Eva"
         }
@@ -22,6 +45,7 @@ public enum Destination: String, Codable, CaseIterable, Hashable, Sendable {
         case .home: return "house"
         case .plan: return "calendar"
         case .track: return "chart.bar.fill"
+        case .journal: return "book.closed"
         case .insights: return "sparkles"
         case .eva: return "bubble.left.and.bubble.right"
         }

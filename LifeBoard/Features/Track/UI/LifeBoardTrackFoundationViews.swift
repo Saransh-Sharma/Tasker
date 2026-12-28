@@ -328,6 +328,13 @@ struct TrackFoundationRootView: View {
                 showsStarterPacks: $showsStarterPacks
             )
         case .history:
+            if let router {
+                Button { router.select(.insights) } label: {
+                    TrackModuleRow(String(localized: "Insights"), detail: String(localized: "Patterns across your days"), symbol: Destination.insights.systemImage)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("track.history.insights")
+            }
             TrackHistorySection(
                 store: store,
                 fastingSessions: fastingSessions,
@@ -1769,7 +1776,6 @@ private struct TrackAreasGridSection: View {
 
     private var areas: [Area] {
         var areas: [Area] = [
-            Area(id: "journal", title: String(localized: "Journal"), symbol: "book.closed", route: .journalSearch),
             Area(id: "notes", title: String(localized: "Notes"), symbol: "note.text", route: .notesLibrary(.library(.init())))
         ]
         if V2FeatureFlags.nutritionV1Enabled {

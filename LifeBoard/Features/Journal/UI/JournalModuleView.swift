@@ -343,6 +343,11 @@ struct JournalModuleView: View {
                 photoSelection = []
             }
         }
+        // As a tab the journal has no navigation bar for its privacy button,
+        // so the shared header asks for the sheet.
+        .onReceive(NotificationCenter.default.publisher(for: .openJournalPrivacy)) { _ in
+            showsPrivacy = true
+        }
         .onReceive(NotificationCenter.default.publisher(for: .lifeboardJournalWatchCaptureNeedsAttention)) { _ in
             Task { await store.loadWatchRecovery() }
         }

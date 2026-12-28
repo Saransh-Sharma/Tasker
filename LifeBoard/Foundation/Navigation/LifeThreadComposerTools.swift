@@ -244,6 +244,7 @@ extension LifeThreadComposerHost {
         switch composer.destination {
         case .home, .plan: return String(localized: "Add task")
         case .track: return String(localized: "Log")
+        case .journal: return String(localized: "Write")
         case .insights, .eva: return String(localized: "Ask Eva")
         }
     }
@@ -252,6 +253,7 @@ extension LifeThreadComposerHost {
         switch destination {
         case .home, .plan: String(localized: "Add a task or ask Eva")
         case .track: String(localized: "Log or ask Eva")
+        case .journal: String(localized: "Write or ask Eva")
         case .insights: String(localized: "Ask about a pattern")
         case .eva: String(localized: "Ask Eva")
         }

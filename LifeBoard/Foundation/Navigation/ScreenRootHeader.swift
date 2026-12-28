@@ -3,6 +3,21 @@ import SwiftData
 import UIKit
 import VisionKit
 
+/// The round glass control a root header carries.
+///
+/// The controls sit where the celestial body does. On clear glass a secondary
+/// glyph read grey-on-sun (dark) and grey-on-moon (night); a surface backing
+/// under the glass keeps a known ground whatever drifts behind it.
+private struct RootHeaderControlSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.plain)
+            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
+            .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
+    }
+}
+
 /// Capture chips rise in sequence from the composer's leading control so the
 /// tray reads as the "+" unfolding rather than a row appearing at once.
 /// Total stagger stays inside the control-morph budget.
@@ -83,6 +98,22 @@ struct ScreenRootHeader: View {
                 // render buttons, pickers and toggles, never a slider. So
                 // Home opens a panel, and the other roots keep the menu,
                 // whose two rows do not justify a sheet.
+                HStack(spacing: 8) {
+                if destination != .eva {
+                    // Eva is a tap away from every tab, without being one.
+                    Button {
+                        runtime.router.select(.eva)
+                        Haptic.pick.play()
+                    } label: {
+                        Image(systemName: Destination.eva.systemImage)
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .frame(width: 44, height: 44)
+                    }
+                    .modifier(RootHeaderControlSurface())
+                    .accessibilityLabel(AssistantIdentitySnapshot.current.displayName)
+                    .accessibilityHint("Opens your chats")
+                    .accessibilityIdentifier("foundation.openEva.\(destination.rawValue)")
+                }
                 Group {
                     if destination == .home {
                         Button {
@@ -131,6 +162,20 @@ struct ScreenRootHeader: View {
                                 .accessibilityIdentifier("foundation.eva.chats")
                                 Divider()
                             }
+                            if destination == .track {
+                                Button("Insights", systemImage: Destination.insights.systemImage) {
+                                    runtime.router.select(.insights)
+                                }
+                                .accessibilityIdentifier("foundation.track.insights")
+                                Divider()
+                            }
+                            if destination == .journal {
+                                Button("Journal privacy", systemImage: "lock.shield") {
+                                    NotificationCenter.default.post(name: .openJournalPrivacy, object: nil)
+                                }
+                                .accessibilityIdentifier("foundation.journal.privacy")
+                                Divider()
+                            }
                             Button("Settings", systemImage: "gearshape") {
                                 runtime.router.push(.settings, in: destination)
                             }
@@ -141,16 +186,10 @@ struct ScreenRootHeader: View {
                         }
                     }
                 }
-                .buttonStyle(.plain)
-                // The control sits where the celestial body does. On clear
-                // glass a secondary glyph read grey-on-sun (dark) and
-                // grey-on-moon (night); a surface backing under the glass
-                // keeps a known ground whatever drifts behind it.
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
-                .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
+                .modifier(RootHeaderControlSurface())
                 .accessibilityLabel("More")
                 .accessibilityIdentifier("foundation.more.\(destination.rawValue)")
+                }
             )
         )
         // Opening the palette must not renegotiate the height of the header.

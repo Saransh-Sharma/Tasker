@@ -14,6 +14,10 @@ import UIKit
 import UniformTypeIdentifiers
 import LifeBoardContracts
 
+extension Notification.Name {
+    static let openJournalPrivacy = Notification.Name("lifeboard.journal.openPrivacy")
+}
+
 /// Whether Journal content is on screen, for the app-switcher privacy shield.
 ///
 /// The shield used to cover the whole app whenever the scene resigned active,

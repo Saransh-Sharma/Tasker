@@ -18,7 +18,7 @@ public enum EvaNavigationTargetResolver {
         case .focus: .init(destination: .plan, route: .focusSession(nil), requiresProtectedJournalOpen: false)
         case .habits: .init(destination: .track, route: .habitBoard, requiresProtectedJournalOpen: false)
         case .trackers: .init(destination: .track, route: .careLibrary, requiresProtectedJournalOpen: false)
-        case .journal: .init(destination: .track, route: .journalSearch, requiresProtectedJournalOpen: true)
+        case .journal: .init(destination: .journal, route: nil, requiresProtectedJournalOpen: false)
         case .notes: .init(destination: .track, route: .notesLibrary(.collection(.all)), requiresProtectedJournalOpen: false)
         case .goals: .init(destination: .track, route: .goals, requiresProtectedJournalOpen: false)
         case .routines: .init(destination: .track, route: .routines(.library), requiresProtectedJournalOpen: false)
@@ -76,6 +76,8 @@ extension AppRouter {
             .journal
         case .notesLibrary, .note, .knowledgeFolder:
             .note
+        case nil where selectedDestination == .journal:
+            .journal
         default:
             .task
         }

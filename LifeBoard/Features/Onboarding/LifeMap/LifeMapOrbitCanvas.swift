@@ -46,7 +46,7 @@ struct LifeMapOrbitCanvas: View {
                 LifeMapCenterNode(title: centerTitle)
                     .position(center)
 
-                ForEach(Array(zip(Destination.allCases, scene.roots).enumerated()), id: \.element.1.id) { index, pair in
+                ForEach(Array(zip(Destination.dock + [.eva], scene.roots).enumerated()), id: \.element.1.id) { index, pair in
                     LifeMapOrbitNode(node: pair.1, isSelected: selectedRoot == pair.0)
                         .position(point(
                             index: index,

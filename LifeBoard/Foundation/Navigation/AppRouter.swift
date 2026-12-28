@@ -160,7 +160,7 @@ public enum RecordRouteResolver {
         case .goal:
             return .init(destination: .track, route: .goal(id), requiresProtectedJournalOpen: false)
         case .journal:
-            return .init(destination: .track, route: .journalDay(id), requiresProtectedJournalOpen: true)
+            return .init(destination: .journal, route: .journalDay(id), requiresProtectedJournalOpen: true)
         case .note:
             return .init(destination: .track, route: .note(id), requiresProtectedJournalOpen: false)
         case .knowledgeFolder:
@@ -382,7 +382,7 @@ public final class AppRouter {
     /// visible or persisted navigation path before the current app session unlocks.
     public func openProtectedJournalRoute(
         _ route: AppRoute,
-        in destination: Destination = .track
+        in destination: Destination = .journal
     ) {
         guard route.requiresJournalUnlock else {
             append(route, in: destination)
@@ -525,7 +525,8 @@ public final class AppRouter {
             select(.eva)
         case "journal":
             guard let rawID = segments.first, let id = UUID(uuidString: rawID) else {
-                push(.journalSearch, in: .track)
+                popToRoot(in: .journal)
+                select(.journal)
                 return true
             }
             RecordRouteResolver.open(.init(kind: .journal, recordID: id, title: "Journal entry"), with: self)
@@ -533,7 +534,7 @@ public final class AppRouter {
             let weekStart = url.queryValue(named: "weekStart")
                 .flatMap(Self.deepLinkDateFormatter.date(from:))
                 ?? Date()
-            openProtectedJournalRoute(.weeklyReflection(weekStart), in: .track)
+            openProtectedJournalRoute(.weeklyReflection(weekStart), in: .journal)
         case "tracker":
             guard let rawID = segments.first, let id = UUID(uuidString: rawID) else {
                 push(.careLibrary, in: .track)

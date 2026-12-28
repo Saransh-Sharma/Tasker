@@ -772,6 +772,33 @@ final class LifeOSFoundationContractTests: XCTestCase {
         }
     }
 
+    // MARK: Tabs
+
+    func testTheDockHasFourTabs() {
+        XCTAssertEqual(Destination.dock, [.home, .plan, .track, .journal])
+    }
+
+    /// More than five and the system moves the extras into its own list.
+    func testEveryScreenOpensWithoutAMoreList() {
+        for destination in Destination.allCases {
+            let mounted = Destination.mounted(selected: destination)
+            XCTAssertTrue(mounted.contains(destination))
+            XCTAssertEqual(mounted.count, 5)
+            XCTAssertEqual(Set(mounted).count, 5)
+        }
+    }
+
+    func testInsightsReadsAsTrackAndEvaAsNoTab() {
+        XCTAssertEqual(Destination.insights.dockSelection, .track)
+        XCTAssertNil(Destination.eva.dockSelection)
+        XCTAssertTrue(Destination.dock.allSatisfy { $0.dockSelection == $0 })
+    }
+
+    /// Saved screens and widgets store these names.
+    func testStoredScreenNamesAreUnchanged() {
+        XCTAssertEqual(Destination.allCases.map(\.rawValue), ["home", "plan", "track", "journal", "insights", "eva"])
+    }
+
     // MARK: Root transition
 
     func testTheCurrentRootSitsOnScreen() {
@@ -3085,10 +3112,10 @@ final class LifeOSFoundationContractTests: XCTestCase {
         let router = AppRouter(defaults: defaults)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://journal/\(dayID.uuidString)")!))
         XCTAssertFalse(router.isJournalAccessUnlocked)
-        XCTAssertEqual(router.path(for: .track), [.journalSearch])
+        XCTAssertEqual(router.path(for: .journal), [.journalSearch])
         XCTAssertEqual(
             router.deferredProtectedRoute,
-            DeferredProtectedRoute(route: .journalDay(dayID), destination: .track)
+            DeferredProtectedRoute(route: .journalDay(dayID), destination: .journal)
         )
         await router.flushPersistence()
 
@@ -3096,22 +3123,22 @@ final class LifeOSFoundationContractTests: XCTestCase {
             defaults.data(forKey: FoundationPreferenceKey.restorationState)
         )
         let lockedSnapshot = try JSONDecoder().decode(RestorationState.self, from: lockedSnapshotData)
-        XCTAssertEqual(lockedSnapshot.paths[.track], [.journalSearch])
+        XCTAssertEqual(lockedSnapshot.paths[.journal], [.journalSearch])
 
         router.journalDidUnlock()
         XCTAssertTrue(router.isJournalAccessUnlocked)
         XCTAssertNil(router.deferredProtectedRoute)
-        XCTAssertEqual(router.path(for: .track), [.journalDay(dayID)])
+        XCTAssertEqual(router.path(for: .journal), [.journalDay(dayID)])
 
         router.journalDidLock()
         XCTAssertFalse(router.isJournalAccessUnlocked)
-        XCTAssertEqual(router.path(for: .track), [.journalSearch])
+        XCTAssertEqual(router.path(for: .journal), [.journalSearch])
         XCTAssertEqual(router.deferredProtectedRoute?.route, .journalDay(dayID))
         await router.flushPersistence()
 
         let restored = AppRouter(defaults: defaults)
         XCTAssertFalse(restored.isJournalAccessUnlocked)
-        XCTAssertEqual(restored.path(for: .track), [.journalSearch])
+        XCTAssertEqual(restored.path(for: .journal), [.journalSearch])
         XCTAssertTrue(restored.restorationSnapshot().paths.values.flatMap { $0 }.contains(.journalDay(dayID)) == false)
     }
 
@@ -3135,7 +3162,8 @@ final class LifeOSFoundationContractTests: XCTestCase {
 
         router.popToRoot(in: .track)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://journal")!))
-        XCTAssertEqual(router.path(for: .track), [.journalSearch])
+        XCTAssertEqual(router.selectedDestination, .journal)
+        XCTAssertTrue(router.path(for: .journal).isEmpty)
 
         router.popToRoot(in: .track)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://tracker/\(trackerID.uuidString)")!))
@@ -3143,7 +3171,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
 
         router.popToRoot(in: .track)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://reflection?weekStart=2026-07-13")!))
-        guard case .weeklyReflection(let weekStart) = router.path(for: .track).last else {
+        guard case .weeklyReflection(let weekStart) = router.path(for: .journal).last else {
             return XCTFail("Expected a typed weekly reflection route")
         }
         var calendar = Calendar(identifier: .iso8601)
@@ -3229,7 +3257,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(resolved.count, RecordKind.allCases.count)
         XCTAssertEqual(Set(RecordKind.allCases).count, resolved.count)
         let journal = RecordRouteResolver.resolve(.init(kind: .journal, recordID: id, title: "Journal"))
-        XCTAssertEqual(journal.destination, .track)
+        XCTAssertEqual(journal.destination, .journal)
         XCTAssertEqual(journal.route, .journalDay(id))
         XCTAssertTrue(journal.requiresProtectedJournalOpen)
         XCTAssertFalse(resolved.filter { $0.route != .journalDay(id) }.contains(where: \.requiresProtectedJournalOpen))

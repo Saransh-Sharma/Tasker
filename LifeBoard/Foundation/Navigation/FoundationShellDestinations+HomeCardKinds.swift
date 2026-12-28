@@ -15,6 +15,7 @@ extension FoundationShell {
                 kinds.append(.lifeMoment)
             }
             return kinds
+        case .journal: return [.journal]
         case .insights: return [.progressReflection, .lifeSnapshot]
         case .eva: return [.progressReflection, .journal, .evaConversation]
         }

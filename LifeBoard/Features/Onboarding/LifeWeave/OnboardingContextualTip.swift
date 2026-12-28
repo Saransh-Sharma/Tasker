@@ -29,7 +29,8 @@ enum OnboardingContextualTip: String, CaseIterable, Sendable {
         case .plan: self = .plan
         case .track: self = .track
         case .eva: self = .eva
-        case .insights: return nil
+        // The journal opens on a prompt, which already says what to do.
+        case .insights, .journal: return nil
         }
     }
 
