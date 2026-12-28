@@ -1,5 +1,7 @@
 # Home relevance and delivery timing
 
+The [post-submission review](ci-and-pacing.md) covers the CI repairs, frame delays, Eva history changes and retained misses. Release still defaults to Atmosphere.
+
 This follow-up is separate from the submitted 2.3.0 build. The [previous measurements](../eva-starters.md) include the failed 148.341 ms Eva repeat. Earlier failures at 121.851 and 132.481 ms remain part of the record.
 
 ## Phone-width review

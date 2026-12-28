@@ -118,7 +118,8 @@
 - [x] Isolate the synthetic MLX smoke harness from the account and test the 5% latency and throughput comparator.
 - [ ] Run the paired synthetic workload with a fixed provisioned model on dedicated hardware.
 - [x] Repeat the 90-second hardware launches on the latest verified preview on the wired iPad. Keep the iPhone free.
-- [ ] Resolve the two CI directory limits, six frozen contract differences, Watch runtime and Eva Cloud audit in their respective workstreams.
+- [x] Resolve the two CI directory limits, six frozen contract differences and Eva Cloud audit. Confirm target membership on the hosted runner.
+- [ ] Verify the Watch runtime locally when it is installed.
 
 ## Build 9 and iPad checks
 
@@ -132,7 +133,14 @@
 
 ## Post-submission pacing and CI
 
-- [ ] Keep the tablet free while locked. Repeat Home and Eva with the unchanged simulator gate, retain misses and investigate timer delivery separately from GPU completion.
+- [x] Keep the tablet free while locked. Repeat Home and Eva with the unchanged simulator gate, retain misses and investigate timer delivery separately from GPU completion.
 - [x] Resolve the Home and Eva directory failures without adding exceptions. Validate the contract changes against the historical snapshot and branch point.
 - [x] Repair the Eva Cloud dependency graph and run the verification workflow locally without deploying.
-- [ ] Exercise the changed code under ReleaseQualification, push and check the hosted jobs.
+- [x] Exercise the changed code under ReleaseQualification and inspect the hosted CI results including the package and worker jobs.
+- [x] Keep search result text on an elevated surface and exclude chats pending deletion from both history lists. Retain the first failed search assertion and UI attempts.
+- [x] Guard every Swift import tree against missing output and compiler termination. Test the optional task-tracking policy without allowing a shim as a CI tool.
+- [x] Separate the change in GPU completion delivery from GPU duration and the subsequent actor handoff. Verify that each timing breakdown reconstructs its peak.
+- [ ] Recheck the full hosted matrix after the flowctl policy and simulator destination corrections. Preserve the existing full unit-test baseline.
+- [ ] Trace the remaining Home callback stall and repeat the Plan and Eva navigation misses under controlled load. See docs/design/blender/home-relevance/ci-and-pacing.md.
+- [ ] Qualify the new code on hardware with drawable timestamps and controlled cold and warm runs. Measure energy, thermal and power response, restoration, memory recovery, gesture hitches and fixed-model synthetic throughput before changing the Release default.
+- [x] Run the complete hosted preflight selection twice after Debug test isolation, the 243-test expanded selection and both live UI paths. Run the Mac-only synthetic read-model benchmark separately.

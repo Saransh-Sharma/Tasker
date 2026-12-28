@@ -1,5 +1,7 @@
 # Adaptive Depth validation
 
+The [post-submission review](home-relevance/ci-and-pacing.md) covers the CI repairs, frame delays, Eva history changes and retained misses. Release still defaults to Atmosphere.
+
 The [latest Home and Eva review](home-relevance/README.md) preserves partial, failed and passing runs. On an approved Debug device, the existing initial destination argument `-LIFEBOARD_INITIAL_DESTINATION=eva` or `-LIFEBOARD_INITIAL_DESTINATION=home` selects a root alongside `-LIFEBOARD_PREVIEW_DEPTH -SKIP_ONBOARDING`. Verify the actual surface including any restored leaf. Never use the simulator seeder on a personal installation.
 
 > Historical measurement record. Paths under `build/` refer to local outputs. See the [current gallery](current/README.md) and [follow-up simulator results](depth-review.md) for checked-in evidence.
