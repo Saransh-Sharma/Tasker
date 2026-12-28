@@ -119,19 +119,23 @@ The examples below illustrate product workflows from the earlier design. The [De
 | **Ask EVA, then review** | **Recover when plans change** |
 | ![EVA showing a populated conversation and reviewable planning assistance](screenshots/readme/16-eva-proposal-review.webp) | ![LifeBoard recovery flow showing realistic overdue work ready to replan](screenshots/readme/17-recovery-overdue-rescue.webp) |
 
-## The five roots
+## Four tabs, and two screens you call
 
-| Root | Question | What it owns |
+| Tab | Question | What it owns |
 |---|---|---|
 | **Home** | What matters now? | Daily orientation, Focus Now, signals, tasks, habits, timeline, Daily Loop, and recovery |
 | **Plan** | When and in what order? | Inbox, Day, Week, Backlog, capacity, scheduling, Focus, weekly planning, and review |
-| **Track** | What am I sustaining or learning? | Habits, routines, goals, trackers, care, wellness, nutrition, fasting, and Life Moments |
-| **Insights** | What changed, and what supports that conclusion? | Trends, evidence, health insights, weekly review, and explainable reflection |
-| **EVA** | Help me understand or change this safely | Local-first conversation, day overview, task breakdown, proposals, Apply, receipts, and Undo |
+| **Track** | What am I sustaining or learning? | Today's habits, routines, goals, trackers, care, wellness, nutrition, fasting, and Life Moments |
+| **Journal** | What do I want to remember? | Today's entry, library, calendar, gallery, and patterns |
 
-Journal, Notes and Knowledge, Focus, Settings, projects, tasks, habits, health,
-and other record details are typed destinations reached from those roots. They
-do not create competing global systems.
+| Screen | Question | Opened from |
+|---|---|---|
+| **Eva** | Help me understand or change this safely | The header of every tab, and the composer |
+| **Insights** | What changed, and what supports that conclusion? | Track |
+
+Notes and Knowledge, Focus, Settings, projects, tasks, habits, health, and
+other record details are typed destinations reached from those tabs. They do
+not create competing global systems.
 
 ## Run every part of life
 

@@ -390,7 +390,7 @@ scene — resolve both together through
 `DaypartTokens.appearancePalette(for:colorScheme:)`, never the light-only
 `palette(for:)`.
 
-The whole app, the five foundation roots included, follows system appearance
+The whole app, every foundation root included, follows system appearance
 (revised 2026-09-18; an earlier "paper at night" rule was based on captures
 that were really light). The daypart is a second layer on top of either
 appearance, so every root is checked in light and dark, each at morning,
@@ -456,27 +456,38 @@ LifeBoard uses an open canvas with deliberate islands of interaction. The defaul
 
 Avoid nested cards, duplicated counts, repeated headings, and grids where every item has equal weight. A card is justified only when its contents form one independent decision, summary, movable object, proposal, or receipt.
 
-### Five roots
+### Four tabs
 
-- **Home — What matters now?** One Now decision, up to three honest signals, today's committed work, and concise day-ahead context.
+- **Home — What matters now?** One Now decision, up to three honest signals, today's committed work, and concise day-ahead context. Mornings and evenings add one row for the ritual; they never replace the next task.
 - **Plan — When should it happen?** A time canvas with day, week, and backlog views; scheduling is the primary activity.
-- **Track — What needs recording or sustaining?** Fast access to timely logs, followed by areas and history.
-- **Insights — What changed, and what should I do next?** One interpretation as the hero, then evidence in clay.
-- **Eva — Help me understand or safely make a change.** Assistant prose on the open canvas, with proposals, receipts, and Undo.
+- **Track — What needs recording or sustaining?** Today's habits first, loggable in place, then timely logs, areas and history.
+- **Journal — What do I want to remember or understand?** Opens on today with a prompt and the day's facts ready to start from; library, calendar, gallery and patterns are one tap away.
 
-**Focus** and **Journal** are pushed destinations rather than roots. Focus — *What am I doing now?* — is a distraction-free active commitment with timer state and clear pause, resume and finish controls, entered from the commitment it runs. Journal — *What do I want to remember or understand?* — is an open writing and reading surface with reflections, media, and derived insight disclosed gently, reached from Track.
+Two more screens keep a full stack of their own and sit outside the dock:
 
-This list previously read Home, Plan, Focus, Track, Journal, and closed by saying Insights and Eva
-"must not compete with the five-root dock". The shipped dock has been Home, Plan, Track, Insights,
-Eva for some time. The document was the thing that had drifted: Insights and Eva became genuine
-roots as the product grew an interpretation surface and an assistant, and describing them as
-context-reached destinations no longer described the app anyone was using. Focus and Journal keep
-every contract above — the root budget, the hero rule, the state surfaces — they are simply reached
-by navigation rather than by the dock.
+- **Eva — Help me understand or safely make a change.** Assistant prose on the open canvas, with proposals, receipts, and Undo. Opened from the header of every tab and from the composer. No tab reads as selected there.
+- **Insights — What changed, and what should I do next?** One interpretation as the hero, then evidence in clay. Opened from Track's menu and history, and Track stays selected.
+
+⌘1–⌘6 reach all six on iPad and Mac. **Focus** is a pushed destination — *What am I doing now?* — a distraction-free active commitment with timer state and clear pause, resume and finish controls, entered from the commitment it runs.
+
+The dock used to be Home, Plan, Track, Insights, Eva. Journal, the screen people write in every day,
+was two taps inside Track, while Insights and Eva are read on demand. Insights and Eva keep every
+contract above: the root budget, the hero rule, the state surfaces.
+
+### Streaks
+
+There is one rule, `HabitRun`, and every surface shows its stored result. Never count a streak from the days a screen happens to have loaded.
+
+- A full day and a small day count. Skipped, paused, vacation and unscheduled days are ignored.
+- A day not done spends one of two cover days. Seven days shown up earn one back.
+- With no cover left the run ends. Coming back within a week and showing up twice in a row reconnects it, at most once in 30 days.
+- The number is days shown up. Covered days never add to it.
+- Weekly and monthly goals have no missed days; only a finished period that fell short ends the run.
+- Quit habits get no cover: "clean 12 days" is literal.
 
 ### iPhone
 
-Use a floating five-target root dock. Immediately above it, use a 52-point “Ask Eva or capture” composer capsule. After purposeful downward scrolling, the composer may compress into a 48-point orb; it must restore at the top or on tap. It must never collapse while editing, dictating, reviewing a proposal, waiting for a result, showing a receipt, or holding a draft.
+Use a floating four-target root dock. Immediately above it, use a 52-point “Ask Eva or capture” composer capsule. After purposeful downward scrolling, the composer may compress into a 48-point orb; it must restore at the top or on tap. It must never collapse while editing, dictating, reviewing a proposal, waiting for a result, showing a receipt, or holding a draft.
 
 Reserve measured bottom clearance for floating chrome; content must never disappear behind the dock or composer. Focused editors, immersive Focus sessions, customization, and daily rituals suppress competing global chrome. Root changes preserve each root's navigation state and use directional movement that reflects destination order.
 
@@ -601,7 +612,7 @@ Every text field follows these rules; the shared primitives in `LifeBoardUI` (`K
 
 ### Root dock and selected lens
 
-The dock contains five equally reachable targets with one moving selected lens. Selection uses position, shape, label, and accessibility state—not tint alone. Root transitions originate from the selected target and settle before secondary content animates. On iPad, the same contract appears as a top switcher with pointer and keyboard behavior. The dock stays visible while the shell composer has the keyboard, and a tap on it switches roots and puts the keyboard away; Eva hides its dock while its own composer is focused, and its header chevron and Done remain.
+The dock contains four equally reachable targets with one moving selected lens. Selection uses position, shape, label, and accessibility state—not tint alone. Root transitions originate from the selected target and settle before secondary content animates. On iPad, the same contract appears as a top switcher with pointer and keyboard behavior. The dock stays visible while the shell composer has the keyboard, and a tap on it switches roots and puts the keyboard away; Eva hides its dock while its own composer is focused, and its header chevron and Done remain.
 
 ### Commit control and receipt
 
