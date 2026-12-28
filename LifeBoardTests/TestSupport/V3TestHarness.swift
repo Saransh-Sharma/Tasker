@@ -109,6 +109,8 @@ enum V3TestHarness {
 
 final class InMemoryTaskDefinitionRepositoryStub: TaskDefinitionRepositoryProtocol {
     private let byIDState: LockedTestState<[UUID: TaskDefinition]>
+    /// Every update request in order, for rules the stored task cannot show.
+    let updateRequests = LockedTestState<[UpdateTaskDefinitionRequest]>([])
     var byID: [UUID: TaskDefinition] {
         get { byIDState.read() }
         set { byIDState.write(newValue) }
@@ -174,6 +176,7 @@ final class InMemoryTaskDefinitionRepositoryStub: TaskDefinitionRepositoryProtoc
     }
 
     func update(request: UpdateTaskDefinitionRequest, completion: @escaping @Sendable (Result<TaskDefinition, Error>) -> Void) {
+        updateRequests.withValue { $0.append(request) }
         do {
             let updated = try byIDState.withValue { byID -> TaskDefinition in
                 guard var current = byID[request.id] else {

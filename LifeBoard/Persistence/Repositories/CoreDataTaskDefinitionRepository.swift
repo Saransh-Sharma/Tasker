@@ -282,12 +282,7 @@ enum TaskDefinitionMutationApplier {
         setAttribute("category", value: request.category.rawValue, on: entity)
         setAttribute("context", value: request.context.rawValue, on: entity)
         // The task and its planned day commit in the same Core Data save.
-        let calendar = Calendar.current
-        let components = request.plannedDate.map { calendar.dateComponents([.year, .month, .day], from: $0) }
-        setAttribute("planningDayYear", value: components?.year, on: entity)
-        setAttribute("planningDayMonth", value: components?.month, on: entity)
-        setAttribute("planningDayDay", value: components?.day, on: entity)
-        setAttribute("planningDayTimeZoneIdentifier", value: request.plannedDate == nil ? nil : calendar.timeZone.identifier, on: entity)
+        setPlannedDay(request.plannedDate, on: entity)
         setAttribute("dueDate", value: request.dueDate, on: entity)
         setAttribute("scheduledStartAt", value: request.scheduledStartAt, on: entity)
         setAttribute("scheduledEndAt", value: request.scheduledEndAt, on: entity)
@@ -355,6 +350,11 @@ enum TaskDefinitionMutationApplier {
             setAttribute("dueDate", value: nil, on: entity)
         } else if let dueDate = request.dueDate {
             setAttribute("dueDate", value: dueDate, on: entity)
+        }
+        if request.clearPlannedDate == true {
+            setPlannedDay(nil, on: entity)
+        } else if let plannedDate = request.plannedDate {
+            setPlannedDay(plannedDate, on: entity)
         }
         if request.clearScheduledStartAt {
             setAttribute("scheduledStartAt", value: nil, on: entity)
@@ -436,6 +436,16 @@ enum TaskDefinitionMutationApplier {
             setAttribute("replanCount", value: Int32(max(0, replanCount)), on: entity)
         }
         setAttribute("updatedAt", value: request.updatedAt, on: entity)
+    }
+
+
+    private static func setPlannedDay(_ date: Date?, on entity: NSManagedObject) {
+        let calendar = Calendar.current
+        let components = date.map { calendar.dateComponents([.year, .month, .day], from: $0) }
+        setAttribute("planningDayYear", value: components?.year, on: entity)
+        setAttribute("planningDayMonth", value: components?.month, on: entity)
+        setAttribute("planningDayDay", value: components?.day, on: entity)
+        setAttribute("planningDayTimeZoneIdentifier", value: date == nil ? nil : calendar.timeZone.identifier, on: entity)
     }
 
     static func setAttribute(_ key: String, value: Any?, on entity: NSManagedObject) {

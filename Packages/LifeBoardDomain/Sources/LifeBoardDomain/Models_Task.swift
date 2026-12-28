@@ -561,6 +561,11 @@ public struct UpdateTaskDefinitionRequest: Codable, Equatable, Hashable, Sendabl
     public var clearSection: Bool
     public var dueDate: Date?
     public var clearDueDate: Bool
+    /// The day the person intends to do it. Separate from `dueDate`, the day
+    /// it must be done by. Nil leaves the planned day alone.
+    public var plannedDate: Date?
+    /// Optional so requests encoded before this key existed still decode.
+    public var clearPlannedDate: Bool?
     public var scheduledStartAt: Date?
     public var clearScheduledStartAt: Bool
     public var scheduledEndAt: Date?
@@ -610,6 +615,8 @@ public struct UpdateTaskDefinitionRequest: Codable, Equatable, Hashable, Sendabl
         clearSection: Bool = false,
         dueDate: Date? = nil,
         clearDueDate: Bool = false,
+        plannedDate: Date? = nil,
+        clearPlannedDate: Bool? = nil,
         scheduledStartAt: Date? = nil,
         clearScheduledStartAt: Bool = false,
         scheduledEndAt: Date? = nil,
@@ -657,6 +664,8 @@ public struct UpdateTaskDefinitionRequest: Codable, Equatable, Hashable, Sendabl
         self.clearSection = clearSection
         self.dueDate = dueDate
         self.clearDueDate = clearDueDate
+        self.plannedDate = plannedDate
+        self.clearPlannedDate = clearPlannedDate
         self.scheduledStartAt = scheduledStartAt
         self.clearScheduledStartAt = clearScheduledStartAt
         self.scheduledEndAt = scheduledEndAt

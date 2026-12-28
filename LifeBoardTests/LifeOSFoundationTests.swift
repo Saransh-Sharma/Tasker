@@ -179,10 +179,61 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
         XCTAssertEqual(secondProjection.dueTasks.map(\.title), ["Second day"])
     }
 
+    /// "Buy milk today" has a planned day, no time and no deadline. The card
+    /// listed deadlines only, so it appeared nowhere in Home's tasks.
+    func testTaskPlannedForTheDayAppearsWithoutADeadline() throws {
+        let calendar = calendar(timeZoneIdentifier: "Asia/Kolkata")
+        let today = try date(2026, 8, 3, 12, calendar: calendar)
+        let projection = HomeTaskAgendaProjection.build(
+            tasks: [task("Buy milk", dueDate: nil, plannedFor: today, calendar: calendar)],
+            selectedDate: today,
+            now: today,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(projection.dueTasks.map(\.title), ["Buy milk"])
+        XCTAssertTrue(projection.overdueTasks.isEmpty)
+    }
+
+    /// The planned day decides where a task shows. Its deadline still counts
+    /// once it arrives, whatever day the work was planned for.
+    func testPlannedDayLeadsAndADeadlineThatHasArrivedStillShows() throws {
+        let calendar = calendar(timeZoneIdentifier: "UTC")
+        let monday = try date(2026, 8, 3, 12, calendar: calendar)
+        let tuesday = try date(2026, 8, 4, 12, calendar: calendar)
+        let friday = try date(2026, 8, 7, 12, calendar: calendar)
+        let moved = task("Due Friday, moved to Tuesday", dueDate: friday, plannedFor: tuesday, calendar: calendar)
+        func titles(_ day: Date) -> [String] {
+            HomeTaskAgendaProjection.build(tasks: [moved], selectedDate: day, calendar: calendar).dueTasks.map(\.title)
+        }
+
+        XCTAssertEqual(titles(monday), [])
+        XCTAssertEqual(titles(tuesday), [moved.title])
+        XCTAssertEqual(titles(friday), [moved.title])
+    }
+
+    /// An unfinished plan from yesterday comes along. It is not a late deadline.
+    func testUnfinishedPlannedTaskCarriesIntoTodayInsteadOfBecomingOverdue() throws {
+        let calendar = calendar(timeZoneIdentifier: "UTC")
+        let sunday = try date(2026, 8, 2, 12, calendar: calendar)
+        let monday = try date(2026, 8, 3, 12, calendar: calendar)
+        let projection = HomeTaskAgendaProjection.build(
+            tasks: [task("From yesterday", dueDate: nil, plannedFor: sunday, calendar: calendar)],
+            selectedDate: monday,
+            now: monday,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(projection.dueTasks.map(\.title), ["From yesterday"])
+        XCTAssertTrue(projection.overdueTasks.isEmpty)
+    }
+
     private func task(
         _ title: String,
         id: UUID = UUID(),
         dueDate: Date?,
+        plannedFor plannedDate: Date? = nil,
+        calendar: Calendar = .current,
         disposition: UnscheduledDisposition = .inbox
     ) -> PlanningTaskSummary {
         PlanningTaskSummary(
@@ -191,6 +242,7 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
             dueDate: dueDate,
             metadata: PlanningTaskMetadata(
                 taskID: id,
+                planningDay: plannedDate.map { PlanningDay(date: $0, timeZone: calendar.timeZone, calendar: calendar) },
                 unscheduledDisposition: disposition
             )
         )
