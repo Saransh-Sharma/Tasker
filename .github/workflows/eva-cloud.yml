@@ -82,6 +82,8 @@ jobs:
             bash "$check_script"
           done
       - name: Baseline-aware iOS tests
+        env:
+          LIFEBOARD_TEST_DESTINATION: 'platform=iOS Simulator,name=iPhone 17,OS=latest'
         run: bash scripts/run-baseline-aware-tests.sh
 
   deploy-staging:

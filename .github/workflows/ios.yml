@@ -179,6 +179,8 @@ jobs:
             test
 
       - name: Run full baseline-aware unit-test gate
+        env:
+          LIFEBOARD_TEST_DESTINATION: 'platform=iOS Simulator,name=iPhone 17,OS=latest'
         run: bash scripts/run-baseline-aware-tests.sh
 
       - name: Retain unit test results
