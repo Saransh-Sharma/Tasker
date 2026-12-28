@@ -160,11 +160,19 @@ parse_failures = []
 
 # Without explicit primaries swiftc emits a tree for only the first input.
 # Bound the AST size and require evidence that every requested file was parsed.
-files.each_slice(16) do |slice|
+parse_batch = lambda do |slice|
   inputs = slice.flat_map { |file| ['-primary-file', file] }
   stdout, stderr, status = Open3.capture3('xcrun', 'swiftc', '-frontend', '-dump-parse', *inputs)
+  # Swift 6.3 can crash looking up inherited types across unrelated files.
+  # Discard partial output and parse every file in the affected batch alone.
+  # A compiler diagnostic, a missing tree or an isolated crash still fails CI.
+  if status.signaled? && slice.length > 1
+    warn "warning: Swift parser signal #{status.termsig}. Rechecking #{slice.length} inputs separately."
+    slice.each { |file| parse_batch.call([file]) }
+    next
+  end
   unless status.success?
-    parse_failures << stderr
+    parse_failures << "#{slice.join(', ')} (#{status}): #{stderr}"
     next
   end
 
@@ -180,6 +188,8 @@ files.each_slice(16) do |slice|
   missing = slice - parsed.to_a
   parse_failures << "Missing syntax trees: #{missing.join(', ')}" unless missing.empty?
 end
+
+files.each_slice(16, &parse_batch)
 
 unless parse_failures.empty?
   warn 'error: Swift parser failed while constructing the import graph:'
