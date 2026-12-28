@@ -68,5 +68,14 @@ class FrameTimingTests(unittest.TestCase):
         times = peak_intervals(trace)
         self.assertEqual(times["eventMinusCallback"], -1000)
         self.assertEqual(times["eventGap"], 130000)
+        self.assertEqual(times["eventMinusCallbackDelta"], -2000)
+        self.assertEqual(times["offerGap"] + times["offerToCallbackDelta"]
+                         + times["eventMinusCallbackDelta"], times["eventGap"])
         self.assertEqual(times["observationGap"], 135000)
         self.assertNotIn("actorWait", times)
+
+    def test_equal_post_callback_offsets_do_not_extend_gap(self):
+        times = peak_intervals(self.sample())
+        self.assertEqual(times["eventMinusCallback"], 1000)
+        self.assertEqual(times["eventMinusCallbackDelta"], 0)
+        self.assertEqual(times["offerGap"] + times["offerToCallbackDelta"], times["eventGap"])

@@ -83,13 +83,28 @@ Cycles produces the camera-matched terrain, glossy surfaces, shadows and direct 
    misses the target, isolate drawable waits, GPU work and main-thread work
    on a separate profiling run.
 
+### Compare successive launches
+
+Use [the offline series check](../../../scripts/scene_art/verify_device_series.py) on local receipts. Each launch folder contains a private devicectl `launch.json`, a `started` file holding the Unix time immediately before launch and one `sample.*` directory per poll with the three receipts. Keep those folders local.
+
+```bash
+python3 scripts/scene_art/verify_device_series.py --asset CelestialMorningBackground \
+  --pair "$TRIALS/home1" "$TRIALS/eva1" \
+  --pair "$TRIALS/home2" "$TRIALS/eva2" \
+  --pair "$TRIALS/home3" "$TRIALS/eva3"
+```
+
+Use the expected phase. The tool rejects mismatched launch, scene, appearance, viewport and session data. It counts repeated polls of one milestone once and checks earlier complete windows against the final marker. A second copy of a launch cannot qualify as a repeat. Keep any failed trials and their individual observations separate. Run the single-sample verifier to investigate a rejection. Review any export before publishing it.
+
+The maximum presentation gap can be decomposed using the two correlated frames. Add the offer interval, the change in elapsed time from offer to callback and the change in event time relative to callback. The two changes are signed and reported in microseconds as `offerToCallbackDelta` and `eventMinusCallbackDelta`. A callback may follow hardware presentation. The final term is an offset change, not a measure of work done by the main thread. Boundary gaps can have no frame pair and still count against the 100 ms limit.
+
 ### Exercise energy, accessibility and interaction
 
 - Compare cold and warm launches, frame pacing, memory and heat over repeated navigation on iPhone and iPad. Check covered views, cancellation, resizing and memory warnings. Measure hitches during gestures against the 5 ms per second target.
 - Run matched, unplugged energy traces for the previous idle state, continuous Depth and the reduced path. Keep screen recording and heavy tracing off during power measurement. The net battery cost remains unknown.
 - Repeat with Low Power Mode on real hardware. Exercise VoiceOver, the largest Dynamic Type sizes, Reduce Motion, Reduce Transparency, Increase Contrast, right-to-left layouts and the complete set of private flows. The older [large type review](README.md#earlier-artwork-review) records a pre-existing header issue.
 - Exercise local EVA generation with a fixed model, prompt and warm state. Measure first token and sustained throughput against the 5% target. Test stop, retry, audio, keyboard, draft restoration and dismissal. No customer message was sent for these checks.
-- Xcode reported that an extension has build number 3 while the app has build number 6. Align the versions as part of release packaging.
+- Check marketing version and build number across the app and both extensions at every archive. The 2.3.0 (8) archive corrected the earlier mismatch.
 
 ## Local Eva timing
 

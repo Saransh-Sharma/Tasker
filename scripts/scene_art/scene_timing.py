@@ -91,6 +91,14 @@ def peak_intervals(trace):
     durations = {"offerGap": last["offered"] - first["offered"],
                  "observationGap": last["observed"] - first["observed"],
                  "eventGap": last["point"] - first["point"]}
+    # Compare the same interval on *both* frames. Their signed differences
+    # plus the offer gap exactly reconstruct the event gap. A presentation
+    # can precede completion, so these offsets do not imply waiting.
+    def change(start, end):
+        return (last[end] - last[start]) - (first[end] - first[start])
+
+    durations["offerToCallbackDelta"] = change("offered", "callback")
+    durations["eventMinusCallbackDelta"] = change("callback", "point")
     for name, start, end in (
         ("timerLateness", "deadline", "delivered"), ("timerToOffer", "delivered", "offered"),
         ("workerWait", "offered", "worker"), ("drawableWait", "requested", "acquired"),

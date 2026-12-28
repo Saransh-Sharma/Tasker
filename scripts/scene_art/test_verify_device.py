@@ -1,5 +1,6 @@
 """Offline contract tests. All values here are synthetic, never device evidence."""
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +8,7 @@ import tempfile
 import unittest
 
 from verify_device import full_size, inspect_sample, validate
+from verify_device_series import inspect_series
 
 
 class PreviewReceiptTests(unittest.TestCase):
@@ -34,6 +36,56 @@ class PreviewReceiptTests(unittest.TestCase):
         details = " ".join(f"{k}={v}" for k, v in {**self.fields, **overrides}.items())
         self.write("frames", f"{self.asset} {size} {details} 1091")
         return validate(self.folder, "eva", self.asset, 999, 41)
+
+    def make_pair(self):
+        self.verify()
+        pair = self.folder / "home", self.folder / "eva"
+        for d in pair:
+            sample = d / "sample.first"
+            sample.mkdir(parents=True)
+            (d / "started").write_text("999")
+            (d / "launch.json").write_text(json.dumps({"result": {"process": {"processIdentifier": 41}}}))
+            for raw in self.folder.glob("LifeBoard-*.txt"):
+                text = raw.read_text().replace("eva", d.name).replace("launch=sample", "launch=trial-" + d.name)
+                (sample / raw.name).write_text(text)
+        return pair
+
+    def test_independent_series_deduplicates_identical_poll_results(self):
+        pair = self.make_pair()
+        shutil.copytree(pair[0] / "sample.first", pair[0] / "sample.repeat")
+        series = inspect_series([pair], self.asset)
+        self.assertEqual([s["scene"] for s in series], ["home", "eva"])
+        self.assertNotIn("trial-", json.dumps(series))
+        with self.assertRaisesRegex(ValueError, "Repeated launch"):
+            inspect_series([pair, pair], self.asset)
+        with self.assertRaises(ValueError):
+            inspect_series([pair[::-1]], self.asset)
+        with self.assertRaises(ValueError):
+            inspect_series([pair[:1]], self.asset)
+
+    def test_reject_changed_session_and_conflicting_receipts(self):
+        pair = self.make_pair()
+        sample = pair[1] / "sample.first"
+        duplicate = pair[1] / "sample.other"
+        shutil.copytree(sample, duplicate)
+        frame = duplicate / "LifeBoard-frames.txt"
+        original = frame.read_text()
+        for old, new in (("scene-a", "scene-b"), ("idleFrames=1660", "idleFrames=1661"),
+                         ("quality=full", "quality=reduced"), ("marker=90", "marker=0 interrupted=inactive")):
+            frame.write_text(original.replace(old, new))
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                inspect_series([pair], self.asset)
+
+    def test_reject_inconsistent_earlier_window(self):
+        pair = self.make_pair()
+        with self.assertRaisesRegex(ValueError, "Missing 90-second"):
+            self.verify(marker=12, elapsed=12.1, idleSeconds=5, idleFrames=101, fiveSecondCounts="101")
+        other = pair[1] / "sample.earlier"
+        shutil.copytree(pair[1] / "sample.first", other)
+        text = (self.folder / "LifeBoard-frames.txt").read_text().replace("launch=sample", "launch=trial-eva")
+        (other / "LifeBoard-frames.txt").write_text(text)
+        with self.assertRaisesRegex(ValueError, "Inconsistent windows"):
+            inspect_series([pair], self.asset)
 
     def test_full_size_and_boundary(self):
         self.assertEqual(full_size("393x852", 3), "590x1278")
