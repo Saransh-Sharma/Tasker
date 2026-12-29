@@ -30,6 +30,11 @@ struct PlanRootView: View {
         V2FeatureFlags.evaMakeItFitTodayV1Enabled && !showsAgenda
             && store.selectedDay.isSameDay(as: PlanningDay(date: Date()))
     }
+    private var today: HomeDayFacts? {
+        guard let plan = store.daySnapshot, plan.day.isSameDay(as: PlanningDay(date: Date())) else { return nil }
+        let open = HomeDayFacts.openTasks(in: store.tasks, plan: plan, now: Date())
+        return .make(openTasks: open, plan: plan, now: Date())
+    }
     @State var store: PlanStore
     @State private var inboxStore: InboxStore
     @State private var taskExecutionStore: TaskExecutionStore
@@ -164,14 +169,18 @@ struct PlanRootView: View {
                             onStartFocus: startFocusSession,
                             onNewProjectFromTemplate: { showsProjectTemplates = true },
                             onAskEva: lens == .day ? onAskEva : nil,
-                            onEditWorkingHours: lens == .day ? { showsWorkingHours = true } : nil
+                            onEditWorkingHours: lens == .day ? { showsWorkingHours = true } : nil,
+                            showsZoom: usesTimeline
                         )
                     }
 
                     if PlanOrientationBar.isShown(on: lens) {
+                        let facts = today
+                        let overrun = SlippingDay.overrun(in: facts, now: Date())
                         PlanOrientationBar(
                             store: store,
                             lens: lens,
+                            overrun: SlippingDayLog.shared.allows() ? overrun : nil,
                             onEditWorkingHours: { showsWorkingHours = true },
                             onMakeItFit: offersMakeItFit ? { showsMakeItFitToday = true } : nil,
                             presentation: .init(
@@ -180,6 +189,7 @@ struct PlanRootView: View {
                                 toggle: { dayPresentation = dayPresentation == .canvas ? .agenda : .canvas }
                             )
                         )
+                        .notesSlippingDay(isOver: facts == nil ? nil : overrun != nil)
                     }
 
                     switch lens {
@@ -235,8 +245,9 @@ struct PlanRootView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, usesTimeline ? 8 : 40)
             }
-            .environment(\.homeStartFocus, quickFocus)
             .planMoveSheet(store: store)
+            // Outside the Move sheet, which offers "First 10 minutes".
+            .environment(\.homeStartFocus, quickFocus)
             .refreshable { await store.load() }
             .lifeBoardReportsComposerScroll()
             // A containing element: without it this identifier is stamped onto
@@ -373,15 +384,9 @@ extension PlanRootView {
                     showsProjectTemplates = false
                 }
             }
-            .lifeboardCover(isPresented: $showsMakeItFitToday) {
-                MakeItFitTodayView(
-                    store: store,
-                    onOpenTask: { taskID in
-                        showsMakeItFitToday = false
-                        onOpenTask(taskID)
-                    },
-                    onClose: { showsMakeItFitToday = false }
-                )
+            .makeItFitSheet(isPresented: $showsMakeItFitToday, onOpenFocus: { onOpenFocus($0) }) { result in
+                store.adoptMove(result)
+                Task { await store.load() }
             }
             .sheet(item: $pendingFocusSetup) { context in
                 FocusSetupSheet(

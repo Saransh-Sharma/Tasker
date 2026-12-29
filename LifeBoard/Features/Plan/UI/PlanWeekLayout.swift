@@ -48,7 +48,6 @@ enum PlanWeekLayout {
     static func time(of task: PlanningTaskSummary, on day: PlanningDay, calendar: Calendar = .current) -> Date? {
         guard let start = task.scheduledStartAt, let date = day.startDate(calendar: calendar),
               calendar.isDate(start, inSameDayAs: date) else { return nil }
-        let isDayOnly = start == task.dueDate && start == calendar.startOfDay(for: start)
-        return isDayOnly ? nil : start
+        return task.hasDayOnlyStart(calendar: calendar) ? nil : start
     }
 }

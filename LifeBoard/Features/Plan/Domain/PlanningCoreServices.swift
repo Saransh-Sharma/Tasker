@@ -784,13 +784,12 @@ public actor FocusSessionCommands {
         at date: Date = Date(),
         commandID: UUID = UUID()
     ) async throws -> FocusSessionRecovery {
+        let before = try await repository.session(id: sessionID)
         let session = try await repository.handle(.init(
-            id: commandID,
-            sessionID: sessionID,
-            kind: .resume,
-            occurredAt: date
+            id: commandID, sessionID: sessionID, kind: .resume, occurredAt: date
         ))
-        let companion = try await companionStore.companion(sessionID: sessionID, now: date)
+        // A phase ends at a date, so a pause has to move it.
+        let companion = try await companionStore.resumePhase(from: before, to: session, at: date)
         await synchronizePresentation(session)
         return .init(session: session, companion: companion)
     }

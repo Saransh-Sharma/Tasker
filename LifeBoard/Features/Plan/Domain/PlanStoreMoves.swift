@@ -29,3 +29,74 @@ extension PlanStore {
         record(id, PlanReceipt.Copy(text, detail: title))
     }
 }
+
+/// A repair that moves a task for the third time asks first.
+extension PlanStore {
+    private var fitPlan: FitPlanUseCase? {
+        moveTasks.map { FitPlanUseCase(moves: $0, ledger: planningRepository) }
+    }
+
+    /// The question the staged repair raises; `nil` when it may go ahead.
+    func thirdMoveQuestion() async -> ThirdMoveQuestion? {
+        guard let scenario = pendingScenario, scenario.source == .repair, let fitPlan,
+              let taskID = Self.taskChangingDay(in: scenario.proposedMutations) else { return nil }
+        do {
+            return try await fitPlan.question(moving: taskID)
+        } catch {
+            errorMessage = String(localized: "Couldn’t load task.")
+            return nil
+        }
+    }
+
+    /// Saves the answer in place of the staged repair, under the repair's own
+    /// receipt so it is not offered again. Whether it was saved.
+    func answerThirdMove(_ choice: ThirdMoveChoice, taskID: UUID) async -> Bool {
+        guard let fitPlan, let staged = pendingScenario else { return false }
+        let source = staged.receiptSource ?? MoveTaskUseCase.receiptSource
+        // Home resolves the staged change on screen, so it has to be this one.
+        adoptScenario(Self.scenario(staged, answered: choice, title: task(for: taskID)?.title, calendar: workspaceCalendar))
+        do {
+            let result = try await fitPlan.answer(choice, taskID: taskID, source: source)
+            adoptMove(result)
+            dismissScenario()
+            errorMessage = nil
+            await load()
+            return true
+        } catch {
+            adoptScenario(staged)
+            errorMessage = String(localized: "Couldn’t move task.")
+            return false
+        }
+    }
+
+    private static func scenario(
+        _ staged: PlanningScenario, answered choice: ThirdMoveChoice, title: String?, calendar: Calendar
+    ) -> PlanningScenario {
+        PlanningScenario(
+            source: staged.source,
+            receiptSource: staged.receiptSource,
+            touchedRecords: staged.touchedRecords,
+            proposedMutations: staged.proposedMutations,
+            diff: [PlanningScenarioDiff(
+                title: title ?? choice.destination.title,
+                after: FitCopy.destination(choice.destination, startsFocus: choice == .firstTenMinutes, calendar: calendar),
+                receipt: choice.destination.receiptText(calendar: calendar)
+            )],
+            preview: staged.preview
+        )
+    }
+
+    private static func taskChangingDay(in mutations: [PlanMutation]) -> UUID? {
+        for mutation in mutations {
+            switch mutation {
+            case let .saveTaskMetadata(before, after) where after.planningDay != nil && before.planningDay != after.planningDay:
+                return after.taskID
+            case let .batch(values):
+                if let found = taskChangingDay(in: values) { return found }
+            default:
+                continue
+            }
+        }
+        return nil
+    }
+}

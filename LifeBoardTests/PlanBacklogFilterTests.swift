@@ -51,6 +51,22 @@ final class PlanBacklogFilterTests: XCTestCase {
         XCTAssertEqual(chips.map(\.title), ["Work", "15 min or less"])
     }
 
+    func testEveryFilterOptionIsSelectableAndProducesItsChip() {
+        for kind in BacklogActiveFilter.Kind.allCases {
+            let choices = BacklogFilters.choices(for: kind)
+            XCTAssertEqual(Set(choices.map(\.id)).count, choices.count, "\(kind) repeats an option")
+            for (index, choice) in choices.enumerated() {
+                var filters = BacklogFilters()
+                filters.select(choice)
+                XCTAssertEqual(choices.filter { filters.isSelected($0) }, [choice])
+                // The first option is "All …", which is no filter.
+                XCTAssertEqual(filters.active, index == 0 ? [] : [BacklogActiveFilter(kind: kind, title: choice.title)])
+                filters.clear(kind)
+                XCTAssertEqual(filters, BacklogFilters())
+            }
+        }
+    }
+
     func testRowSaysTodayOnlyWhereDaysAreMixed() {
         XCTAssertEqual(fact(start: date(24), due: date(24)), "Today")
         XCTAssertEqual(fact(planned: date(24), minutes: 25), "Today · 25 min")

@@ -653,7 +653,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
                 ))
             }
             try Self.write(updated, to: object, commandReceipts: receipts)
-            if context.hasChanges { try context.save() }
+            try FocusTimeRollup.save(updated, in: context)
             return updated
         }
     }

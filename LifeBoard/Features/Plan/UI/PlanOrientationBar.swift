@@ -11,8 +11,10 @@ import UIKit
 struct PlanOrientationBar: View {
     let store: PlanStore
     let lens: PlanLens
+    /// How far over today is, when that is brought up. Home's row says the same.
+    var overrun: TimeInterval?
     var onEditWorkingHours: () -> Void = {}
-    /// Present only when an overloaded day can be made to fit.
+    /// Present only where a day that is over can be made to fit.
     var onMakeItFit: (() -> Void)?
     var presentation: PresentationToggle?
     @State private var showsDatePicker = false
@@ -188,9 +190,11 @@ struct PlanOrientationBar: View {
 
     private var capacityLine: some View {
         let capacity = store.daySnapshot?.capacity
-        let isOver = (capacity?.overloadDuration ?? 0) > 0
-        let makeItFit = isOver ? onMakeItFit : nil
-        let full = capacity.map(PlanCapacityCopy.openLabel) ?? String(localized: "Loading…")
+        let makeItFit = overrun != nil ? onMakeItFit : nil
+        let isOver = makeItFit != nil || (capacity?.overloadDuration ?? 0) > 0
+        let over = makeItFit == nil ? nil : overrun
+        let full = over.map(PlanCapacityCopy.overLabel) ?? capacity.map(PlanCapacityCopy.openLabel) ?? String(localized: "Loading…")
+        let short = over.map(PlanCapacityCopy.shortOverLabel) ?? capacity.map(PlanCapacityCopy.shortOpenLabel) ?? full
         return Button {
             Haptic.pick.play()
             if let makeItFit { makeItFit() } else { onEditWorkingHours() }
@@ -205,7 +209,7 @@ struct PlanOrientationBar: View {
                         .accessibilityHidden(true)
                         .transition(.opacity)
                 }
-                capacityText(full: full, short: capacity.map(PlanCapacityCopy.shortOpenLabel) ?? full, offersFit: makeItFit != nil)
+                capacityText(full: full, short: short, offersFit: makeItFit != nil)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(
@@ -292,6 +296,8 @@ struct PlanActionsMenu: View {
     let onNewProjectFromTemplate: () -> Void
     var onAskEva: (() -> Void)?
     var onEditWorkingHours: (() -> Void)?
+    /// Only while the timeline is on screen.
+    var showsZoom = false
 
     var body: some View {
         Menu {
@@ -318,6 +324,7 @@ struct PlanActionsMenu: View {
                 Button("Working hours", systemImage: "clock", action: onEditWorkingHours)
                     .accessibilityIdentifier("plan.workingHours.open")
             }
+            if showsZoom { PlanCanvasZoomButtons() }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .lifeboardFont(.headline)
@@ -336,6 +343,13 @@ struct PlanActionsMenu: View {
 enum PlanCapacityCopy {
     static func openLabel(_ capacity: CapacityBudget) -> String {
         label(capacity, duration: duration)
+    }
+
+    static func overLabel(_ seconds: TimeInterval) -> String { String(localized: "\(duration(seconds)) over") }
+
+    static func shortOverLabel(_ seconds: TimeInterval) -> String {
+        let text = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+        return String(localized: "\(text) over")
     }
 
     /// "1h 30m over", for the header when its controls leave little room.

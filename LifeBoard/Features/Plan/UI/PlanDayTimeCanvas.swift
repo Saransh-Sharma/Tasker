@@ -6,6 +6,8 @@ struct PlanDayTimeCanvas: View {
     let snapshot: PlanDaySnapshot
     let taskForID: (UUID) -> PlanningTaskSummary?
     let createBlock: (String, Date, TimeInterval, UUID?) -> Void
+    /// From the open-time sheet, which stays up until this says it was saved.
+    let addBlock: @MainActor (String, Date, TimeInterval, UUID?) async -> Bool
     /// Returns once the store shows the result, so the block can hold the place it
     /// was dropped at until then.
     let moveBlock: @MainActor (InternalTimeBlock, Int) async -> Void
@@ -16,7 +18,10 @@ struct PlanDayTimeCanvas: View {
     let startFocus: (InternalTimeBlock) -> Void
     var onOpenTask: (UUID) -> Void = { _ in }
     var changeDay: (Int) -> Void = { _ in }
-    @State private var landingY: CGFloat?
+    /// Finished focus on this day. Past, so it is drawn and nothing else: it
+    /// books no time and overlaps nothing.
+    var pastFocus: [FocusTimelineBlock] = []
+    @State var landingY: CGFloat?
     @State private var daySwipeOffset: CGFloat = 0
     /// The canvas's own width. The swipe threshold is a fraction of it; the
     /// screen's width was wrong in Split View, Stage Manager and on the Mac.
@@ -24,6 +29,15 @@ struct PlanDayTimeCanvas: View {
     @State private var lastSnappedLandingMinute: Int?
     @State private var landingTrigger = 0
     @State private var landingCenter: UnitPoint = .center
+    /// The hour height on screen; the stored one is where it settles.
+    @State var liveHourHeight: CGFloat?
+    @AppStorage(PlanCanvasScale.defaultsName) var storedHourHeight = Double(PlanCanvasScale.standard)
+    @State var zoomStart: PlanCanvasZoomStart?
+    @GestureState var isPinching = false
+    @State var scrollPosition = ScrollPosition()
+    @State var viewport = PlanCanvasViewport()
+    @State var openTime: PlanOpenTimeDraft?
+    @Environment(PlanCanvasDrag.self) var drag: PlanCanvasDrag?
     /// The ruler's text line, which grows with the text size.
     @ScaledMetric(relativeTo: .caption2) var rulerRowHeight: CGFloat = 16
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -37,7 +51,6 @@ struct PlanDayTimeCanvas: View {
         }
     }
 
-    let hourHeight: CGFloat = 66
     let rulerWidth: CGFloat = 48
     let shortestCardHeight: CGFloat = 30
     let cardGap: CGFloat = 3
@@ -48,112 +61,93 @@ struct PlanDayTimeCanvas: View {
                 // The day is named and stepped by `PlanOrientationBar`; the
                 // canvas only speaks up when something on it overlaps.
                 overlapsMenu(reader)
-                ScrollView {
-            GeometryReader { proxy in
-                ZStack(alignment: .topLeading) {
-                    nonworkingLayer(width: proxy.size.width)
-                    overloadLayer(width: proxy.size.width)
-                    rulerLayer(width: proxy.size.width)
-                    // Laid out at its y, not `.offset` to it: `scrollTo` reads the
-                    // layout frame, so an offset marker always scrolled to the top.
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: initialScrollY)
-                        Color.clear.frame(height: 1).id("canvas.initial")
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    overlapAnchors
-                    freeWindowLayer(width: proxy.size.width)
-                    clusterLayer(width: proxy.size.width)
-                    if let landingY {
-                        // A ghost shaped like the block it will become, gliding
-                        // between quarter hours, so the landing is previewed
-                        // rather than guessed.
-                        let date = dropStart(forY: landingY)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(timeLabel(date)) – \(timeLabel(date.addingTimeInterval(30 * 60)))")
-                                .lifeboardFont(.caption1)
-                                .fontWeight(.semibold)
-                                .monospacedDigit()
-                            Text("Release to place")
-                                .lifeboardFont(.caption2)
+                zoomable(dayScroll)
+                    .overlay(alignment: .topLeading) { zoomControl }
+                    .task(id: snapshot.day) {
+                        // Glide rather than jump, and leave "now" in the upper third
+                        // so the next few hours are what fills the screen.
+                        await Task.yield()
+                        withAnimation(MotionProfile.route.animation(reduceMotion: reduceMotion)) {
+                            reader.scrollTo("canvas.initial", anchor: PlanCanvasGeometry.initialAnchor(isToday: isToday))
                         }
-                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                        .padding(.horizontal, 12)
-                        .padding(.top, 4)
-                        .frame(
-                            width: max(1, proxy.size.width - rulerWidth - 8),
-                            height: blockHeight(from: date, to: date.addingTimeInterval(30 * 60)),
-                            alignment: .topLeading
-                        )
-                        .background(
-                            Color(SemanticColorTokens.foundationApricotAccent).opacity(0.2),
-                            in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                                .stroke(Color(SemanticColorTokens.foundationApricotInk), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                        }
-                        .offset(x: rulerWidth, y: yPosition(date))
-                        .animation(InteractionMotion.dragRelease(reduceMotion: reduceMotion), value: date)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
                     }
-                    if isToday {
-                        nowLineLayer(width: proxy.size.width)
-                    }
+                    .simultaneousGesture(daySwipe)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { canvasWidth = $0 }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .sheet(item: $openTime) { openTimeSheet($0) }
+    }
+
+    private var dayScroll: some View {
+        ScrollView {
+            ZStack(alignment: .top) {
+                // Laid out at its y, not `.offset` to it: `scrollTo` reads the
+                // layout frame, so an offset marker always scrolled to the top.
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: initialScrollY)
+                    Color.clear.frame(height: 1).id("canvas.initial")
                 }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                // Room for the first hour's label, centered on its line. Part of
+                // the content, so a scroll offset and a time convert directly.
+                timeline.padding(.top, PlanCanvasScale.topInset)
+            }
+        }
+        // The root already stops above the composer and dock; this
+        // just keeps the last hour line off the drawer's edge.
+        .contentMargins(.bottom, PlanCanvasScale.bottomInset, for: .scrollContent)
+        .offset(x: daySwipeOffset)
+        .opacity(1 - min(0.4, abs(daySwipeOffset) / 400))
+    }
+
+    private var timeline: some View {
+        GeometryReader { proxy in
+            timelineLayers(width: proxy.size.width)
                 .frame(width: proxy.size.width, height: timelineHeight, alignment: .topLeading)
                 .contentShape(Rectangle())
                 // A task lands at the minute it was dropped (snapped to 15), not
                 // only on an open window — busy time is allowed, and the lane
-                // resolver draws the overlap honestly. Open windows keep their own
-                // destination, which wins where they are.
-                .onDrop(of: [UTType.text], delegate: PlanCanvasDropDelegate(
-                    update: { y in
-                        landingY = y
-                        // One tick per quarter hour crossed, not per point moved.
-                        let minute = y.map {
-                            Int(dropStart(forY: $0)
-                                .timeIntervalSince(timelineStart) / 60)
-                        }
-                        if let minute, minute != lastSnappedLandingMinute { Haptic.pick.play() }
-                        lastSnappedLandingMinute = minute
-                    },
-                    perform: { id, y in
-                        guard let task = taskForID(id), task.dependenciesReady else { return }
-                        let start = dropStart(forY: y)
-                        createBlock(task.title, start, task.estimatedDuration ?? 30 * 60, id)
-                        landingCenter = UnitPoint(x: 0.6, y: min(1, max(0, yPosition(start) / max(1, timelineHeight))))
-                        landingTrigger &+= 1
-                        Haptic.settle.play()
-                    }
-                ))
+                // resolver draws the overlap honestly.
+                .onDrop(of: [UTType.text], delegate: PlanCanvasDropDelegate(update: dragMoved, perform: dropped))
                 .lifeboardTaskLandingCaustic(trigger: landingTrigger, center: landingCenter)
-            }
-            .frame(height: timelineHeight)
-            .accessibilityIdentifier("plan.day.canvas")
-                }
-                // The root already stops above the composer and dock; this
-                // just keeps the last hour line off the drawer's edge.
-                .contentMargins(.bottom, 24, for: .scrollContent)
-                // Room for the first hour's label, centered on its line.
-                .contentMargins(.top, 12, for: .scrollContent)
-                .offset(x: daySwipeOffset)
-                .opacity(1 - min(0.4, abs(daySwipeOffset) / 400))
-                .task(id: snapshot.day) {
-                    // Glide rather than jump, and leave "now" in the upper third
-                    // so the next few hours are what fills the screen.
-                    await Task.yield()
-                    withAnimation(MotionProfile.route.animation(reduceMotion: reduceMotion)) {
-                        reader.scrollTo("canvas.initial", anchor: PlanCanvasGeometry.initialAnchor(isToday: isToday))
-                    }
-                }
-                .simultaneousGesture(daySwipe)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { canvasWidth = $0 }
-            }
         }
-        .frame(maxHeight: .infinity)
+        .frame(height: timelineHeight)
+        .accessibilityIdentifier("plan.day.canvas")
+    }
+
+    private func timelineLayers(width: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            nonworkingLayer(width: width)
+            overloadLayer(width: width)
+            rulerLayer(width: width)
+            overlapAnchors
+            freeWindowLayer(width: width)
+            pastFocusLayer(width: width)
+            clusterLayer(width: width)
+            dropGhostLayer(width: width)
+            if isToday { nowLineLayer(width: width) }
+        }
+    }
+
+    private func dragMoved(to y: CGFloat?) {
+        landingY = y
+        // One tick per quarter hour crossed, not per point moved.
+        let minute = y.map { Int(dropStart(forY: $0).timeIntervalSince(timelineStart) / 60) }
+        if let minute, minute != lastSnappedLandingMinute { Haptic.pick.play() }
+        lastSnappedLandingMinute = minute
+    }
+
+    /// The drop settles here; `commit` follows from the owner once it is saved.
+    private func dropped(_ id: UUID, at y: CGFloat) {
+        drag?.end()
+        guard let task = taskForID(id), task.dependenciesReady else { return }
+        let start = dropStart(forY: y)
+        createBlock(task.title, start, PlanCanvasDrag.duration(of: task), id)
+        landingCenter = UnitPoint(x: 0.6, y: min(1, max(0, yPosition(start) / max(1, timelineHeight))))
+        landingTrigger &+= 1
+        Haptic.settle.play()
     }
 
     /// Swipe anywhere on the canvas to change day. It only claims clearly
@@ -162,12 +156,12 @@ struct PlanDayTimeCanvas: View {
     private var daySwipe: some Gesture {
         DragGesture(minimumDistance: 24)
             .onChanged { value in
-                guard landingY == nil,
+                guard landingY == nil, isPinching == false,
                       PlanDaySwipe.isHorizontal(value.translation) else { return }
                 daySwipeOffset = RubberBand.offset(value.translation.width, limit: 72)
             }
             .onEnded { value in
-                let delta = landingY == nil
+                let delta = landingY == nil && isPinching == false && viewport.justPinched() == false
                     ? PlanDaySwipe.dayDelta(
                         translation: value.translation,
                         predictedEndTranslation: value.predictedEndTranslation,
@@ -235,55 +229,13 @@ struct PlanDayTimeCanvas: View {
         PlanCanvasGeometry.overloadBand(working: snapshot.workingIntervals, overload: snapshot.capacity.overloadDuration)
     }
 
-    private func freeWindowLayer(width: CGFloat) -> some View {
-        let cards = drawnCards
-        return ForEach(snapshot.freeWindows) { window in
-            // Drawn whole, so the day keeps its shape and all of it takes a
-            // tap; the block starts where there is still time.
-            let slot = PlanOpenTime.slot(in: window, now: Date())
-            let remaining = window.upcoming(now: Date(), minimum: 15 * 60)?.duration ?? 0
-            Button {
-                // Read again: the canvas may have been on screen a while.
-                guard let slot = PlanOpenTime.slot(in: window, now: Date()) else { return }
-                createBlock(String(localized: "Focus"), slot.startAt, slot.duration, nil)
-            } label: {
-                // Open time stays quiet: short gaps carry no words at all.
-                VStack(alignment: .leading, spacing: 4) {
-                    if PlanCanvasGeometry.labelsOpenWindow(duration: remaining) {
-                        Text("Open · \(durationLabel(remaining))")
-                            .lifeboardFont(.caption2)
-                            .padding(.top, 4)
-                    } else if PlanCanvasGeometry.labelsOpenWindowBriefly(duration: remaining) {
-                        Text(durationLabel(remaining))
-                            .lifeboardFont(.caption2)
-                            .padding(.top, 4)
-                    }
-                }
-                // A 12% sage wash over the scene is not a surface; see the ruler.
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .padding(.horizontal, 8)
-                .padding(.top, PlanCanvasColumns.labelInset(windowTop: yPosition(window.startAt), cards: cards))
-                .frame(width: max(1, width - rulerWidth - 8), height: windowHeight(window), alignment: .topLeading)
-                .background(Color(SemanticColorTokens.foundationSageAccent).opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: Radius.field, style: .continuous).stroke(Color(SemanticColorTokens.foundationSageInk).opacity(0.34), style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
-            }
-            .buttonStyle(.plain)
-            .offset(x: rulerWidth, y: yPosition(window.startAt))
-            .allowsHitTesting(slot != nil)
-            .accessibilityHidden(slot == nil)
-            .accessibilityLabel("Free time, \(timeLabel(window.startAt)) to \(timeLabel(window.endAt))")
-            .accessibilityHint("Adds a time block")
-            .accessibilityIdentifier("plan.canvas.freeWindow.\(window.id)")
-        }
-    }
-
-    private var timelineStart: Date {
+    var timelineStart: Date {
         let base = snapshot.day.startDate() ?? Calendar.current.startOfDay(for: Date())
         return Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: base) ?? base
     }
 
     /// Where a drop at `y` lands; the ghost shows the same time.
-    private func dropStart(forY y: CGFloat) -> Date {
+    func dropStart(forY y: CGFloat) -> Date {
         PlanCanvasDropResolver.notBeforeNow(
             PlanCanvasDropResolver.start(forY: y, timelineStart: timelineStart, hourHeight: hourHeight),
             now: Date()
@@ -299,13 +251,14 @@ struct PlanDayTimeCanvas: View {
 
     var startHour: Int {
         let dates = displayCommitments.map(\.startAt) + snapshot.blocks.map(\.startAt) + snapshot.freeWindows.map(\.startAt) + snapshot.workingIntervals.map(\.start) + nowAnchor
+            + pastFocusSpans.map(\.start)
         guard let first = dates.min() else { return 8 }
         return max(0, Calendar.current.component(.hour, from: first) - 2)
     }
 
     private var endHour: Int {
         let dates = displayCommitments.map(\.endAt) + snapshot.blocks.map(\.endAt) + snapshot.freeWindows.map(\.endAt) + snapshot.workingIntervals.map(\.end) + nowAnchor
-            + [overloadBand?.end].compactMap { $0 }
+            + [overloadBand?.end].compactMap { $0 } + pastFocusSpans.map(\.end)
         guard let last = dates.max() else { return 18 }
         let components = Calendar.current.dateComponents([.hour, .minute], from: last)
         return min(24, max(startHour + 4, (components.hour ?? 17) + ((components.minute ?? 0) > 0 ? 2 : 1)))
@@ -343,11 +296,6 @@ struct PlanDayTimeCanvas: View {
             value.id != excludingBlockID && value.startAt < end && value.endAt > start
         }
         return overlapsCommitment || overlapsBlock
-    }
-
-    private func timeLabel(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
-    private func durationLabel(_ interval: TimeInterval) -> String {
-        LifeBoardDuration.text(seconds: max(0, interval))
     }
 }
 
@@ -433,4 +381,3 @@ private struct PlanCanvasDropDelegate: DropDelegate {
         return true
     }
 }
-

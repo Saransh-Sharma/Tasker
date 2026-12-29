@@ -55,6 +55,23 @@ final class PlanReceiptTests: XCTestCase {
         XCTAssertNil(store.receipt)
     }
 
+    /// The open-time sheet closes on this answer, and shows the failure itself.
+    func testOpenTimeSheetIsToldWhetherTheBlockWasSaved() async {
+        let store = makeStore(PlanReceiptRepositoryFake(blocks: []))
+        let saved = await store.addBlockInOpenTime("Write spec", start: start, duration: 45 * 60, taskID: nil)
+        XCTAssertTrue(saved)
+        XCTAssertEqual(store.receipt?.detail, "Write spec")
+
+        let refusing = PlanReceiptRepositoryFake(blocks: [], refusesSaves: true)
+        let other = makeStore(refusing)
+        let refused = await other.addBlockInOpenTime("Write spec", start: start, duration: 45 * 60, taskID: nil)
+        XCTAssertFalse(refused)
+        XCTAssertNil(other.receipt)
+        XCTAssertNil(other.errorMessage, "No alert behind the sheet")
+        let blocks = await refusing.blocks
+        XCTAssertTrue(blocks.isEmpty)
+    }
+
     func testStaleReceiptDoesNothing() async throws {
         let original = block()
         let repository = PlanReceiptRepositoryFake(blocks: [original])
@@ -103,7 +120,10 @@ private actor PlanReceiptRepositoryFake: PlanningRepository, PlanningProjectionR
     private(set) var undone: [UUID] = []
     private var mutations: [UUID: PlanMutation] = [:]
 
-    init(blocks: [InternalTimeBlock]) {
+    private let refusesSaves: Bool
+
+    init(blocks: [InternalTimeBlock], refusesSaves: Bool = false) {
+        self.refusesSaves = refusesSaves
         self.blocks = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0) })
     }
 
@@ -119,7 +139,7 @@ private actor PlanReceiptRepositoryFake: PlanningRepository, PlanningProjectionR
     }
 
     func apply(receiptID: UUID) async throws {
-        guard let mutation = mutations[receiptID] else { throw Unsupported() }
+        guard refusesSaves == false, let mutation = mutations[receiptID] else { throw Unsupported() }
         switch mutation {
         case let .saveTimeBlock(_, after): blocks[after.id] = after
         case let .deleteTimeBlock(block): blocks[block.id] = nil

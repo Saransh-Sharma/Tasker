@@ -45,16 +45,18 @@ enum PlanScheduleDaypart: Int, CaseIterable, Identifiable {
     }
 }
 
-/// A single scheduled agenda entry — a read-only calendar commitment or a
-/// LifeBoard time block — unified so the daypart grouping can interleave them.
+/// A single agenda entry — a read-only calendar commitment, a LifeBoard time
+/// block or finished focus — unified so the daypart grouping can interleave them.
 enum PlanScheduledEntry: Identifiable {
     case commitment(PlanningFixedCommitment)
     case block(InternalTimeBlock)
+    case focus(FocusTimelineBlock)
 
     var id: String {
         switch self {
         case .commitment(let commitment): return "commitment-\(commitment.id)"
         case .block(let block): return "block-\(block.id.uuidString)"
+        case .focus(let block): return "focus-\(block.id.uuidString)"
         }
     }
 
@@ -62,6 +64,13 @@ enum PlanScheduledEntry: Identifiable {
         switch self {
         case .commitment(let commitment): return commitment.startAt
         case .block(let block): return block.startAt
+        case .focus(let block): return block.startAt
         }
+    }
+
+    /// Focus is over, so it is not counted as scheduled.
+    var isScheduled: Bool {
+        if case .focus = self { return false }
+        return true
     }
 }

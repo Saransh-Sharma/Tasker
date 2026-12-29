@@ -29,6 +29,8 @@ struct PlanDaySection: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.homeStartFocus) private var startFocusNow
+    @State private var canvasDrag = PlanCanvasDrag()
+    @State private var showsUnscheduled = false
 
     var body: some View {
         // Restated from the root's `LazyVStack(spacing: 16)`; see the `-Onone`
@@ -78,7 +80,9 @@ struct PlanDaySection: View {
                     // The drawer floats over the canvas's lower edge rather than
                     // sitting under it, so opening it never reflows the day.
                     if anytimeToday(snapshot).isEmpty == false {
-                        PlanAnytimeRow(tasks: anytimeToday(snapshot), onOpenTask: onOpenTask)
+                        PlanAnytimeChips(tasks: anytimeToday(snapshot), onOpenTask: onOpenTask) {
+                            withAnimation(InteractionMotion.dragRelease(reduceMotion: reduceMotion)) { showsUnscheduled = true }
+                        }
                     }
                     if snapshot.blocks.isEmpty, snapshot.commitments.isEmpty, snapshot.plannedTasks.isEmpty {
                         Button {
@@ -96,6 +100,7 @@ struct PlanDaySection: View {
                         .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
                         .accessibilityIdentifier("plan.canvas.openDay")
                     }
+                    let moreAnytime = PlanAnytimeChips.split(anytimeToday(snapshot)).rest
                     ZStack(alignment: .bottom) {
                         VStack(spacing: 0) {
                             PlanDayTimeCanvas(
@@ -107,6 +112,7 @@ struct PlanDaySection: View {
                                         if store.errorMessage == nil { Haptic.commit.play() }
                                     }
                                 },
+                                addBlock: store.addBlockInOpenTime,
                                 moveBlock: { block, minutes in await store.moveBlock(block, minutesDelta: minutes) },
                                 resizeBlock: { block, minutes in Task { await store.resizeBlock(block, minutesDelta: minutes) } },
                                 resizeBlockEdges: { block, start, end in
@@ -116,15 +122,17 @@ struct PlanDaySection: View {
                                 deleteBlock: { block in Task { await store.deleteBlock(block) } },
                                 startFocus: startFocus,
                                 onOpenTask: onOpenTask,
-                                changeDay: { delta in Task { await store.moveSelection(by: delta) } }
+                                changeDay: { delta in Task { await store.moveSelection(by: delta) } },
+                                pastFocus: store.pastFocus.blocks(on: snapshot.day)
                             )
-                            if PlanDrawerGeometry.isVisible(anytimeCount: 0, unscheduledCount: snapshot.unscheduledTasks.count) {
+                            if PlanDrawerGeometry.isVisible(anytimeCount: moreAnytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
                                 Color.clear.frame(height: PlanDrawerGeometry.lipHeight + 8)
                             }
                         }
                         PlanUnscheduledDrawer(
-                            // Anytime work has its own row above the canvas.
-                            anytime: [],
+                            isExpanded: $showsUnscheduled,
+                            // The row above the canvas shows the first three.
+                            anytime: moreAnytime,
                             unscheduled: snapshot.unscheduledTasks,
                             placement: { task in snapshot.fitsNextCandidates.first { $0.taskID == task.id } },
                             onPlace: { candidate in
@@ -148,7 +156,8 @@ struct PlanDaySection: View {
                         snapshot: snapshot,
                         scheduleGrouping: $scheduleGrouping,
                         showsBlockComposer: $showsBlockComposer,
-                        pendingFocusSetup: $pendingFocusSetup
+                        pendingFocusSetup: $pendingFocusSetup,
+                        onOpenTask: onOpenTask
                     )
                 }
 
@@ -188,6 +197,7 @@ struct PlanDaySection: View {
                 }
             }
         }
+        .environment(canvasDrag)
         // The receipt rises in and settles rather than cutting in.
         .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
     }
@@ -483,12 +493,12 @@ struct PlanOpenDayRescueCard: View {
 /// Mechanics mirror `WeeklyWorkspaceShelfHandle` (the same handle, travel
 /// threshold, spring, and haptic) without extracting it; see the plan note.
 struct PlanUnscheduledDrawer<Row: View>: View {
+    @Binding var isExpanded: Bool
     let anytime: [PlanningTaskSummary]
     let unscheduled: [PlanningTaskSummary]
     let placement: (PlanningTaskSummary) -> TaskFreeWindowCandidate?
     let onPlace: (TaskFreeWindowCandidate) -> Void
     @ViewBuilder let row: (PlanningTaskSummary, Bool) -> Row
-    @State private var isExpanded = false
     @State private var pull: CGFloat = 0
     /// Where the drawer's bottom edge sits in the window — the height it can
     /// grow into. `UIScreen` was the whole display, not a Split View pane or a
@@ -626,13 +636,8 @@ enum PlanDrawerGeometry {
 }
 
 
-/// Today's work with a day but no time, as one row above the canvas — the
-/// all-day strip calendars use. Hidden in the drawer, a task kept "for today"
-/// seemed to vanish the moment it was placed.
-struct PlanAnytimeRow: View {
-    let tasks: [PlanningTaskSummary]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+/// Which tasks the Anytime row holds; `PlanAnytimeChips` draws it.
+enum PlanAnytimeRow {
     /// Planned for this day with no time on it. A start time left over from
     /// another day (work kept from Overdue Rescue) does not place a task on
     /// today's timeline, so it belongs here too — otherwise it is planned for
@@ -643,35 +648,6 @@ struct PlanAnytimeRow: View {
             guard let start = task.scheduledStartAt, let dayStart else { return true }
             return calendar.isDate(start, inSameDayAs: dayStart) == false
         }
-    }
-    let onOpenTask: (UUID) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text("Anytime")
-                .lifeboardFont(.caption1)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(tasks) { task in
-                        Button(task.title) {
-                            Haptic.pick.play()
-                            onOpenTask(task.id)
-                        }
-                            .buttonStyle(.lifeBoardChip)
-                            .lineLimit(1)
-                            // Drag a chip onto the canvas to give it a time.
-                            .draggable(task.id.uuidString)
-                            .accessibilityHint("Opens the task")
-                            // Work kept for today arrives rather than appearing.
-                            .transition(.scale(scale: 0.92).combined(with: .opacity))
-                    }
-                }
-                .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: tasks.map(\.id))
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("plan.day.anytime")
     }
 }
 

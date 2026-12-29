@@ -41,9 +41,13 @@ extension PlanDayTimeCanvas {
     /// still tells the truth about when things happen.
     func clusterLayer(width: CGFloat) -> some View {
         let placements = lanePlacements
-        let contentWidth = max(1, width - rulerWidth - 18)
+        let fullWidth = max(1, width - rulerWidth - 18)
         let clusters = timelineClusters(placements: placements)
+        let focused = pastFocusFrames
         return ForEach(clusters) { cluster in
+            // Finished focus over the same time gets a strip at the edge.
+            let isShared = PlanPastFocusLayout.overlaps(cluster.top...(cluster.top + cluster.height), focused)
+            let contentWidth = isShared ? PlanPastFocusLayout.cardWidth(beside: fullWidth) : fullWidth
             let metrics = PlanTimelineLaneResolver.laneMetrics(
                 laneCount: cluster.laneCount,
                 availableWidth: contentWidth,

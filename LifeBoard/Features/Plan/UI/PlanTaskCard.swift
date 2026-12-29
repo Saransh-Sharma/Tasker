@@ -16,6 +16,7 @@ struct PlanTaskCard: View {
     @Binding var pendingFocusSetup: FocusSetupContext?
     let onOpenTask: (UUID) -> Void
     @Environment(\.homeStartFocus) private var startFocusNow
+    @Environment(PlanCanvasDrag.self) private var canvasDrag: PlanCanvasDrag?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -70,7 +71,7 @@ struct PlanTaskCard: View {
                 .contentShape(Rectangle())
                 // On the label, not the row: around the row, their presses
                 // competed with this button for every tap.
-                .draggable(task.id.uuidString)
+                .onDrag { PlanCanvasDrag.provider(for: task, in: canvasDrag) }
                 .contextMenu { taskActions }
             }
             .buttonStyle(.plain)

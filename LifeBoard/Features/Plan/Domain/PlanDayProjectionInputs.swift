@@ -13,19 +13,30 @@ struct PlanDayProjectionInputs: Sendable {
         let bounds = dayBounds(day)
         let externalCommitments = externalCommitments(for: bounds)
         let blocks = allBlocks.filter { $0.startAt < bounds.end && $0.endAt > bounds.start }
+        // The day is read before a day-only start is dropped: for some tasks it
+        // is the only thing that says which day.
         let planned = tasks.filter {
             $0.metadata.unscheduledDisposition != .deleted
                 && effectivePlanningDay(for: $0) == day
                 && $0.metadata.availability == .actionable
-        }
+        }.map { $0.withoutDayOnlyStart(calendar: calendar) }
         let working = workingIntervals(for: day)
-        let capacity = CapacityBudgetService.calculate(
-            workingIntervals: working,
-            fixedCalendarCommitments: externalCommitments.map { DateInterval(start: $0.startAt, end: $0.endAt) },
-            internalFixedBlocks: blocks.filter(\.isFixed).map { DateInterval(start: $0.startAt, end: $0.endAt) },
-            userBuffer: workingProfile?.bufferDuration ?? 30 * 60,
-            plannedEstimates: planned.map(\.estimatedDuration)
-        )
+        func budget(_ intervals: [DateInterval]) -> CapacityBudget {
+            CapacityBudgetService.calculate(
+                workingIntervals: intervals,
+                fixedCalendarCommitments: externalCommitments.map { DateInterval(start: $0.startAt, end: $0.endAt) },
+                internalFixedBlocks: blocks.filter(\.isFixed).map { DateInterval(start: $0.startAt, end: $0.endAt) },
+                userBuffer: workingProfile?.bufferDuration ?? 30 * 60,
+                plannedEstimates: planned.map(\.estimatedDuration)
+            )
+        }
+        var capacity = budget(working)
+        if let start = day.startDate(calendar: calendar), calendar.isDate(start, inSameDayAs: now) {
+            // Today only has the hours still ahead. `workingDuration` stays the
+            // whole day's, so an evening reads "0 min open", not "No working
+            // hours set".
+            capacity.usableDuration = budget(Self.remaining(working, now: now)).usableDuration
+        }
         let linkedTaskIDs = Set(blocks.compactMap(\.taskID))
         let timedIntervals = planned.compactMap { task -> DateInterval? in
             guard !linkedTaskIDs.contains(task.id), let start = task.scheduledStartAt else { return nil }
@@ -72,6 +83,15 @@ struct PlanDayProjectionInputs: Sendable {
         )
     }
 
+    /// The part of each interval still ahead, from the next quarter hour: where
+    /// the canvas starts counting open time too.
+    static func remaining(_ intervals: [DateInterval], now: Date) -> [DateInterval] {
+        let start = FreeWindow.quarterHour(atOrAfter: now)
+        return intervals.compactMap { interval in
+            interval.end > start ? DateInterval(start: max(interval.start, start), end: interval.end) : nil
+        }
+    }
+
     private func effectivePlanningDay(for task: PlanningTaskSummary) -> PlanningDay? {
         Self.effectivePlanningDay(for: task, calendar: calendar)
     }
@@ -108,4 +128,22 @@ struct PlanDayProjectionInputs: Sendable {
         return (start, calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400))
     }
 
+}
+
+extension PlanningTaskSummary {
+    /// A task saved with only a due day is stored with a start at that same
+    /// midnight. That start is a day, not a time (`RowFact` reads it the same way).
+    func hasDayOnlyStart(calendar: Calendar) -> Bool {
+        guard let start = scheduledStartAt, start == dueDate else { return false }
+        return TaskScheduleNormalizer.isDateOnly(start, calendar: calendar)
+    }
+
+    /// For lists that already know the day: only a real clock time is left.
+    func withoutDayOnlyStart(calendar: Calendar) -> PlanningTaskSummary {
+        guard hasDayOnlyStart(calendar: calendar) else { return self }
+        var task = self
+        task.scheduledStartAt = nil
+        task.scheduledEndAt = nil
+        return task
+    }
 }

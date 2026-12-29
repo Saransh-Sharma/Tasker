@@ -59,13 +59,14 @@ final class PlanStore {
     private(set) var scenarioRefreshResult: PlanningScenarioRefreshResult?
     private(set) var minimumViableDaySelection = MinimumViableDaySelection()
     private(set) var calibrationSuggestions: [UUID: EstimateCalibrationSuggestion] = [:]
+    private(set) var pastFocus = PlanFocusHistory()
     private(set) var calendarState: PlanningCalendarState = .notRequested
     private(set) var isLoading = false
     /// Set when a reload is requested while one is already running. See `load()`.
     var errorMessage: String?
     var selectedDay: PlanningDay
 
-    private let planningRepository: any PlanningRepository & PlanningProjectionRepository & PlanningMutationRepository & FocusExecutionCoordinator
+    let planningRepository: any PlanningRepository & PlanningProjectionRepository & PlanningMutationRepository & FocusExecutionCoordinator
     private let blockRepository: any InternalTimeBlockRepository
     @ObservationIgnored let moveTasks: MoveTaskUseCase?
     private let calendarRepository: any PlanningCalendarContextRepository
@@ -280,6 +281,8 @@ final class PlanStore {
             let nextBlocks = try await fetchedBlocks
             let availableProfiles = try await profiles
             let calendarResult = await fetchedCalendarResult
+            let nextPastFocus = await self.focusHistory(from: completedFocusHistory, start: bounds.start, end: bounds.end,
+                openTasks: nextTasks, blocks: nextBlocks)
             let profile = availableProfiles.first(where: \.isDefault) ?? availableProfiles.first ?? Self.defaultWorkingProfile()
             let projection = PlanDayProjectionInputs(tasks: nextTasks, allBlocks: nextBlocks,
                 workingProfile: profile, calendarContext: calendarResult.context,
@@ -292,6 +295,7 @@ final class PlanStore {
             if activeFocusSession != nextFocus { activeFocusSession = nextFocus }
             if focusCompanion != nextCompanion { focusCompanion = nextCompanion }
             if allBlocks != nextBlocks { allBlocks = nextBlocks }
+            if pastFocus != nextPastFocus { pastFocus = nextPastFocus }
             calendarContext = calendarResult.context
             calendarState = calendarResult.state
             if case .fresh = calendarResult.state { hasCalendarCache = true }
@@ -529,7 +533,9 @@ final class PlanStore {
     /// `showsReceipt` for a block made in place on the canvas, where nothing
     /// else says it happened: tapping an open window used to add a block
     /// silently.
-    func createBlock(title: String, start: Date, duration: TimeInterval, taskID: UUID? = nil, showsReceipt: Bool = false) async {
+    /// Whether it was saved. A sheet that shows the failure itself turns `reportsError` off.
+    @discardableResult
+    func createBlock(title: String, start: Date, duration: TimeInterval, taskID: UUID? = nil, showsReceipt: Bool = false, reportsError: Bool = true) async -> Bool {
         let value = InternalTimeBlock(
             title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? String(localized: "Focus") : title,
             startAt: start,
@@ -539,7 +545,11 @@ final class PlanStore {
         do {
             try await commit(.saveTimeBlock(before: nil, after: value), source: "plan.block", summary: "Created \(value.title)", says: showsReceipt ? .blockAdded(value) : nil)
             await load()
-        } catch { errorMessage = error.localizedDescription }
+            return true
+        } catch {
+            if reportsError { errorMessage = error.localizedDescription }
+            return false
+        }
     }
 
     func resizeBlock(_ block: InternalTimeBlock, minutesDelta: Int) async {
@@ -1053,7 +1063,7 @@ extension PlanStore {
             },
             generatedAt: Date()
         )
-        let nextBacklog = PlanBacklogSnapshot(groups: backlogGroups(), generatedAt: Date())
+        let nextBacklog = PlanBacklogSnapshot(groups: PlanBacklogGrouping.groups(tasks, now: Date(), calendar: calendar), generatedAt: Date())
         var changed = false
         var comparableDay = nextDay
         if let previous = daySnapshot {
@@ -1101,33 +1111,6 @@ extension PlanStore {
         PlanDayProjectionInputs(tasks: tasks, allBlocks: allBlocks, workingProfile: workingProfile,
             calendarContext: calendarContext, calendarState: calendarState, calendar: calendar, now: Date())
             .snapshot(for: day)
-    }
-
-    private func backlogGroups() -> [BacklogGroup: [PlanningTaskSummary]] {
-        let start = calendar.startOfDay(for: Date())
-        let weekEnd = calendar.date(byAdding: .day, value: 7, to: start) ?? start
-        let nextWeekEnd = calendar.date(byAdding: .day, value: 14, to: start) ?? weekEnd
-        var groups = Dictionary(uniqueKeysWithValues: BacklogGroup.allCases.map { ($0, [PlanningTaskSummary]()) })
-        for task in tasks {
-            guard task.metadata.unscheduledDisposition != .deleted else { continue }
-            if task.metadata.availability == .waiting { groups[.waiting, default: []].append(task); continue }
-            if task.metadata.availability == .paused { groups[.paused, default: []].append(task); continue }
-            guard let date = PlanDayProjectionInputs.effectivePlanningDay(for: task, calendar: calendar)?.startDate(calendar: calendar) else {
-                let group: BacklogGroup = switch task.metadata.unscheduledDisposition {
-                case .inbox: .inbox
-                case .someday: .someday
-                case .reference: .reference
-                case .archived: .archived
-                case .deleted: .inbox // Filtered by the tombstone guard above.
-                }
-                groups[group, default: []].append(task)
-                continue
-            }
-            if date < weekEnd { groups[.thisWeek, default: []].append(task) }
-            else if date < nextWeekEnd { groups[.nextWeek, default: []].append(task) }
-            else { groups[.later, default: []].append(task) }
-        }
-        return groups
     }
 
     private func workingIntervals(for day: PlanningDay) -> [DateInterval] {
