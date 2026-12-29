@@ -126,26 +126,29 @@ private struct HabitCalendarDayCell: View {
     let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         Button(action: action) {
-            let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
-            ZStack {
-                shape.fill(fillColor)
-                shape.strokeBorder(borderColor, style: strokeStyle)
-                if cell.cell.isToday {
-                    shape
-                        .strokeBorder(Color.lifeboard.accentPrimary, lineWidth: 1.6)
-                        .padding(1)
+            VStack(spacing: 4) {
+                ZStack {
+                    HabitDayLineShape(line: cell.line, tint: HabitEverydayPalette.familyPreview(colorFamily))
+                    HabitDayMarkGlyph(kind: cell.mark, tint: tint, side: 20)
                 }
-                differentiateOverlay
                 Text(cell.dayNumber)
-                    .font(.lifeboard(.callout).weight(textWeight))
-                    .foregroundStyle(textColor)
-                    .minimumScaleFactor(0.8)
+                    .lifeboardFont(.caption2)
+                    .fontWeight(cell.cell.isToday ? .semibold : .regular)
+                    .monospacedDigit()
+                    .foregroundStyle(cell.cell.isToday ? Color.lifeboard.textPrimary : Color.lifeboard.textSecondary)
             }
+            // A seventh of a phone is all a day has. VoiceOver reads the date.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .frame(width: side, height: side)
+            .overlay {
+                if cell.cell.isToday {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(Color.lifeboard.accentPrimary, lineWidth: 1.5)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -158,76 +161,11 @@ private struct HabitCalendarDayCell: View {
         .accessibilityAddTraits(cell.cell.isInteractive ? .isButton : .isStaticText)
     }
 
-    @ViewBuilder
-    private var differentiateOverlay: some View {
-        if differentiateWithoutColor {
-            switch cell.cell.state {
-            case .lapsed, .empty:
-                Rectangle()
-                    .fill(Color.lifeboard.textSecondary.opacity(0.22))
-                    .frame(width: side * 0.42, height: 1)
-            case .skipped, .notScheduled:
-                Circle()
-                    .fill(Color.lifeboard.textSecondary.opacity(0.55))
-                    .frame(width: 5, height: 5)
-            case .success, .future:
-                EmptyView()
-            }
-        }
-    }
-
     private var colorFamily: HabitColorFamily {
         HabitColorFamily.family(for: row.colorHex, fallback: row.kind == .positive ? .green : .coral)
     }
 
-    private var fillColor: Color {
-        switch cell.cell.state {
-        case .success:
-            return HabitEverydayPalette.depthColor(for: colorFamily, depth: max(1, min(cell.streakDepth ?? 1, 8)), colorScheme: colorScheme)
-        case .future:
-            return HabitEverydayPalette.futureFill(colorScheme: colorScheme)
-        case .skipped, .notScheduled:
-            return HabitEverydayPalette.paperFill(colorScheme: colorScheme)
-        case .lapsed, .empty:
-            return HabitEverydayPalette.missedFill(colorScheme: colorScheme).opacity(cell.cell.state == .lapsed ? 0.58 : 0.34)
-        }
-    }
-
-    private var borderColor: Color {
-        switch cell.cell.state {
-        case .lapsed:
-            return HabitEverydayPalette.gridStroke(colorScheme: colorScheme).opacity(0.96)
-        default:
-            return HabitEverydayPalette.gridStroke(colorScheme: colorScheme).opacity(0.78)
-        }
-    }
-
-    private var strokeStyle: StrokeStyle {
-        switch cell.cell.state {
-        case .skipped, .notScheduled:
-            return StrokeStyle(lineWidth: 1, dash: [4, 3])
-        default:
-            return StrokeStyle(lineWidth: 1)
-        }
-    }
-
-    private var textColor: Color {
-        switch cell.cell.state {
-        case .success:
-            return (cell.streakDepth ?? 1) >= 4 ? Color.lifeboard(.textInverse).opacity(0.98) : Color.lifeboard.textPrimary
-        case .lapsed:
-            return Color.lifeboard.textSecondary
-        case .future, .notScheduled:
-            return Color.lifeboard.textTertiary
-        default:
-            return Color.lifeboard.textPrimary
-        }
-    }
-
-    private var textWeight: Font.Weight {
-        switch cell.cell.state {
-        case .success, .lapsed: return .semibold
-        default: return .medium
-        }
+    private var tint: Color {
+        HabitEverydayPalette.depthColor(for: colorFamily, depth: max(1, min(cell.streakDepth ?? 1, 8)), colorScheme: colorScheme)
     }
 }

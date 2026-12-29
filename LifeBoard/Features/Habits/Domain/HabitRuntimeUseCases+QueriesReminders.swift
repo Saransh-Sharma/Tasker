@@ -341,11 +341,13 @@ public actor HabitReminderCoordinator {
         }
         let previouslyScheduled = scheduledHabitIDs
         let staleIDs = Set(rows.map(\.habitID)).union(scheduledHabitIDs)
-        center.removePendingNotificationRequests(withIdentifiers: staleIDs.flatMap(HabitReminderPolicy.identifiers(for:)))
+        let staleRequestIDs = staleIDs.flatMap(HabitReminderPolicy.identifiers(for:))
 
         let wanted = rows.flatMap { row in HabitReminderPolicy.requests(for: row).map { (row, $0) } }
         scheduledHabitIDs = Set(wanted.map(\.0.habitID))
-        guard wanted.isEmpty == false else { return }
+        guard wanted.isEmpty == false else {
+            return await NotificationGate.shared.remove(owner: .habits, ids: staleRequestIDs)
+        }
 
         let newlyReminded = scheduledHabitIDs.subtracting(previouslyScheduled)
         var status = await center.notificationSettings().authorizationStatus
@@ -353,19 +355,23 @@ public actor HabitReminderCoordinator {
             _ = try? await center.requestAuthorization(options: [.alert, .sound])
             status = await center.notificationSettings().authorizationStatus
         }
-        guard [.authorized, .provisional, .ephemeral].contains(status) else { return }
+        guard [.authorized, .provisional, .ephemeral].contains(status) else {
+            return await NotificationGate.shared.remove(owner: .habits, ids: staleRequestIDs)
+        }
 
+        var notifications: [GatedNotification] = []
         for (row, request) in wanted {
             let content = UNMutableNotificationContent()
             content.title = row.title
             content.body = HabitReminderPolicy.body(for: row)
             content.sound = .default
             content.userInfo = ["habitID": row.habitID.uuidString]
-            try? await center.add(.init(
+            notifications.append(.init(
                 identifier: request.identifier,
                 content: content,
                 trigger: request.trigger(calendar: .current)
             ))
         }
+        await NotificationGate.shared.replace(owner: .habits, ids: staleRequestIDs, with: notifications)
     }
 }

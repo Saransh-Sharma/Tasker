@@ -112,16 +112,20 @@ enum HabitRingGeometry {
 
 // MARK: - Control
 
-/// Log a habit amount where it is shown: tap for one step, hold to finish,
-/// hold and slide around the ring to set any amount.
+/// Log a habit where it is shown. `HabitRingGesture` decides what a tap and a
+/// hold do; hold and slide around the ring to set any amount.
 ///
 /// The ring owns only the gesture and its motion. The caller owns the write
 /// (`onChange`) and reports whether it persisted, so completion motion never
 /// plays for a save that failed — `DESIGN.md`: effects after persistence.
 struct HabitProgressRing: View {
     enum TapBehavior {
-        case addStep
+        /// `HabitRingGesture`'s rule: done, one step, or back to not done.
+        case log
+        /// For a ring that only shows state, such as a slips-only habit.
         case perform(() -> Void)
+
+        var logs: Bool { if case .log = self { return true }; return false }
     }
 
     enum Size {
@@ -155,9 +159,11 @@ struct HabitProgressRing: View {
     let unit: String
     let isTimed: Bool
     var size: Size = .board
-    /// What a quick tap does. Amount habits add a step; a check-in habit opens
-    /// instead, so only a deliberate hold can complete it.
-    var tapBehavior: TapBehavior = .addStep
+    var tapBehavior: TapBehavior = .log
+    /// A yes/no habit: no steps, and a done ring taps back to not done.
+    var isCheckIn = false
+    /// The small version's amount: the hold's notch.
+    var smallValue: Double? = nil
     /// Check-ins have no count worth printing in the middle of the ring.
     var showsCount = true
     /// The habit's own colour for the arc, the done disc and the bead. `nil`
@@ -174,6 +180,8 @@ struct HabitProgressRing: View {
     /// `false` keeps a full ring as a ring: a quit habit's clean state is a
     /// protected arc around its icon, not a ticked-off task.
     var showsCompletionDisc = true
+    /// Opens the habit, offered to VoiceOver beside the logging actions.
+    var onOpen: (() -> Void)? = nil
     /// Persist a change; return true once it is saved.
     let onChange: (HabitAmountChange) async -> Bool
 
@@ -184,7 +192,8 @@ struct HabitProgressRing: View {
     @State private var liveValue: Double?
     @State private var holdStartedAt: Date?
     @State private var holdTask: Task<Void, Never>?
-    @State private var holdEngaged = false
+    @State private var holdEndedAt = Date.distantPast
+    @State private var holdFill: Double = 0
     @State private var isScrubbing = false
     @State private var isCommitting = false
     @State private var bloomTrigger = 0
@@ -195,11 +204,22 @@ struct HabitProgressRing: View {
     private var arcTint: Color { tint ?? Color(SemanticColorTokens.foundationSageInk) }
     private var displayedValue: Double { liveValue ?? value }
     private var isComplete: Bool { displayedValue >= target }
+    private var reading: HabitRingGesture.Reading {
+        .init(saved: value, target: target, step: step, small: smallValue, isCheckIn: isCheckIn)
+    }
+    private var notchFraction: Double? {
+        guard let smallValue, smallValue > 0, smallValue < target else { return nil }
+        return smallValue / target
+    }
+    private var actions: HabitRingActions {
+        HabitRingActions(reading: reading, logs: tapBehavior.logs, onOpen: onOpen, commit: { commit($0) })
+    }
     private var spatialMotion: Bool { motion.allowsSpatialMotion && motion.comfortProfile != .calm }
 
     var body: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize {
+            // A check-in is one tap at any size; only an amount needs − and +.
+            if dynamicTypeSize.isAccessibilitySize, isCheckIn == false, tapBehavior.logs {
                 HabitRingStepper(
                     title: title,
                     value: displayedValue,
@@ -207,7 +227,8 @@ struct HabitProgressRing: View {
                     unit: unit,
                     isTimed: isTimed,
                     onStep: { delta in commit(.add(delta)) },
-                    step: step
+                    step: step,
+                    actions: actions
                 )
             } else {
                 ring
@@ -228,6 +249,7 @@ struct HabitProgressRing: View {
                 HabitRingTrack(
                     fraction: HabitRingGeometry.fraction(value: displayedValue, target: target),
                     ticks: size == .row ? [] : HabitRingGeometry.tickFractions(target: target, step: step),
+                    notchFraction: notchFraction,
                     ghostFraction: holdStartedAt != nil && isScrubbing == false && value < target ? 1 : nil,
                     lineWidth: size.lineWidth,
                     completionProgress: completionProgress,
@@ -264,11 +286,11 @@ struct HabitProgressRing: View {
         .frame(width: size.diameter, height: size.diameter)
         .contentShape(Circle())
         .modifier(HabitRingHoldGesture(
-            inScrollingRow: size == .card,
+            isPressOnly: size == .card || size.supportsScrub == false,
             isEnabled: holdEnabled,
             began: { if holdStartedAt == nil { beginHold() } },
             changed: { start, location in continueHoldGesture(from: start, to: location, center: center, radius: radius) },
-            ended: { endHold() },
+            ended: { released in endHold(released: released) },
             tap: { tap() }
         ))
         .scaleEffect(holdStartedAt != nil && spatialMotion ? 0.97 : 1)
@@ -285,38 +307,34 @@ struct HabitProgressRing: View {
         .accessibilityValue(
             showsCount
                 ? HabitRingGeometry.accessibilityValue(value: displayedValue, target: target, unit: unit, isTimed: isTimed)
-                : (isComplete ? "Done" : "Not done")
+                : (isComplete ? String(localized: "Done") : String(localized: "Not done"))
         )
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: commit(.add(step))
-            case .decrement: commit(.add(-step))
-            @unknown default: break
-            }
-        }
-        .accessibilityAction(named: "Complete") { commit(.set(max(target, value))) }
-        // Keyboard and pointer. The ring is a gesture surface, not a Button,
-        // so a hardware keyboard could not reach it and completing needed a
-        // press-and-hold no mouse or keyboard can make. Return steps it like a
-        // tap; ⌥Return completes it, the hold's outcome; ↑/↓ step by one.
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { tap() }
+        .modifier(HabitRingAdjustment(isEnabled: isCheckIn == false && tapBehavior.logs) { steps in
+            commit(.add(Double(steps) * step))
+        })
+        .modifier(actions)
+        // Keyboard and pointer: Return is a tap; ⌥Return finishes, as a hold
+        // no mouse or keyboard can make would; ↑/↓ step an amount by one.
         .focusable(holdEnabled)
         .onKeyPress(.return, phases: .down) { press in
-            if press.modifiers.contains(.option) {
+            if press.modifiers.contains(.option), tapBehavior.logs {
                 commit(.set(max(target, value)))
             } else {
                 tap()
             }
             return .handled
         }
-        .onKeyPress(.upArrow) { commit(.add(step)); return .handled }
-        .onKeyPress(.downArrow) { commit(.add(-step)); return .handled }
+        .onKeyPress(.upArrow) { stepWithKeyboard(step) }
+        .onKeyPress(.downArrow) { stepWithKeyboard(-step) }
         .hoverEffect(.highlight)
     }
 
     // MARK: Gestures
 
     private func continueHoldGesture(from start: CGPoint, to location: CGPoint, center: CGPoint, radius: CGFloat) {
-        guard size.supportsScrub else { return }
+        guard size.supportsScrub, isCheckIn == false else { return }
         let moved = hypot(location.x - start.x, location.y - start.y)
         if isScrubbing == false, moved > 6,
            HabitRingGeometry.isOnStroke(start, center: center, radius: radius, tolerance: radius * 0.6) {
@@ -325,20 +343,24 @@ struct HabitProgressRing: View {
         if isScrubbing { scrub(to: location, center: center) }
     }
 
+    private func stepWithKeyboard(_ delta: Double) -> KeyPress.Result {
+        guard isCheckIn == false, tapBehavior.logs else { return .ignored }
+        commit(.add(delta))
+        return .handled
+    }
+
     private func tap() {
-        // A hold that has begun ends in `endHold`; its release is not a tap.
-        guard holdEngaged == false else {
-            holdEngaged = false
-            return
-        }
+        // The release that ends a hold is not a tap, whichever of the two the
+        // system reports first.
+        guard holdStartedAt == nil, Date().timeIntervalSince(holdEndedAt) > 0.15 else { return }
         // `DESIGN.md`, keyboard contract: while typing, this tap only puts the
         // keyboard away. A tap meant to dismiss must not log a step; holds and
         // scrubs are deliberate and still commit.
         guard tapIsKeyboardDismissal == false else { return }
         bloomTrigger &+= 1
         switch tapBehavior {
-        case .addStep:
-            commit(.add(step))
+        case .log:
+            if let change = HabitRingGesture.result(.tap, on: reading).change { commit(change) }
         case .perform(let action):
             Haptic.pick.play()
             action()
@@ -346,27 +368,33 @@ struct HabitProgressRing: View {
     }
 
     private func beginHold() {
-        holdEngaged = true
         holdStartedAt = Date()
+        holdFill = 0
         Haptic.pick.play()
-        guard value < target else { return }
+        let reading = reading
+        guard reading.saved < reading.target, isCommitting == false else { return }
+        let notch = HabitRingGesture.notch(on: reading)
         let start = Date()
         holdTask?.cancel()
         holdTask = Task { @MainActor in
-            var lastValue = value
+            var lastValue = reading.saved
             while Task.isCancelled == false {
                 let elapsed = Date().timeIntervalSince(start) + HabitRingGeometry.holdDelay
-                let progress = HabitRingGeometry.holdProgress(elapsed: elapsed) ?? 0
-                let next = HabitRingGeometry.holdValue(progress: progress, saved: value, target: target)
-                if HabitRingGeometry.detentsCrossed(from: lastValue, to: next, step: step, target: target) > 0 {
+                let time = HabitRingGeometry.holdProgress(elapsed: elapsed) ?? 0
+                let fill = HabitRingGesture.fill(at: time, notch: notch)
+                let next = HabitRingGeometry.holdValue(progress: fill, saved: reading.saved, target: reading.target)
+                if let notch, holdFill < notch, fill >= notch {
+                    Haptic.threshold.play()
+                } else if HabitRingGeometry.detentsCrossed(from: lastValue, to: next, step: reading.step, target: reading.target) > 0 {
                     Haptic.pick.play()
                 }
                 lastValue = next
+                holdFill = fill
                 liveValue = next
-                if progress >= 1 {
+                if case .done(let change) = HabitRingGesture.result(.hold(fill: fill), on: reading) {
                     Haptic.threshold.play()
                     holdTask = nil
-                    commit(.set(target), fromHold: true)
+                    commit(change, fromHold: true)
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(33))
@@ -394,20 +422,31 @@ struct HabitProgressRing: View {
         liveValue = next
     }
 
-    private func endHold() {
+    /// `released` is false when the system took the touch away, for a scroll
+    /// for example. Nothing is logged then.
+    private func endHold(released: Bool) {
+        guard holdStartedAt != nil else { return }
         holdStartedAt = nil
+        holdEndedAt = Date()
         if isScrubbing {
             isScrubbing = false
-            if let liveValue, liveValue != value { commit(.set(liveValue)) }
+            if released, let liveValue, liveValue != value { commit(.set(liveValue)) } else { drain() }
             return
         }
-        if let holdTask {
-            // Released before the ring filled: spring back to what is saved.
-            holdTask.cancel()
-            self.holdTask = nil
-            withAnimation(InteractionMotion.dragRelease(reduceMotion: motion.effectiveReduceMotion)) {
-                liveValue = nil
-            }
+        guard let holdTask else { return }
+        holdTask.cancel()
+        self.holdTask = nil
+        if released, case .small(let change) = HabitRingGesture.result(.hold(fill: holdFill), on: reading) {
+            commit(change, fromHold: true)
+        } else {
+            drain()
+        }
+    }
+
+    /// Let go too soon: spring back to what is saved.
+    private func drain() {
+        withAnimation(InteractionMotion.dragRelease(reduceMotion: motion.effectiveReduceMotion)) {
+            liveValue = nil
         }
     }
 
@@ -419,12 +458,15 @@ struct HabitProgressRing: View {
         let optimistic = HabitAmountRule.apply(change, to: before, target: target)
         let wasComplete = before >= target
         let willComplete = optimistic >= target
+        // The small version makes the day count, so reaching it is a commitment.
+        let reachesSmall = smallValue.map { before < $0 && optimistic >= $0 } ?? false
         isCommitting = true
         withAnimation(MotionProfile.localState.animation(reduceMotion: motion.effectiveReduceMotion)) {
             liveValue = optimistic
         }
         if fromHold == false, HabitRingGeometry.detentsCrossed(from: before, to: optimistic, step: step, target: target) > 0 {
-            if willComplete, wasComplete == false { Haptic.threshold.play() } else { Haptic.pick.play() }
+            // Reaching the target speaks once, after the save.
+            if willComplete == false || wasComplete { Haptic.pick.play() }
         }
         Task { @MainActor in
             let saved = await onChange(change)
@@ -440,6 +482,8 @@ struct HabitProgressRing: View {
                 withAnimation(InteractionMotion.completion(reduceMotion: motion.effectiveReduceMotion)) {
                     completionProgress = 0
                 }
+            } else if reachesSmall {
+                Haptic.commit.play()
             }
         }
     }
@@ -457,7 +501,6 @@ struct HabitProgressRing: View {
                 Haptic.settle.play()
             }
         }
-        UIAccessibility.post(notification: .announcement, argument: "\(title) done")
     }
 
     private func failed() {
@@ -482,6 +525,7 @@ struct HabitProgressRing: View {
 private struct HabitRingTrack: View {
     let fraction: Double
     let ticks: [Double]
+    let notchFraction: Double?
     let ghostFraction: Double?
     let lineWidth: CGFloat
     let completionProgress: Double
@@ -529,6 +573,13 @@ private struct HabitRingTrack: View {
                     .frame(width: lineWidth * 0.4, height: lineWidth * 0.4)
                     .offset(y: -1)
                     .modifier(RingTickPlacement(fraction: tick, lineWidth: lineWidth))
+            }
+            if let notchFraction {
+                Capsule()
+                    .fill(Color(SemanticColorTokens.inkPrimary))
+                    .frame(width: 2, height: lineWidth)
+                    .rotationEffect(.degrees(notchFraction * 360))
+                    .modifier(RingTickPlacement(fraction: notchFraction, lineWidth: lineWidth))
             }
             if completionProgress > 0, showsCompletionDisc {
                 Circle()
@@ -618,6 +669,7 @@ private struct HabitRingStepper: View {
     let isTimed: Bool
     let onStep: (Double) -> Void
     let step: Double
+    let actions: HabitRingActions
 
     var body: some View {
         HStack(spacing: 12) {
@@ -632,6 +684,7 @@ private struct HabitRingStepper: View {
                 .lifeboardFont(.body)
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, alignment: .center)
+                .modifier(actions)
             Button {
                 onStep(step)
             } label: {
@@ -640,60 +693,5 @@ private struct HabitRingStepper: View {
             .accessibilityLabel("More \(title)")
         }
         .buttonStyle(.lifeBoardChip)
-    }
-}
-
-/// Tap and hold on the ring, in the form its container allows.
-///
-/// In a horizontally scrolling row (Home's habit cards) the hold is SwiftUI's
-/// `onLongPressGesture`, which gives the touch back to the scroll view when
-/// the finger travels: the `LongPressGesture` sequenced into a zero-distance
-/// `DragGesture` claimed every touch from touch-down, so a swipe that began on
-/// a ring never scrolled the row, and Home's cards could not be scrolled past
-/// the first screen. The row gives up scrubbing for that; a tap still adds a
-/// step, a hold still finishes, and "Enter amount…" sets any value.
-///
-/// Everywhere else the ring keeps the sequenced gesture, so a hold can slide
-/// into a scrub. A UIKit long press was tried first and lost its release on
-/// the Habit Board, so a hold never finished there.
-private struct HabitRingHoldGesture: ViewModifier {
-    let inScrollingRow: Bool
-    let isEnabled: Bool
-    let began: () -> Void
-    let changed: (CGPoint, CGPoint) -> Void
-    let ended: () -> Void
-    let tap: () -> Void
-
-    func body(content: Content) -> some View {
-        if inScrollingRow {
-            content
-                .onTapGesture(perform: tap)
-                .onLongPressGesture(
-                    minimumDuration: HabitRingGeometry.holdDelay,
-                    maximumDistance: 12,
-                    perform: { if isEnabled { began() } },
-                    onPressingChanged: { pressing in
-                        if pressing == false { ended() }
-                    }
-                )
-        } else {
-            // Tap and hold live on the same view. As a child gesture the hold
-            // used to outrank the tap, so a quick tap never added a step;
-            // recognizing them together, the hold's release is kept from
-            // counting as a tap by `holdEngaged`.
-            content
-                .onTapGesture(perform: tap)
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: HabitRingGeometry.holdDelay, maximumDistance: 12)
-                        .sequenced(before: DragGesture(minimumDistance: 0))
-                        .onChanged { phase in
-                            guard isEnabled, case .second(true, let drag) = phase else { return }
-                            began()
-                            if let drag { changed(drag.startLocation, drag.location) }
-                        }
-                        .onEnded { _ in ended() },
-                    including: isEnabled ? .all : .subviews
-                )
-        }
     }
 }

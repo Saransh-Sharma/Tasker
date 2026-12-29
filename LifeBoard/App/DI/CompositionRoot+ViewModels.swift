@@ -402,7 +402,8 @@ extension CompositionRoot {
             resetHabitOccurrenceUseCase: useCaseCoordinator.resetHabitOccurrence,
             manageLifeAreasUseCase: useCaseCoordinator.manageLifeAreas,
             manageProjectsUseCase: useCaseCoordinator.manageProjects,
-            iconCatalog: HabitIconCatalog.shared
+            iconCatalog: HabitIconCatalog.shared,
+            logHabitAmountUseCase: useCaseCoordinator.logHabitAmount
         )
     }
 

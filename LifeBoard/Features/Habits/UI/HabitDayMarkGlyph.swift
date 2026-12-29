@@ -1,0 +1,68 @@
+import LifeBoardDomain
+import SwiftUI
+
+/// One day of a habit, drawn. Every state has its own shape, always, so the
+/// mark never depends on colour. (`HabitDayMark` is the stored day it draws.)
+struct HabitDayMarkGlyph: View {
+    let kind: HabitDayMarkKind
+    /// The habit's own colour, for days shown up.
+    let tint: Color
+    var side: CGFloat = 20
+
+    var body: some View {
+        mark
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+    }
+
+    private var thin: CGFloat { max(1, side * 0.06) }
+    private var bold: CGFloat { max(1.5, side * 0.12) }
+
+    @ViewBuilder
+    private var mark: some View {
+        switch kind {
+        case .done:
+            Circle().fill(tint)
+        case .small:
+            ZStack {
+                Circle().strokeBorder(tint, lineWidth: thin * 1.5)
+                Circle().fill(tint).scaleEffect(0.56)
+            }
+        case .covered:
+            Rectangle()
+                .strokeBorder(Color.lifeboard.textPrimary, lineWidth: thin * 1.5)
+                .rotationEffect(.degrees(45))
+                .scaleEffect(0.66)
+        case .dayOff:
+            Capsule()
+                .fill(Color.lifeboard.textSecondary)
+                .frame(width: side * 0.5, height: bold)
+        case .openToday:
+            Circle().strokeBorder(
+                Color.lifeboard.textPrimary,
+                style: StrokeStyle(lineWidth: bold, dash: [side * 0.2, side * 0.12])
+            )
+        case .notLogged:
+            Circle().strokeBorder(Color.lifeboard.textSecondary, lineWidth: thin)
+        case .future, .notStarted:
+            Circle()
+                .fill(Color.lifeboard.textTertiary)
+                .frame(width: max(2, side * 0.18), height: max(2, side * 0.18))
+        }
+    }
+}
+
+/// The streak's line behind a mark, reaching the neighbours it joins.
+struct HabitDayLineShape: View {
+    let line: HabitDayLine
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Rectangle().fill(line.leading ? tint : .clear)
+            Rectangle().fill(line.trailing ? tint : .clear)
+        }
+        .frame(height: 2)
+        .accessibilityHidden(true)
+    }
+}

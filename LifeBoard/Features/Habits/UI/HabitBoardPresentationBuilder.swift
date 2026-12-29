@@ -372,14 +372,3 @@ private extension HabitBoardCell {
         return false
     }
 }
-
-extension HabitBridgeSource {
-    /// What VoiceOver says for a day that is neither done nor plainly missed.
-    var accessibilityText: String {
-        switch self {
-        case .skipped: String(localized: "Skipped")
-        case .notScheduled: String(localized: "Not scheduled")
-        case .covered: String(localized: "Not done, streak kept")
-        }
-    }
-}

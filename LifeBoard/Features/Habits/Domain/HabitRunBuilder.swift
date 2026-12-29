@@ -12,12 +12,13 @@ enum HabitRunBuilder {
     ) -> HabitRun {
         let days = days(for: habit, occurrences: occurrences, policy: policy, referenceDate: referenceDate, calendar: calendar)
         guard let goal = HabitPeriodGoal(habit.targetConfig) else {
-            return HabitRun.daily(
-                days.map { .init(number: HabitRun.dayNumber(for: $0.date, calendar: calendar), day: $0.day) },
-                allowsCover: habit.kind != .negative
-            )
+            return HabitRun.daily(entries(days, calendar: calendar), allowsCover: habit.kind != .negative)
         }
         return periodicRun(days, goal: goal, policy: policy, referenceDate: referenceDate, calendar: calendar)
+    }
+
+    private static func entries(_ days: [(date: Date, day: HabitRunDay)], calendar: Calendar) -> [HabitRun.Entry] {
+        days.map { .init(number: HabitRun.dayNumber(for: $0.date, calendar: calendar), day: $0.day) }
     }
 
     /// One entry per calendar day that has a record, oldest first.
@@ -110,11 +111,12 @@ enum HabitRunBuilder {
             // Time off lowers the goal; a whole week away asks for nothing.
             periods.append(.init(
                 showUps: dates.filter(shownUp.contains).count,
-                goal: min(goal.count, length - daysOff)
+                goal: min(goal.count, length - daysOff),
+                lastDay: HabitRun.dayNumber(for: interval.end, calendar: calendar) - 1
             ))
             start = interval.end
         }
-        return HabitRun.periodic(periods, firstIsPartial: first > firstPeriod.start)
+        return HabitRun.periodic(periods, firstIsPartial: first > firstPeriod.start, days: entries(days, calendar: calendar))
     }
 
     /// The same rule over Track's day evidence.

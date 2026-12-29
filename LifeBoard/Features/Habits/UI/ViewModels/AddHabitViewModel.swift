@@ -782,114 +782,6 @@ public struct HabitEditorDraft: Equatable {
     }
 }
 
-public enum HabitDetailDayCellState: Equatable {
-    case empty
-    case success
-    case skipped
-    case lapsed
-    case notScheduled
-    case future
-}
-
-public struct HabitDetailDayCell: Identifiable, Equatable {
-    public let date: Date
-    public let state: HabitDetailDayCellState
-    public let isToday: Bool
-    public let isInteractive: Bool
-
-    public var id: Date { date }
-
-    public var dayNumber: String {
-        String(Calendar.current.component(.day, from: date))
-    }
-}
-
-public struct HabitDetailCalendarWeek: Identifiable, Equatable {
-    public let startDate: Date
-    public let monthLabel: String?
-    public let cells: [HabitDetailDayCell]
-
-    public var id: Date { startDate }
-}
-
-public struct HabitDetailCalendarCellViewState: Identifiable, Equatable {
-    public let cell: HabitDetailDayCell
-    public let streakDepth: Int?
-    public let dayNumber: String
-    public let accessibilityLabel: String
-    public let accessibilityValue: String
-    public let accessibilityHint: String
-    public let accessibilityIdentifier: String
-
-    public var id: Date { cell.id }
-}
-
-public struct HabitDetailCalendarWeekViewState: Identifiable, Equatable {
-    public let startDate: Date
-    public let monthLabel: String?
-    public let cells: [HabitDetailCalendarCellViewState]
-
-    public var id: Date { startDate }
-}
-
-public struct HabitDetailCalendarViewState: Equatable {
-    public let helperText: String
-    public let weeks: [HabitDetailCalendarWeekViewState]
-    public let summaryMetrics: HabitDetailCalendarSummaryMetrics
-}
-
-public struct HabitDetailCalendarSummaryMetrics: Equatable {
-    public let currentStreak: Int
-    public let bestStreak: Int
-    public let totalCount: Int
-    public let scheduledElapsedCount: Int
-    public let completionRate: Double
-
-    public var currentStreakDisplay: String {
-        "\(currentStreak)"
-    }
-
-    public var bestStreakDisplay: String {
-        "\(bestStreak)"
-    }
-
-    public var totalCountDisplay: String {
-        "\(totalCount)"
-    }
-
-    public var completionRateDisplay: String {
-        guard scheduledElapsedCount > 0 else { return "0%" }
-        return "\(Int((completionRate * 100).rounded()))%"
-    }
-}
-
-enum HabitDetailDayMutationRequest: Equatable {
-    case resolve(HabitOccurrenceAction)
-    case reset
-}
-
-public enum HabitDetailMutationFeedbackHaptic: Equatable, Sendable {
-    case selection
-    case success
-    case warning
-}
-
-public struct HabitDetailMutationFeedback: Equatable, Identifiable, Sendable {
-    public let id: UUID
-    public let message: String
-    public let haptic: HabitDetailMutationFeedbackHaptic
-
-    public init(
-        id: UUID = UUID(),
-        message: String,
-        haptic: HabitDetailMutationFeedbackHaptic
-    ) {
-        self.id = id
-        self.message = message
-        self.haptic = haptic
-    }
-}
-
 @MainActor
 public final class HabitDetailViewModel: ObservableObject {
     private enum TestHooks {
@@ -927,6 +819,9 @@ public final class HabitDetailViewModel: ObservableObject {
     @Published public private(set) var isSaving = false
     @Published public private(set) var errorMessage: String?
     @Published public private(set) var mutationFeedback: HabitDetailMutationFeedback?
+    /// What the last log saved, until it is undone or dismissed.
+    @Published var logReceipt: HabitLogReceipt?
+    @Published private(set) var todayAmount: Double = 0
     @Published public var autosaveState: TaskDetailAutosaveState = .idle
     @Published public var isEditing = false
     @Published public var draft: HabitEditorDraft
@@ -939,6 +834,7 @@ public final class HabitDetailViewModel: ObservableObject {
     private let setHabitArchivedUseCase: SetHabitArchivedUseCase?
     private let resolveHabitOccurrenceUseCase: ResolveHabitOccurrenceUseCase
     private let resetHabitOccurrenceUseCase: ResetHabitOccurrenceUseCase
+    private let logHabitAmountUseCase: LogHabitAmountUseCase?
     private let manageLifeAreasUseCase: ManageLifeAreasUseCase
     private let manageProjectsUseCase: ManageProjectsUseCase
     let iconCatalog: HabitIconCatalog
@@ -968,8 +864,10 @@ public final class HabitDetailViewModel: ObservableObject {
         resetHabitOccurrenceUseCase: ResetHabitOccurrenceUseCase,
         manageLifeAreasUseCase: ManageLifeAreasUseCase,
         manageProjectsUseCase: ManageProjectsUseCase,
-        iconCatalog: HabitIconCatalog = .shared
+        iconCatalog: HabitIconCatalog = .shared,
+        logHabitAmountUseCase: LogHabitAmountUseCase? = nil
     ) {
+        self.logHabitAmountUseCase = logHabitAmountUseCase
         self.row = row
         self.historyMarks = row.last14Days
         self.calendarViewState = HabitDetailCalendarBuilder.buildViewState(
@@ -1042,6 +940,14 @@ public final class HabitDetailViewModel: ObservableObject {
         nonisolated(unsafe) var latestRow: HabitLibraryRow?
         nonisolated(unsafe) var latestHistory: [HabitDayMark] = historyMarks
         nonisolated(unsafe) var firstError: Error?
+
+        if let logHabitAmountUseCase {
+            group.enter()
+            Task { @MainActor in
+                defer { group.leave() }
+                todayAmount = await logHabitAmountUseCase.currentAmount(habitID: row.habitID)
+            }
+        }
 
         group.enter()
         getHabitLibraryUseCase.execute(habitID: row.habitID, includeArchived: true) { result in
@@ -1342,78 +1248,67 @@ public final class HabitDetailViewModel: ObservableObject {
         }
     }
 
-    public func logLapse(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
-        guard row.trackingMode == .lapseOnly else {
-            completion?(false)
-            return
-        }
-        flushPendingAutosave { [weak self] didFlush in
-            guard let self, didFlush else {
-                completion?(false)
-                return
-            }
-            self.performLogLapse(completion: completion)
-        }
+    /// Logs today from the ring, with `logReceipt` saying what was saved.
+    func log(_ change: HabitAmountChange) async -> Bool {
+        await save { logger, row in try await logger.log(row, change: change) }
     }
 
-    private func performLogLapse(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
-        guard isSaving == false else {
-            completion?(false)
-            return
-        }
-        isSaving = true
-        errorMessage = nil
-        resolveHabitOccurrenceUseCase.execute(
-            habitID: row.habitID,
-            occurrenceID: nil,
-            action: .lapsed,
-            on: Date(),
-        ) { [weak self] result in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                switch result {
-                case .success:
-                    self.refreshReadOnlyData {
-                        self.finishExplicitMutation()
-                        completion?(true)
-                    }
-                case .failure(let error):
-                    self.isSaving = false
-                    self.errorMessage = error.localizedDescription
-                    completion?(false)
-                }
-            }
-        }
+    func logSlip() async -> Bool {
+        await save { logger, row in try await logger.logSlip(row) }
     }
 
-    /// Undo for `logLapse`: today goes back to having no record.
-    public func undoTodayLapse(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
-        guard isSaving == false else {
-            completion?(false)
-            return
+    /// Puts the logged day back exactly as it was.
+    func undo(_ receipt: HabitLogReceipt) async -> Bool {
+        let undone = await save { logger, row in
+            try await logger.restore(receipt.before, of: row)
+            return nil
         }
+        if undone {
+            logReceipt = nil
+        } else {
+            errorMessage = nil
+            logReceipt = receipt.undoFailed
+        }
+        return undone
+    }
+
+    /// One write, then the screen reads the habit back.
+    private func save(
+        _ write: @MainActor (HabitTodayLogger, HabitLibraryRow) async throws -> HabitLogReceipt?
+    ) async -> Bool {
+        let didFlush = await withCheckedContinuation { continuation in
+            flushPendingAutosave { continuation.resume(returning: $0) }
+        }
+        guard didFlush, isSaving == false else { return false }
         isSaving = true
         errorMessage = nil
-        resetHabitOccurrenceUseCase.execute(
-            habitID: row.habitID,
-            occurrenceID: nil,
-            on: Date()
-        ) { [weak self] result in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                switch result {
-                case .success:
-                    self.refreshReadOnlyData {
-                        self.finishExplicitMutation()
-                        completion?(true)
-                    }
-                case .failure(let error):
-                    self.isSaving = false
-                    self.errorMessage = error.localizedDescription
-                    completion?(false)
-                }
-            }
+        do {
+            if let receipt = try await write(logger, row) { logReceipt = receipt }
+        } catch {
+            isSaving = false
+            errorMessage = error.localizedDescription
+            return false
         }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            refreshReadOnlyData { continuation.resume() }
+        }
+        finishExplicitMutation()
+        return true
+    }
+
+    /// The amount target today is logged against. Nil for a check-in, and when
+    /// this screen was made without amount logging.
+    var todayTarget: HabitTarget? {
+        guard logHabitAmountUseCase != nil, let target = row.targetConfig?.effectiveTarget,
+              HabitAmountRule.target(for: target) != nil else { return nil }
+        return target
+    }
+
+    private var logger: HabitTodayLogger {
+        HabitTodayLogger(
+            library: getHabitLibraryUseCase, history: getHabitHistoryUseCase,
+            resolve: resolveHabitOccurrenceUseCase, reset: resetHabitOccurrenceUseCase, amounts: logHabitAmountUseCase
+        )
     }
 
     public func mutateDay(
@@ -1450,53 +1345,51 @@ public final class HabitDetailViewModel: ObservableObject {
             row: row,
             date: cell.date
         )
-        // A day that had no record and was just resolved can be put back as it
-        // was. `DESIGN.md` asks for Undo wherever reversal is supported, and
-        // marking the wrong day complete is the mistake this screen invites.
-        if case .resolve = request, cell.state == .empty || cell.state == .notScheduled {
-            undoableDayCell = cell
-        } else {
-            undoableDayCell = nil
-        }
         isSaving = true
         errorMessage = nil
 
-        let handleResult: @Sendable (Result<Void, Error>) -> Void = { [weak self] result in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                switch result {
-                case .success:
-                    self.mutationFeedback = mutationFeedback
-                    self.refreshReadOnlyData {
-                        self.finishExplicitMutation()
-                        completion?(true)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            // Read before the write: Undo puts back exactly this.
+            let before = HabitLogSnapshot(
+                day: cell.date,
+                state: cell.state.logged,
+                amount: await self.logHabitAmountUseCase?.currentAmount(habitID: self.row.habitID, on: cell.date) ?? 0
+            )
+            self.write(request, on: cell.date) { [weak self] result in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    switch result {
+                    case .success:
+                        self.mutationFeedback = mutationFeedback
+                        self.logReceipt = HabitLogReceipt(
+                            habitID: self.row.habitID, message: mutationFeedback.message,
+                            before: before, amount: before.amount, countsNow: false
+                        )
+                        self.refreshReadOnlyData {
+                            self.finishExplicitMutation()
+                            completion?(true)
+                        }
+                    case .failure(let error):
+                        self.isSaving = false
+                        self.errorMessage = error.localizedDescription
+                        completion?(false)
                     }
-                case .failure(let error):
-                    self.isSaving = false
-                    self.errorMessage = error.localizedDescription
-                    completion?(false)
                 }
             }
         }
+    }
 
+    private func write(
+        _ request: HabitDetailDayMutationRequest,
+        on date: Date,
+        completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    ) {
         switch request {
         case .resolve(let action):
-            resolveHabitOccurrenceUseCase.execute(
-                habitID: row.habitID,
-                occurrenceID: nil,
-                action: action,
-                on: cell.date
-            ) { result in
-                handleResult(result)
-            }
+            resolveHabitOccurrenceUseCase.execute(habitID: row.habitID, action: action, on: date, completion: completion)
         case .reset:
-            resetHabitOccurrenceUseCase.execute(
-                habitID: row.habitID,
-                occurrenceID: nil,
-                on: cell.date
-            ) { result in
-                handleResult(result)
-            }
+            resetHabitOccurrenceUseCase.execute(habitID: row.habitID, on: date, completion: completion)
         }
     }
 
@@ -1508,24 +1401,12 @@ public final class HabitDetailViewModel: ObservableObject {
         mutationFeedback = nil
     }
 
-    /// The day a resolve just filled in, if putting it back is possible.
-    @Published public private(set) var undoableDayCell: HabitDetailDayCell?
-
-    /// Clears the day the last mutation recorded, restoring "no record".
-    public func undoLastDayMutation(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
-        guard let cell = undoableDayCell else {
-            completion?(false)
-            return
-        }
-        undoableDayCell = nil
-        performDayMutation(cell: cell, request: .reset, completion: completion)
-    }
-
     private func updateCalendarViewState(referenceDate: Date = Date()) {
         calendarViewState = HabitDetailCalendarBuilder.buildViewState(
             row: row,
             marks: historyMarks,
-            referenceDate: referenceDate
+            referenceDate: referenceDate,
+            isSmallToday: isSmallAmountToday
         )
     }
 

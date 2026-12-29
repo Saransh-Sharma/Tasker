@@ -84,14 +84,15 @@ struct HabitBoardStripView: View {
 
     var body: some View {
         HStack(spacing: mode.spacing) {
-            ForEach(cells, id: \.date) { cell in
+            ForEach(Array(zip(cells, HabitDayLine.lines(through: cells.map { $0.markKind() }))), id: \.0.date) { cell, line in
                 HabitBoardCellView(
                     cell: cell,
                     family: family,
                     mode: mode,
                     cellSizeOverride: resolvedCellSize,
                     cellWidthOverride: cellWidthOverride,
-                    cellHeightOverride: cellHeightOverride
+                    cellHeightOverride: cellHeightOverride,
+                    line: line
                 )
             }
         }
@@ -409,6 +410,7 @@ struct HabitBoardScreen: View {
         .onChange(of: mode) { _, newValue in
             if newValue == .graph { viewModel.loadGraphIfNeeded() }
         }
+        .habitLogReceipt($viewModel.logReceipt) { await viewModel.undo($0) }
         .sheet(item: $selectedHabitRow) { row in
             HabitDetailScreen(
                 viewModel: habitViewModelFactory.makeHabitDetailViewModel(row: row),
@@ -417,7 +419,7 @@ struct HabitBoardScreen: View {
         }
         .sheet(item: $amountEntry) { context in
             HabitAmountEntrySheet(context: context) { value in
-                await viewModel.logAmount(habitID: context.habitID, change: .set(value))
+                await viewModel.log(habitID: context.habitID, change: .set(value))
             }
         }
     }
@@ -445,50 +447,9 @@ struct HabitBoardScreen: View {
         case .day:
             HabitBoardDayLens(
                 sections: groupedSections(from: viewModel.currentRows),
+                viewModel: viewModel,
                 onSelect: selectHabit(_:),
-                logAction: { habitID in
-                    guard viewModel.canLogFromBoard else { return nil }
-                    return HabitBoardLogAction(
-                        title: viewModel.todayAction(for: habitID) == .abstained ? String(localized: "Stayed clean") : String(localized: "Done"),
-                        isLogging: viewModel.loggingHabitIDs.contains(habitID),
-                        perform: {
-                            Task {
-                                // Feedback follows the save, never the tap.
-                                if await viewModel.logToday(habitID: habitID) {
-                                    Haptic.commit.play()
-                                } else {
-                                    Haptic.fail.play()
-                                }
-                            }
-                        },
-                        amount: viewModel.amountTarget(for: habitID).flatMap { target in
-                            HabitAmountRule.target(for: target).map { goal in
-                                HabitBoardAmount(
-                                    value: viewModel.todayAmounts[habitID] ?? 0,
-                                    target: goal,
-                                    step: HabitAmountRule.step(for: target),
-                                    unit: {
-                                        if case let .quantitative(_, unit) = target { return unit }
-                                        return ""
-                                    }(),
-                                    isTimed: { if case .timed = target { return true }; return false }(),
-                                    onChange: { change in await viewModel.logAmount(habitID: habitID, change: change) }
-                                )
-                            }
-                        },
-                        enterAmount: viewModel.amountTarget(for: habitID).map { target in
-                            {
-                                amountEntry = HabitAmountEntryContext(
-                                    habitID: habitID,
-                                    title: viewModel.libraryRow(for: habitID)?.title ?? String(localized: "Habit"),
-                                    target: target,
-                                    current: viewModel.todayAmounts[habitID] ?? 0
-                                )
-                            }
-                        },
-                        reset: { Task { await viewModel.resetToday(habitID: habitID) } }
-                    )
-                }
+                onEnterAmount: { amountEntry = $0 }
             )
         case .graph:
             HabitBoardGraphLens(
@@ -659,7 +620,8 @@ extension HabitBoardScreen {
                         ForEach(viewModel.boardRows) { row in
                             HabitBoardMatrixRowView(
                                 row: row,
-                                layoutMetrics: layoutMetrics
+                                layoutMetrics: layoutMetrics,
+                                isSmallToday: viewModel.ringModel(for: row).isSmallToday
                             )
 
                             Divider()
@@ -728,90 +690,6 @@ private struct HabitBoardPinnedRowView: View {
             .accessibilityIdentifier(HabitBoardAccessibilityID.row(row.habitID))
             .accessibilityLabel(row.title)
             .accessibilityHint("Opens habit")
-        }
-    }
-}
-
-private struct HabitBoardMatrixRowView: View {
-    let row: HabitBoardRowPresentation
-    let layoutMetrics: HabitBoardLayoutMetrics
-
-    var body: some View {
-        HStack(spacing: layoutMetrics.cellGap) {
-            ForEach(Array(row.cells.enumerated()), id: \.element.date) { index, cell in
-                HabitBoardCellView(
-                    cell: cell,
-                    family: row.colorFamily,
-                    mode: .board,
-                    cellWidthOverride: layoutMetrics.dayColumnWidth,
-                    cellHeightOverride: layoutMetrics.cellHeight,
-                    bridgeDepthHint: bridgeDepthHint(at: index)
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityIdentifier(HabitBoardAccessibilityID.dayCell(row.habitID, date: cell.date))
-                .accessibilityLabel(cellAccessibilityLabel(for: cell))
-                .accessibilityValue(cellAccessibilityValue(for: cell))
-            }
-        }
-        .frame(height: layoutMetrics.rowHeight, alignment: .center)
-    }
-
-    private func bridgeDepthHint(at index: Int) -> Int? {
-        guard case .bridge = row.cells[index].state else { return nil }
-        let previousDepth = nearestDoneDepth(before: index)
-        let nextDepth = nearestDoneDepth(after: index)
-        let resolvedDepth = max(previousDepth ?? 0, nextDepth ?? 0)
-        return resolvedDepth > 0 ? resolvedDepth : nil
-    }
-
-    private func nearestDoneDepth(before index: Int) -> Int? {
-        guard index > 0 else { return nil }
-        for cursor in stride(from: index - 1, through: 0, by: -1) {
-            switch row.cells[cursor].state {
-            case .done(let depth):
-                return depth
-            case .bridge, .todayPending:
-                continue
-            case .missed, .future:
-                return nil
-            }
-        }
-        return nil
-    }
-
-    private func nearestDoneDepth(after index: Int) -> Int? {
-        guard index < row.cells.count - 1 else { return nil }
-        for cursor in (index + 1)..<row.cells.count {
-            switch row.cells[cursor].state {
-            case .done(let depth):
-                return depth
-            case .bridge, .todayPending:
-                continue
-            case .missed, .future:
-                return nil
-            }
-        }
-        return nil
-    }
-
-    private func cellAccessibilityLabel(for cell: HabitBoardCell) -> String {
-        "\(row.title), \(cell.date.formatted(date: .complete, time: .omitted))"
-    }
-
-    private func cellAccessibilityValue(for cell: HabitBoardCell) -> String {
-        switch cell.state {
-        case .done(let depth):
-            return depth > 1 ? String(localized: "Done, streak level \(min(depth, 8)) of 8") : String(localized: "Done")
-        case .missed:
-            return String(localized: "Not done")
-        case .todayPending:
-            return String(localized: "Due today")
-        case .future:
-            return cell.date < Calendar.current.startOfDay(for: Date())
-                ? String(localized: "Not started yet")
-                : String(localized: "Future day")
-        case .bridge(_, let source):
-            return source.accessibilityText
         }
     }
 }
@@ -970,82 +848,6 @@ struct HabitStatBadgeView: View {
     }
 }
 
-/// Streak-strength and cell-state legend shown beneath the full board so the
-/// heatmap reads without instruction (design doc §12.2 / §16.5).
-private struct HabitBoardLegend: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.lifeboardLayoutClass) private var layoutClass
-    @Environment(\.lifeboardTokens) private var tokens
-
-    private var spacing: SemanticSpacingTokens { tokens.spacing }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: spacing.s8) {
-            HStack(spacing: spacing.s8) {
-                Text("Streak")
-                    .font(.lifeboard(.caption1).weight(.semibold))
-                    .foregroundStyle(Color.lifeboard.textSecondary)
-
-                Spacer(minLength: spacing.s8)
-
-                HStack(spacing: 2) {
-                    ForEach([2, 3, 4, 6, 8], id: \.self) { depth in
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(HabitEverydayPalette.depthColor(for: .green, depth: depth, colorScheme: colorScheme))
-                            .frame(width: 15, height: 12)
-                    }
-                }
-
-                Text("Short → long")
-                    .font(.lifeboard(.caption2))
-                    .foregroundStyle(Color.lifeboard.textSecondary) // tertiary measured 4.4:1 in dark at caption size
-                    .lineLimit(1)
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: spacing.s12) {
-                    legendSwatch(fill: HabitEverydayPalette.paperFill(colorScheme: colorScheme),
-                                 ring: HabitEverydayPalette.todayStroke(colorScheme: colorScheme),
-                                 label: String(localized: "Today"))
-                    legendSwatch(fill: HabitEverydayPalette.missedFill(colorScheme: colorScheme),
-                                 ring: nil,
-                                 label: String(localized: "Not done"))
-                    legendSwatch(fill: HabitEverydayPalette.bridgeTint(for: .gray, depth: nil, colorScheme: colorScheme),
-                                 ring: nil,
-                                 label: String(localized: "Skipped"))
-                    legendSwatch(fill: HabitEverydayPalette.futureFill(colorScheme: colorScheme),
-                                 ring: nil,
-                                 label: String(localized: "Future"))
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Legend. Darker means a longer streak.")
-    }
-
-    private func legendSwatch(fill: Color, ring: Color?, label: String) -> some View {
-        HStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(fill)
-                .frame(width: 14, height: 14)
-                .overlay {
-                    if let ring {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .stroke(ring, lineWidth: 1.4)
-                    } else {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .stroke(Color.lifeboard.strokeHairline.opacity(0.4), lineWidth: 1)
-                    }
-                }
-            Text(label)
-                .font(.lifeboard(.caption2))
-                .foregroundStyle(Color.lifeboard.textSecondary)
-                .lineLimit(1)
-        }
-    }
-}
-
 struct HabitBoardFlatSurfaceBackground: View {
     let cornerRadius: CGFloat
 
@@ -1072,235 +874,6 @@ private struct HabitBoardSurfaceBackground: View {
     }
 }
 
-struct HabitBoardCellView: View {
-    let cell: HabitBoardCell
-    let family: HabitColorFamily
-    let mode: HabitBoardStripMode
-    let cellSizeOverride: CGFloat?
-    let cellWidthOverride: CGFloat?
-    let cellHeightOverride: CGFloat?
-    let bridgeDepthHint: Int?
-
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(
-        cell: HabitBoardCell,
-        family: HabitColorFamily,
-        mode: HabitBoardStripMode,
-        cellSizeOverride: CGFloat? = nil,
-        cellWidthOverride: CGFloat? = nil,
-        cellHeightOverride: CGFloat? = nil,
-        bridgeDepthHint: Int? = nil
-    ) {
-        self.cell = cell
-        self.family = family
-        self.mode = mode
-        self.cellSizeOverride = cellSizeOverride
-        self.cellWidthOverride = cellWidthOverride
-        self.cellHeightOverride = cellHeightOverride
-        self.bridgeDepthHint = bridgeDepthHint
-    }
-
-    private var resolvedCellWidth: CGFloat {
-        cellWidthOverride ?? cellSizeOverride ?? mode.cellSize
-    }
-
-    private var resolvedCellHeight: CGFloat {
-        cellHeightOverride ?? cellSizeOverride ?? mode.cellSize
-    }
-
-    var body: some View {
-        ZStack {
-            switch cell.state {
-            case .bridge(let kind, let source):
-                HabitBridgeTileView(
-                    kind: kind,
-                    source: source,
-                    family: family,
-                    mode: mode,
-                    colorScheme: colorScheme,
-                    depthHint: bridgeDepthHint
-                )
-            default:
-                baseFill
-            }
-
-            if differentiateWithoutColor {
-                differentiateOverlay
-            }
-        }
-        .frame(width: resolvedCellWidth, height: resolvedCellHeight)
-        .overlay {
-            todayOverlay
-        }
-        // Check-ins settle in: the family color deepens rather than snapping.
-        .lifeBoardMotion(.localState, value: cell.state)
-    }
-
-    @ViewBuilder
-    private var differentiateOverlay: some View {
-        switch cell.state {
-        case .missed:
-            Rectangle()
-                .fill(Color.lifeboard.textSecondary.opacity(0.22))
-                .frame(width: resolvedCellWidth * 0.45, height: 1)
-        case .bridge:
-            Circle()
-                .fill(Color.lifeboard.textSecondary)
-                .frame(width: mode.isMatrixLike ? 5 : 4, height: mode.isMatrixLike ? 5 : 4)
-        case .done, .todayPending, .future:
-            EmptyView()
-        }
-    }
-
-    private var baseFill: some View {
-        RoundedRectangle(cornerRadius: mode.cornerRadius, style: .continuous)
-            .fill(fillColor)
-            .overlay(doneGrainOverlay)
-    }
-
-    @ViewBuilder
-    private var todayOverlay: some View {
-        if cell.isToday, mode != .homeList {
-            RoundedRectangle(cornerRadius: mode.cornerRadius, style: .continuous)
-                .stroke(HabitEverydayPalette.todayStroke(colorScheme: colorScheme), lineWidth: mode.isMatrixLike ? 1.35 : 1.2)
-                .padding(mode.isMatrixLike ? 0.5 : 0)
-        }
-    }
-
-    private var fillColor: Color {
-        switch cell.state {
-        case .done(let depth):
-            return HabitEverydayPalette.depthColor(for: family, depth: depth, colorScheme: colorScheme)
-        case .missed:
-            return HabitEverydayPalette.missedFill(colorScheme: colorScheme)
-        case .todayPending:
-            return HabitEverydayPalette.paperFill(colorScheme: colorScheme)
-        case .future:
-            return HabitEverydayPalette.futureFill(colorScheme: colorScheme)
-        case .bridge:
-            return .clear
-        }
-    }
-
-    @ViewBuilder
-    private var doneGrainOverlay: some View {
-        switch cell.state {
-        case .done:
-            if mode.isMatrixLike || mode == .homeList {
-                EmptyView()
-            } else {
-                Canvas { context, size in
-                    for index in 0..<6 {
-                        var path = Path()
-                        let x = CGFloat((index * 7) % 11) / 11 * size.width
-                        let y = CGFloat((index * 11) % 13) / 13 * size.height
-                        path.addEllipse(in: CGRect(x: x, y: y, width: 0.6, height: 0.6))
-                        context.fill(path, with: .color(ClayColorTokens.whiteStroke.opacity(0.12)))
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: mode.cornerRadius, style: .continuous))
-            }
-        default:
-            EmptyView()
-        }
-    }
-}
-
-private struct HabitBridgeTileView: View {
-    let kind: HabitBridgeKind
-    let source: HabitBridgeSource
-    let family: HabitColorFamily
-    let mode: HabitBoardStripMode
-    let colorScheme: ColorScheme
-    let depthHint: Int?
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: mode.cornerRadius, style: .continuous)
-                .fill(HabitEverydayPalette.paperFill(colorScheme: colorScheme))
-
-            switch kind {
-            case .single:
-                DualCornerBridgeFill()
-                    .fill(HabitEverydayPalette.bridgeTint(for: family, depth: depthHint, colorScheme: colorScheme))
-            case .start:
-                LeadingBridgeFill()
-                    .fill(HabitEverydayPalette.bridgeTint(for: family, depth: depthHint, colorScheme: colorScheme))
-            case .middle:
-                DiagonalBridgeBand()
-                    .fill(HabitEverydayPalette.bridgeTint(for: family, depth: depthHint, colorScheme: colorScheme))
-            case .end:
-                TrailingBridgeFill()
-                    .fill(HabitEverydayPalette.bridgeTint(for: family, depth: depthHint, colorScheme: colorScheme))
-            }
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: mode.cornerRadius, style: .continuous)
-                .stroke(
-                    mode.isMatrixLike ? .clear : (
-                        source == .skipped
-                            ? HabitEverydayPalette.bridgeTint(for: family, depth: depthHint, colorScheme: colorScheme).opacity(0.18)
-                            : .clear
-                    ),
-                    lineWidth: 0.5
-                )
-        )
-    }
-}
-
-private struct LeadingBridgeFill: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct TrailingBridgeFill: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct DualCornerBridgeFill: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX * 0.56, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY * 0.56))
-        path.closeSubpath()
-
-        path.move(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.maxX * 0.44, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY * 0.44))
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct DiagonalBridgeBand: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY * 0.72))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.28))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.closeSubpath()
-        return path
-    }
-}
-
 enum HabitEverydayPalette {
     static func depthColor(for family: HabitColorFamily, depth: Int, colorScheme: ColorScheme) -> Color {
         let index = max(0, min(depth - 1, 7))
@@ -1310,39 +883,6 @@ enum HabitEverydayPalette {
 
     static func familyPreview(_ family: HabitColorFamily) -> Color {
         Color(uiColor: UIColor(lifeboardHex: lightRamps[family]?[4] ?? family.canonicalHex))
-    }
-
-    static func bridgeTint(for family: HabitColorFamily, depth: Int?, colorScheme: ColorScheme) -> Color {
-        guard let depth else {
-            let ramp = colorScheme == .dark ? darkRamps : lightRamps
-            return Color(uiColor: UIColor(lifeboardHex: ramp[family]?[2] ?? family.canonicalHex))
-        }
-
-        let bridgeDepth = max(1, min(depth - 1, 7))
-        return depthColor(for: family, depth: bridgeDepth, colorScheme: colorScheme)
-    }
-
-    static func gridStroke(colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark
-            ? ClayColorTokens.whiteStroke.opacity(0.07)
-            : ClayColorTokens.elevationShadow.opacity(0.4)
-    }
-
-    // The neutral cells were cool slate hexes from an older palette and sat
-    // grey-blue on the warm paper. They resolve from the surface roles now, so
-    // they follow the appearance and the daypart like every other surface.
-    // `colorScheme` stays in the signatures for the callers that pass it.
-
-    static func paperFill(colorScheme _: ColorScheme) -> Color {
-        Color.lifeboard(.surfacePrimary)
-    }
-
-    static func missedFill(colorScheme _: ColorScheme) -> Color {
-        Color.lifeboard(.surfaceSecondary)
-    }
-
-    static func futureFill(colorScheme _: ColorScheme) -> Color {
-        Color.lifeboard(.bgCanvasSecondary)
     }
 
     /// Today is marked with the focus ring — the app's "this one" color —
@@ -1382,21 +922,6 @@ private extension HabitBoardCell {
             return true
         }
         return false
-    }
-}
-
-private extension HabitBridgeKind {
-    var accessibilityLabel: String {
-        switch self {
-        case .single:
-            return "single"
-        case .start:
-            return "start"
-        case .middle:
-            return "middle"
-        case .end:
-            return "end"
-        }
     }
 }
 
@@ -1579,262 +1104,6 @@ private struct HabitBoardInlineError: View {
         .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("habitBoard.inlineError")
-    }
-}
-
-// MARK: - Day lens
-
-/// Grouped "today" cards — quick status for every habit, tap to open detail.
-/// The one logging action a Day card offers for today.
-private struct HabitBoardLogAction {
-    let title: String
-    let isLogging: Bool
-    let perform: () -> Void
-    /// Present for habits with an amount target: they log on a ring instead of
-    /// a single check.
-    var amount: HabitBoardAmount?
-    /// Opens "Enter amount" for amount habits.
-    var enterAmount: (() -> Void)? = nil
-    /// Takes today back to not done.
-    var reset: (() -> Void)? = nil
-}
-
-private struct HabitBoardAmount {
-    let value: Double
-    let target: Double
-    let step: Double
-    let unit: String
-    let isTimed: Bool
-    let onChange: (HabitAmountChange) async -> Bool
-}
-
-private struct HabitBoardDayLens: View {
-    @State private var firstLightTrigger = 0
-    let sections: [HabitBoardGroupedSection]
-    let onSelect: (UUID) -> Void
-    var logAction: (UUID) -> HabitBoardLogAction? = { _ in nil }
-    @Environment(\.lifeboardLayoutClass) private var layoutClass
-    @Environment(\.lifeboardTokens) private var tokens
-
-    private var spacing: SemanticSpacingTokens { tokens.spacing }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: spacing.s16) {
-            ForEach(sections) { section in
-                VStack(alignment: .leading, spacing: spacing.s8) {
-                    HabitBoardSectionHeader(section: section)
-                    HabitBoardLensRows(isGrid: layoutClass.isPad, rowSpacing: spacing.s8) {
-                        ForEach(section.rows) { row in
-                            HabitBoardDayCard(
-                                row: row,
-                                onSelect: { onSelect(row.habitID) },
-                                logAction: logAction(row.habitID)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        .lifeboardFirstLight(trigger: firstLightTrigger, tint: Color(SemanticColorTokens.foundationSunAccent))
-        .onReceive(NotificationCenter.default.publisher(for: .lifeboardFirstLightFired)) { notification in
-            guard FirstLightCommitment.source(of: notification) == .habit else { return }
-            firstLightTrigger &+= 1
-        }
-    }
-}
-
-/// Lays a lens's cards out as one column on phone and as an adaptive grid on
-/// iPad/Mac. A single full-width column on a 1000pt canvas strands the status
-/// pill a screen-width away from the habit name; ~340pt tiles keep each card's
-/// name and status within one glance. Plain containers only — no gestures here,
-/// so scrolling behaves exactly as it does in the single column.
-struct HabitBoardLensRows<Content: View>: View {
-    let isGrid: Bool
-    let rowSpacing: CGFloat
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        if isGrid {
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)],
-                alignment: .leading,
-                spacing: 16
-            ) {
-                content
-            }
-        } else {
-            VStack(alignment: .leading, spacing: rowSpacing) {
-                content
-            }
-        }
-    }
-}
-
-struct HabitBoardSectionHeader: View {
-    let section: HabitBoardGroupedSection
-
-    var body: some View {
-        if section.symbolName != nil || section.title != "All habits" {
-            // The shared header, rather than a caption-sized restyle with its
-            // own count capsule. `DESIGN.md`: one type size and one spacing for
-            // section headers across the product.
-            SectionHeader(section.title, symbol: section.symbolName, count: section.rows.count)
-                .padding(.top, 2)
-        }
-    }
-}
-
-private struct HabitBoardDayCard: View {
-    let row: HabitBoardRowPresentation
-    let onSelect: () -> Void
-    var logAction: HabitBoardLogAction? = nil
-    @Environment(\.lifeboardLayoutClass) private var layoutClass
-    @Environment(\.lifeboardTokens) private var tokens
-
-    private var spacing: SemanticSpacingTokens { tokens.spacing }
-    private var accent: Color { HabitEverydayPalette.familyPreview(row.colorFamily) }
-    private var status: HabitTodayStatus { HabitTodayStatus.status(for: row.cells.last?.state) }
-
-    var body: some View {
-        HStack(spacing: spacing.s8) {
-            openButton
-            // Logging sits beside the card, not inside it: one tap checks the
-            // habit off where it is listed, and the card itself still opens detail.
-            if let logAction, let amount = logAction.amount {
-                // Amount habits stay loggable after the target: extra effort is
-                // shown as a second lap, not refused.
-                HabitProgressRing(
-                    title: row.title,
-                    value: amount.value,
-                    target: amount.target,
-                    step: amount.step,
-                    unit: amount.unit,
-                    isTimed: amount.isTimed,
-                    size: .board,
-                    onChange: amount.onChange
-                )
-                .accessibilityIdentifier("habitBoard.day.ring.\(row.habitID.uuidString)")
-            } else if status == .pending, let logAction {
-                Button(action: logAction.perform) {
-                    Group {
-                        if logAction.isLogging {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "checkmark")
-                                .font(.lifeboard(.body).weight(.bold))
-                        }
-                    }
-                    .foregroundStyle(accent)
-                    .frame(width: 48, height: 48)
-                    .background(Circle().strokeBorder(accent.opacity(0.55), lineWidth: 2))
-                    .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .disabled(logAction.isLogging)
-                .accessibilityLabel("\(logAction.title): \(row.title)")
-                .accessibilityIdentifier("habitBoard.day.log.\(row.habitID.uuidString)")
-            }
-        }
-    }
-
-    private var openButton: some View {
-        Button(action: onSelect) {
-            HStack(spacing: spacing.s12) {
-                Image(systemName: row.iconSymbolName)
-                    .font(.lifeboard(.body).weight(.semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 38, height: 38)
-                    .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title)
-                        .font(.lifeboard(.body).weight(.medium))
-                        .foregroundStyle(Color.lifeboard.textPrimary)
-                        .lineLimit(1)
-                    if row.currentStreak > 0 {
-                        Label("\(row.currentStreak)-day streak", systemImage: "flame.fill")
-                            .font(.lifeboard(.caption2))
-                            .foregroundStyle(Color.lifeboard.textSecondary)
-                            .labelStyle(.titleAndIcon)
-                    }
-                }
-
-                Spacer(minLength: spacing.s8)
-
-                Text(status.title)
-                    .font(.lifeboard(.caption1).weight(.semibold))
-                    .foregroundStyle(status.foreground)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(status.background))
-            }
-            .padding(spacing.s12)
-            .background(HabitBoardFlatSurfaceBackground(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        // Secondary actions live on the label, never on the ring: the ring's
-        // hold is the commitment gesture and a menu would fight it.
-        .contextMenu {
-            Button("Open habit", systemImage: "arrow.up.right.square", action: onSelect)
-            if let enterAmount = logAction?.enterAmount {
-                Button("Enter amount…", systemImage: "number", action: enterAmount)
-            }
-            if status == .done, let reset = logAction?.reset {
-                Button("Mark not done", systemImage: "arrow.uturn.backward", action: reset)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.title). \(status.title)." + (row.currentStreak > 0 ? String(localized: " \(row.currentStreak)-day streak.") : ""))
-        .accessibilityHint("Opens habit")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("habitBoard.day.card.\(row.habitID.uuidString)")
-    }
-}
-
-/// Honest today-status taxonomy derived from the last board cell.
-private enum HabitTodayStatus {
-    case done, pending, missed, skipped, notDue, upcoming
-
-    var title: String {
-        switch self {
-        case .done: return String(localized: "Done")
-        case .pending: return String(localized: "To do")
-        case .missed: return String(localized: "Not done")
-        case .skipped: return String(localized: "Skipped")
-        case .notDue: return String(localized: "Not due")
-        case .upcoming: return String(localized: "Upcoming")
-        }
-    }
-
-    @MainActor var foreground: Color {
-        switch self {
-        case .done: return ClayColorTokens.role(.routine).deep
-        case .pending: return Color.lifeboard.textPrimary
-        case .missed: return Color.lifeboard.statusWarning
-        case .skipped, .notDue, .upcoming: return Color.lifeboard.textTertiary
-        }
-    }
-
-    @MainActor var background: Color {
-        switch self {
-        case .done: return ClayColorTokens.role(.routine).softSurface
-        case .pending: return Color.lifeboard.surfaceSecondary.opacity(0.5)
-        case .missed: return Color.lifeboard.statusWarning.opacity(0.14)
-        case .skipped, .notDue, .upcoming: return Color.lifeboard.surfaceSecondary.opacity(0.35)
-        }
-    }
-
-    static func status(for state: HabitBoardCellState?) -> HabitTodayStatus {
-        switch state {
-        case .done: return .done
-        case .todayPending: return .pending
-        case .missed, .bridge(_, .covered): return .missed
-        case .bridge(_, .skipped): return .skipped
-        case .bridge(_, .notScheduled): return .notDue
-        case .future: return .upcoming
-        case .none: return .pending
-        }
     }
 }
 

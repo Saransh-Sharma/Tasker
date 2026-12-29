@@ -1,6 +1,22 @@
 import Foundation
 
 extension HabitDetailViewModel {
+    /// What today's ring means for this habit.
+    var todayKind: HomeHabitKind {
+        HomeHabitKind.resolve(kind: row.kind, trackingMode: row.trackingMode, hasAmountTarget: todayTarget != nil)
+    }
+
+    var todaySmallAmount: Double? {
+        guard let goal = todayTarget.flatMap(HabitAmountRule.target(for:)),
+              let small = HabitAmountRule.countingAmount(for: row.targetConfig), small < goal else { return nil }
+        return small
+    }
+
+    var isSmallAmountToday: Bool {
+        guard let small = todaySmallAmount, let goal = todayTarget.flatMap(HabitAmountRule.target(for:)) else { return false }
+        return todayAmount >= small && todayAmount < goal
+    }
+
     public var detailCalendarWeeks: [HabitDetailCalendarWeek] {
         calendarViewState.weeks.map { week in
             HabitDetailCalendarWeek(

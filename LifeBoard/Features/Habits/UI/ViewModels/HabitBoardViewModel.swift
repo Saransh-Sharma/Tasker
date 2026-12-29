@@ -25,6 +25,8 @@ public final class HabitBoardViewModel: ObservableObject {
     private let resetHabitOccurrenceUseCase: ResetHabitOccurrenceUseCase?
     /// Today's logged amount per amount habit, for the Day lens rings.
     @Published public private(set) var todayAmounts: [UUID: Double] = [:]
+    /// What the last log saved, until it is undone or dismissed.
+    @Published var logReceipt: HabitLogReceipt?
     /// Habits being logged right now, so a second tap cannot double-log.
     @Published public private(set) var loggingHabitIDs: Set<UUID> = []
     /// Until then the board is loading, not empty.
@@ -62,31 +64,84 @@ public final class HabitBoardViewModel: ObservableObject {
 
     /// Logging on the board. The board used to be view-only — every tap opened
     /// detail, and the only place to check a habit off was a Home row.
-    public var canLogFromBoard: Bool { resolveHabitOccurrenceUseCase != nil }
+    public var canLogFromBoard: Bool { logger != nil }
 
-    /// The action "done for today" means for this habit: complete a build habit,
-    /// record a clean day for a quit habit.
-    public func todayAction(for habitID: UUID) -> HabitOccurrenceAction {
-        libraryRow(for: habitID)?.kind == .negative ? .abstained : .complete
+    private var logger: HabitTodayLogger? {
+        guard let resolveHabitOccurrenceUseCase, let resetHabitOccurrenceUseCase else { return nil }
+        return HabitTodayLogger(
+            library: getHabitLibraryUseCase, history: getHabitHistoryUseCase,
+            resolve: resolveHabitOccurrenceUseCase, reset: resetHabitOccurrenceUseCase, amounts: logHabitAmountUseCase
+        )
     }
 
+    /// Logs from a ring, a menu or a typed amount. Returns once it is saved,
+    /// with `logReceipt` saying what was saved.
     @discardableResult
-    public func logToday(habitID: UUID) async -> Bool {
-        guard let resolveHabitOccurrenceUseCase, loggingHabitIDs.contains(habitID) == false else { return false }
+    func log(habitID: UUID, change: HabitAmountChange) async -> Bool {
+        await save(habitID) { logger, row in try await logger.log(row, change: change) }
+    }
+
+    /// A slip on a quit habit, recorded for today. Lapse-only habits are clean
+    /// by default and never asked for a daily tap; this is the one thing a
+    /// person records.
+    @discardableResult
+    func logSlip(habitID: UUID) async -> Bool {
+        await save(habitID) { logger, row in try await logger.logSlip(row) }
+    }
+
+    /// Today becomes a day off: Track's swipe left.
+    @discardableResult
+    func skipToday(habitID: UUID) async -> Bool {
+        await save(habitID) { logger, row in try await logger.skip(row) }
+    }
+
+    /// Puts the day back exactly as it was. A reversal that did not save says
+    /// so and keeps Undo within reach.
+    @discardableResult
+    func undo(_ receipt: HabitLogReceipt) async -> Bool {
+        let undone = await save(receipt.habitID) { logger, row in
+            try await logger.restore(receipt.before, of: row)
+            return nil
+        }
+        if undone {
+            logReceipt = nil
+            todayAmounts[receipt.habitID] = receipt.before.amount
+        } else {
+            errorMessage = nil
+            logReceipt = receipt.undoFailed
+        }
+        return undone
+    }
+
+    /// Takes a slip back from a menu, after its receipt may have gone.
+    @discardableResult
+    func clearToday(habitID: UUID) async -> Bool {
+        let before = HabitLogSnapshot(day: Date(), state: .none, amount: 0)
+        let cleared = await save(habitID) { logger, row in
+            try await logger.restore(before, of: row)
+            return nil
+        }
+        if cleared, logReceipt?.habitID == habitID { logReceipt = nil }
+        return cleared
+    }
+
+    private func save(
+        _ habitID: UUID,
+        _ write: @MainActor (HabitTodayLogger, HabitLibraryRow) async throws -> HabitLogReceipt?
+    ) async -> Bool {
+        guard let logger, let row = libraryRow(for: habitID), loggingHabitIDs.contains(habitID) == false else { return false }
         loggingHabitIDs.insert(habitID)
         defer { loggingHabitIDs.remove(habitID) }
-        let action = todayAction(for: habitID)
-        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
-            resolveHabitOccurrenceUseCase.execute(habitID: habitID, action: action, on: Date()) {
-                continuation.resume(returning: $0)
+        do {
+            let receipt = try await write(logger, row)
+            if let receipt {
+                logReceipt = receipt
+                if amountTarget(for: habitID) != nil { todayAmounts[habitID] = receipt.amount }
             }
-        }
-        switch result {
-        case .success:
             refresh()
-            Self.postDailyCommitment(habitID: habitID)
+            if receipt?.countsNow == true { Self.postDailyCommitment(habitID: habitID) }
             return true
-        case .failure(let error):
+        } catch {
             errorMessage = error.localizedDescription
             return false
         }
@@ -100,29 +155,6 @@ public final class HabitBoardViewModel: ObservableObject {
             object: nil,
             userInfo: ["habitID": habitID.uuidString, FirstLightCommitment.sourceKey: FirstLightCommitment.Source.habit.rawValue]
         )
-    }
-
-    /// A slip on a quit habit, recorded for today. Lapse-only habits are clean
-    /// by default and never asked for a daily tap; this is the one thing a
-    /// person records. Undo is `resetToday`. Never posts a daily commitment.
-    @discardableResult
-    public func logLapse(habitID: UUID) async -> Bool {
-        guard let resolveHabitOccurrenceUseCase, loggingHabitIDs.contains(habitID) == false else { return false }
-        loggingHabitIDs.insert(habitID)
-        defer { loggingHabitIDs.remove(habitID) }
-        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
-            resolveHabitOccurrenceUseCase.execute(habitID: habitID, action: .lapsed, on: Date()) {
-                continuation.resume(returning: $0)
-            }
-        }
-        switch result {
-        case .success:
-            refresh()
-            return true
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-            return false
-        }
     }
 
     /// How Home presents and logs a habit; the board rows carry neither kind
@@ -143,23 +175,6 @@ public final class HabitBoardViewModel: ObservableObject {
         return .init(text: goal.progressText(done: done), isMet: done >= goal.count)
     }
 
-    /// Undo for a check-in: today goes back to not done.
-    @discardableResult
-    public func resetToday(habitID: UUID) async -> Bool {
-        guard let resetHabitOccurrenceUseCase else { return false }
-        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
-            resetHabitOccurrenceUseCase.execute(habitID: habitID, on: Date()) { continuation.resume(returning: $0) }
-        }
-        switch result {
-        case .success:
-            refresh()
-            return true
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-            return false
-        }
-    }
-
     /// The amount target a habit is logged against, if it has one.
     public func amountTarget(for habitID: UUID) -> HabitTarget? {
         guard let target = libraryRow(for: habitID)?.targetConfig?.effectiveTarget,
@@ -173,23 +188,6 @@ public final class HabitBoardViewModel: ObservableObject {
               let full = HabitAmountRule.target(for: config.effectiveTarget),
               let small = HabitAmountRule.countingAmount(for: config), small < full else { return nil }
         return small
-    }
-
-    /// Log part of an amount from the board. Returns once it is saved, so the
-    /// ring only celebrates a completion that persisted.
-    @discardableResult
-    public func logAmount(habitID: UUID, change: HabitAmountChange) async -> Bool {
-        guard let logHabitAmountUseCase else { return false }
-        do {
-            let receipt = try await logHabitAmountUseCase.execute(habitID: habitID, change: change)
-            todayAmounts[habitID] = receipt.after
-            if receipt.resolvedNow || receipt.unresolvedNow { refresh() }
-            if receipt.resolvedNow { Self.postDailyCommitment(habitID: habitID) }
-            return true
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
-        }
     }
 
     private func loadTodayAmounts(for rows: [HabitLibraryRow]) {

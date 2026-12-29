@@ -4,9 +4,9 @@ import LifeBoardDomain
 public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
     public typealias PolicyReader = @Sendable () async throws -> [HabitResiliencePolicy]
 
-    private let habitRepository: HabitRepositoryProtocol
-    private let occurrenceRepository: OccurrenceRepositoryProtocol
-    private let policies: PolicyReader?
+    let habitRepository: HabitRepositoryProtocol
+    let occurrenceRepository: OccurrenceRepositoryProtocol
+    let policies: PolicyReader?
     private let weekStartsOn: @Sendable () -> Weekday
 
     public init(

@@ -89,17 +89,6 @@ struct HabitDetailScreen: View {
         }
         .onChange(of: viewModel.mutationFeedback) { _, feedback in
             guard let feedback else { return }
-            // Undo is offered while it is actually possible, and a snackbar
-            // that carries it no longer dismisses itself out from under the
-            // reader.
-            snackbar = SnackbarData(
-                message: feedback.message,
-                actions: viewModel.undoableDayCell == nil ? [] : [
-                    SnackbarAction(title: "Undo") {
-                        viewModel.undoLastDayMutation()
-                    }
-                ]
-            )
             playMutationHaptic(feedback.haptic)
             viewModel.clearMutationFeedback()
         }
@@ -108,6 +97,11 @@ struct HabitDetailScreen: View {
             if let debounced = new.autosaveDebounce(since: old) { scheduleAutosaveIfHydrated(debounced: debounced) }
         }
         .lifeboardSnackbar($snackbar)
+        .habitLogReceipt($viewModel.logReceipt) { receipt in
+            let undone = await viewModel.undo(receipt)
+            if undone { notifyMutation() }
+            return undone
+        }
         .alert(
             "Couldn’t update habit",
             isPresented: isErrorAlertPresented
@@ -216,24 +210,11 @@ struct HabitDetailScreen: View {
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: spacing.s12) {
             HStack(alignment: .top, spacing: spacing.s12) {
-                // The ring is the habit's identity here as it is on Home: tap
-                // opens nothing (this *is* the habit), hold completes today.
+                // The ring is the habit's identity here as it is on Home.
                 if let todayCell {
-                    HabitProgressRing(
-                        title: viewModel.draft.title.isEmpty ? viewModel.row.title : viewModel.draft.title,
-                        value: todayCell.state == .success ? 1 : 0,
-                        target: 1,
-                        step: 1,
-                        unit: "",
-                        isTimed: false,
-                        size: .hero,
-                        tapBehavior: .perform({}),
-                        showsCount: false,
-                        onChange: { change in
-                            await logToday(change, cell: todayCell)
-                        }
-                    )
-                    .accessibilityIdentifier(HabitDetailAccessibilityID.heroRing)
+                    HabitLogRing(model: ringModel(for: todayCell), size: .hero, onLog: { await log($0) })
+                        .disabled(todayCell.isInteractive == false)
+                        .accessibilityIdentifier(HabitDetailAccessibilityID.heroRing)
                 } else {
                     ZStack {
                         RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
@@ -264,6 +245,8 @@ struct HabitDetailScreen: View {
 
                 Spacer(minLength: 0)
             }
+
+            HabitStreakButton(row: viewModel.row, history: viewModel.historyMarks)
 
             Text(metaLine)
                 .font(.lifeboard(.callout))
@@ -367,10 +350,6 @@ struct HabitDetailScreen: View {
 
     private var rhythmEditorContent: some View {
         VStack(alignment: .leading, spacing: spacing.s12) {
-                // Was `.pickerStyle(.segmented)`, the stock grey segmented
-                // control. `OptionRail` is the design system's equivalent and
-                // keeps the semantics: one selection, per-value accessibility
-                // identifiers, and reflow at accessibility text sizes.
                 OptionRail(
                     "Cadence",
                     selection: cadencePresetBinding,
@@ -570,30 +549,37 @@ extension HabitDetailScreen {
     /// Persist first, then a quiet haptic and a receipt that can take it back.
     /// A slip is a fact about a day, so nothing here buzzes like failure.
     private func logSlip() {
-        let title = viewModel.row.title
-        viewModel.logLapse { didSucceed in
-            guard didSucceed else {
+        Task {
+            guard await viewModel.logSlip() else {
                 Haptic.fail.play()
                 return
             }
             Haptic.decline.play()
             notifyMutation()
-            snackbar = SnackbarData(
-                message: HomeHabitCopy.slipReceipt(title),
-                actions: [
-                    SnackbarAction(title: "Undo") {
-                        viewModel.undoTodayLapse { undone in
-                            if undone {
-                                Haptic.pick.play()
-                                notifyMutation()
-                            } else {
-                                Haptic.fail.play()
-                            }
-                        }
-                    }
-                ]
-            )
         }
+    }
+
+    private func ringModel(for today: HabitDetailDayCell) -> HabitRingModel {
+        let kind = viewModel.todayKind
+        return HabitRingModel(
+            habitID: viewModel.row.habitID,
+            title: viewModel.draft.title.isEmpty ? viewModel.row.title : viewModel.draft.title,
+            symbolName: viewModel.draft.selectedIconSymbolName ?? viewModel.row.icon?.symbolName ?? "circle.dashed",
+            kind: kind,
+            family: colorFamily,
+            streak: viewModel.row.currentStreak,
+            isDone: today.state == .success,
+            slippedToday: kind == .quitLapseOnly && today.state == .lapsed,
+            target: viewModel.todayTarget,
+            amount: viewModel.todayAmount,
+            smallAmount: viewModel.todaySmallAmount
+        )
+    }
+
+    private func log(_ change: HabitAmountChange) async -> Bool {
+        let saved = await viewModel.log(change)
+        if saved { notifyMutation() }
+        return saved
     }
 
     private func restoreFromArchive() {
@@ -778,21 +764,6 @@ extension HabitDetailScreen {
                 }
             }
         )
-    }
-
-    /// Hold on the hero ring: to the target completes today, back to zero
-    /// resets it. Both are the calendar's own next-mutation, so the receipt
-    /// and Undo snackbar are the same ones a tapped cell gets.
-    private func logToday(_ change: HabitAmountChange, cell: HabitDetailDayCell) async -> Bool {
-        let wantsDone = HabitAmountRule.apply(change, to: cell.state == .success ? 1 : 0, target: 1) >= 1
-        guard wantsDone != (cell.state == .success), cell.isInteractive else { return true }
-        return await withCheckedContinuation { continuation in
-            let onMutation = onMutation
-            viewModel.mutateDay(cell) { didSucceed in
-                if didSucceed { onMutation() }
-                continuation.resume(returning: didSucceed)
-            }
-        }
     }
 
     private func mutate(_ cell: HabitDetailDayCell) {
