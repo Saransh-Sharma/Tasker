@@ -34,8 +34,11 @@ actor RoutineLiveActivityCoordinator {
     @discardableResult
     func synchronize(run: RoutineRun) async -> Bool {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
-        let state = contentState(for: run)
-        let content = ActivityContent(state: state, staleDate: nil)
+        let now = Date()
+        let state = contentState(for: run, at: now)
+        // Once the step's timer has run out, the end time no longer holds.
+        let staleDate = state.endsAt.map { _ in now.addingTimeInterval(run.currentStepTimeLeft(at: now)) }
+        let content = ActivityContent(state: state, staleDate: staleDate)
         let existing = Activity<RoutineActivityAttributes>.activities.first {
             $0.attributes.runID == run.id
         }
@@ -80,7 +83,8 @@ actor RoutineLiveActivityCoordinator {
     }
 
     private func contentState(
-        for run: RoutineRun
+        for run: RoutineRun,
+        at date: Date
     ) -> RoutineActivityAttributes.ContentState {
         let currentTitle = run.currentStepID.flatMap { currentID in
             run.versionSnapshot.steps.first(where: { $0.id == currentID })?.title
@@ -90,7 +94,8 @@ actor RoutineLiveActivityCoordinator {
             stepTitle: currentTitle,
             completedStepCount: run.events.count,
             totalStepCount: run.versionSnapshot.steps.count,
-            updatedAt: run.updatedAt
+            updatedAt: run.updatedAt,
+            endsAt: run.fixedEnd(at: date)
         )
     }
 }
