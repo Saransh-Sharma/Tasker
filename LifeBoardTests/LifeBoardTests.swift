@@ -3681,10 +3681,11 @@ final class CaptureHighlightRangesTests: XCTestCase {
         XCTAssertEqual(CaptureHighlightRanges.sanitized([CaptureHighlight(range: NSRange(location: 0, length: 0), kind: .tag)], in: text), [])
     }
 
-    func testPrototypeFlagIsOffUnlessOptedIn() {
-        // The UI suite types into `textFields`; a text view is not one, so the
-        // prototype must never turn itself on by default, even in Debug.
-        XCTAssertFalse(V2FeatureFlags.captureHighlightingV1Enabled)
+    func testHighlightingIsOnNowTheFieldStaysATextField() {
+        // The first version swapped the field for a text view, which the UI
+        // suite could not find. It now tints the text view behind a real
+        // `TextField`, so it is on by default.
+        XCTAssertTrue(V2FeatureFlags.captureHighlightingV1Enabled)
     }
 }
 
@@ -8687,7 +8688,10 @@ final class AssistantPipelineTransactionalTests: XCTestCase {
     func testUpdateTaskSchedulePreservesExistingEndWhenOnlyStartChanges() throws {
         let taskID = UUID()
         let projectID = UUID()
-        let originalStart = Date(timeIntervalSince1970: 1_800_000_000)
+        // 9:00 in three days: a deadline that is still ahead.
+        let originalStart = try XCTUnwrap(Calendar.current.date(
+            bySettingHour: 9, minute: 0, second: 0, of: Date().addingTimeInterval(3 * 24 * 60 * 60)
+        ))
         let originalEnd = originalStart.addingTimeInterval(60 * 60)
         let updatedStart = originalStart.addingTimeInterval(15 * 60)
         var initialTask = TaskDefinition(
@@ -8746,7 +8750,9 @@ final class AssistantPipelineTransactionalTests: XCTestCase {
         XCTAssertEqual(updatedTask?.scheduledStartAt, updatedStart)
         XCTAssertEqual(updatedTask?.scheduledEndAt, originalEnd)
         XCTAssertEqual(updatedTask?.estimatedDuration, originalEnd.timeIntervalSince(updatedStart))
-        XCTAssertEqual(updatedTask?.dueDate, updatedStart)
+        // Rule: a new time keeps a deadline still ahead. This pinned the start
+        // being written over it.
+        XCTAssertEqual(updatedTask?.dueDate, originalStart)
     }
 
     func testAppliedRunCannotBeConfirmedOrAppliedAgain() throws {
@@ -16892,21 +16898,12 @@ final class PlanCanvasDropResolverTests: XCTestCase {
     }
 }
 
-final class InboxScheduleShortcutTests: XCTestCase {
-    func testNextWeekIsTheComingMondayAndNeverToday() {
-        let calendar = Calendar(identifier: .gregorian)
-        func date(_ day: Int) -> Date { calendar.date(from: DateComponents(year: 2030, month: 5, day: day, hour: 10))! }
-        // 2030-05-19 is a Sunday, 05-20 a Monday, 05-25 a Saturday.
-        XCTAssertEqual(InboxScheduleShortcut.daysUntilNextWeek(now: date(19), calendar: calendar), 1)
-        XCTAssertEqual(InboxScheduleShortcut.daysUntilNextWeek(now: date(20), calendar: calendar), 7)
-        XCTAssertEqual(InboxScheduleShortcut.daysUntilNextWeek(now: date(25), calendar: calendar), 2)
-    }
-
-    func testScheduleSummaryNamesTheDay() {
-        let today = InboxScheduleShortcut.day(daysFromToday: 0)
-        let tomorrow = InboxScheduleShortcut.day(daysFromToday: 1)
-        XCTAssertEqual(InboxTriageMutation.schedule(taskID: UUID(), before: nil, after: today).summary, "Planned for today")
-        XCTAssertEqual(InboxTriageMutation.schedule(taskID: UUID(), before: nil, after: tomorrow).summary, "Planned for tomorrow")
+final class InboxScheduleSummaryTests: XCTestCase {
+    // "Next week" is gone from Inbox: every task menu offers the one Move list.
+    func testScheduleSummaryNamesTheDay() throws {
+        let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: Date()))
+        XCTAssertEqual(InboxTriageMutation.schedule(taskID: UUID(), before: nil, after: PlanningDay(date: Date())).summary, "Planned for today")
+        XCTAssertEqual(InboxTriageMutation.schedule(taskID: UUID(), before: nil, after: PlanningDay(date: tomorrow)).summary, "Planned for tomorrow")
     }
 }
 
@@ -17275,7 +17272,8 @@ final class PlanDayHeaderAndCanvasTests: XCTestCase {
         XCTAssertEqual(PlanCanvasGeometry.nowLabel(utc.date(from: DateComponents(year: 2030, month: 1, day: 1, hour: 0, minute: 30))!, calendar: utc, locale: Locale(identifier: "en_US")), "12:30")
         XCTAssertFalse(PlanCanvasGeometry.labelsOpenWindow(duration: 30 * 60))
         XCTAssertTrue(PlanCanvasGeometry.labelsOpenWindow(duration: 45 * 60))
-        XCTAssertEqual(PlanCanvasGeometry.initialAnchor(isToday: true).y, 0.33, accuracy: 0.001)
+        // Now sits in the upper part of the canvas, clear of the header.
+        XCTAssertEqual(PlanCanvasGeometry.initialAnchor(isToday: true).y, 0.2, accuracy: 0.001)
         XCTAssertEqual(PlanCanvasGeometry.initialAnchor(isToday: false), .top)
     }
 
@@ -17627,12 +17625,13 @@ final class HomeHabitCopyTests: XCTestCase {
         func status(_ kind: HomeHabitKind, done: Bool = false, slipped: Bool = false, clean: Int = 0, amount: HomeHabitCopy.Amount? = nil) -> String {
             HomeHabitCopy.status(kind: kind, isDoneToday: done, slippedToday: slipped, cleanDays: clean, amount: amount)
         }
-        XCTAssertEqual(status(.buildCheckIn), "Hold to mark done")
+        // A tap logs now, so the line says where the day stands, not which gesture to use.
+        XCTAssertEqual(status(.buildCheckIn), "Open today")
         XCTAssertEqual(status(.buildCheckIn, done: true), "Done today")
         XCTAssertEqual(status(.buildAmount, amount: .init(value: 3, target: 8, unit: "glasses", isTimed: false)), "3 of 8 glasses")
         XCTAssertEqual(status(.buildAmount, amount: .init(value: 8, target: 8, unit: "glasses", isTimed: false)), "8 of 8 glasses · done")
         XCTAssertEqual(status(.buildAmount, amount: .init(value: 600, target: 1200, unit: "", isTimed: true)), "10 of 20 minutes")
-        XCTAssertEqual(status(.quitCheckIn), "Hold if you stayed clean")
+        XCTAssertEqual(status(.quitCheckIn), "Not confirmed yet")
         XCTAssertEqual(status(.quitCheckIn, done: true), "Stayed clean today")
         XCTAssertEqual(status(.quitLapseOnly), "Clean so far today")
         XCTAssertEqual(status(.quitLapseOnly, clean: 1), "Clean 1 day")

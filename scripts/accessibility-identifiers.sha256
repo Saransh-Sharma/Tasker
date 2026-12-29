@@ -399,5 +399,31 @@
 #   + "onboarding.lifeweave.capture.understood"              the first capture's parsed day
 #   ~ "track.routine.finishReceipt", "lifeMoments.archive.receipt", "eva.history.<runID>" and
 #     "lifeThread.interpretation.accept" moved between files; their values are unchanged.
-count=1010
-sha256=9c9a53267c74416b2920e20f72c25a5817f450544712f140657b237d1010f64f
+# 2026-12-29  Wave 2 screens: 1010 -> 1078. Home, Plan, Track, Journal, Eva and Focus rebuilt.
+# Added (by screen):
+#   Home     home.header.daySize, home.eventStrip(.more), home.hero.options, home.tile.options.<kind>,
+#            home.tile.customize, home.keepSteady, foundation.display.customizeHome
+#   Plan     plan.header.week, plan.header.makeItFit, plan.workingHours.open, plan.canvas.overlaps,
+#            plan.week.receipt, plan.week.earlier, plan.backlog.filter(.remove.*), plan.move,
+#            plan.taskLibrary.batch.move, plan.canvas.task.<id> (kept)
+#   Track    track.today.*, track.habits.empty, track.habits.new, track.water.sheet, track.water.close,
+#            track.history.filter, track.history.error, track.history.<entry id>, habit.row.ring.*
+#   Habits   habitDetail.streak, habit.streak.sheet/close/summary/days/rules/events/retry
+#   Journal  journal.today.card/prompt/write/save/mood/mood.<mood>/mood.followUp, journal.day.menu,
+#            journal.day.time.<id>, journal.dayFacts.tasks/habits/focus/folded,
+#            journal.mood.followUp(.save), journal.mood.reason.own
+#   Eva      chat.emptyState.facts, chat.generationFailure.action, eva.menu.cloudSetup,
+#            eva.sheet.newChat/more, eva.proposal.count/row/row.menu/leftovers/source/receipt
+#   Focus    focus.surface.extend, focus.surface.finish, focus.finish(.title/.markDone/.keepOpen/.note/.error),
+#            focus.steps, focus.step.<id>
+#   Capture  lifeThread.interpretation.chip.*/.gap.*/.picker, lifeThread.composer.tool.more,
+#            addTask.deadlineChip/reminderChip/lifeAreaChip/validation
+#   Insights insights.interpretation.claim/why/menu/hidden, insights.why, insights.early,
+#            insights.habitComparison
+# Removed, each replaced on its screen: home.todayStory (events strip), journal.day.newEntry and
+# journal.dayFacts.write (inline writer), insights.correlations.progress (early card),
+# chat.emptyState.scope, chat.command_suggestion.*, eva.proposal.confirm_apply,
+# chat.generationFailure.retry/useOffline/discard (one action), eva.privacy.badge (menu),
+# plan.taskLibrary.batch.plan (Move). UI tests that used them were updated in the same change.
+count=1078
+sha256=f2fb32476d5f58502a017f41834a351e2421d7a1083343d5ac5ac4b029715168

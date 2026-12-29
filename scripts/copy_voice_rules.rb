@@ -66,7 +66,7 @@ module CopyVoiceRules
     | Features/Eva/Models/(PromptMiddleware|AISuggestionPromptPayloads|LLMContextProjectionService)\.swift
     | Features/Eva/Views/Chat/(EvaChatPromptSnapshotFactory|EvaChatRetryPromptFactory)\.swift
     | EvaTurnContextAssembler\.swift
-    | Features/Eva/Models/Data\.swift
+    | Features/Eva/Models/(Data|EvaSystemPrompt)\.swift
     | Features/Onboarding/LifeMap/LifeMapEvaHandoff\.swift
   }x.freeze
 

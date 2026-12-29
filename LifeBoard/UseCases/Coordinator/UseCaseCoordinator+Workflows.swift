@@ -92,7 +92,7 @@ extension UseCaseCoordinator {
 
     /// Reschedule all overdue tasks to today
     public func rescheduleAllOverdueTasks(completion: @escaping @Sendable (Result<RescheduleAllResult, WorkflowError>) -> Void) {
-        getTasks.getOverdueTasks { [weak self] result in
+        getTasks.getOverdueTasks { [rescheduleTaskDefinition] result in
             switch result {
             case .success(let overdueTasks):
                 guard !overdueTasks.isEmpty else {
@@ -103,27 +103,13 @@ extension UseCaseCoordinator {
                     return
                 }
 
-                let rescheduledCount = UseCaseCoordinatorAccumulator(0)
-                let group = DispatchGroup()
-                let targetDate = Date()
-
-                for task in overdueTasks {
-                    group.enter()
-                    self?.rescheduleTaskDefinition.execute(taskID: task.id, newDate: targetDate) { result in
-                        if case .success = result {
-                            rescheduledCount.update { $0 += 1 }
-                        }
-                        group.leave()
+                let today = Calendar.current.startOfDay(for: Date())
+                rescheduleTaskDefinition.execute(taskIDs: overdueTasks.map(\.id), newDate: today) { result in
+                    DispatchQueue.main.async {
+                        completion(result.map { count in
+                            RescheduleAllResult(tasksRescheduled: count, message: "\(count) tasks rescheduled to today")
+                        }.mapError { WorkflowError.useCaseError($0.localizedDescription) })
                     }
-                }
-
-                group.notify(queue: .main) {
-                    let rescheduledCount = rescheduledCount.snapshot()
-                    let workflowResult = RescheduleAllResult(
-                        tasksRescheduled: rescheduledCount,
-                        message: "\(rescheduledCount) tasks rescheduled to today"
-                    )
-                    completion(.success(workflowResult))
                 }
 
             case .failure(let error):
@@ -283,26 +269,11 @@ extension UseCaseCoordinator {
             group.leave()
         }
 
-        group.notify(queue: .main) { [weak self] in
+        group.notify(queue: .main) { [rescheduleTaskDefinition, cacheService] in
             let state = state.snapshot()
-            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-            let rescheduledCount = UseCaseCoordinatorAccumulator(0)
-            let rescheduleGroup = DispatchGroup()
-
-            for task in state.tasksToReschedule {
-                rescheduleGroup.enter()
-                self?.rescheduleTaskDefinition.execute(taskID: task.id, newDate: tomorrow) { result in
-                    if case .success = result {
-                        rescheduledCount.update { $0 += 1 }
-                    }
-                    rescheduleGroup.leave()
-                }
-            }
-
-            rescheduleGroup.notify(queue: .main) {
-                self?.cacheService?.clearAll()
-                let rescheduledCount = rescheduledCount.snapshot()
-
+            let tomorrow = Calendar.current.startOfDay(for: Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date())
+            let finish: @Sendable (Int) -> Void = { rescheduledCount in
+                cacheService?.clearAll()
                 let workflowResult = CleanupResult(
                     incompleteTasks: state.incompleteTasks.count,
                     tasksRescheduled: rescheduledCount,
@@ -310,6 +281,16 @@ extension UseCaseCoordinator {
                 )
 
                 completion(.success(workflowResult))
+            }
+            guard state.tasksToReschedule.isEmpty == false else {
+                finish(0)
+                return
+            }
+            rescheduleTaskDefinition.execute(
+                taskIDs: state.tasksToReschedule.map(\.id), newDate: tomorrow
+            ) { result in
+                let count = (try? result.get()) ?? 0
+                DispatchQueue.main.async { finish(count) }
             }
         }
     }

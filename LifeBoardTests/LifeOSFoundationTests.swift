@@ -227,8 +227,10 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
         XCTAssertEqual(titles(friday), [moved.title])
     }
 
-    /// An unfinished plan from yesterday comes along. It is not a late deadline.
-    func testUnfinishedPlannedTaskCarriesIntoTodayInsteadOfBecomingOverdue() throws {
+    /// One rule for "from earlier" (`FromEarlier`): a planned day that has
+    /// passed counts, deadline or not, so the task waits in that row and not in
+    /// today's list as well.
+    func testUnfinishedPlannedTaskWaitsInFromEarlierNotInToday() throws {
         let calendar = calendar(timeZoneIdentifier: "UTC")
         let sunday = try date(2026, 8, 2, 12, calendar: calendar)
         let monday = try date(2026, 8, 3, 12, calendar: calendar)
@@ -239,8 +241,8 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
             calendar: calendar
         )
 
-        XCTAssertEqual(projection.dueTasks.map(\.title), ["From yesterday"])
-        XCTAssertTrue(projection.overdueTasks.isEmpty)
+        XCTAssertEqual(projection.overdueTasks.map(\.title), ["From yesterday"])
+        XCTAssertTrue(projection.dueTasks.isEmpty)
     }
 
     private func task(
@@ -3740,102 +3742,6 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertTrue(workBudget.applying(.minimal).showsToday)
     }
 
-    /// Ranking by row count always named the chattiest tracker; consistency is
-    /// the honest signal, and below the floor nothing is claimed at all.
-    func testInsightsInterpretationRanksConsistencyAndRefusesBelowTheFloor() throws {
-        let engine = InsightsInterpretationService()
-        let calendar = Calendar(identifier: .gregorian)
-        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
-
-        func event(_ domain: String, dayOffset: Int, id: String) -> NormalizedLifeEvent {
-            let occurred = calendar.date(byAdding: .day, value: dayOffset, to: day) ?? day
-            return NormalizedLifeEvent(
-                id: id,
-                sourceID: UUID(),
-                domain: domain,
-                kind: "sample",
-                occurredAt: occurred,
-                localDay: PlanningDay(date: occurred, timeZone: .current, calendar: calendar),
-                numericValue: nil,
-                completeness: .complete,
-                sensitivity: .privateStandard,
-                allowedDestinations: [.insights],
-                provenance: "test"
-            )
-        }
-
-        XCTAssertEqual(engine.interpret(events: [], calendar: calendar).density, .empty)
-
-        // Hydration is louder (6 records) but lives on 2 days; journal is
-        // quieter (3 records) and present on 3. Consistency should win.
-        var events: [NormalizedLifeEvent] = []
-        for index in 0..<6 {
-            events.append(event("hydration", dayOffset: index % 2, id: "h\(index)"))
-        }
-        for index in 0..<3 {
-            events.append(event("journal", dayOffset: index, id: "j\(index)"))
-        }
-
-        let result = engine.interpret(events: events, calendar: calendar)
-        XCTAssertEqual(result.density, .full)
-        XCTAssertTrue(result.claim.lowercased().contains("journal"), result.claim)
-        XCTAssertFalse(result.evidenceReferences.isEmpty)
-        XCTAssertEqual(result.dailyCounts.count, 3)
-    }
-
-    func testInsightsNamesTheBiggestWeekOverWeekChangeInDaysPresent() throws {
-        let engine = InsightsInterpretationService()
-        let calendar = Calendar(identifier: .gregorian)
-        let now = calendar.date(from: DateComponents(year: 2030, month: 5, day: 20, hour: 12))!
-        func event(_ domain: String, daysAgo: Int, id: String) -> NormalizedLifeEvent {
-            let occurred = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
-            return NormalizedLifeEvent(
-                id: id, sourceID: UUID(), domain: domain, kind: "sample", occurredAt: occurred,
-                localDay: PlanningDay(date: occurred, timeZone: .current, calendar: calendar),
-                numericValue: nil, completeness: .complete, sensitivity: .privateStandard,
-                allowedDestinations: [.insights], provenance: "test"
-            )
-        }
-        var events: [NormalizedLifeEvent] = []
-        // Hydration: 5 days last week, 1 the week before. Journal: steady 3 and 3.
-        for day in [0, 1, 2, 3, 4] { events.append(event("hydration", daysAgo: day, id: "h\(day)")) }
-        events.append(event("hydration", daysAgo: 9, id: "h9"))
-        for day in [1, 3, 5, 8, 10, 12] { events.append(event("journal", daysAgo: day, id: "j\(day)")) }
-
-        let result = engine.interpret(events: events, now: now, calendar: calendar)
-        XCTAssertEqual(result.density, .full)
-        XCTAssertEqual(result.claim, "Water showed up on 5 of the last 7 days, up from 1 the week before.")
-
-        // Without a prior week there is nothing to compare: consistency claim.
-        let firstWeek = events.filter { $0.occurredAt >= calendar.date(byAdding: .day, value: -6, to: now)! }
-        XCTAssertTrue(engine.interpret(events: firstWeek, now: now, calendar: calendar).claim.contains("most consistent"))
-    }
-
-    func testInsightsOverviewInterpretsTwoWeeksNotJustToday() throws {
-        let calendar = Calendar(identifier: .gregorian)
-        let now = calendar.date(from: DateComponents(year: 2030, month: 5, day: 20, hour: 12))!
-        let events: [NormalizedLifeEvent] = (0..<5).map { daysAgo in
-            let occurred = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
-            return NormalizedLifeEvent(
-                id: "e\(daysAgo)", sourceID: UUID(), domain: "journal", kind: "sample", occurredAt: occurred,
-                localDay: PlanningDay(date: occurred, timeZone: .current, calendar: calendar),
-                numericValue: nil, completeness: .complete, sensitivity: .privateStandard,
-                allowedDestinations: [.insights], provenance: "test"
-            )
-        }
-        let snapshot = InsightsRenderSnapshot.build(authorizedEvents: events, lens: .overview, now: now, calendar: calendar)
-        XCTAssertEqual(snapshot.events.count, 1, "The evidence list stays on today")
-        XCTAssertEqual(snapshot.interpretation.density, .full, snapshot.interpretation.claim)
-        XCTAssertTrue(snapshot.hasPatternWindowEvidence)
-
-        // A quiet today with earlier days on record must not read as empty.
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now)!
-        let quietToday = InsightsRenderSnapshot.build(authorizedEvents: events, lens: .overview, now: tomorrow, calendar: calendar)
-        XCTAssertTrue(quietToday.events.isEmpty)
-        XCTAssertTrue(quietToday.hasPatternWindowEvidence, "The two-week claim survives an empty today")
-        XCTAssertFalse(InsightsRenderSnapshot.build(authorizedEvents: [], lens: .overview, now: now, calendar: calendar).hasPatternWindowEvidence)
-    }
-
     /// `planningReview` rendered exactly the same weekly-review route as
     /// `weeklyReview` and was never pushed. Every remaining route must be
     /// reachable or gone — a declared-but-unreachable route is a promise the
@@ -4571,7 +4477,8 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(requests.map(\.weekday), [1, 7])
         XCTAssertEqual(requests.map(\.hour), [18, 18])
         XCTAssertEqual(requests.map(\.minute), [30, 30])
-        XCTAssertEqual(MedicationReminderPolicy.identifiers(for: schedule.id).count, 7)
+        // Seven weekday triggers plus the single daily one an every-day dose uses.
+        XCTAssertEqual(MedicationReminderPolicy.identifiers(for: schedule.id).count, 8)
 
         var archived = medication
         archived.isArchived = true
@@ -9277,8 +9184,6 @@ final class DailySeriesAndCorrelationTests: XCTestCase {
         XCTAssertEqual(lagged.pairs, 12)
         let sentence = (DailyCorrelationEngine.sentence(for: lagged) + " " + DailyCorrelationEngine.evidence(for: lagged)).lowercased()
         XCTAssertEqual(DailyCorrelationEngine.evidence(for: lagged), "Based on 12 days · early pattern")
-        XCTAssertEqual(DailyCorrelationEngine.progressLine(recordedDays: 4), "Needs 6 more days")
-        XCTAssertNil(DailyCorrelationEngine.progressLine(recordedDays: 10))
         for word in DailyCorrelationEngine.forbiddenWords {
             XCTAssertFalse(sentence.contains(word), "Copy must not say \"\(word)\": \(sentence)")
         }

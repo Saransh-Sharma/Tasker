@@ -81,7 +81,7 @@ private struct DomainWidgetView: View {
 
 private extension SystemSurfaceDomain {
     var title: String { switch self { case .journal: "Journal"; case .fasting: "Fasting"; case .nutrition: "Nutrition"; case .wellness: "Wellness"; case .lifeMoments: "Life Moments"; case .goals: "Goals"; case .routines: "Routines" } }
-    var symbol: String { switch self { case .journal: "book.closed"; case .fasting: "timer"; case .nutrition: "fork.knife"; case .wellness: "heart.text.square"; case .lifeMoments: "calendar.badge.heart"; case .goals: "target"; case .routines: "repeat" } }
+    var symbol: String { switch self { case .journal: "book.closed"; case .fasting: "timer"; case .nutrition: "fork.knife"; case .wellness: "heart.text.square"; case .lifeMoments: "calendar.badge.clock"; case .goals: "target"; case .routines: "repeat" } }
     var deepLinkPath: String { switch self { case .journal: "journal"; case .fasting: "fasting"; case .nutrition: "nutrition"; case .wellness: "wellness/body"; case .routines: "routines"; case .lifeMoments: "moments"; case .goals: "goals" } }
     /// Shown before the app has published anything for this area. A short
     /// fact; a tap opens the area.

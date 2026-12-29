@@ -241,19 +241,23 @@ class LifeBoardUITests: XCTestCase {
             additionalArguments: ["-LIFEBOARD_MEASURE_DEPTH", "-LIFEBOARD_CELESTIAL_PHASE=morning"]
         )
         defer { app.terminate() }
-        let mode = app.buttons["home.mode"].firstMatch
-        XCTAssertTrue(mode.waitForExistence(timeout: 12))
-        XCTAssertTrue(mode.isHittable)
         let header = app.descendants(matching: .any)["home.header"].firstMatch
-        XCTAssertTrue(header.exists)
+        XCTAssertTrue(header.waitForExistence(timeout: 12))
         let status = app.statusBars.firstMatch
         if status.exists {
             XCTAssertGreaterThanOrEqual(header.frame.minY, status.frame.maxY - 1)
         }
         let capture = app.buttons["foundation.capture"].firstMatch
         XCTAssertTrue(capture.isHittable)
-        XCTAssertFalse(mode.frame.intersects(capture.frame))
+        // The mode lives in the display panel, not on the date line.
+        let more = app.buttons["foundation.more.home"]
+        XCTAssertTrue(more.waitForExistence(timeout: 8))
+        more.tap()
+        let mode = app.buttons["home.mode"].firstMatch
+        XCTAssertTrue(mode.waitForExistence(timeout: 8))
+        XCTAssertTrue(mode.isHittable)
         XCTAssertLessThan(mode.frame.height, 80, "Smart should fit without splitting its last letter.")
+        dismissDisplayPanel(in: app)
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
         let badge = app.buttons["eva.privacy.badge"]
         XCTAssertTrue(badge.waitForExistence(timeout: 8))
@@ -286,6 +290,10 @@ class LifeBoardUITests: XCTestCase {
                            ("eva", "foundation.eva"), ("plan", "plan.header")] {
             assertFoundationDestination(id, rootIdentifier: root, in: app)
         }
+        // Ask Eva lives in Plan's "…" menu now.
+        let planMore = app.buttons["plan.more"]
+        XCTAssertTrue(planMore.waitForExistence(timeout: 8))
+        planMore.tap()
         let ask = app.buttons["plan.header.askEva"]
         XCTAssertTrue(ask.waitForExistence(timeout: 8))
         ask.tap()
@@ -1226,6 +1234,43 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertFalse(clear.exists)
     }
 
+    /// A tap anywhere on a backlog row's text opens its task, every time. The
+    /// row's drag and context menu used to share the touch with the button.
+    func testTwentyBacklogRowTapsAllOpenTheTask() {
+        let app = launchFoundationApp(
+            accessibilityCategory: "UICTContentSizeCategoryL",
+            seedEstablishedWorkspace: true,
+            seedLongHomeTaskAgenda: true
+        )
+        defer { app.terminate() }
+        assertFoundationDestination("plan", rootIdentifier: "plan.header", in: app)
+        openBacklog(in: app)
+
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "plan.task."))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 12), "The canonical seed should expose a backlog task.")
+        let identifier = rows.firstMatch.identifier
+        let title = app.textFields["task.editor.title"]
+        // Left, middle and right of the title, near its top and bottom edges.
+        let spots = [
+            CGVector(dx: 0.08, dy: 0.5), CGVector(dx: 0.5, dy: 0.25), CGVector(dx: 0.92, dy: 0.5),
+            CGVector(dx: 0.3, dy: 0.85), CGVector(dx: 0.7, dy: 0.15)
+        ]
+        for tap in 0..<20 {
+            let row = app.buttons[identifier]
+            XCTAssertTrue(row.waitForExistence(timeout: 8), "Tap \(tap + 1): the row should be back.")
+            scrollUntilHittableWithSmallSteps(row, in: app)
+            row.coordinate(withNormalizedOffset: spots[tap % spots.count]).tap()
+            guard title.waitForExistence(timeout: 8) else {
+                XCTFail("Tap \(tap + 1) at \(spots[tap % spots.count]) did not open the task.")
+                return
+            }
+            let back = app.navigationBars.firstMatch.buttons.element(boundBy: 0)
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "An opened task needs a back button.")
+            back.tap()
+            XCTAssertTrue(waitForElementToDisappear(title, timeout: 8))
+        }
+    }
+
     func testFoundationBacklogDeletionConfirmsUndoesAndPersistsAcrossRelaunch() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
@@ -1415,13 +1460,13 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertLessThan(
             addTask.frame.midX,
             showMore.frame.midX,
-            "Add a task and Show more should anchor opposite sides of the same footer row."
+            "Add task and Show more should anchor opposite sides of the same footer row."
         )
         XCTAssertEqual(addTask.frame.midY, showMore.frame.midY, accuracy: 2)
-        XCTAssertEqual(showMore.label, "Show more")
+        XCTAssertEqual(showMore.label, "Show 2 more")
         XCTAssertTrue(
             waitForQuery(taskRows, toHaveCount: 4, timeout: 8),
-            "The collapsed Home task card should render only its four-row preview."
+            "One task in the Now card and three in the collapsed list."
         )
 
         showMore.tap()
@@ -1446,12 +1491,44 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(showMore.waitForExistence(timeout: 8))
         XCTAssertTrue(
             waitForQuery(taskRows, toHaveCount: 4, timeout: 8),
-            "Show less should restore the four-row Home preview."
+            "Show less should restore the short Home preview."
         )
         XCTAssertFalse(
             app.descendants(matching: .any)[AccessibilityIdentifiers.Home.taskCardDatePicker].exists,
             "The compact date picker belongs only to the expanded card."
         )
+    }
+
+    /// Holding a task row used to put the whole of Home into edit mode.
+    func testLongPressOnTaskRowDoesNotCustomize() {
+        let app = launchFoundationApp(
+            accessibilityCategory: "UICTContentSizeCategoryL",
+            seedEstablishedWorkspace: true
+        )
+        defer { app.terminate() }
+
+        assertFoundationDestination("home", rootIdentifier: "home.header", in: app)
+        let done = app.buttons["home.customization.done"]
+        let showMore = app.buttons[AccessibilityIdentifiers.Home.taskCardShowMore]
+        scrollUntilHittableWithSmallSteps(showMore, in: app, maximumSteps: 24)
+        // The last row is in the list; the first may be the Now card's.
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.task."))
+        let row = rows.element(boundBy: rows.count - 1)
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        row.press(forDuration: 1.0)
+        XCTAssertFalse(done.waitForExistence(timeout: 2), "A held finger on a row must not rearrange Home.")
+
+        // Lifting the finger may open the task; come back before using the menu.
+        assertFoundationDestination("home", rootIdentifier: "home.header", in: app)
+        let back = app.navigationBars["Task"].buttons.firstMatch
+        if back.exists { back.tap() }
+        let options = app.buttons["home.tile.options.tasks"]
+        scrollUntilHittableWithSmallSteps(options, in: app, maximumSteps: 24)
+        options.tap()
+        let customize = app.buttons["home.tile.customize"].firstMatch
+        XCTAssertTrue(customize.waitForExistence(timeout: 5))
+        customize.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "The tile's own menu still offers it.")
     }
 
     func testFoundationHomeLongTaskCardRemainsReachableAcrossItsFullScrollRange() {
@@ -1643,26 +1720,32 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(today.waitForExistence(timeout: 8))
         today.tap()
 
-        func write(_ text: String, via button: XCUIElement) {
-            XCTAssertTrue(button.waitForExistence(timeout: 8))
-            button.tap()
-            let composer = app.descendants(matching: .any)["journal.text.composer"]
-            XCTAssertTrue(composer.waitForExistence(timeout: 8))
-            let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
+        func write(_ text: String) {
+            let field = app.descendants(matching: .any)["journal.today.write"]
+            XCTAssertTrue(field.waitForExistence(timeout: 8), "The day card ends in a line to write on")
+            scrollUntilHittableWithSmallSteps(field, in: app, maximumSteps: 6)
             field.tap()
             field.typeText(text)
-            let commit = app.buttons["journal.text.commit"]
-            XCTAssertTrue(commit.waitForExistence(timeout: 5))
-            commit.tap()
-            XCTAssertTrue(waitForElementToDisappear(composer, timeout: 8))
+            let save = app.buttons["journal.today.save"]
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            scrollUntilHittableWithSmallSteps(save, in: app, maximumSteps: 6)
+            save.tap()
+            XCTAssertTrue(waitForElementToDisappear(save, timeout: 8), "Saving clears the line")
         }
 
-        write("First thought of the day", via: app.buttons["Start writing"].exists ? app.buttons["Start writing"] : app.buttons["Add more"])
+        write("First thought of the day")
+        let menu = app.buttons["journal.day.menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 8))
+        menu.tap()
+        let edit = app.buttons["Edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
         let title = app.textFields["journal.day.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 8), "The day card offers a title once the day has content")
+        XCTAssertTrue(title.waitForExistence(timeout: 8), "Editing the day offers a title")
         title.tap()
         title.typeText("A calm day\n")
+        // "Entry saved" already offers an Undo; this one has to be the title's.
+        XCTAssertTrue(app.staticTexts["Title saved"].waitForExistence(timeout: 8))
         let undo = app.buttons["lifeboard.receipt.undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 8), "Naming the day leaves a receipt with Undo")
         // The keyboard can outlive the field's focus on the simulator and
@@ -1680,7 +1763,7 @@ class LifeBoardUITests: XCTestCase {
             "Undo clears the title again"
         )
 
-        write("Second sitting", via: app.buttons["journal.day.newEntry"])
+        write("Second sitting")
         let headers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "journal.day.entry."))
         XCTAssertTrue(
             XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count >= 2"), object: headers)], timeout: 8) == .completed,
@@ -1763,6 +1846,10 @@ class LifeBoardUITests: XCTestCase {
         let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL", seedEstablishedWorkspace: true)
         defer { app.terminate() }
         assertFoundationDestination("plan", rootIdentifier: "plan.header", in: app)
+        // Ask Eva lives in Plan's "…" menu now.
+        let planMore = app.buttons["plan.more"]
+        XCTAssertTrue(planMore.waitForExistence(timeout: 8))
+        planMore.tap()
         let ask = app.buttons["plan.header.askEva"]
         XCTAssertTrue(ask.waitForExistence(timeout: 8))
         ask.tap()
@@ -2119,11 +2206,11 @@ class LifeBoardUITests: XCTestCase {
         scrollUntilHittable(ring, in: app, maximumSwipes: 6)
 
         keepScreenshot(app, named: "home-habits-today-before")
-        ring.press(forDuration: 1.4)
+        ring.tap()
         let done = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@ AND value == %@", "Drink water after breakfast", "Done"))
             .firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 8), "Holding completes a check-in habit in place")
+        XCTAssertTrue(done.waitForExistence(timeout: 8), "One tap completes a check-in habit in place")
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Drink water after breakfast done")).firstMatch
                 .waitForExistence(timeout: 6),
@@ -2281,7 +2368,7 @@ class LifeBoardUITests: XCTestCase {
 
     /// Reflection happens where the session ended: the dial settles, the
     /// in-place reflection appears under it, Done saves and the way back stays.
-    func testFocusReflectionHappensWhereTheSessionEnded() {
+    func testFocusFinishQuestionHappensWhereTheSessionEnded() {
         let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL", seedEstablishedWorkspace: true)
         assertFoundationDestination("plan", rootIdentifier: "plan.header", in: app)
 
@@ -2294,7 +2381,8 @@ class LifeBoardUITests: XCTestCase {
         scrollUntilHittableWithSmallSteps(menu, in: app, maximumSteps: 24)
         XCTAssertTrue(menu.waitForExistence(timeout: 8), "A planned task card must offer its menu.")
         menu.tap()
-        let startFocus = app.buttons["Start focus"]
+        // "Start focus" starts at once; the setup sheet is behind "Focus options…".
+        let startFocus = app.buttons["Focus options…"]
         XCTAssertTrue(startFocus.waitForExistence(timeout: 5))
         startFocus.tap()
         let start = app.buttons["plan.focus.setup.start"]
@@ -2315,19 +2403,17 @@ class LifeBoardUITests: XCTestCase {
         // confirmation step any more.
         completed.tap()
 
-        let reflection = app.descendants(matching: .any)["focus.reflection"]
-        XCTAssertTrue(reflection.waitForExistence(timeout: 12), "The reflection must appear on the surface after the ending is saved.")
-        attachScreenshot(named: "Focus reflection in place")
-        let energy = app.buttons["focus.reflection.energy.4"]
-        XCTAssertTrue(energy.waitForExistence(timeout: 5))
-        energy.tap()
-        let done = app.buttons["focus.reflection.commit"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
-        done.tap()
-        XCTAssertTrue(app.buttons["focus.surface.done"].waitForExistence(timeout: 8), "The way back to Plan stays after reflecting.")
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: reflection)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Done must fold the reflection away.")
-        attachScreenshot(named: "Focus reflection saved")
+        // A session on a task ends by asking whether the task is done.
+        let finish = app.descendants(matching: .any)["focus.finish"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 12), "The finish question must appear on the surface after the ending is saved.")
+        attachScreenshot(named: "Focus finish in place")
+        let keepOpen = app.buttons["focus.finish.keepOpen"]
+        XCTAssertTrue(keepOpen.waitForExistence(timeout: 5))
+        keepOpen.tap()
+        XCTAssertTrue(app.buttons["focus.surface.done"].waitForExistence(timeout: 8), "The way back to Plan stays after answering.")
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: finish)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Answering must fold the question away.")
+        attachScreenshot(named: "Focus finish saved")
     }
 
     func testFoundationHomeManualDaypartsRemainIndependentlySelectable() {

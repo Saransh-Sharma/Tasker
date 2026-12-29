@@ -837,6 +837,7 @@
 		A3100000000000000000AC83 /* EvaReadingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC82 /* EvaReadingStatus.swift */; };
 		A3100000000000000000AC85 /* EvaReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC84 /* EvaReturn.swift */; };
 		A3100000000000000000AC87 /* EvaWriteClaimDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */; };
+		A3100000000000000000AC97 /* HabitRingControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC96 /* HabitRingControls.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -2501,6 +2502,7 @@
 		A3100000000000000000AC82 /* EvaReadingStatus.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReadingStatus.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaReadingStatus.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC84 /* EvaReturn.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReturn.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaReturn.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaWriteClaimDetector.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaWriteClaimDetector.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC96 /* HabitRingControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitRingControls.swift; path = LifeBoard/DesignSystem/HabitRingControls.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -4701,6 +4703,7 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AC96 /* HabitRingControls.swift */,
 				A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */,
 				A3100000000000000000AC84 /* EvaReturn.swift */,
 				A3100000000000000000AC82 /* EvaReadingStatus.swift */,
@@ -7168,6 +7171,7 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AC97 /* HabitRingControls.swift in Sources */,
 		A3100000000000000000AC87 /* EvaWriteClaimDetector.swift in Sources */,
 		A3100000000000000000AC85 /* EvaReturn.swift in Sources */,
 		A3100000000000000000AC83 /* EvaReadingStatus.swift in Sources */,

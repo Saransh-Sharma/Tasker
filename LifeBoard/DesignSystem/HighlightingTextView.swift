@@ -37,199 +37,141 @@ enum CaptureHighlightRanges {
 /// the call site so this file never names a literal colour.
 struct HighlightingTextPalette {
     var text: UIColor
-    var placeholder: UIColor
-    var caret: UIColor
     var dateInk: UIColor
     var tokenInk: UIColor
     var tokenBackground: UIColor
 
     func attributes(for kind: CaptureHighlight.Kind) -> [NSAttributedString.Key: Any] {
+        // Underlined as well as tinted: colour alone would not say it.
+        let underline = NSUnderlineStyle.single.rawValue
         switch kind {
         case .date, .time, .duration, .repeatPattern:
-            return [.foregroundColor: dateInk]
+            return [.foregroundColor: dateInk, .underlineStyle: underline]
         case .project, .tag, .context, .priority:
-            return [.foregroundColor: tokenInk, .backgroundColor: tokenBackground]
+            return [.foregroundColor: tokenInk, .backgroundColor: tokenBackground, .underlineStyle: underline]
         }
     }
 }
 
-/// A `UITextView` that tints recognized capture tokens **in place**.
+/// Colours the recognized words of the text field it sits behind.
 ///
-/// The earlier attempt used `TextEditor(text: Binding<AttributedString>)` and
-/// rebuilt the attributed string on every render; the text system's own edit
-/// transaction then lost keystrokes and left Send stuck. This view never
-/// replaces the text to colour it: it only adds attributes to the existing
-/// `textStorage`, and it writes the binding only when the text really
-/// changed, so SwiftUI updates and UIKit edits cannot fight over the caret.
-struct HighlightingTextView: UIViewRepresentable {
-    @Binding var text: String
-    var highlights: [CaptureHighlight]
-    var placeholder: String
-    var palette: HighlightingTextPalette
-    var isEditable: Bool = true
-    var maximumLines: Int = 4
-    /// Applied through key-value coding: the identifier snapshot gate scans for
-    /// the dotted property spelling and would otherwise record this file's
-    /// assignments as identifier expressions.
-    var identifier: String?
-    var isFocused: Binding<Bool>?
-    var onSubmit: () -> Void
+/// The field stays SwiftUI’s own `TextField`, so focus, the keyboard bar,
+/// VoiceOver and its identifier are untouched. An earlier version put a separate
+/// `UITextView` in its place; accessibility then saw a text view where the field
+/// had been, and SwiftUI focus had nothing to attach to. A growing `TextField`
+/// is drawn by a `UITextView`, and this only adds attributes to that view’s
+/// storage. If the view cannot be found, the text simply stays plain.
+struct CaptureHighlightTint: UIViewRepresentable {
+    /// The draft the ranges belong to; also what makes each edit repaint.
+    let text: String
+    let highlights: [CaptureHighlight]
+    let palette: HighlightingTextPalette
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> CaptureHighlightProbe { CaptureHighlightProbe() }
 
-    func makeUIView(context: Context) -> ComposerTextView {
-        let view = ComposerTextView()
-        view.delegate = context.coordinator
-        view.backgroundColor = .clear
-        view.font = UIFont.preferredFont(forTextStyle: .body)
-        view.adjustsFontForContentSizeCategory = true
-        view.textContainerInset = .zero
-        view.textContainer.lineFragmentPadding = 0
-        view.isScrollEnabled = false
-        view.returnKeyType = .send
-        view.enablesReturnKeyAutomatically = true
-        view.autocorrectionType = .default
-        view.setValue(identifier, forKey: "accessibilityIdentifier")
-        view.placeholderLabel.text = placeholder
-        view.text = text
-        context.coordinator.lastPushedText = text
-        context.coordinator.apply(palette: palette, highlights: highlights, to: view, force: true)
-        return view
-    }
-
-    func updateUIView(_ view: ComposerTextView, context: Context) {
-        context.coordinator.parent = self
-        view.isEditable = isEditable
-        view.setValue(identifier, forKey: "accessibilityIdentifier")
-        view.placeholderLabel.text = placeholder
-        // Only external changes (dictation, clearing after a save) replace the
-        // text. "External" means the binding differs from the last value this
-        // view itself pushed — not from the text view's current text, which
-        // runs ahead of the binding during fast typing; comparing against the
-        // text view wrote a stale binding back over freshly typed characters.
-        if text != context.coordinator.lastPushedText {
-            context.coordinator.lastPushedText = text
-            if view.text != text { view.text = text }
-            context.coordinator.apply(palette: palette, highlights: highlights, to: view, force: true)
-        } else {
-            context.coordinator.apply(palette: palette, highlights: highlights, to: view, force: false)
-        }
-        view.placeholderLabel.isHidden = text.isEmpty == false
-        // Only a *change* in SwiftUI's focus value moves the responder. Acting
-        // on the raw value resigned the field a frame after a tap focused it,
-        // because `updateUIView` runs for other state before the focus state
-        // has propagated back from the delegate.
-        if let isFocused, isFocused.wrappedValue != context.coordinator.lastFocusValue {
-            context.coordinator.lastFocusValue = isFocused.wrappedValue
-            if isFocused.wrappedValue, view.isFirstResponder == false, view.window != nil {
-                DispatchQueue.main.async { view.becomeFirstResponder() }
-            } else if isFocused.wrappedValue == false, view.isFirstResponder {
-                DispatchQueue.main.async { view.resignFirstResponder() }
-            }
-        }
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: ComposerTextView, context: Context) -> CGSize? {
-        let width = proposal.width ?? uiView.window?.bounds.width ?? uiView.bounds.width
-        let lineHeight = uiView.font?.lineHeight ?? UIFont.preferredFont(forTextStyle: .body).lineHeight
-        let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        let capped = min(fitted.height, lineHeight * CGFloat(maximumLines) + 1)
-        let minimum = lineHeight
-        return CGSize(width: width, height: max(minimum, capped))
-    }
-
-    final class Coordinator: NSObject, UITextViewDelegate {
-        var parent: HighlightingTextView
-        /// The last focus value SwiftUI asked for or the delegate reported.
-        var lastFocusValue: Bool?
-        /// The last text this view pushed into the binding (or accepted from it).
-        var lastPushedText: String = ""
-        private var appliedHighlights: [CaptureHighlight] = []
-        private var appliedLength = -1
-
-        init(_ parent: HighlightingTextView) { self.parent = parent }
-
-        func apply(palette: HighlightingTextPalette, highlights: [CaptureHighlight], to view: UITextView, force: Bool) {
-            let sanitized = CaptureHighlightRanges.sanitized(highlights, in: view.text ?? "")
-            let length = view.textStorage.length
-            guard force || sanitized != appliedHighlights || length != appliedLength else { return }
-            appliedHighlights = sanitized
-            appliedLength = length
-            let storage = view.textStorage
-            let full = NSRange(location: 0, length: length)
-            storage.beginEditing()
-            storage.removeAttribute(.backgroundColor, range: full)
-            storage.addAttribute(.foregroundColor, value: palette.text, range: full)
-            if let font = view.font {
-                storage.addAttribute(.font, value: font, range: full)
-            }
-            for highlight in sanitized {
-                storage.addAttributes(palette.attributes(for: highlight.kind), range: highlight.range)
-            }
-            storage.endEditing()
-            // Whatever is typed next is plain text again, even right after a token.
-            view.typingAttributes = [.foregroundColor: palette.text, .font: view.font ?? UIFont.preferredFont(forTextStyle: .body)]
-            view.tintColor = palette.caret
-        }
-
-        func textViewDidChange(_ textView: UITextView) {
-            guard let view = textView as? ComposerTextView else { return }
-            view.placeholderLabel.isHidden = textView.text.isEmpty == false
-            lastPushedText = textView.text
-            if parent.text != textView.text {
-                parent.text = textView.text
-            }
-            view.invalidateIntrinsicContentSize()
-        }
-
-        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            // Return sends, matching the SwiftUI field's `.submitLabel(.send)`.
-            if text == "\n" {
-                parent.onSubmit()
-                return false
-            }
-            return true
-        }
-
-        func textViewDidBeginEditing(_ textView: UITextView) {
-            lastFocusValue = true
-            if parent.isFocused?.wrappedValue == false { parent.isFocused?.wrappedValue = true }
-        }
-
-        func textViewDidEndEditing(_ textView: UITextView) {
-            lastFocusValue = false
-            if parent.isFocused?.wrappedValue == true { parent.isFocused?.wrappedValue = false }
-        }
+    func updateUIView(_ view: CaptureHighlightProbe, context: Context) {
+        view.paint(highlights, in: text, palette: palette)
     }
 }
 
-/// `UITextView` with a placeholder label; kept minimal on purpose.
-final class ComposerTextView: UITextView {
-    let placeholderLabel: UILabel = {
-        let label = UILabel()
-        label.font = UIFont.preferredFont(forTextStyle: .body)
-        label.adjustsFontForContentSizeCategory = true
-        label.numberOfLines = 1
-        label.isAccessibilityElement = false
-        return label
-    }()
+enum CaptureHighlightPainter {
+    /// Adds attributes only. The characters and the selection never change, so
+    /// painting cannot fight the keyboard over the text.
+    @MainActor
+    static func paint(_ highlights: [CaptureHighlight], on view: UITextView, palette: HighlightingTextPalette) {
+        let storage = view.textStorage
+        let full = NSRange(location: 0, length: storage.length)
+        storage.beginEditing()
+        storage.removeAttribute(.backgroundColor, range: full)
+        storage.removeAttribute(.underlineStyle, range: full)
+        storage.addAttribute(.foregroundColor, value: palette.text, range: full)
+        for highlight in CaptureHighlightRanges.sanitized(highlights, in: storage.string) {
+            storage.addAttributes(palette.attributes(for: highlight.kind), range: highlight.range)
+        }
+        storage.endEditing()
+        // Whatever is typed next is plain again, even right after a token.
+        var typing = view.typingAttributes
+        typing[.foregroundColor] = palette.text
+        typing[.backgroundColor] = nil
+        typing[.underlineStyle] = nil
+        view.typingAttributes = typing
+    }
+}
 
-    override init(frame: CGRect, textContainer: NSTextContainer?) {
-        super.init(frame: frame, textContainer: textContainer)
-        addSubview(placeholderLabel)
+/// An invisible view behind the field that finds the text view drawing it.
+final class CaptureHighlightProbe: UIView {
+    private struct Request {
+        let highlights: [CaptureHighlight]
+        let text: String
+        let palette: HighlightingTextPalette
+    }
+
+    private static let attempts = 4
+    private var request: Request?
+    private weak var field: UITextView?
+    private var hasPainted = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
     }
 
     required init?(coder: NSCoder) { nil }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        placeholderLabel.frame = CGRect(x: 0, y: 0, width: bounds.width, height: font?.lineHeight ?? 22)
-        placeholderLabel.textColor = textColor?.withAlphaComponent(0.55)
+    func paint(_ highlights: [CaptureHighlight], in text: String, palette: HighlightingTextPalette) {
+        request = Request(highlights: highlights, text: text, palette: palette)
+        paintSoon(attemptsLeft: Self.attempts)
     }
 
-    override var intrinsicContentSize: CGSize {
-        let fallbackWidth = window?.bounds.width ?? 320
-        let fitted = sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : fallbackWidth, height: .greatestFiniteMagnitude))
-        return CGSize(width: UIView.noIntrinsicMetric, height: fitted.height)
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { paintSoon(attemptsLeft: Self.attempts) }
+    }
+
+    /// After the current update, when the field holds the text the ranges
+    /// belong to. A newer edit brings its own request.
+    private func paintSoon(attemptsLeft: Int) {
+        guard attemptsLeft > 0 else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.paintNow() == false else { return }
+            self.paintSoon(attemptsLeft: attemptsLeft - 1)
+        }
+    }
+
+    private func paintNow() -> Bool {
+        guard let request, window != nil else { return true }
+        guard request.highlights.isEmpty == false || hasPainted else { return true }
+        guard let field = locatedField(), field.text == request.text else { return false }
+        // An input method is still composing; its own marks must stay.
+        guard field.markedTextRange == nil else { return true }
+        CaptureHighlightPainter.paint(request.highlights, on: field, palette: request.palette)
+        hasPainted = request.highlights.isEmpty == false
+        return true
+    }
+
+    private func locatedField() -> UITextView? {
+        if let field, field.window === window { return field }
+        let area = convert(bounds, to: nil)
+        var ancestor = superview
+        while let view = ancestor {
+            if let match = Self.textView(in: view, meeting: area) {
+                field = match
+                return match
+            }
+            ancestor = view.superview
+        }
+        return nil
+    }
+
+    private static func textView(in view: UIView, meeting area: CGRect) -> UITextView? {
+        if let text = view as? UITextView {
+            return text.convert(text.bounds, to: nil).intersects(area) ? text : nil
+        }
+        for child in view.subviews {
+            if let match = textView(in: child, meeting: area) { return match }
+        }
+        return nil
     }
 }

@@ -17,6 +17,7 @@ struct TaskRouteView: View {
     private enum EditorField: Hashable { case title, notes }
     @FocusState private var textFocus: EditorField?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.moveTasks) private var moves
 
     init(id: UUID, dependencies: PlanFeatureDependencies, router: AppRouter) {
         self.id = id
@@ -189,32 +190,40 @@ extension TaskRouteView {
         }
     }
 
+    /// Saves what is being edited, then moves the task as every other screen
+    /// does: same time of day, and a deadline still ahead stays.
     private func moveToTomorrow() async {
-        let calendar = Calendar.current
-        let draft = store.draft
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
-        let selection: TaskWhenSelection
-        if let start = draft.scheduledStartAt {
-            // Same time of day, tomorrow — whichever day it was on before.
-            let time = calendar.dateComponents([.hour, .minute], from: start)
-            let moved = calendar.date(
-                bySettingHour: time.hour ?? 9,
-                minute: time.minute ?? 0,
-                second: 0,
-                of: tomorrow
-            ) ?? tomorrow
-            selection = .timed(moved)
-        } else {
-            selection = .day(tomorrow)
-        }
-        store.draft = selection.applying(to: draft)
         await store.flushAutosave()
         if case .failed = store.mutationState {
             Haptic.fail.play()
-        } else {
-            Haptic.commit.play()
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Moved to Tomorrow"))
+            return
         }
+        guard let moves else {
+            Haptic.fail.play()
+            return
+        }
+        do {
+            let result = try await Self.moveToTomorrow(id, using: moves.useCase)
+            // The bar for earlier edits would undo to a row this move replaced.
+            dismissedReceiptID = store.activeReceipt?.id
+            await store.load()
+            Haptic.commit.play()
+            guard let text = result.receiptText else { return }
+            let editor = store
+            router.shellReceipt = ShellReceipt(message: text) {
+                guard await moves.undo(result) else { return false }
+                await editor.load()
+                return true
+            }
+        } catch {
+            logError(event: "task_editor_move_unsaved", message: "Could not move the task", fields: ["error": String(describing: error)])
+            Haptic.fail.play()
+            router.activeAlert = .init(title: "Couldn’t move task", message: String(localized: "Try again."))
+        }
+    }
+
+    static func moveToTomorrow(_ id: UUID, using moves: MoveTaskUseCase, now: Date = Date()) async throws -> MoveResult {
+        try await moves.move(taskIDs: [id], to: .tomorrow, settlesInPlace: true, now: now)
     }
 
     private var editor: some View {

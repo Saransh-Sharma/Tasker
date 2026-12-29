@@ -443,6 +443,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             root: AnyView(
                 foundationRoot.environment(\.ambientActivityClock, ambientClock)
                     .environment(\.moveTasks, MoveTaskCapability(container: persistentContainer, planning: planningRepository))
+                    .environment(\.focusQuickStart, planDependencies.map { FocusQuickStart(commands: $0.focusCommands) })
+                    .environment(\.habitRunReader, coordinator.recomputeHabitStreaks.runReader)
+                    .environment(\.finishedTaskReader, TaskCompletionDayReader(tasks: taskRepository))
+                    .environment(\.focusTasks, FocusTaskCapability(completeTask: coordinator.completeTaskDefinition, tasks: taskRepository))
                     .lifeboardLiveLayoutEnvironment(
                     initial: LayoutResolver.classify(windowScene: window?.windowScene)
                 )

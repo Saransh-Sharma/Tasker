@@ -57,7 +57,7 @@ struct EvidenceRow: View {
                 Text(event.provenance)
                     .lifeboardFont(.caption1)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
-                Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                Text(event.occurredAt.formatted(date: .abbreviated, time: Self.showsTime(event) ? .shortened : .omitted))
                     .lifeboardFont(.caption2)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
                 if event.evidence.isEmpty == false {
@@ -87,6 +87,9 @@ struct EvidenceRow: View {
         .overlay(alignment: .bottom) { Divider().opacity(0.55) }
         .accessibilityElement(children: .contain)
     }
+
+    /// A habit log is kept by day, so a time beside it would be made up.
+    static func showsTime(_ event: NormalizedLifeEvent) -> Bool { event.domain != "habit" }
 
     /// Sentence case for a stored kind such as `hydration_log`; the stored
     /// value itself is untouched.
