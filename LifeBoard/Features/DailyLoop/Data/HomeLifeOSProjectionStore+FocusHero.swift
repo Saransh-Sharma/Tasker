@@ -21,6 +21,9 @@ enum HomeHeroCommitmentPolicy {
 }
 
 extension HomeLifeOSProjectionStore {
+    /// The top card when there is nothing to offer but the question.
+    nonisolated static let chooseFocusID = "choose-focus"
+
     /// Reads the day's drift from `PlanStore`, which has already removed the
     /// repairs this person resolved.
     ///
@@ -152,7 +155,7 @@ extension HomeLifeOSProjectionStore {
             return
         }
         publishHero(.init(
-            id: "choose-focus", priority: .generalFocus,
+            id: Self.chooseFocusID, priority: .generalFocus,
             title: String(localized: "Pick what’s next"),
             primaryActionTitle: "Choose a focus", generatedAt: now
         ))
