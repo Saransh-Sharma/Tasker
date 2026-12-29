@@ -12,9 +12,8 @@ struct TrackFoundationRootView: View {
     private let onOpenHabitBoard: () -> Void
     private let router: AppRouter?
     private let onOpenHealth: () -> Void
-    /// Pushes a typed route on Track's stack. `nil` only where a host has not
-    /// wired a router yet; the Areas links then fall back to local pushes.
-    private let onOpenRoute: ((AppRoute) -> Void)?
+    /// Pushes a typed route on Track's stack.
+    private let onOpenRoute: (AppRoute) -> Void
     private let nutritionRepository: any NutritionRepository
     private let lifeMomentRepository: any LifeMomentRepository
     private let wellnessRepository: any WellnessRepository
@@ -34,6 +33,8 @@ struct TrackFoundationRootView: View {
     @State private var editingRoutine: RoutineDefinition?
     @State private var routinePendingDeletion: RoutineDefinition?
     @State private var showsHydrationTarget = false
+    @State private var showsWater = false
+    @State private var habitReceipt: TrackHabitPinnedReceipt?
     @State private var captureLensTrigger = 0
     // Fasting used to exist only inside the legacy Track root, which was
     // presented as a sheet from inside this one. It is a first-class module
@@ -63,7 +64,7 @@ struct TrackFoundationRootView: View {
         wellnessRepository: any WellnessRepository,
         initialLens: TrackLens = .today,
         router: AppRouter? = nil,
-        onOpenRoute: ((AppRoute) -> Void)? = nil,
+        onOpenRoute: @escaping (AppRoute) -> Void,
         onOpenHabitBoard: @escaping () -> Void = {},
         onOpenHealth: @escaping () -> Void = {}
     ) {
@@ -123,21 +124,11 @@ struct TrackFoundationRootView: View {
             ScrollView {
                 LazyVStack(spacing: 16) {
                     // Apply the entrance once per section, above individual rows.
+                    categoryRail
+                        .lifeBoardScrollEntrance(intensity: 0.55)
                     if let minimizedRun = store.minimizedRoutineRun {
                         TrackRoutineResumeBanner(run: minimizedRun) { store.reopenRoutine() }
                     }
-                    RoutineFinishReceiptBar(store: store)
-                    TrackQuickLogStrip(
-                        store: store,
-                        showsMood: $showsMood,
-                        editingMood: $editingMood,
-                        showsSleep: $showsSleep,
-                        editingSleep: $editingSleep,
-                        onOpenSleep: openWellnessSleep
-                    )
-                    .lifeBoardScrollEntrance()
-                    categoryRail
-                        .lifeBoardScrollEntrance(intensity: 0.55)
                     categoryContent
                         .environment(\.sectionTitlesOnScenery, true)
                         // First load only (`isLoading` is false on refreshes):
@@ -151,6 +142,13 @@ struct TrackFoundationRootView: View {
                 .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 56 : 36)
             }
             .refreshable { await store.load() }
+            .modifier(TrackPinnedReceipts(
+                store: store,
+                lens: selectedLens,
+                isCovered: showsWater,
+                goalReceipt: $goalUndoReceipt,
+                habitReceipt: $habitReceipt
+            ))
             .lifeBoardReportsComposerScroll()
             .accessibilityIdentifier("foundation.track.scroll")
         }
@@ -205,6 +203,7 @@ struct TrackFoundationRootView: View {
             editingRoutine: $editingRoutine,
             showsHydrationTarget: $showsHydrationTarget
         ))
+        .sheet(isPresented: $showsWater) { TrackWaterSheet(store: store) }
         .modifier(TrackDestructiveDialogs(
             store: store,
             goalUndoReceipt: $goalUndoReceipt,
@@ -261,28 +260,35 @@ struct TrackFoundationRootView: View {
     @ViewBuilder private var categoryContent: some View {
         switch selectedLens {
         case .today:
-            TrackDueAndUnresolvedSection(store: store)
-            if let router { TrackHabitsTodaySection(router: router) }
-            TrackHealthSummarySection(healthStore: healthStore, onOpenHealth: onOpenHealth)
-            // A running fast is time-sensitive, so it earns a place in Today.
-            // When nothing is running it stays in Body rather than adding a
-            // permanent empty module to the day.
-            if activeFast != nil { fastingModule(isHero: true) }
+            if let router { TrackHabitsTodaySection(router: router, pinnedReceipt: $habitReceipt) }
+            TrackLogSection(
+                store: store,
+                showsMood: $showsMood,
+                editingMood: $editingMood,
+                showsSleep: $showsSleep,
+                editingSleep: $editingSleep,
+                onOpenSleep: openWellnessSleep
+            )
+            TrackCareRowsSection(
+                store: store,
+                healthStore: healthStore,
+                activeFast: activeFast,
+                fastingError: fastingError,
+                onOpen: { openModule($0) }
+            )
             TrackTodayRoutinesSection(store: store)
             TrackAnyTimeRoutinesSection(store: store)
-            TrackCareSnapshotSection(
-                store: store,
-                showsHydrationTarget: $showsHydrationTarget,
-                onOpenHabitBoard: onOpenHabitBoard,
-                onOpenHealth: onOpenHealth,
-                onOpenRoute: onOpenRoute
-            )
         case .areas:
             // Every area is two taps from Track: this lens, then its tile,
             // which goes through the router like every other screen.
-            if let onOpenRoute {
-                TrackAreasGridSection(onOpenRoute: onOpenRoute)
-            }
+            TrackAreasGridSection(
+                store: store,
+                activeFast: activeFast,
+                nutritionRepository: nutritionRepository,
+                wellnessRepository: wellnessRepository,
+                lifeMomentRepository: lifeMomentRepository,
+                onOpenRoute: onOpenRoute
+            )
             TrackBodyCareSection(
                 store: store,
                 careHistoryDays: $careHistoryDays,
@@ -294,7 +300,7 @@ struct TrackFoundationRootView: View {
                 onOpenHealth: onOpenHealth,
                 onOpenRoute: onOpenRoute
             )
-            if activeFast == nil { fastingModule(isHero: false) }
+            fastingModule
             TrackMindCareSection(
                 store: store,
                 showsMood: $showsMood,
@@ -323,11 +329,11 @@ struct TrackFoundationRootView: View {
         case .history:
             if let router { TrackInsightsRow(router: router) }
             TrackHistorySection(
-                store: store,
-                fastingSessions: fastingSessions,
-                careHistoryDays: $careHistoryDays,
+                store: store, fastingSessions: fastingSessions, sourcePickerRepository: sourcePickerRepository,
+                historyDays: $careHistoryDays,
                 showsSleep: $showsSleep,
-                editingSleep: $editingSleep
+                editingSleep: $editingSleep,
+                onOpenRoute: onOpenRoute
             )
         }
     }
@@ -337,25 +343,42 @@ struct TrackFoundationRootView: View {
     /// stays for editing the records it already holds, and is the fallback
     /// when Wellness is off.
     private var openWellnessSleep: (() -> Void)? {
-        guard V2FeatureFlags.wellnessCoreV1Enabled, let onOpenRoute else { return nil }
+        guard V2FeatureFlags.wellnessCoreV1Enabled else { return nil }
         return { onOpenRoute(.wellness(.sleep)) }
     }
 
-    /// - Parameter isHero: whether this lens has nominated fasting as its one
-    ///   hero. Only Today does, and only while a fast is actually running: in
-    ///   Areas the module is a resting entry point among several peers, and
-    ///   giving it glass there would make an idle timer the loudest thing on a
-    ///   screen about routines, goals and body care.
-    private func fastingModule(isHero: Bool) -> TrackFastingSection {
+    private var fastingModule: TrackFastingSection {
         TrackFastingSection(
             fastingTimerStore: fastingTimerStore,
             sessions: fastingSessions,
             fastingError: $fastingError,
             showsFastingComposer: $showsFastingComposer,
             showsFastingHistory: $showsFastingHistory,
-            reloadFasting: { await reloadFasting() },
-            isHero: isHero
+            reloadFasting: { await reloadFasting() }
         )
+    }
+}
+
+extension TrackFoundationRootView {
+    /// A row with nothing recorded yet starts its one action; any other opens
+    /// the module.
+    private func openModule(_ row: TrackTodayRow) {
+        Haptic.pick.play()
+        switch (row.module, row.value) {
+        case (.water, .action): showsHydrationTarget = true
+        case (.water, .fact): showsWater = true
+        case (.medication, _): onOpenRoute(.careLibrary)
+        case (.routines, .action):
+            editingRoutine = nil
+            showsRoutineComposer = true
+        case (.routines, .fact): onOpenRoute(.routines(.library))
+        case (.fasting, .action): showsFastingComposer = true
+        case (.fasting, .fact): onOpenRoute(.fasting)
+        case (.mood, _):
+            editingMood = store.checkIns.first
+            showsMood = true
+        case (.health, _): onOpenHealth()
+        }
     }
 }
 
@@ -364,7 +387,7 @@ struct TrackFoundationRootView: View {
 // These are the pieces more than one module draws. They are structs for the
 // same stack-budget reason as the modules themselves — see `categoryContent`.
 
-private struct TrackEmptyStateRow: View {
+struct TrackEmptyStateRow: View {
     private let title: String
     private let detail: String?
     private let symbol: String
@@ -486,90 +509,9 @@ private struct TrackBehaviorAreaLink: View {
     }
 }
 
-private struct TrackHistoryRow: View {
-    let symbol: String
-    let title: String
-    let detail: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.lifeboard(.bodyEmphasis))
-                Text(detail)
-                    .font(.lifeboard(.caption1))
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    .lineLimit(2)
-            }
-            Spacer()
-        }
-        .padding(.vertical, 8)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct TrackHydrationTile: View {
-    let store: TrackFoundationStore
-    @Binding var showsHydrationTarget: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Water", systemImage: "drop.fill")
-                .font(.lifeboard(.headline))
-            Text(TrackSectionCopy.hydrationLabel(store)).font(.title3.weight(.semibold))
-            if let amount = store.snapshot.hydrationAmountMilliliters, let target = store.snapshot.hydrationTargetMilliliters, target > 0 {
-                ProgressView(value: min(1, amount / target)).tint(Color(SemanticColorTokens.foundationSageInk))
-                Button("Edit target") { showsHydrationTarget = true }
-                    .font(.subheadline.weight(.semibold)).tint(Color(SemanticColorTokens.foundationSunInk))
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("track.hydration.target")
-            } else {
-                HStack(spacing: 8) {
-                    Text("No target yet")
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    Spacer(minLength: 0)
-                    Button("Set target") { showsHydrationTarget = true }
-                        .font(.subheadline.weight(.semibold)).tint(Color(SemanticColorTokens.foundationSunInk))
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("track.hydration.target")
-                }
-            }
-            HStack(spacing: 8) {
-                Button("+250 mL") {
-                    Task { await store.quickAddHydration(250, anchor: .hydrationTile); await trackOfferHealthConnect() }
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityIdentifier("track.hydration.add250")
-                Button("+500 mL") {
-                    Task { await store.quickAddHydration(500, anchor: .hydrationTile); await trackOfferHealthConnect() }
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityIdentifier("track.hydration.add500")
-            }
-            .buttonStyle(.lifeBoardChip)
-            // Under the buttons that wrote it; the Quick log strip shows only
-            // the receipts for its own Water button.
-            if let receipt = store.hydrationReceipt, store.hydrationReceiptAnchor == .hydrationTile {
-                ReceiptBar(
-                    receipt,
-                    undo: { Task { await store.undoLastHydration() } },
-                    onDismiss: { store.clearHydrationReceipt() }
-                )
-                .accessibilityIdentifier("track.hydration.tile.receipt")
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .trackClayCard()
-        .lifeBoardMotion(.contentInsertion, value: store.hydrationReceipt?.id)
-        .accessibilityIdentifier("track.hydration")
-    }
-}
-
 /// The Undo for a record deleted from a history row or composer, drawn in the
 /// section the record belonged to — including when it was the last one there.
-private struct TrackDeletionReceiptBar: View {
+struct TrackDeletionReceiptBar: View {
     let store: TrackFoundationStore
     let domains: Set<TrackDeletionReceipt.Domain>
 
@@ -589,42 +531,7 @@ private struct TrackDeletionReceiptBar: View {
     }
 }
 
-private struct TrackHydrationHistoryRow: View {
-    let store: TrackFoundationStore
-    let log: HydrationLog
-
-    var body: some View {
-        let amount = HydrationMeasurementService.milliliters(log.amount, unit: log.unit)
-        HStack(spacing: 12) {
-            Image(systemName: "drop.fill").foregroundStyle(Color(SemanticColorTokens.foundationSageInk))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(Int(amount)) mL").font(.lifeboard(.bodyEmphasis))
-                Text(log.timestamp.formatted(date: .omitted, time: .shortened) + (log.correctedAt == nil ? "" : String(localized: " · edited")))
-                    .font(.lifeboard(.caption1)).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            }
-            Spacer()
-            Menu {
-                Button("Add 50 mL") { Task { await store.correctHydration(log, amountMilliliters: amount + 50) } }
-                Button("Remove 50 mL") { Task { await store.correctHydration(log, amountMilliliters: max(0, amount - 50)) } }
-                if let receipt = store.activeCorrection(domain: .hydration, sourceID: log.id) {
-                    Button("Undo last edit", systemImage: "arrow.uturn.backward") {
-                        Task { await store.undoCorrection(receipt) }
-                    }
-                }
-                Button("Delete entry", systemImage: "trash", role: .destructive) { Task { await store.deleteHydration(log, offersUndo: true) } }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Actions for \(Int(amount)) mL at \(log.timestamp.formatted(date: .omitted, time: .shortened))")
-        }
-        .padding(.vertical, 8)
-        .accessibilityIdentifier("track.hydration.history.\(log.id.uuidString)")
-    }
-}
-
-private struct TrackSleepHistoryRow: View {
+struct TrackSleepHistoryRow: View {
     let store: TrackFoundationStore
     let record: SleepContextRecord
     @Binding var showsSleep: Bool
@@ -660,81 +567,6 @@ private struct TrackSleepHistoryRow: View {
         }
         .padding(.vertical, 8)
         .privacySensitive()
-    }
-}
-
-private struct TrackQuickLogButton: View {
-    let title: String
-    let detail: String
-    let symbol: String
-    let identifier: String
-    /// A button that opens a composer picks; one that writes immediately leaves
-    /// the feedback to the write, so a save and its tap do not fire two haptics
-    /// a few hundred milliseconds apart.
-    var playsSelectionHaptic = true
-    let action: () -> Void
-
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// The control keeps its shape and tap target with opaque surfaces.
-    @ViewBuilder
-    private var quickLogSurface: some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-        if reduceTransparency || contrast == .increased
-            || VisualAppearanceFixture.active?.usesReducedTransparency == true {
-            shape
-                .fill(Color.lifeboard(.bgElevated))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(Color.lifeboard(.strokeStrong), lineWidth: 1)
-                )
-        } else {
-            // Keep the paper outside the glass effect. The system can
-            // change its content's appearance over a dark mountain.
-            Color.clear.lifeBoardSystemGlass(.regular, in: shape, interactive: true)
-                .overlay {
-                    shape.fill(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.84))
-                        .allowsHitTesting(false)
-                }
-        }
-    }
-
-    var body: some View {
-        Button {
-            if playsSelectionHaptic { Haptic.pick.play() }
-            action()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(width: 32, height: 32)
-                    .background(
-                        Color(SemanticColorTokens.foundationSurfaceSelected),
-                        in: Circle()
-                    )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                    Text(detail)
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                        .lineLimit(1)
-                }
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 56)
-            // Glass, because a quick-log button is a control rather than
-            // content — it captures rather than reports. `DESIGN.md` reserves
-            // the control layer for exactly this, and it is what separates the
-            // strip from the recorded cards below it.
-            .background { quickLogSurface }
-            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .lifeBoardPressResponse(.control, haptic: nil)
-        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -843,12 +675,9 @@ enum TrackSectionCopy {
         }
     }
 
-    /// A count, not a verdict. "Up to date" claimed a state for a person with
-    /// no medications at all.
+    /// What Medication's row on Today says.
     static func medicationStatus(_ store: TrackFoundationStore) -> String {
-        let open = store.snapshot.unresolvedMedicationEvents.count
-        if open > 0 { return String(localized: "\(open) to confirm") }
-        return store.medications.isEmpty ? String(localized: "None added") : String(localized: "All logged")
+        TrackTodayRows.medication(store: store, now: Date()).value.text
     }
 
     static func latestMood(_ store: TrackFoundationStore) -> String {
@@ -877,14 +706,6 @@ enum TrackSectionCopy {
     /// title closures call it.
     nonisolated static func dayCount(_ count: Int) -> String {
         count == 1 ? String(localized: "1 day") : String(localized: "\(count) days")
-    }
-
-    static func hydrationLabel(_ store: TrackFoundationStore) -> String {
-        guard let amount = store.snapshot.hydrationAmountMilliliters else { return String(localized: "None today") }
-        if let target = store.snapshot.hydrationTargetMilliliters {
-            return "\(Int(amount)) of \(milliliters(target))"
-        }
-        return milliliters(amount)
     }
 
     static func milliliters(_ amount: Double) -> String {
@@ -960,10 +781,6 @@ enum TrackSectionCopy {
         Calendar.current.date(byAdding: .day, value: -(days - 1), to: Calendar.current.startOfDay(for: Date())) ?? .distantPast
     }
 
-    static func historyCutoff(days: Int) -> Date {
-        Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? .distantPast
-    }
-
     static func hydrationHistory(_ store: TrackFoundationStore, days: Int) -> [HydrationLog] {
         store.hydrationHistory.filter { $0.timestamp >= careHistoryCutoff(days: days) }
     }
@@ -971,291 +788,10 @@ enum TrackSectionCopy {
     static func sleepHistory(_ store: TrackFoundationStore, days: Int) -> [SleepContextRecord] {
         store.sleepRecords.filter { $0.bedtime >= careHistoryCutoff(days: days) }
     }
-
-    static func fastingHistory(_ sessions: [FastingSessionValue], days: Int) -> [FastingSessionValue] {
-        sessions
-            .filter { $0.endedAt != nil && $0.startedAt >= historyCutoff(days: days) }
-            .sorted { $0.startedAt > $1.startedAt }
-    }
-
-    static func routineHistory(_ store: TrackFoundationStore, days: Int) -> [RoutineRun] {
-        store.routineRuns
-            .filter { $0.startedAt >= historyCutoff(days: days) }
-            .sorted { $0.startedAt > $1.startedAt }
-            .prefix(12)
-            .map { $0 }
-    }
-
-    static func routineTitle(_ store: TrackFoundationStore, for run: RoutineRun) -> String {
-        store.routines.first { $0.id == run.routineID }?.title ?? String(localized: "Routine")
-    }
-
-    static func goalTitle(_ store: TrackFoundationStore, for id: UUID) -> String {
-        store.definitions.first { $0.id == id }?.title ?? String(localized: "Goal")
-    }
-}
-
-/// After a hydration log lands (and its fill animates), gently invite a
-/// not-yet-connected user to mirror water with Apple Health. Never blocks.
-@MainActor
-private func trackOfferHealthConnect() async {
-    await HealthCoordinator.shared.jitCoordinator.offerConnectAfterReward(
-        leadDomain: .hydration,
-        trigger: "track_hydration_quick_add"
-    )
 }
 
 // MARK: - Track modules
 
-private struct TrackQuickLogStrip: View {
-    let store: TrackFoundationStore
-    @Binding var showsMood: Bool
-    @Binding var editingMood: MoodEnergyCheckInValue?
-    @Binding var showsSleep: Bool
-    @Binding var editingSleep: SleepContextRecord?
-    let onOpenSleep: (() -> Void)?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader("Quick log", symbol: "bolt")
-                .environment(\.sectionTitlesOnScenery, true)
-
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    TrackQuickLogButton(
-                        title: String(localized: "Water"),
-                        detail: "+250 mL",
-                        symbol: "drop.fill",
-                        identifier: "track.quick.water",
-                        playsSelectionHaptic: false
-                    ) {
-                        Task {
-                            await store.quickAddHydration(250)
-                            await trackOfferHealthConnect()
-                        }
-                    }
-                    trackersLink
-                    TrackQuickLogButton(
-                        title: String(localized: "Mood"),
-                        detail: TrackSectionCopy.latestMood(store),
-                        symbol: "face.smiling",
-                        identifier: "track.quick.mood"
-                    ) {
-                        editingMood = nil
-                        showsMood = true
-                    }
-                    TrackQuickLogButton(
-                        title: String(localized: "Sleep"),
-                        detail: onOpenSleep == nil ? TrackSectionCopy.latestSleep(store) : String(localized: "Log last night"),
-                        symbol: "moon.zzz",
-                        identifier: "track.quick.sleep"
-                    ) {
-                        if let onOpenSleep {
-                            onOpenSleep()
-                        } else {
-                            editingSleep = nil
-                            showsSleep = true
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .scrollIndicators(.hidden)
-
-            // Directly under the control that produced it. The bottom safe-area
-            // inset sits *behind* the shell's floating composer and dock, so a
-            // receipt placed there is never seen — the Inbox receipt learned the
-            // same thing.
-            if let receipt = store.hydrationReceipt, store.hydrationReceiptAnchor == .quickLog {
-                ReceiptBar(
-                    receipt,
-                    undo: { Task { await store.undoLastHydration() } },
-                    onDismiss: { store.clearHydrationReceipt() }
-                )
-                .accessibilityIdentifier("track.hydration.receipt")
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        // On the container, keyed on the receipt: an animation modifier on
-        // the receipt itself cannot animate that receipt's own insertion, so
-        // it used to cut in and out.
-        .lifeBoardMotion(.contentInsertion, value: store.hydrationReceipt?.id)
-    }
-
-    private var trackersLink: some View {
-        NavigationLink {
-            BehaviorAreaRouteView(
-                repository: store.phaseIIRepository,
-                initialArea: .trackers
-            )
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "square.grid.3x3.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(width: 32, height: 32)
-                    .background(
-                        Color(SemanticColorTokens.foundationSurfaceSelected),
-                        in: Circle()
-                    )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Trackers")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Custom")
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                }
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 56)
-            .lifeBoardClaySurface(.well, cornerRadius: 16)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .simultaneousGesture(TapGesture().onEnded { Haptic.pick.play() })
-        .accessibilityIdentifier("track.quick.trackers")
-    }
-}
-
-private struct TrackDueAndUnresolvedSection: View {
-    let store: TrackFoundationStore
-
-    var body: some View {
-        if !store.snapshot.unresolvedMedicationEvents.isEmpty {
-            // 16 rather than 12: this module used to be a `@ViewBuilder`
-            // property whose header and cards landed directly in the screen's
-            // `LazyVStack(spacing: 16)`. Now that it is one child, the spacing
-            // has to be restated here to look the same.
-            VStack(spacing: 16) {
-                SectionHeader("Doses to confirm", symbol: "exclamationmark.circle")
-                ForEach(store.snapshot.unresolvedMedicationEvents) { event in
-                    let time = event.scheduledAt.formatted(date: .omitted, time: .shortened)
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Image(systemName: "pills.fill").foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                            VStack(alignment: .leading) {
-                                Text(store.medicationName(id: event.medicationID)).font(.lifeboard(.headline))
-                                Text(event.status == .unresolved ? String(localized: "Due \(time)") : String(localized: "Scheduled \(time)"))
-                                    .font(.lifeboard(.caption1)).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            }
-                            Spacer()
-                        }
-                        // Full-size controls: a dose decision is not a place
-                        // for sub-44pt targets.
-                        HStack {
-                            Button("Taken") { Task { await store.resolveMedication(event: event, status: .taken) } }
-                                .buttonStyle(.lifeBoardPrimaryCompact)
-                                .frame(minHeight: 44)
-                            Button("Skipped") { Task { await store.resolveMedication(event: event, status: .skipped) } }
-                                .buttonStyle(.lifeBoardChip)
-                                .frame(minHeight: 44)
-                            Button("Snooze 15 min") { Task { await store.snoozeMedication(event: event) } }
-                                .buttonStyle(.lifeBoardChip)
-                                .frame(minHeight: 44)
-                        }
-                    }
-                    .trackClayCard()
-                    .accessibilityIdentifier("track.medication.\(event.id.uuidString)")
-                }
-            }
-        }
-    }
-}
-
-private struct TrackHealthSummarySection: View {
-    let healthStore: HealthConnectionStore
-    let onOpenHealth: () -> Void
-
-    @State private var showsConnection = false
-
-    var body: some View {
-        Button {
-            if healthStore.aggregates.isEmpty { showsConnection = true } else { onOpenHealth() }
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Label("From Apple Health", systemImage: "heart.text.clipboard")
-                        .font(.lifeboard(.headline))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                }
-
-                HStack(alignment: .firstTextBaseline, spacing: 18) {
-                    value(.steps, title: String(localized: "Steps"))
-                    value(.activeEnergy, title: String(localized: "Active"))
-                    value(.walkingRunningDistance, title: String(localized: "Distance"))
-                }
-
-                Text(status)
-                    .font(.lifeboard(.caption1))
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .lifeBoardClaySurface(.resting, cornerRadius: 20)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("track.healthSummary")
-        .sheet(isPresented: $showsConnection) { HealthConnectionSheet(context: .init(.health, from: .track)) }
-    }
-
-    private func value(_ metric: HealthMetric, title: String) -> some View {
-        let aggregate = healthStore.aggregates[metric]
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(aggregate.map { Self.text($0.value, metric: metric) } ?? "—")
-                .font(.title3.weight(.bold))
-                .monospacedDigit()
-            Text(title)
-                .font(.lifeboard(.caption1))
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            // Provenance travels with the value. These three numbers carried no
-            // source at all, and "—" carried no explanation of *why* it is
-            // absent.
-            if let aggregate {
-                Text(aggregate.sourceLabel)
-                    .font(.lifeboard(.caption2))
-                    .foregroundStyle(Color(SemanticColorTokens.inkTertiary))
-                    .lineLimit(1)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            aggregate.map { "\(title), \(Self.text($0.value, metric: metric)), from \($0.sourceLabel)" }
-                ?? "\(title), no record"
-        )
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var status: String {
-        healthStore.presentation.summary
-    }
-
-    private static func text(_ value: Double, metric: HealthMetric) -> String {
-        switch metric {
-        case .steps: value.formatted(.number.precision(.fractionLength(0)))
-        // Locale units: kilometres or miles, kilocalories or Calories.
-        case .walkingRunningDistance:
-            Measurement(value: value, unit: UnitLength.meters)
-                .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(1))))
-        case .activeEnergy:
-            Measurement(value: value, unit: UnitEnergy.kilocalories)
-                .formatted(.measurement(width: .abbreviated, usage: .workout, numberFormatStyle: .number.precision(.fractionLength(0))))
-        default: value.formatted(.number.precision(.fractionLength(0...1)))
-        }
-    }
-}
-
-/// Fasting as a first-class Track module. Leads with the running timer
-/// when there is one, because that is the only state that is time-sensitive.
-/// Hero glass when this lens nominated fasting, raised clay otherwise.
-///
-/// A `ViewModifier` rather than an `if` around the whole card body: branching on
-/// the material inside the view would give SwiftUI two structurally different
-/// subtrees, and the running timer's `TimelineView` would be torn down and
-/// rebuilt — restarting the ember ring — every time the nomination changed.
 /// Brings back a routine the person minimized. The run is paused, so the
 /// banner is the only standing reminder that it is still open.
 private struct TrackRoutineResumeBanner: View {
@@ -1285,66 +821,6 @@ private struct TrackRoutineResumeBanner: View {
     }
 }
 
-private struct TrackTodayRoutinesSection: View {
-    let store: TrackFoundationStore
-
-    var body: some View {
-        if store.snapshot.dueRoutines.isEmpty == false {
-            // See `TrackDueAndUnresolvedSection` on why this is 16.
-            VStack(spacing: 16) {
-                SectionHeader("Today’s routines", symbol: "sun.max")
-                ForEach(store.snapshot.dueRoutines) { routine in
-                    Button { Task { await store.startRoutine(routine) } } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "play.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(routine.title).font(.lifeboard(.headline))
-                                Text(TrackSectionCopy.stepCount(routine.steps.count))
-                                    .font(.lifeboard(.caption1))
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }
-                        .trackClayCard()
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-}
-
-/// Water progress and medication. Mood and sleep are logged from the Quick
-/// log strip at the top of Today, so this section no longer repeats them.
-private struct TrackCareSnapshotSection: View {
-    let store: TrackFoundationStore
-    @Binding var showsHydrationTarget: Bool
-    let onOpenHabitBoard: () -> Void
-    let onOpenHealth: () -> Void
-    var onOpenRoute: ((AppRoute) -> Void)? = nil
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        VStack(spacing: 12) {
-            SectionHeader("Care", symbol: "heart.text.square")
-            TrackHydrationTile(store: store, showsHydrationTarget: $showsHydrationTarget)
-            TrackBehaviorAreaLink(
-                repository: store.phaseIIRepository,
-                area: .medication,
-                title: String(localized: "Medication"),
-                value: TrackSectionCopy.medicationStatus(store),
-                symbol: "pills",
-                onOpenHabitBoard: onOpenHabitBoard,
-                onOpenHealth: onOpenHealth,
-                onOpenRoute: onOpenRoute
-            )
-        }
-    }
-}
-
 private struct TrackBodyCareSection: View {
     let store: TrackFoundationStore
     @Binding var careHistoryDays: Int
@@ -1361,7 +837,7 @@ private struct TrackBodyCareSection: View {
         let hydrationHistory = TrackSectionCopy.hydrationHistory(store, days: careHistoryDays)
         let sleepHistory = TrackSectionCopy.sleepHistory(store, days: careHistoryDays)
         VStack(spacing: 12) {
-            SectionHeader("Body", symbol: "heart.text.square")
+            SectionHeader("Care", symbol: "heart.text.square")
             TrackHydrationTile(store: store, showsHydrationTarget: $showsHydrationTarget)
             LazyVGrid(columns: TrackSectionCopy.careGridColumns(dynamicTypeSize), spacing: 12) {
                 TrackBehaviorAreaLink(
@@ -1383,7 +859,6 @@ private struct TrackBodyCareSection: View {
                 }
                 .privacySensitive()
             }
-            TrackDeletionReceiptBar(store: store, domains: [.hydration, .sleep])
             if !store.hydrationHistory.isEmpty || !store.sleepRecords.isEmpty {
                 OptionRail(
                     "History range",
@@ -1435,7 +910,6 @@ private struct TrackMindCareSection: View {
                 editingMood = nil
                 showsMood = true
             }
-            TrackDeletionReceiptBar(store: store, domains: [.mood])
             TrackMoodTrendView(store: store)
             if !store.checkIns.isEmpty {
                 SectionHeader("Recent check-ins", symbol: "clock.arrow.circlepath")
@@ -1494,7 +968,6 @@ private struct TrackRoutinesAndHabitsSection: View {
                     .minimumHitTarget()
                     .accessibilityLabel("Add routine")
             })
-            RoutineArchiveReceiptBar(store: store)
             let activeRoutines = store.routines.filter { $0.isArchived == false }
             if activeRoutines.isEmpty {
                 TrackEmptyStateRow(String(localized: "No routines yet"), symbol: "figure.cooldown")
@@ -1648,27 +1121,6 @@ private struct TrackGoalsSection: View {
                     }
                     .trackClayCard()
                     .accessibilityIdentifier("track.goal.\(goal.id.uuidString)")
-
-                    // Under the goal it changed. It sat in the bottom safe-area
-                    // inset, behind the floating composer and the dock, where
-                    // the hydration receipt had already learned it is never seen.
-                    if let receipt = goalUndoReceipt, receipt.after.id == goal.id {
-                        ReceiptBar(
-                            ActionReceiptPresentation(
-                                id: receipt.id,
-                                message: ReceiptCopy.goalTransition(receipt.after.effectiveStatus, title: receipt.after.title)
-                            ),
-                            undo: {
-                                withAnimation(InteractionMotion.sheetRise(reduceMotion: reduceMotion)) { goalUndoReceipt = nil }
-                                Task { await store.undoGoalTransition(receipt) }
-                            },
-                            onDismiss: {
-                                withAnimation(InteractionMotion.sheetRise(reduceMotion: reduceMotion)) { goalUndoReceipt = nil }
-                            }
-                        )
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                        .accessibilityIdentifier("track.goal.receipt")
-                    }
                 }
             }
         }
@@ -1725,196 +1177,6 @@ private struct TrackModulesSection: View {
                 .padding(.vertical, 8)
             }
         }
-    }
-}
-
-/// The areas Track holds, as one grid at the top of the Areas lens. Each tile
-/// pushes a typed route on Track's stack, so restoration, the Journal lock and
-/// the destination's own router all work.
-private struct TrackAreasGridSection: View {
-    let onOpenRoute: (AppRoute) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private struct Area: Identifiable {
-        let id: String
-        let title: String
-        let symbol: String
-        let route: AppRoute
-        var identifier: String { "track.areas.\(id)" }
-    }
-
-    private var areas: [Area] {
-        var areas: [Area] = [
-            Area(id: "notes", title: String(localized: "Notes"), symbol: "note.text", route: .notesLibrary(.library(.init())))
-        ]
-        if V2FeatureFlags.nutritionV1Enabled {
-            areas.append(Area(id: "nutrition", title: String(localized: "Nutrition"), symbol: "fork.knife", route: .nutrition(.dailySummary)))
-        }
-        areas.append(Area(id: "fasting", title: String(localized: "Fasting"), symbol: "timer", route: .fasting))
-        if V2FeatureFlags.wellnessCoreV1Enabled {
-            areas.append(Area(id: "wellness", title: String(localized: "Wellness"), symbol: "heart.text.square", route: .wellness(.bodyMetric(.bodyMass))))
-        }
-        if V2FeatureFlags.lifeMomentsV1Enabled {
-            areas.append(Area(id: "lifeMoments", title: String(localized: "Life moments"), symbol: "calendar.badge.heart", route: .lifeMoments(.overview)))
-        }
-        areas.append(contentsOf: [
-            Area(id: "habits", title: String(localized: "Habits"), symbol: "repeat.circle", route: .habitBoard),
-            Area(id: "routines", title: String(localized: "Routines"), symbol: "list.bullet.rectangle", route: .routines(.library)),
-            Area(id: "behavior", title: String(localized: "Trackers & medication"), symbol: "square.grid.3x3", route: .careLibrary),
-            Area(id: "goals", title: String(localized: "Goals"), symbol: "target", route: .goals)
-        ])
-        return areas
-    }
-
-    private var columns: [GridItem] {
-        if dynamicTypeSize.isAccessibilitySize { return [GridItem(.flexible(), spacing: 12)] }
-        return [GridItem(.adaptive(minimum: 150), spacing: 12)]
-    }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            SectionHeader("Areas", symbol: "square.grid.2x2")
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(areas) { area in
-                    Button {
-                        Haptic.pick.play()
-                        onOpenRoute(area.route)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: area.symbol)
-                                .lifeboardFont(.headline)
-                                .frame(width: 24)
-                                .foregroundStyle(Color(SemanticColorTokens.foundationFocusRing))
-                                .accessibilityHidden(true)
-                            Text(area.title)
-                                .lifeboardFont(.headline)
-                                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .lifeboardFont(.caption1)
-                                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                                .accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                        .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
-                        .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .hoverableCard(cornerRadius: Radius.card)
-                    .lifeBoardTransitionSource("track.module.\(area.title)")
-                    .accessibilityIdentifier(area.id == "behavior" ? "track.module.behavior" : area.identifier)
-                }
-            }
-        }
-        .accessibilityIdentifier("track.areas")
-    }
-}
-
-private struct TrackHistorySection: View {
-    let store: TrackFoundationStore
-    let fastingSessions: [FastingSessionValue]
-    @Binding var careHistoryDays: Int
-    @Binding var showsSleep: Bool
-    @Binding var editingSleep: SleepContextRecord?
-
-    var body: some View {
-        let hydrationHistory = TrackSectionCopy.hydrationHistory(store, days: careHistoryDays)
-        let sleepHistory = TrackSectionCopy.sleepHistory(store, days: careHistoryDays)
-        let fastingHistory = TrackSectionCopy.fastingHistory(fastingSessions, days: careHistoryDays)
-        let routineHistory = TrackSectionCopy.routineHistory(store, days: careHistoryDays)
-        VStack(alignment: .leading, spacing: 14) {
-            OptionRail(
-                "History range",
-                selection: $careHistoryDays,
-                values: [7, 30],
-                identifierPrefix: "track.history.range",
-                title: { TrackSectionCopy.dayCount($0) },
-                showsLabel: false
-            )
-            TrackDeletionReceiptBar(store: store, domains: [.hydration, .sleep, .mood])
-
-            if hydrationHistory.isEmpty
-                && sleepHistory.isEmpty
-                && store.checkIns.isEmpty
-                && fastingHistory.isEmpty
-                && routineHistory.isEmpty
-                && store.snapshot.goals.isEmpty {
-                TrackEmptyStateRow(
-                    String(localized: "No history yet"),
-                    symbol: "clock.arrow.circlepath"
-                )
-            } else {
-                if hydrationHistory.isEmpty == false {
-                    SectionHeader("Water", symbol: "drop")
-                    ForEach(hydrationHistory) { TrackHydrationHistoryRow(store: store, log: $0) }
-                }
-                if sleepHistory.isEmpty == false {
-                    SectionHeader("Sleep", symbol: "moon.zzz")
-                    ForEach(sleepHistory) { record in
-                        TrackSleepHistoryRow(
-                            store: store,
-                            record: record,
-                            showsSleep: $showsSleep,
-                            editingSleep: $editingSleep
-                        )
-                    }
-                }
-                if store.checkIns.isEmpty == false {
-                    SectionHeader("Mood & energy", symbol: "face.smiling")
-                    ForEach(Array(store.checkIns.prefix(12)), id: \.id) { checkIn in
-                        HStack(spacing: 12) {
-                            Image(systemName: "face.smiling")
-                                .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(checkIn.mood.displayName).font(.lifeboard(.bodyEmphasis))
-                                Text(TrackSectionCopy.moodCheckInDetail(checkIn))
-                                    .font(.lifeboard(.caption1))
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 8)
-                    }
-                }
-                // History used to stop at hydration, sleep and mood, which
-                // made it read as a care log rather than a record of the
-                // whole tracked life.
-                if fastingHistory.isEmpty == false {
-                    SectionHeader("Fasting", symbol: "timer")
-                    ForEach(fastingHistory) { session in
-                        TrackHistoryRow(
-                            symbol: "timer",
-                            title: TrackSectionCopy.fastingClock(session.elapsed(at: session.endedAt ?? Date())),
-                            detail: session.startedAt.formatted(date: .abbreviated, time: .shortened)
-                        )
-                    }
-                }
-                if routineHistory.isEmpty == false {
-                    SectionHeader("Routines", symbol: "repeat")
-                    ForEach(routineHistory) { run in
-                        TrackHistoryRow(
-                            symbol: "repeat",
-                            title: TrackSectionCopy.routineTitle(store, for: run),
-                            detail: run.startedAt.formatted(date: .abbreviated, time: .shortened)
-                        )
-                    }
-                }
-                if store.snapshot.goals.isEmpty == false {
-                    SectionHeader("Goals", symbol: "target")
-                    ForEach(store.snapshot.goals, id: \.goalID) { goal in
-                        TrackHistoryRow(
-                            symbol: "target",
-                            title: TrackSectionCopy.goalTitle(store, for: goal.goalID),
-                            detail: goal.nextUsefulAction
-                        )
-                    }
-                }
-            }
-        }
-        .accessibilityIdentifier("track.history")
     }
 }
 
@@ -2349,6 +1611,8 @@ struct RoutinesDestinationView: View {
     @State private var pendingDeletion: RoutineDefinition?
     @State private var runner = RoutineRunnerPresentation()
     @State private var showsArchived = false
+    /// Keeps the page drawn while it closes over the routine it just lost.
+    @State private var leaving: RoutineDefinition?
 
     init(
         repository: CoreDataTrackFoundationRepository,
@@ -2385,7 +1649,6 @@ struct RoutinesDestinationView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
                     RoutineFinishReceiptBar(store: store)
-                    RoutineArchiveReceiptBar(store: store)
                     destinationContent
                 }
             }
@@ -2428,8 +1691,9 @@ struct RoutinesDestinationView: View {
                 guard let routine = pendingDeletion else { return }
                 pendingDeletion = nil
                 Task {
+                    leaving = routine
                     await store.deleteRoutine(routine)
-                    if case .routine = focus, store.errorMessage == nil { router.pop(in: .track) }
+                    if store.errorMessage == nil { router.leaveRoutine(routine.id) } else { leaving = nil }
                 }
             }
             Button("Cancel", role: .cancel) { pendingDeletion = nil }
@@ -2452,7 +1716,7 @@ struct RoutinesDestinationView: View {
         case .collection:
             collectionContent
         case .routine(let id):
-            if let routine = store.routines.first(where: { $0.id == id }) {
+            if let routine = store.routines.first(where: { $0.id == id }) ?? leaving {
                 routineDetail(routine)
             } else {
                 StatusSurface(
@@ -2471,6 +1735,7 @@ struct RoutinesDestinationView: View {
 
     private var collectionContent: some View {
         Group {
+            RoutineArchiveReceiptBar(store: store)
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(collectionHeading)
@@ -2551,7 +1816,10 @@ struct RoutinesDestinationView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 Menu {
                     Button("Archive routine", systemImage: "archivebox") {
-                        Task { await store.archiveRoutine(routine) }
+                        Task {
+                            leaving = routine
+                            if await store.archiveRoutine(routine) { router.leaveRoutine(routine.id) } else { leaving = nil }
+                        }
                     }
                     Button("Delete routine", systemImage: "trash", role: .destructive) {
                         pendingDeletion = routine
@@ -3081,7 +2349,7 @@ private struct HydrationSelectionOrb: View {
 }
 
 
-private struct HydrationTargetComposer: View {
+struct HydrationTargetComposer: View {
     let save: (Double) async -> Bool
     @Environment(\.dismiss) private var dismiss
     @State private var amount: Double
@@ -4275,28 +3543,7 @@ private struct RoutineComposer: View {
                         Text("Any time").tag(ResolvedDaypart?.none)
                         ForEach(ResolvedDaypart.allCases, id: \.self) { Text($0.trackDisplayName).tag(ResolvedDaypart?.some($0)) }
                     }
-                    HStack {
-                        ForEach(1...7, id: \.self) { weekday in
-                            Button {
-                                if weekdays.contains(weekday) { weekdays.remove(weekday) } else { weekdays.insert(weekday) }
-                            } label: {
-                                Text(Calendar.current.veryShortStandaloneWeekdaySymbols[weekday - 1])
-                                    .font(.lifeboard(weekdays.contains(weekday) ? .bodyStrong : .body))
-                                    .foregroundStyle(Color(weekdays.contains(weekday)
-                                        ? SemanticColorTokens.inkPrimary
-                                        : SemanticColorTokens.inkSecondary))
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .lifeBoardClaySurface(
-                                        weekdays.contains(weekday) ? .raised : .well,
-                                        cornerRadius: Radius.pill
-                                    )
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Calendar.current.weekdaySymbols[weekday - 1])
-                            .accessibilityAddTraits(weekdays.contains(weekday) ? [.isButton, .isSelected] : .isButton)
-                        }
-                    }
+                    TrackWeekdayRail(weekdays: $weekdays, showsLabel: false)
                 }
                 Section("Steps") {
                     ForEach($steps) { $step in
@@ -4844,7 +4091,7 @@ private struct SleepNotesSection: View {
     }
 }
 
-private extension View {
+extension View {
     /// Delegates to the canonical clay depth scale. Previously carried a
     /// radius-9 shadow and a 0.5pt stroke, so Track cards sat at a different
     /// apparent height from the identical-looking cards on Plan and Home.

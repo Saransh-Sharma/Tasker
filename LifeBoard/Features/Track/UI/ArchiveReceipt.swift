@@ -1,4 +1,4 @@
-import UIKit
+import Foundation
 
 /// What an archive or a restore changed, with the record as it was before.
 struct ArchiveReceipt<Original: Sendable>: Identifiable, Sendable {
@@ -19,13 +19,8 @@ struct ArchiveReceiptSlot<Original: Sendable>: Sendable {
     private(set) var shown: ArchiveReceipt<Original>?
     private var undoable: ArchiveReceipt<Original>?
 
-    @MainActor
     mutating func offer(_ original: Original, message: String) {
         offerAgain(ArchiveReceipt(original: original, message: message))
-        UIAccessibility.post(
-            notification: .announcement,
-            argument: ActionReceiptPresentation.announcement(message: message, canUndo: true)
-        )
     }
 
     /// Puts back a receipt whose undo did not save, so it can be tried again.

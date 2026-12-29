@@ -135,7 +135,7 @@ public actor SystemSurfaceProjectionCoordinator {
     private func refreshMoments(now: Date) async {
         let candidates = ((try? await moments.moments(includeArchived: false)) ?? []).filter(\.permitsHomeDisplay).compactMap { moment in moment.calendarDaysUntilNextOccurrence(from: now).map { (moment, $0) } }.sorted { $0.1 < $1.1 }
         let next = candidates.first
-        let snapshot = SystemSurfaceSnapshot(id: next?.0.id ?? UUID(), title: next?.0.title ?? String(localized: "Life moments"), primaryValue: next.map { $0.1 == 0 ? String(localized: "Today") : $0.1 == 1 ? String(localized: "Tomorrow") : String(localized: "\($0.1) days") } ?? String(localized: "No upcoming dates"), secondaryValue: nil, systemImage: "calendar.badge.heart", sensitivity: .privateStandard, isExplicitlyAuthorized: permitted(.lifeMoments) && next?.0.permitsHomeDisplay == true, deepLinkPath: next.map { "moment/\($0.0.id.uuidString)" } ?? "moments", updatedAt: next?.0.updatedAt ?? now)
+        let snapshot = SystemSurfaceSnapshot(id: next?.0.id ?? UUID(), title: next?.0.title ?? String(localized: "Life moments"), primaryValue: next.map { $0.1 == 0 ? String(localized: "Today") : $0.1 == 1 ? String(localized: "Tomorrow") : String(localized: "\($0.1) days") } ?? String(localized: "No upcoming dates"), secondaryValue: nil, systemImage: "calendar.badge.clock", sensitivity: .privateStandard, isExplicitlyAuthorized: permitted(.lifeMoments) && next?.0.permitsHomeDisplay == true, deepLinkPath: next.map { "moment/\($0.0.id.uuidString)" } ?? "moments", updatedAt: next?.0.updatedAt ?? now)
         await write(.lifeMoments, [snapshot], now: now)
     }
 

@@ -13,7 +13,7 @@ final class TrackFoundationStore {
     private(set) var goalLinks: [GoalLink] = []
     private(set) var routines: [RoutineDefinition] = []
     private(set) var archivedRoutines: [RoutineDefinition] = []
-    var routineArchive = ArchiveReceiptSlot<RoutineDefinition>()
+    let routineArchiveReceipts = RoutineArchiveReceipts.shared
     private(set) var routineSchedules: [RoutineSchedule] = []
     private(set) var routineRuns: [RoutineRun] = []
     private(set) var habitPolicies: [HabitResiliencePolicy] = []

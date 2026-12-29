@@ -86,6 +86,7 @@ public struct ComposerScaffold<Content: View, Commit: View>: View {
     fileprivate var confirmation: ComposerConfirmation?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         title: String,
@@ -130,6 +131,11 @@ public struct ComposerScaffold<Content: View, Commit: View>: View {
                 }
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(titleDisplayMode)
+                    // Once scrolled, the system picks the title's colour from
+                    // whatever is behind the bar, and it turned white on warm
+                    // paper. Give the bar the canvas and hold the scheme.
+                    .toolbarBackground(Color(SemanticColorTokens.foundationCanvas), for: .navigationBar)
+                    .toolbarColorScheme(colorScheme, for: .navigationBar)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button(cancelTitle) {
@@ -151,7 +157,7 @@ public struct ComposerScaffold<Content: View, Commit: View>: View {
                             }
                         }
                     }
-                    .safeAreaInset(edge: .bottom, spacing: 0) { commit }
+                    .modifier(ComposerCommitInset(commit: commit))
             }
         }
         .presentationDetents(detents)
@@ -240,6 +246,7 @@ private struct ComposerLayout<Content: View>: View {
         .scrollIndicators(.hidden)
     }
 }
+
 
 // MARK: Confirm-in-toolbar variant
 
@@ -344,7 +351,7 @@ public struct ComposerPage<Content: View, Commit: View>: View {
         }
         .scrollIndicators(.hidden)
         .background { ComposerCanvas() }
-        .safeAreaInset(edge: .bottom, spacing: 0) { commit }
+        .modifier(ComposerCommitInset(commit: commit))
     }
 }
 

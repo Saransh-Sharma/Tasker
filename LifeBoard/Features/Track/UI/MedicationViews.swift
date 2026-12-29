@@ -83,36 +83,32 @@ struct MedicationComposer: View {
             identifier: "track.medication.composer",
             onConfirm: commit
         ) {
-            // One child for the scaffold's lazy stack. As four, their heights
-            // were estimated and the form could scroll past its last section.
-            VStack(alignment: .leading, spacing: 20) {
-                MedicationIdentitySection(
-                    name: $name,
-                    form: $form,
-                    dosage: $dosage,
-                    instructions: $instructions
-                )
-                MedicationActiveDatesSection(
-                    hasStartDate: $hasStartDate,
-                    startDate: $startDate,
-                    hasEndDate: $hasEndDate,
-                    endDate: $endDate
-                )
-                MedicationRefillSection(
-                    refillEnabled: $refillEnabled,
-                    refillQuantity: $refillQuantity,
-                    refillRemaining: $refillRemaining,
-                    refillThreshold: $refillThreshold,
-                    recordsLastRefill: $recordsLastRefill,
-                    lastRefilledAt: $lastRefilledAt
-                )
-                MedicationScheduleSection(
-                    windowStart: $windowStart,
-                    windowEnd: $windowEnd,
-                    weekdays: $weekdays,
-                    reminderEnabled: $reminderEnabled
-                )
-            }
+            MedicationIdentitySection(
+                name: $name,
+                form: $form,
+                dosage: $dosage,
+                instructions: $instructions
+            )
+            MedicationActiveDatesSection(
+                hasStartDate: $hasStartDate,
+                startDate: $startDate,
+                hasEndDate: $hasEndDate,
+                endDate: $endDate
+            )
+            MedicationRefillSection(
+                refillEnabled: $refillEnabled,
+                refillQuantity: $refillQuantity,
+                refillRemaining: $refillRemaining,
+                refillThreshold: $refillThreshold,
+                recordsLastRefill: $recordsLastRefill,
+                lastRefilledAt: $lastRefilledAt
+            )
+            MedicationScheduleSection(
+                windowStart: $windowStart,
+                windowEnd: $windowEnd,
+                weekdays: $weekdays,
+                reminderEnabled: $reminderEnabled
+            )
         }
     }
 
@@ -253,49 +249,9 @@ private struct MedicationScheduleSection: View {
         ComposerSection(String(localized: "Schedule")) {
             DateCapsuleRow(String(localized: "From"), selection: $windowStart, components: [.time])
             DateCapsuleRow(String(localized: "Until"), selection: $windowEnd, components: [.time])
-            MedicationWeekdayRail(weekdays: $weekdays)
+            TrackWeekdayRail(weekdays: $weekdays)
             Toggle("Remind me", isOn: $reminderEnabled)
                 .toggleStyle(.lifeBoardClay)
-        }
-    }
-}
-
-/// Weekdays as chips, selected the way the habit form selects them. Raised clay
-/// against a clay well was too close in tone to read as on or off.
-private struct MedicationWeekdayRail: View {
-    @Binding var weekdays: Set<Int>
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Days")
-                .font(.lifeboard(.meta))
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            HStack(spacing: 8) {
-                ForEach(1...7, id: \.self) { weekday in
-                    let isOn = weekdays.contains(weekday)
-                    Button {
-                        Haptic.pick.play()
-                        if isOn { weekdays.remove(weekday) } else { weekdays.insert(weekday) }
-                    } label: {
-                        Text(Calendar.current.veryShortStandaloneWeekdaySymbols[weekday - 1])
-                            .font(.lifeboard(isOn ? .bodyStrong : .body))
-                            .foregroundStyle(isOn ? Color.lifeboard.accentOnPrimary : Color.lifeboard.textSecondary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(isOn ? Color.lifeboard.accentPrimary : Color.lifeboard.surfaceSecondary, in: Capsule())
-                            .overlay {
-                                Capsule().stroke(
-                                    isOn ? Color.lifeboard.accentRing : Color.lifeboard.strokeHairline.opacity(0.7),
-                                    lineWidth: 1
-                                )
-                            }
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Calendar.current.weekdaySymbols[weekday - 1])
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
-            .lifeBoardMotion(.selection, value: weekdays)
         }
     }
 }

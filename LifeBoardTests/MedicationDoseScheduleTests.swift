@@ -132,7 +132,8 @@ final class MedicationDoseScheduleTests: XCTestCase {
         var contents: [UNNotificationContent] = MedicationReminderPolicy
             .requests(medication: medication, schedule: schedule)
             .map { TrackReminderContent.medication($0, medicationID: medication.id) }
-        XCTAssertEqual(contents.count, 7)
+        // An every-day dose is one daily trigger.
+        XCTAssertEqual(contents.count, 1)
         contents.append(try XCTUnwrap(MedicationDoseReminder.request(for: dose)).content)
         contents.append(try XCTUnwrap(MedicationDoseReminder.request(for: move(dose))).content)
 

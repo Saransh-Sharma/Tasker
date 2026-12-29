@@ -2,6 +2,17 @@ import Charts
 import Observation
 import SwiftUI
 
+extension LifeMomentKind {
+    var symbolName: String {
+        switch self {
+        case .countdown: "hourglass"
+        case .anniversary: "heart"
+        case .milestone: "flag"
+        case .recurringMeaningfulEvent: "arrow.triangle.2.circlepath"
+        }
+    }
+}
+
 @MainActor @Observable
 final class LifeMomentsStore {
     private(set) var moments: [LifeMoment] = []
@@ -259,11 +270,16 @@ struct LifeMomentsView: View {
 
     @ViewBuilder
     private func momentsList(omitting omittedID: UUID?) -> some View {
-        Text("Moments")
-            .font(Typography.sectionTitle())
-            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            .padding(.horizontal, 4)
-        ForEach(filteredMoments.filter { $0.id != omittedID }) { moment in
+        let listed = filteredMoments.filter { $0.id != omittedID }
+        if listed.isEmpty == false {
+            Text("Moments")
+                .font(Typography.sectionTitle())
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .padding(.horizontal, 4)
+        } else if omittedID == nil {
+            StatusSurface(state: .empty, title: String(localized: "No matches"), message: "")
+        }
+        ForEach(listed) { moment in
             LifeMomentCard(moment: moment) {
                 focus = .moment(moment.id)
             } archive: {
@@ -321,6 +337,7 @@ private struct LifeMomentFocusedDetail: View {
     let edit: () -> Void
     let archive: () -> Void
     let delete: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var confirmsDelete = false
 
     private var countdown: String {
@@ -350,13 +367,15 @@ private struct LifeMomentFocusedDetail: View {
                 .accessibilityIdentifier("lifeMoment.edit")
             // Archive and Delete were reachable only from a card's context
             // menu, which the focused detail omits.
-            HStack(spacing: 12) {
+            AdaptiveStack(spacing: 12) {
                 Button("Archive", systemImage: "archivebox", action: archive)
                     .buttonStyle(.lifeBoardChip)
+                    .fixedSize(horizontal: dynamicTypeSize.isAccessibilitySize == false, vertical: false)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("lifeMoment.archive")
                 Button("Delete…", systemImage: "trash", role: .destructive) { confirmsDelete = true }
                     .buttonStyle(.lifeBoardChip)
+                    .fixedSize(horizontal: dynamicTypeSize.isAccessibilitySize == false, vertical: false)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("lifeMoment.delete")
             }
@@ -420,7 +439,7 @@ private struct LifeMomentCard: View {
     var body: some View {
         Button(action: open) {
             HStack(alignment: .center, spacing: 14) {
-                Image(systemName: moment.kind == .countdown ? "hourglass" : "calendar.badge.heart")
+                Image(systemName: moment.kind.symbolName)
                     .font(.lifeboard(.title3))
                     .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
                     .frame(width: 34, height: 34)
@@ -592,7 +611,7 @@ private struct MomentDetailSection: View {
                 values: LifeMomentKind.allCases,
                 identifierPrefix: "lifeMoment.kind",
                 title: Self.kindTitle,
-                systemImage: { $0 == .countdown ? "hourglass" : "calendar.badge.heart" }
+                systemImage: { $0.symbolName }
             )
         }
     }
