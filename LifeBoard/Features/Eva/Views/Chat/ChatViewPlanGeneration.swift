@@ -72,7 +72,9 @@ extension ChatView {
             return
         }
 
+        let readTaskCount = EvaReadingStatus.taskCount(inContextPayload: contextPayload.payload)
         await MainActor.run {
+            if generationRunID == runID { readingTaskCount = readTaskCount }
             updatePendingResponsePhase(.generating, for: runID)
         }
 
@@ -97,15 +99,13 @@ extension ChatView {
         switch planResult {
         case .failure(let error):
             await MainActor.run {
-                let hint: String
-                switch error {
-                case .noModelConfigured:
-                    hint = String(localized: "Pick a model in Settings.")
-                case .generationFailed, .parseFailed, .pipelineUnavailable:
-                    hint = String(localized: "Try again.")
+                let kind: ChatGenerationFailureKind? = switch error {
+                case .noModelConfigured: .noModel
+                case .generationFailed, .parseFailed, .pipelineUnavailable: nil
                 }
                 reportGenerationFailure(
-                    String(localized: "Couldn’t finish the plan. \(hint)"),
+                    String(localized: "Couldn’t finish the plan. Try again."),
+                    kind: kind,
                     prompt: message,
                     threadID: threadID,
                     runID: runID
@@ -155,6 +155,8 @@ extension ChatView {
                     "command_count": String(plan.envelope.commands.count)
                 ]) { _, new in new }
             )
+            // Read before the proposal is shown, so each row can say what it changes from.
+            let currentTasks = await EvaProposalDiff.currentTasks(for: plan.envelope.commands)
             let proposalThreadID = threadID.uuidString
             let proposalResult = await EvaPlanProposalPersistence.awaitResult { completion in
                 pipeline.propose(threadID: proposalThreadID, envelope: plan.envelope) { result in
@@ -197,7 +199,11 @@ extension ChatView {
                         prompt: message,
                         summary: plan.rationale.isEmpty ? String(localized: "Today’s plan") : plan.rationale,
                         contextReceipt: plan.contextReceipt,
-                        cards: cards
+                        cards: EvaProposalDiff.filling(
+                            cards,
+                            commands: plan.envelope.commands,
+                            currentTasks: currentTasks
+                        )
                     )
                         let cardPayload = AssistantCardPayload(
                             cardType: .proposal,

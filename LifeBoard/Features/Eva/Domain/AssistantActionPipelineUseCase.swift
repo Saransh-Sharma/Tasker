@@ -22,6 +22,8 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
     private let repository: AssistantActionRepositoryProtocol
     let taskRepository: TaskDefinitionRepositoryProtocol
     private let commandExecutor: AssistantCommandExecutor
+    /// Set by `UseCaseCoordinator.routeMoves(container:)`.
+    var moveTasks: MoveTaskUseCase?
 
     /// Initializes a new instance.
     public init(
@@ -295,7 +297,10 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
                 }
                 let originalRun = run
 
-                self.executeTransaction(runID: id, commands: undoCommands) { undoResult in
+                let trace = run.executionTraceData.flatMap { try? JSONDecoder().decode(AssistantExecutionTrace.self, from: $0) }
+                let moveReceipts = trace?.undoReceipts(commandCount: undoCommands.count) ?? [:]
+
+                self.executeTransaction(runID: id, commands: undoCommands, undoing: moveReceipts) { undoResult in
                     switch undoResult {
                     case .success:
                         var undoneRun = originalRun
@@ -332,10 +337,11 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
     private func executeTransaction(
         runID: UUID,
         commands: [AssistantCommand],
+        undoing moveReceipts: [Int: UUID] = [:],
         completion: @escaping @MainActor @Sendable (Result<TransactionResult, Error>) -> Void
     ) {
         _Concurrency.Task {
-            let result = await self.executeTransactionResult(runID: runID, commands: commands)
+            let result = await self.executeTransactionResult(runID: runID, commands: commands, undoing: moveReceipts)
             await MainActor.run {
                 completion(result)
             }
@@ -344,11 +350,12 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
 
     private func executeTransactionResult(
         runID: UUID,
-        commands: [AssistantCommand]
+        commands: [AssistantCommand],
+        undoing moveReceipts: [Int: UUID]
     ) async -> Result<TransactionResult, Error> {
         do {
             let result = try await commandExecutor.enqueue {
-                try await self.executeTransactionAsync(runID: runID, commands: commands)
+                try await self.executeTransactionAsync(runID: runID, commands: commands, undoing: moveReceipts)
             }
             return .success(result)
         } catch {
@@ -359,7 +366,8 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
     /// Executes executeTransactionAsync.
     private func executeTransactionAsync(
         runID: UUID,
-        commands: [AssistantCommand]
+        commands: [AssistantCommand],
+        undoing moveReceipts: [Int: UUID]
     ) async throws -> TransactionResult {
         var trace = AssistantExecutionTrace(
             runID: runID,
@@ -379,18 +387,24 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
         var touchedTaskIDs = Set<UUID>()
 
         do {
-            for command in commands {
+            for (index, command) in commands.enumerated() {
                 try _Concurrency.Task.checkCancellation()
                 if Date().timeIntervalSince(trace.startedAt) > runTimeoutSeconds {
                     throw runTimedOutError()
                 }
+                if let receiptID = moveReceipts[index] { try await undoMove(receiptID: receiptID) }
+                var movedReceiptID: UUID?
                 let inverse = try await apply(
                     command: command,
                     taskMap: &taskMap,
                     touchedTaskIDs: &touchedTaskIDs,
-                    createdReferences: &trace.createdReferences
+                    createdReferences: &trace.createdReferences,
+                    moveReceiptID: &movedReceiptID
                 )
                 inverses.insert(inverse, at: 0)
+                if let movedReceiptID {
+                    trace.moveReceipts.append(.init(commandIndex: index, receiptID: movedReceiptID))
+                }
             }
             trace.finishedAt = Date()
             trace.durationMillis = Int((trace.finishedAt?.timeIntervalSince(trace.startedAt) ?? 0) * 1_000)
@@ -399,6 +413,7 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
         } catch {
             let rollbackVerified = await rollbackAndVerify(
                 commands: inverses,
+                undoing: trace.undoReceipts(commandCount: inverses.count),
                 baselineMap: baselineMap,
                 touchedTaskIDs: touchedTaskIDs
             )
@@ -427,6 +442,7 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
     /// Executes rollbackAndVerify.
     private func rollbackAndVerify(
         commands: [AssistantCommand],
+        undoing moveReceipts: [Int: UUID],
         baselineMap: [UUID: TaskDefinition],
         touchedTaskIDs: Set<UUID>
     ) async -> Bool {
@@ -434,13 +450,16 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
             let current = try await fetchAllTasksAsync()
             var taskMap = Dictionary(uniqueKeysWithValues: current.map { ($0.id, $0) })
             var rollbackTouched = Set<UUID>()
-            for command in commands {
+            for (index, command) in commands.enumerated() {
+                if let receiptID = moveReceipts[index] { try await undoMove(receiptID: receiptID) }
                 var ignoredReferences: [EvaRecordReference] = []
+                var ignoredReceiptID: UUID?
                 _ = try await apply(
                     command: command,
                     taskMap: &taskMap,
                     touchedTaskIDs: &rollbackTouched,
-                    createdReferences: &ignoredReferences
+                    createdReferences: &ignoredReferences,
+                    moveReceiptID: &ignoredReceiptID
                 )
             }
             let afterRollback = Dictionary(uniqueKeysWithValues: (try await fetchAllTasksAsync()).map { ($0.id, $0) })
@@ -471,7 +490,8 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
         command: AssistantCommand,
         taskMap: inout [UUID: TaskDefinition],
         touchedTaskIDs: inout Set<UUID>,
-        createdReferences: inout [EvaRecordReference]
+        createdReferences: inout [EvaRecordReference],
+        moveReceiptID: inout UUID?
     ) async throws -> AssistantCommand {
         switch command {
         case .createTask(let projectID, let title):
@@ -504,7 +524,8 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
                 command: .restoreTaskSnapshot(snapshot: snapshot),
                 taskMap: &taskMap,
                 touchedTaskIDs: &touchedTaskIDs,
-                createdReferences: &createdReferences
+                createdReferences: &createdReferences,
+                moveReceiptID: &moveReceiptID
             )
 
         case .restoreTaskSnapshot(let snapshot):
@@ -698,37 +719,6 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
             createdReferences.append(.init(kind: .task, recordID: createdTask.id, title: createdTask.title, occurredAt: createdTask.dateAdded))
             return .deleteTask(taskID: createdTask.id)
 
-        case .updateTaskSchedule(let taskID, let scheduledStartAt, let scheduledEndAt, let estimatedDuration, let dueDate):
-            guard var task = taskMap[taskID] else {
-                throw NSError(domain: "AssistantActionPipelineUseCase", code: 404, userInfo: [NSLocalizedDescriptionKey: "Task not found: \(taskID)"])
-            }
-            let effectiveStart = scheduledStartAt ?? task.scheduledStartAt
-            let effectiveEnd = scheduledEndAt ?? task.scheduledEndAt
-            if let effectiveStart, let effectiveEnd, effectiveEnd <= effectiveStart {
-                throw NSError(
-                    domain: "AssistantActionPipelineUseCase",
-                    code: 422,
-                    userInfo: [NSLocalizedDescriptionKey: "Scheduled task end must be after start"]
-                )
-            }
-            let inverse = AssistantCommand.restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: task))
-            task.scheduledStartAt = effectiveStart
-            task.scheduledEndAt = effectiveEnd
-            task.estimatedDuration = estimatedDuration ?? effectiveEnd.flatMap { end in
-                effectiveStart.map { end.timeIntervalSince($0) }
-            } ?? task.estimatedDuration
-            task.dueDate = dueDate ?? effectiveStart ?? task.dueDate
-            task.isAllDay = false
-            task.replanCount = max(0, task.replanCount) + 1
-            task.updatedAt = Date()
-            let taskForUpdate = task
-            let updated = try await withTimeout(seconds: commandTimeoutSeconds) {
-                try await self.updateTaskAsync(taskForUpdate)
-            }
-            taskMap[taskID] = updated
-            touchedTaskIDs.insert(taskID)
-            return inverse
-
         case .updateTaskFields(
             let taskID,
             let title,
@@ -773,54 +763,17 @@ public final class AssistantActionPipelineUseCase: @unchecked Sendable {
             touchedTaskIDs.insert(taskID)
             return inverse
 
-        case .deferTask(let taskID, let targetDate, _):
-            guard var task = taskMap[taskID] else {
+        case .updateTaskSchedule(let taskID, _, _, _, _), .deferTask(let taskID, _, _), .dropTaskFromToday(let taskID, _, _):
+            guard let task = taskMap[taskID] else {
                 throw NSError(domain: "AssistantActionPipelineUseCase", code: 404, userInfo: [NSLocalizedDescriptionKey: "Task not found: \(taskID)"])
             }
-            let inverse = AssistantCommand.restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: task))
-            task.dueDate = targetDate
-            task.scheduledStartAt = nil
-            task.scheduledEndAt = nil
-            task.isAllDay = true
-            task.deferredCount = max(0, task.deferredCount) + 1
-            task.replanCount = max(0, task.replanCount) + 1
-            task.updatedAt = Date()
-            let taskForUpdate = task
-            let updated = try await withTimeout(seconds: commandTimeoutSeconds) {
-                try await self.updateTaskAsync(taskForUpdate, plan: .move(targetDate))
+            let outcome = try await withTimeout(seconds: commandTimeoutSeconds) {
+                try await self.applyMove(command, to: task)
             }
-            taskMap[taskID] = updated
+            taskMap[taskID] = outcome.task
             touchedTaskIDs.insert(taskID)
-            return inverse
-
-        case .dropTaskFromToday(let taskID, let destination, _):
-            guard var task = taskMap[taskID] else {
-                throw NSError(domain: "AssistantActionPipelineUseCase", code: 404, userInfo: [NSLocalizedDescriptionKey: "Task not found: \(taskID)"])
-            }
-            let inverse = AssistantCommand.restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: task))
-            task.dueDate = nil
-            task.scheduledStartAt = nil
-            task.scheduledEndAt = nil
-            task.isAllDay = false
-            switch destination {
-            case .inbox:
-                task.projectID = ProjectConstants.inboxProjectID
-                task.projectName = ProjectConstants.inboxProjectName
-            case .later:
-                task.planningBucket = .later
-            case .someday:
-                task.planningBucket = .someday
-            }
-            task.deferredCount = max(0, task.deferredCount) + 1
-            task.replanCount = max(0, task.replanCount) + 1
-            task.updatedAt = Date()
-            let taskForUpdate = task
-            let updated = try await withTimeout(seconds: commandTimeoutSeconds) {
-                try await self.updateTaskAsync(taskForUpdate, plan: .move(nil))
-            }
-            taskMap[taskID] = updated
-            touchedTaskIDs.insert(taskID)
-            return inverse
+            moveReceiptID = outcome.receiptID
+            return .restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: task))
         }
     }
 }

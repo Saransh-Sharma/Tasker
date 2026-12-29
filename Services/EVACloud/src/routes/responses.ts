@@ -27,7 +27,7 @@ import {
   markRequestRunning,
 } from '../openai/accounting.js'
 import { openAIClient } from '../openai/client.js'
-import { modelInput, structuredTextFormat } from '../openai/prompts.js'
+import { modelInput, promptCacheKey, structuredTextFormat } from '../openai/prompts.js'
 import { moderateText, supportiveSafetyResponse } from '../safety/moderation.js'
 import { runtimeConfig, type EvaRoutePolicy, type EvaRuntimeConfig } from '../config/runtime-config.js'
 import { sha256 } from '../security/crypto.js'
@@ -336,7 +336,7 @@ function streamingTextResponse(arguments_: StreamingTextArguments): Response {
               store: false,
               stream: true,
               tools: [],
-              prompt_cache_key: `eva:eva-cloud-v2:${request.route}:v${request.contractVersion}`,
+              prompt_cache_key: promptCacheKey(request),
               prompt_cache_options: { mode: 'explicit', ttl: '30m' },
             }, { signal: abortController.signal })
             for await (const event of stream) {
@@ -495,7 +495,7 @@ async function generateResponse(
     store: false,
     stream: false,
     tools: [],
-    prompt_cache_key: `eva:eva-cloud-v2:${request.route}:v${request.contractVersion}`,
+    prompt_cache_key: promptCacheKey(request),
     prompt_cache_options: { mode: 'explicit', ttl: '30m' },
     ...(policy.structured ? { text: structuredTextFormat(request.route) } : {}),
   }, { signal: AbortSignal.timeout(60_000) })

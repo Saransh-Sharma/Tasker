@@ -51,7 +51,7 @@ Every change to a route, context category, mutation family, memory field, or tel
 As of 25 August 2026:
 
 - The worker emits contract version 4 and accepts compatible client requests for versions 1 through 4.
-- The current prompt policy identifier is `eva-cloud-v3`; prompt-policy versioning is independent of the wire-contract version.
+- The current prompt policy identifier is `eva-cloud-v4`; prompt-policy versioning is independent of the wire-contract version.
 - Signed runtime configuration uses schema version 2.
 - The cloud provider is configured for `gpt-5.6-luna`; speech uses `tts-1` with the `nova` voice.
 - Context version 4 requires turn context plus explicit selection reasons for every admitted section. `conversationSummary` is prohibited for version 3 and later requests.

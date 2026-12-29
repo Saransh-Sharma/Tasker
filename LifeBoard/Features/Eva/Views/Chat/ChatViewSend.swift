@@ -75,8 +75,13 @@ extension ChatView {
                 )
                 return outcome
             }
-            message.content = sanitizedResult.text
-            postSanitizeLength = sanitizedResult.text.count
+            message.content = EvaWriteClaimDetector.corrected(
+                sanitizedResult.text,
+                applied: transcriptSnapshot.threadID == threadID
+                    ? EvaWriteClaimDetector.AppliedChange.applied(in: transcriptSnapshot.messages)
+                    : []
+            )
+            postSanitizeLength = message.content.count
         }
         appManager.playHaptic()
         modelContext.insert(message)

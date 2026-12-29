@@ -13,17 +13,18 @@ import SwiftUI
 struct EvaProposalCardSession {
     var undoExpiredLogged = false
     var selectedEvaCardIDs: Set<UUID> = []
-    var expandedEvaCardID: UUID?
+    var hasSeededEvaSelection = false
     var evaCardOverrides: [UUID: EvaProposalCardOverride] = [:]
     var editingEvaCardID: UUID?
-    var notNowEvaCardIDs: Set<UUID> = []
     var dismissedEvaRunIDs: Set<UUID> = []
     var evaApplyMessage: String?
     var isApplyingEvaProposal = false
     var appliedEvaRunIDs: Set<UUID> = []
     var appliedEvaRunIDByPayloadRunID: [UUID: UUID] = [:]
     var appliedEvaUndoExpiresAtByPayloadRunID: [UUID: Date] = [:]
-    var pendingEvaApplyConfirmationIDs: Set<UUID>?
+    /// How many rows the last apply changed.
+    var appliedEvaCardCount: Int?
+    var undoneEvaRunIDs: Set<UUID> = []
     var isUndoingEvaRun = false
     var dayTaskOverlayStates: [UUID: EvaDayTaskOverlayState] = [:]
     var dayHabitOverlayStates: [UUID: EvaDayHabitOverlayState] = [:]

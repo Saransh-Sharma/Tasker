@@ -126,6 +126,8 @@ struct ChatView: View {
     /// A turn that failed. Shown as a transient row above the composer with
     /// Retry; never written into the thread, so it never feeds later context.
     @State var generationFailure: ChatGenerationFailure?
+    /// Tasks in the context of the turn being answered.
+    @State var readingTaskCount: Int?
     @Environment(\.evaRitualPresenter) var evaRitualPresenter
     @FocusState var isProjectFieldFocused: Bool
 
@@ -201,9 +203,6 @@ struct ChatView: View {
             onRemoveAttachment: { attachment in
                 contextCoordinator.remove(attachment)
             },
-            onActivateCloud: {
-                confirmCloudAccessAndResume()
-            },
             onRetryCloud: {
                 retryCloudAccessAndResume()
             },
@@ -234,9 +233,6 @@ struct ChatView: View {
             },
             onUseOfflineForFailedGeneration: {
                 retryFailedGeneration(preferOffline: true)
-            },
-            onDiscardFailedGeneration: {
-                generationFailure = nil
             },
             onNavigationChromeChange: onNavigationChromeChange
         )
@@ -504,7 +500,8 @@ extension ChatView {
             pendingPhase: pendingResponsePhase,
             pendingStatusText: ChatPendingResponseStatusText.status(
                 for: pendingResponsePhase,
-                isActivationPresentation: isActivationPresentation
+                isActivationPresentation: isActivationPresentation,
+                readingTaskCount: readingTaskCount
             )
         )
     }

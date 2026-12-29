@@ -32,9 +32,7 @@ extension MessageView {
     }
 
     var activeWorkingStatuses: [String] {
-        if runtimeRunning {
-            return workingStatuses
-        }
+        // The phase says what is happening; the rotating lines only guess.
         if let pendingStatusText, pendingStatusText.isEmpty == false {
             return [pendingStatusText]
         }
@@ -53,14 +51,10 @@ extension MessageView {
 
     var messageMaxWidth: CGFloat {
         switch layoutClass {
-        case .phone:
-            return .infinity
         case .padCompact:
             return 620
-        case .padRegular:
+        case .phone, .padRegular, .padExpanded:
             return 680
-        case .padExpanded:
-            return 720
         }
     }
 
@@ -464,7 +458,7 @@ extension MessageView {
             Label("Go to", systemImage: "arrow.up.forward.app")
                 .font(.lifeboard(.headline))
                 .foregroundStyle(Color.lifeboard(.textPrimary))
-            Text(navigation.message)
+            Text(navigation.candidates.count > 1 ? EvaFailureCopy.ambiguous(navigation.candidates) : navigation.message)
                 .font(.lifeboard(.callout))
                 .foregroundStyle(Color.lifeboard(.textSecondary))
 

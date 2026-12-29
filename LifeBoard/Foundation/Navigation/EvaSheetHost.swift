@@ -18,6 +18,8 @@ struct EvaSheetRequest: Identifiable, Equatable {
 /// and dismissing returns to the root with its state intact (roots are cached).
 struct EvaSheetHost: View {
     let request: EvaSheetRequest
+    /// The screen underneath, named by the back control.
+    let originTitle: String
     let onClose: () -> Void
     let content: () -> AnyView
 
@@ -27,20 +29,11 @@ struct EvaSheetHost: View {
                 content()
             }
             .safeAreaInset(edge: .top) {
-                HStack {
-                    Label(request.context?.title ?? AssistantIdentitySnapshot.current.displayName, systemImage: "sparkles")
-                        .lifeboardFont(.bodyStrong)
-                        .lineLimit(1)
-                    Spacer()
-                    Button(action: onClose) {
-                        Text("Close")
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityIdentifier("eva.sheet.close")
-                }
-                .padding(.horizontal, Theme.Spacing.xl)
-                .padding(.vertical, Theme.Spacing.sm)
+                EvaSheetHeader(
+                    originTitle: originTitle,
+                    title: request.context?.title ?? AssistantIdentitySnapshot.current.displayName,
+                    onBack: onClose
+                )
                 .lifeBoardSystemGlass(.regular, in: Rectangle())
             }
         }

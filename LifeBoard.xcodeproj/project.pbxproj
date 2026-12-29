@@ -820,6 +820,23 @@
 		A3100000000000000000AC55 /* JournalQuickMood.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC54 /* JournalQuickMood.swift */; };
 		A3100000000000000000AC57 /* JournalStoreCheckIns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC56 /* JournalStoreCheckIns.swift */; };
 		A3100000000000000000AC59 /* JournalTodayLens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC58 /* JournalTodayLens.swift */; };
+		A3100000000000000000AC67 /* EvaReplyRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC66 /* EvaReplyRules.swift */; };
+		A3100000000000000000AC69 /* EvaSystemPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC68 /* EvaSystemPrompt.swift */; };
+		A3100000000000000000AC6B /* EvaChatMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC6A /* EvaChatMenu.swift */; };
+		A3100000000000000000AC6D /* EvaChiefOfStaffGuideContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC6C /* EvaChiefOfStaffGuideContent.swift */; };
+		A3100000000000000000AC6F /* EvaChiefOfStaffGuideSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC6E /* EvaChiefOfStaffGuideSection.swift */; };
+		A3100000000000000000AC71 /* EvaChiefOfStaffGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC70 /* EvaChiefOfStaffGuideView.swift */; };
+		A3100000000000000000AC73 /* ChatGenerationFailureRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC72 /* ChatGenerationFailureRow.swift */; };
+		A3100000000000000000AC75 /* ChatStorageDegradedBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC74 /* ChatStorageDegradedBanner.swift */; };
+		A3100000000000000000AC77 /* EvaHomePromptChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC76 /* EvaHomePromptChip.swift */; };
+		A3100000000000000000AC79 /* FlowPromptChipsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC78 /* FlowPromptChipsView.swift */; };
+		A3100000000000000000AC7B /* EvaProposalDiff.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC7A /* EvaProposalDiff.swift */; };
+		A3100000000000000000AC7D /* MessageViewProposalDiffCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC7C /* MessageViewProposalDiffCard.swift */; };
+		A3100000000000000000AC7F /* EvaEmptyStateFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC7E /* EvaEmptyStateFacts.swift */; };
+		A3100000000000000000AC81 /* EvaFailureCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC80 /* EvaFailureCopy.swift */; };
+		A3100000000000000000AC83 /* EvaReadingStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC82 /* EvaReadingStatus.swift */; };
+		A3100000000000000000AC85 /* EvaReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC84 /* EvaReturn.swift */; };
+		A3100000000000000000AC87 /* EvaWriteClaimDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -1071,6 +1088,12 @@
 		A3100000000000000000AC61 /* JournalPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC60 /* JournalPromptTests.swift */; };
 		A3100000000000000000AC63 /* JournalQuickMoodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC62 /* JournalQuickMoodTests.swift */; };
 		A3100000000000000000AC65 /* JournalTestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC64 /* JournalTestStore.swift */; };
+		A3100000000000000000AC89 /* EvaEmptyStateFactsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC88 /* EvaEmptyStateFactsTests.swift */; };
+		A3100000000000000000AC8B /* EvaFailureCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC8A /* EvaFailureCopyTests.swift */; };
+		A3100000000000000000AC8D /* EvaProposalOneTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC8C /* EvaProposalOneTapTests.swift */; };
+		A3100000000000000000AC8F /* EvaReplyRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC8E /* EvaReplyRulesTests.swift */; };
+		A3100000000000000000AC91 /* EvaReturnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC90 /* EvaReturnTests.swift */; };
+		A3100000000000000000AC93 /* EvaWriteClaimDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2460,6 +2483,23 @@
 		A3100000000000000000AC54 /* JournalQuickMood.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalQuickMood.swift; path = LifeBoard/Features/Journal/UI/JournalQuickMood.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC56 /* JournalStoreCheckIns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalStoreCheckIns.swift; path = LifeBoard/Features/Journal/UI/JournalStoreCheckIns.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC58 /* JournalTodayLens.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTodayLens.swift; path = LifeBoard/Features/Journal/UI/JournalTodayLens.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC66 /* EvaReplyRules.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReplyRules.swift; path = LifeBoard/Features/Eva/Domain/EvaReplyRules.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC68 /* EvaSystemPrompt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaSystemPrompt.swift; path = LifeBoard/Features/Eva/Models/EvaSystemPrompt.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC6A /* EvaChatMenu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaChatMenu.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChatMenu.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC6C /* EvaChiefOfStaffGuideContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaChiefOfStaffGuideContent.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC6E /* EvaChiefOfStaffGuideSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaChiefOfStaffGuideSection.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideSection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC70 /* EvaChiefOfStaffGuideView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaChiefOfStaffGuideView.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC72 /* ChatGenerationFailureRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChatGenerationFailureRow.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Rows/ChatGenerationFailureRow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC74 /* ChatStorageDegradedBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChatStorageDegradedBanner.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Rows/ChatStorageDegradedBanner.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC76 /* EvaHomePromptChip.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaHomePromptChip.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Rows/EvaHomePromptChip.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC78 /* FlowPromptChipsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FlowPromptChipsView.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/Rows/FlowPromptChipsView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC7A /* EvaProposalDiff.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaProposalDiff.swift; path = LifeBoard/Features/Eva/Views/Chat/Conversation/Proposal/EvaProposalDiff.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC7C /* MessageViewProposalDiffCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MessageViewProposalDiffCard.swift; path = LifeBoard/Features/Eva/Views/Chat/Conversation/Proposal/MessageViewProposalDiffCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC7E /* EvaEmptyStateFacts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaEmptyStateFacts.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaEmptyStateFacts.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC80 /* EvaFailureCopy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaFailureCopy.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaFailureCopy.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC82 /* EvaReadingStatus.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReadingStatus.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaReadingStatus.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC84 /* EvaReturn.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReturn.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaReturn.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaWriteClaimDetector.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaWriteClaimDetector.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2711,6 +2751,12 @@
 		A3100000000000000000AC60 /* JournalPromptTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPromptTests.swift; path = LifeBoardTests/JournalPromptTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC62 /* JournalQuickMoodTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalQuickMoodTests.swift; path = LifeBoardTests/JournalQuickMoodTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC64 /* JournalTestStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTestStore.swift; path = LifeBoardTests/TestSupport/JournalTestStore.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC88 /* EvaEmptyStateFactsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaEmptyStateFactsTests.swift; path = LifeBoardTests/EvaEmptyStateFactsTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC8A /* EvaFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaFailureCopyTests.swift; path = LifeBoardTests/EvaFailureCopyTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC8C /* EvaProposalOneTapTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaProposalOneTapTests.swift; path = LifeBoardTests/EvaProposalOneTapTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC8E /* EvaReplyRulesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReplyRulesTests.swift; path = LifeBoardTests/EvaReplyRulesTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC90 /* EvaReturnTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReturnTests.swift; path = LifeBoardTests/EvaReturnTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaWriteClaimDetectorTests.swift; path = LifeBoardTests/EvaWriteClaimDetectorTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4653,6 +4699,23 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */,
+				A3100000000000000000AC84 /* EvaReturn.swift */,
+				A3100000000000000000AC82 /* EvaReadingStatus.swift */,
+				A3100000000000000000AC80 /* EvaFailureCopy.swift */,
+				A3100000000000000000AC7E /* EvaEmptyStateFacts.swift */,
+				A3100000000000000000AC7C /* MessageViewProposalDiffCard.swift */,
+				A3100000000000000000AC7A /* EvaProposalDiff.swift */,
+				A3100000000000000000AC78 /* FlowPromptChipsView.swift */,
+				A3100000000000000000AC76 /* EvaHomePromptChip.swift */,
+				A3100000000000000000AC74 /* ChatStorageDegradedBanner.swift */,
+				A3100000000000000000AC72 /* ChatGenerationFailureRow.swift */,
+				A3100000000000000000AC70 /* EvaChiefOfStaffGuideView.swift */,
+				A3100000000000000000AC6E /* EvaChiefOfStaffGuideSection.swift */,
+				A3100000000000000000AC6C /* EvaChiefOfStaffGuideContent.swift */,
+				A3100000000000000000AC6A /* EvaChatMenu.swift */,
+				A3100000000000000000AC68 /* EvaSystemPrompt.swift */,
+				A3100000000000000000AC66 /* EvaReplyRules.swift */,
 				A3100000000000000000AC58 /* JournalTodayLens.swift */,
 				A3100000000000000000AC56 /* JournalStoreCheckIns.swift */,
 				A3100000000000000000AC54 /* JournalQuickMood.swift */,
@@ -4907,6 +4970,12 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */,
+				A3100000000000000000AC90 /* EvaReturnTests.swift */,
+				A3100000000000000000AC8E /* EvaReplyRulesTests.swift */,
+				A3100000000000000000AC8C /* EvaProposalOneTapTests.swift */,
+				A3100000000000000000AC8A /* EvaFailureCopyTests.swift */,
+				A3100000000000000000AC88 /* EvaEmptyStateFactsTests.swift */,
 				A3100000000000000000AC64 /* JournalTestStore.swift */,
 				A3100000000000000000AC62 /* JournalQuickMoodTests.swift */,
 				A3100000000000000000AC60 /* JournalPromptTests.swift */,
@@ -7096,6 +7165,23 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AC87 /* EvaWriteClaimDetector.swift in Sources */,
+		A3100000000000000000AC85 /* EvaReturn.swift in Sources */,
+		A3100000000000000000AC83 /* EvaReadingStatus.swift in Sources */,
+		A3100000000000000000AC81 /* EvaFailureCopy.swift in Sources */,
+		A3100000000000000000AC7F /* EvaEmptyStateFacts.swift in Sources */,
+		A3100000000000000000AC7D /* MessageViewProposalDiffCard.swift in Sources */,
+		A3100000000000000000AC7B /* EvaProposalDiff.swift in Sources */,
+		A3100000000000000000AC79 /* FlowPromptChipsView.swift in Sources */,
+		A3100000000000000000AC77 /* EvaHomePromptChip.swift in Sources */,
+		A3100000000000000000AC75 /* ChatStorageDegradedBanner.swift in Sources */,
+		A3100000000000000000AC73 /* ChatGenerationFailureRow.swift in Sources */,
+		A3100000000000000000AC71 /* EvaChiefOfStaffGuideView.swift in Sources */,
+		A3100000000000000000AC6F /* EvaChiefOfStaffGuideSection.swift in Sources */,
+		A3100000000000000000AC6D /* EvaChiefOfStaffGuideContent.swift in Sources */,
+		A3100000000000000000AC6B /* EvaChatMenu.swift in Sources */,
+		A3100000000000000000AC69 /* EvaSystemPrompt.swift in Sources */,
+		A3100000000000000000AC67 /* EvaReplyRules.swift in Sources */,
 		A3100000000000000000AC59 /* JournalTodayLens.swift in Sources */,
 		A3100000000000000000AC57 /* JournalStoreCheckIns.swift in Sources */,
 		A3100000000000000000AC55 /* JournalQuickMood.swift in Sources */,
@@ -7559,6 +7645,12 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AC93 /* EvaWriteClaimDetectorTests.swift in Sources */,
+				A3100000000000000000AC91 /* EvaReturnTests.swift in Sources */,
+				A3100000000000000000AC8F /* EvaReplyRulesTests.swift in Sources */,
+				A3100000000000000000AC8D /* EvaProposalOneTapTests.swift in Sources */,
+				A3100000000000000000AC8B /* EvaFailureCopyTests.swift in Sources */,
+				A3100000000000000000AC89 /* EvaEmptyStateFactsTests.swift in Sources */,
 				A3100000000000000000AC65 /* JournalTestStore.swift in Sources */,
 				A3100000000000000000AC63 /* JournalQuickMoodTests.swift in Sources */,
 				A3100000000000000000AC61 /* JournalPromptTests.swift in Sources */,

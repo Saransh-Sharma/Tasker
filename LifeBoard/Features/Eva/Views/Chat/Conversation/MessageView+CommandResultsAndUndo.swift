@@ -74,12 +74,20 @@ extension MessageView {
         ))
     }
 
-    func finishEvaApply(message: String, appliedRunID: UUID? = nil, payloadRunID: UUID? = nil) {
+    func finishEvaApply(
+        message: String,
+        appliedCount: Int? = nil,
+        appliedRunID: UUID? = nil,
+        payloadRunID: UUID? = nil
+    ) {
         Task { @MainActor in
             isApplyingEvaProposal = false
-            evaApplyMessage = message
-            pendingEvaApplyConfirmationIDs = nil
+            // The card's own receipt says it when the apply landed.
+            evaApplyMessage = appliedRunID == nil ? message : nil
+            if appliedRunID == nil { Haptic.fail.play() }
             if let appliedRunID {
+                let undoExpiresAt = Date().addingTimeInterval(30 * 60)
+                appliedEvaCardCount = appliedCount
                 // The apply has landed by the time this runs, so the commit
                 // haptic belongs here. Applying Eva's changes was silent while
                 // far smaller actions in the app buzzed.
@@ -87,7 +95,7 @@ extension MessageView {
                 appliedEvaRunIDs.insert(appliedRunID)
                 if let payloadRunID {
                     appliedEvaRunIDByPayloadRunID[payloadRunID] = appliedRunID
-                    appliedEvaUndoExpiresAtByPayloadRunID[payloadRunID] = Date().addingTimeInterval(30 * 60)
+                    appliedEvaUndoExpiresAtByPayloadRunID[payloadRunID] = undoExpiresAt
                 }
                 selectedEvaCardIDs.removeAll()
                 // The receipt names the change where the person will look
@@ -95,6 +103,7 @@ extension MessageView {
                 // the thirty-minute window.
                 EvaChatReceiptCenter.shared.show(.init(
                     message: message,
+                    detail: String(localized: "until \(undoExpiresAt.formatted(date: .omitted, time: .shortened))"),
                     undo: {
                         await withCheckedContinuation { continuation in
                             undoEvaRun(appliedRunID, payloadRunID: payloadRunID) { succeeded in
@@ -126,6 +135,8 @@ extension MessageView {
                     if let payloadRunID {
                         appliedEvaRunIDByPayloadRunID[payloadRunID] = nil
                         appliedEvaUndoExpiresAtByPayloadRunID[payloadRunID] = nil
+                        undoneEvaRunIDs.insert(payloadRunID)
+                        persistProposal { $0.status = .undone }
                     }
                     evaApplyMessage = String(localized: "Changes undone")
                     completion?(true)
@@ -140,76 +151,14 @@ extension MessageView {
     /// Undo for "Not now": the review returns with its suggested selection.
     func bringBackEvaProposal(runID: UUID, proposal: EvaProposalReviewPayload) {
         dismissedEvaRunIDs.remove(runID)
-        selectedEvaCardIDs = Set(proposal.cards.filter(\.isSelectedByDefault).map(\.id))
+        selectedEvaCardIDs = EvaProposalSelection.suggested(in: proposal.cards)
         evaApplyMessage = nil
-    }
-
-    func applyButtonTitle(cards: [EvaProposalCard]) -> String {
-        EvaProposalApplyButtonTitleResolver.title(cards: cards, selectedCardIDs: selectedEvaCardIDs)
     }
 
     func summaryText(_ summary: String) -> String {
         summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? String(localized: "Today’s plan")
             : summary
-    }
-
-    func toneColor(_ tone: EvaProposalTone) -> Color {
-        switch tone {
-        case .create:
-            return Color.lifeboard(.accentPrimary)
-        case .edit:
-            return Color.lifeboard(.statusWarning)
-        case .neutral:
-            return Color.lifeboard(.textTertiary)
-        case .warning:
-            return Color.lifeboard(.statusWarning)
-        case .destructive:
-            return Color.lifeboard(.statusDanger)
-        }
-    }
-
-    func iconName(for card: EvaProposalCard) -> String {
-        if let icon = card.after?.iconSymbolName ?? card.before?.iconSymbolName {
-            return icon
-        }
-        switch card.kind {
-        case .create:
-            return "sparkles"
-        case .move:
-            return "arrow.right"
-        case .shorten:
-            return "timer"
-        case .deferred:
-            return "arrow.uturn.forward"
-        case .drop, .delete:
-            return "trash"
-        case .unchanged:
-            return "checkmark.seal"
-        case .noOp:
-            return "info.circle"
-        case .needsReview:
-            return "exclamationmark.triangle"
-        case .edit:
-            return "pencil"
-        }
-    }
-
-    func actionIcon(_ action: EvaProposalAction) -> String {
-        switch action {
-        case .add:
-            return "plus"
-        case .save:
-            return "checkmark"
-        case .edit:
-            return "pencil"
-        case .discard:
-            return "xmark"
-        case .show:
-            return "eye"
-        case .notNow:
-            return "moon.zzz"
-        }
     }
 
     @ViewBuilder
@@ -321,11 +270,6 @@ extension MessageView {
 
     func isUndoExpired(payload: AssistantCardPayload) -> Bool {
         guard let expiresAt = payload.expiresAt else { return true }
-        return now >= expiresAt
-    }
-
-    func isProposalUndoExpired(payloadRunID: UUID) -> Bool {
-        guard let expiresAt = appliedEvaUndoExpiresAtByPayloadRunID[payloadRunID] else { return true }
         return now >= expiresAt
     }
 

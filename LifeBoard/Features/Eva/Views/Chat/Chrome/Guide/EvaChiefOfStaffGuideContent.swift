@@ -44,6 +44,11 @@ enum EvaChiefOfStaffGuideContent {
                         id: "plan_today_existing",
                         title: String(localized: "Plan today"),
                         submissionText: "Help me plan today around my existing tasks and habits."
+                    ),
+                    guidePrompt(
+                        id: "overdue_today_first_then_rest",
+                        title: String(localized: "Earlier tasks first"),
+                        submissionText: "Plan today with overdue tasks first, then the rest."
                     )
                 ]
             ),
@@ -77,6 +82,11 @@ enum EvaChiefOfStaffGuideContent {
                         id: "overdue_to_today",
                         title: String(localized: "Earlier tasks to Today"),
                         submissionText: "Move overdue tasks to today"
+                    ),
+                    guidePrompt(
+                        id: "carry_todays_overdues_to_tomorrow",
+                        title: String(localized: "Earlier tasks to Tomorrow"),
+                        submissionText: "Move today's overdue tasks to tomorrow."
                     )
                 ]
             ),
@@ -121,70 +131,6 @@ enum EvaChiefOfStaffGuideContent {
         ]
     }
 
-    static func homePromptChips(for identity: AssistantIdentitySnapshot = AssistantIdentityText.currentSnapshot()) -> [EvaHomePromptChip] {
-        var seenIDs = Set<String>()
-        var seenSubmissionTexts = Set<String>()
-        var chips: [EvaHomePromptChip] = []
-
-        func append(_ chip: EvaHomePromptChip) {
-            guard seenIDs.insert(chip.prompt.id).inserted else { return }
-            guard seenSubmissionTexts.insert(chip.prompt.submissionText).inserted else { return }
-            chips.append(chip)
-        }
-
-        curatedHomePromptChips.forEach(append)
-        guideHomePromptChips(for: identity).forEach(append)
-
-        return chips
-    }
-
-    static var curatedHomePromptChips: [EvaHomePromptChip] {
-        [
-            homePromptChip(
-                id: "home_how_is_my_day",
-                icon: "sparkles",
-                title: String(localized: "How is my day?"),
-                submissionText: "How is my day looking today?"
-            ),
-            homePromptChip(
-                id: "home_plan_today",
-                icon: "arrow.triangle.2.circlepath",
-                title: String(localized: "Plan today"),
-                submissionText: "Help me plan today around my existing tasks and habits."
-            ),
-            homePromptChip(
-                id: "home_recover_overdue",
-                icon: "sun.max",
-                title: String(localized: "Review earlier tasks"),
-                submissionText: "Show me what is overdue and what I should recover first."
-            ),
-            homePromptChip(
-                id: "home_carry_todays_overdues_to_tomorrow",
-                icon: "calendar.badge.clock",
-                title: String(localized: "Earlier tasks to Tomorrow"),
-                submissionText: "Move today's overdue tasks to tomorrow."
-            ),
-            homePromptChip(
-                id: "home_overdue_today_first_then_rest",
-                icon: "calendar.badge.clock",
-                title: String(localized: "Earlier tasks first"),
-                submissionText: "Plan today with overdue tasks first, then the rest."
-            )
-        ]
-    }
-
-    static func guideHomePromptChips(for identity: AssistantIdentitySnapshot) -> [EvaHomePromptChip] {
-        sections(for: identity).flatMap { section in
-            section.prompts.map { prompt in
-                EvaHomePromptChip(
-                    id: "home_\(prompt.id)",
-                    icon: section.icon,
-                    prompt: prompt
-                )
-            }
-        }
-    }
-
     static func guidePrompt(
         id: String,
         title: String,
@@ -198,22 +144,5 @@ enum EvaChiefOfStaffGuideContent {
             style: style,
             isRecommended: false
         )
-    }
-
-    static func homePromptChip(
-        id: String,
-        icon: String,
-        title: String,
-        submissionText: String,
-        style: EvaStarterPrompt.Style = .naturalLanguage
-    ) -> EvaHomePromptChip {
-        let prompt = EvaStarterPrompt(
-            id: id,
-            title: title,
-            submissionText: submissionText,
-            style: style,
-            isRecommended: false
-        )
-        return EvaHomePromptChip(id: id, icon: icon, prompt: prompt)
     }
 }

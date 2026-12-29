@@ -1,6 +1,12 @@
 import Foundation
 import LifeBoardDomain
 
+/// Which command of a run moved a task, and the planning receipt that undoes it.
+struct AssistantMoveReceipt: Codable, Equatable, Sendable {
+    let commandIndex: Int
+    let receiptID: UUID
+}
+
 struct AssistantExecutionTrace: Codable, Sendable {
     var runID: UUID?
     var commandCount: Int
@@ -11,10 +17,19 @@ struct AssistantExecutionTrace: Codable, Sendable {
     var rollbackVerified: Bool?
     var failureReason: String?
     var createdReferences: [EvaRecordReference]
+    var moveReceipts: [AssistantMoveReceipt] = []
+
+    /// Keyed by place in the undo plan, which runs the commands backwards.
+    func undoReceipts(commandCount: Int) -> [Int: UUID] {
+        Dictionary(
+            moveReceipts.map { (commandCount - 1 - $0.commandIndex, $0.receiptID) },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
 
     private enum CodingKeys: String, CodingKey {
         case runID, commandCount, startedAt, finishedAt, durationMillis, status
-        case rollbackVerified, failureReason, createdReferences
+        case rollbackVerified, failureReason, createdReferences, moveReceipts
     }
 
     init(
@@ -46,6 +61,7 @@ struct AssistantExecutionTrace: Codable, Sendable {
             failureReason: try values.decodeIfPresent(String.self, forKey: .failureReason),
             createdReferences: try values.decodeIfPresent([EvaRecordReference].self, forKey: .createdReferences) ?? []
         )
+        moveReceipts = try values.decodeIfPresent([AssistantMoveReceipt].self, forKey: .moveReceipts) ?? []
     }
 }
 

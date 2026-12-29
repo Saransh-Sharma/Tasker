@@ -17,6 +17,7 @@ extension ChatView {
         guard canSubmit else { return }
         // A new send replaces any failed turn still on screen.
         generationFailure = nil
+        readingTaskCount = nil
 
         let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         commandFeedback = nil
@@ -184,17 +185,6 @@ extension ChatView {
     }
 
     @MainActor
-    func confirmCloudAccessAndResume() {
-        let pending = pendingCloudSend
-        cloudReadinessTask?.cancel()
-        cloudReadinessTask = _Concurrency.Task { @MainActor in
-            let ready = await cloudAccess.ensureActivated(source: .chatInlineAction)
-            guard Task.isCancelled == false, ready, let pending else { return }
-            resumePendingCloudSend(pending)
-        }
-    }
-
-    @MainActor
     func retryCloudAccessAndResume() {
         cloudAccess.selectCloud()
         let pending = pendingCloudSend
@@ -257,6 +247,7 @@ struct ChatGenerationFailure: Equatable, Identifiable {
     let threadID: UUID
     let prompt: String
     let userMessageID: UUID?
+    let kind: ChatGenerationFailureKind
     let message: String
 }
 
@@ -269,7 +260,13 @@ extension ChatView {
 
     /// Records a failed turn for `runID` without writing it into the thread.
     @MainActor
-    func reportGenerationFailure(_ text: String, prompt: String, threadID: UUID, runID: UUID) {
+    func reportGenerationFailure(
+        _ text: String,
+        kind: ChatGenerationFailureKind? = nil,
+        prompt: String,
+        threadID: UUID,
+        runID: UUID
+    ) {
         guard generationRunID == nil || generationRunID == runID else { return }
         guard llm.cancelled == false else { return }
         let userMessageID = thread(matching: threadID)?
@@ -281,7 +278,13 @@ extension ChatView {
             threadID: threadID,
             prompt: prompt,
             userMessageID: userMessageID,
-            message: trimmed.isEmpty ? String(localized: "Something went wrong. Try again.") : trimmed
+            kind: kind ?? .resolve(
+                terminationReason: llm.lastTerminationReason,
+                usesCloud: providerPreference != .offline,
+                hasLocalModel: appManager.currentModelName.map { appManager.installedModels.contains($0) } ?? false,
+                quota: EvaCloudAccountState.shared.quota
+            ),
+            message: trimmed
         )
         llm.isThinking = false
         // Retry is offered, so the draft does not also need to come back.
