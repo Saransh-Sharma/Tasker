@@ -4,6 +4,7 @@ import Foundation
 public final class HabitBoardViewModel: ObservableObject {
     @Published public private(set) var boardRows: [HabitBoardRowPresentation] = []
     @Published public private(set) var aggregateDays: [HabitBoardAggregateDay] = []
+    @Published private(set) var weekScore = HabitBoardWeekScore.nothingDue
     @Published public private(set) var libraryRows: [HabitLibraryRow] = []
     /// Long-window rows (≈6 months) that back the Graph lens. Loaded lazily the
     /// first time Graph mode is opened so the default Day/Week lenses stay light.
@@ -321,6 +322,7 @@ public final class HabitBoardViewModel: ObservableObject {
         guard rows.isEmpty == false else {
             boardRows = []
             aggregateDays = []
+            weekScore = .nothingDue
             isLoading = false
             return
         }
@@ -391,5 +393,7 @@ public final class HabitBoardViewModel: ObservableObject {
             from: presentations,
             dayCount: viewportColumnCount
         )
+        let goals: [UUID: HabitPeriodGoal] = libraryRows.reduce(into: [:]) { $0[$1.habitID] = HabitPeriodGoal($1.targetConfig) }
+        weekScore = HabitBoardPresentationBuilder.weekScore(rows: presentations, goals: goals, today: Date(), calendar: calendar)
     }
 }

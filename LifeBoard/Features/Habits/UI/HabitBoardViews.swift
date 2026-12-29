@@ -510,7 +510,7 @@ struct HabitBoardScreen: View {
                     .enhancedStaggeredAppearance(index: 0)
 
                 if viewModel.boardRows.isEmpty == false {
-                    HabitBoardScoreHeader(days: viewModel.aggregateDays)
+                    HabitBoardScoreHeader(score: viewModel.weekScore)
                         .enhancedStaggeredAppearance(index: 1)
                 }
 
@@ -1647,22 +1647,16 @@ private struct HabitBoardGroupMenu: View {
 
 // MARK: - Rolling score header
 
-/// A calm "this week" completion ring built strictly from recorded aggregate
-/// days — honest empty state when nothing is scheduled, never a faked score.
+/// A calm "this week" ring: days done over days due, and no percentage when
+/// nothing was due.
 private struct HabitBoardScoreHeader: View {
-    let days: [HabitBoardAggregateDay]
+    let score: HabitBoardWeekScore
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.lifeboardTokens) private var tokens
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
 
-    private var completed: Int { days.suffix(7).reduce(0) { $0 + $1.completedCount } }
-    private var scheduled: Int { days.suffix(7).reduce(0) { $0 + $1.habitCount } }
-    private var fraction: Double {
-        guard scheduled > 0 else { return 0 }
-        return min(1, Double(completed) / Double(scheduled))
-    }
-    private var hasSignal: Bool { scheduled > 0 }
+    private var hasSignal: Bool { score.due > 0 }
 
     var body: some View {
         HStack(spacing: spacing.s16) {
@@ -1670,13 +1664,13 @@ private struct HabitBoardScoreHeader: View {
                 Circle()
                     .stroke(Color.lifeboard.surfaceSecondary.opacity(0.5), lineWidth: 6)
                 Circle()
-                    .trim(from: 0, to: hasSignal ? fraction : 0)
+                    .trim(from: 0, to: score.fraction)
                     .stroke(
                         hasSignal ? ClayColorTokens.role(.routine).deep : Color.lifeboard.textTertiary,
                         style: StrokeStyle(lineWidth: 6, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                Text(hasSignal ? "\(Int((fraction * 100).rounded()))%" : "–")
+                Text(score.percent.map { "\($0)%" } ?? "–")
                     .font(.lifeboard(.caption1).weight(.bold))
                     .foregroundStyle(Color.lifeboard.textPrimary)
             }
@@ -1686,7 +1680,7 @@ private struct HabitBoardScoreHeader: View {
                 Text("This week")
                     .font(.lifeboard(.bodyStrong))
                     .foregroundStyle(Color.lifeboard.textPrimary)
-                Text(hasSignal ? "\(completed) of \(scheduled) done" : "Nothing scheduled yet")
+                Text(score.text)
                     .font(.lifeboard(.caption1))
                     .foregroundStyle(Color.lifeboard.textSecondary)
                     .lineLimit(2)
@@ -1697,11 +1691,7 @@ private struct HabitBoardScoreHeader: View {
         .padding(spacing.s16)
         .background(HabitBoardFlatSurfaceBackground(cornerRadius: 20))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            hasSignal
-                ? String(localized: "This week, \(completed) of \(scheduled) done, \(Int((fraction * 100).rounded())) percent.")
-                : String(localized: "This week. Nothing scheduled yet.")
-        )
+        .accessibilityLabel(score.accessibilityText)
     }
 }
 
