@@ -83,8 +83,8 @@ public final class DayCloseStore {
     private let closureLog: DayLoopClosureLog
     private let proposalSignalStore: any DayOpenProposalSignalStoring
     private let morningPolicyResolver: MorningCommitPolicyResolver
-    /// Internal so `startedAutomatically` can live beside the log it reads.
     let automaticStarts: DayOpenAutoStartLog
+    @ObservationIgnored var moveTasks: MoveTaskUseCase?
     /// Where tonight's undecided-until-close choices are kept, so a ritual cut
     /// short (the app killed, the phone locked for the night) reopens where it
     /// was left. `nil` keeps nothing — the default under XCTest, so one test's
@@ -310,7 +310,7 @@ public final class DayCloseStore {
             now: now
         )
         do {
-            let receipt = try await scenarios.apply(scenario)
+            let receipt = try await scenarios.apply(settled(scenario, now: now))
             if recordsProposalSignal == false { automaticStarts.markAutomatic(receiptID: receipt.id) }
             openReceipt = receipt
             alreadyCommitted = true
@@ -515,7 +515,7 @@ public final class DayCloseStore {
         applyPhase = .running(progress: nil)
         staleTaskIDs = []
         do {
-            let receipt = try await scenarios.apply(scenario)
+            let receipt = try await scenarios.apply(settled(scenario, now: now))
             appliedReceipt = receipt
             alreadyClosed = true
             closedAt = now

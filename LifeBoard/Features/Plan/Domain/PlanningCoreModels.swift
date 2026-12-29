@@ -537,12 +537,9 @@ public enum BacklogGroup: String, Codable, CaseIterable, Sendable {
     case nextWeek
     case later
     case someday
-    /// Kept for lookup, not deferred work.
-    ///
-    /// Distinct from `someday` on purpose: Someday is "not now", Reference is
-    /// "never scheduled". Folding them together would make the Inbox's Reference
-    /// destination silently mean Someday, and reference material would start
-    /// appearing in deferral reviews asking when the user plans to do it.
+    /// Kept for lookup, not deferred work. Distinct from `someday`: Someday is
+    /// "not now", Reference is "never scheduled", so reference material never
+    /// turns up in deferral reviews asking when the user plans to do it.
     case reference
     case waiting
     case paused
@@ -1192,6 +1189,7 @@ public enum FocusSessionCommandKind: Codable, Hashable, Sendable {
     case pause
     case resume
     case end(FocusCompletionOutcome)
+    case extend
 }
 
 public struct FocusSessionCommand: Codable, Hashable, Identifiable, Sendable {
@@ -1199,12 +1197,14 @@ public struct FocusSessionCommand: Codable, Hashable, Identifiable, Sendable {
     public var sessionID: UUID
     public var kind: FocusSessionCommandKind
     public var occurredAt: Date
+    public var pauseReason: FocusPauseReason?
 
-    public init(id: UUID = UUID(), sessionID: UUID, kind: FocusSessionCommandKind, occurredAt: Date = Date()) {
+    public init(id: UUID = UUID(), sessionID: UUID, kind: FocusSessionCommandKind, occurredAt: Date = Date(), pauseReason: FocusPauseReason? = nil) {
         self.id = id
         self.sessionID = sessionID
         self.kind = kind
         self.occurredAt = occurredAt
+        self.pauseReason = pauseReason
     }
 }
 

@@ -36,23 +36,9 @@ public struct PlanningHomeContextCandidateSource: HomeContextCandidateSource {
             result.append(Self.carryCandidate(anchor, now: now))
         }
 
-        // Overdue counts a task whose *planned day* has passed as well as one
-        // past its deadline. A task put on Monday and never touched is exactly
-        // what the weekly workspace exists to rescue, and counting only
-        // `dueDate` made the commonest kind of backlog invisible on Home.
-        let startOfToday = Calendar.current.startOfDay(for: now)
-        let overdue = tasks.filter { task in
-            guard task.metadata.unscheduledDisposition != .deleted,
-                  task.metadata.availability == .actionable,
-                  task.scheduledEndAt == nil else { return false }
-            if let planned = task.metadata.planningDay?.startDate() {
-                return planned < startOfToday
-            }
-            guard let due = task.dueDate else { return false }
-            return due < now
-        }.count
-        if overdue > 0 {
-            result.append(Self.earlierTasksCandidate(count: overdue, now: now))
+        let fromEarlier = FromEarlier.count(tasks, now: now)
+        if fromEarlier > 0 {
+            result.append(Self.earlierTasksCandidate(count: fromEarlier, now: now))
         }
         return result
     }
@@ -93,9 +79,12 @@ public struct PlanningHomeContextCandidateSource: HomeContextCandidateSource {
         )
     }
 
+    /// Home drops these: it has a "From earlier" row of its own.
+    static let earlierTasksIDPrefix = "planning-overdue:"
+
     static func earlierTasksCandidate(count: Int, now: Date) -> HomeContextCandidate {
         .init(
-            id: "planning-overdue:\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)",
+            id: "\(earlierTasksIDPrefix)\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)",
             widgetKind: .tasks,
             title: count == 1
                 ? String(localized: "1 task from earlier")

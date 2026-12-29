@@ -165,7 +165,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
     }
 
     let sourceRevisions: ProjectionRevisionLedger
-    private let container: NSPersistentContainer
+    let container: NSPersistentContainer
 
     public init(container: NSPersistentContainer) {
         self.container = container
@@ -863,8 +863,8 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
         guard command.sessionID == session.id,
               session.appliedCommandIDs.contains(command.id) == false else { return false }
         return switch command.kind {
-        case .pause:
-            session.state == .running
+        case .pause: session.state == .running
+        case .extend: session.canExtend(at: command.occurredAt)
         case .resume:
             session.state == .paused && session.pausedAt != nil
         case .end(_):

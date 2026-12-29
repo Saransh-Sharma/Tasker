@@ -54,6 +54,15 @@ final class MoveOptionsTests: XCTestCase {
         XCTAssertEqual(available([task(availability: .waiting)]).more, [.keepAsIs, .paused, .delete])
     }
 
+    /// On no day, but a deadline of today keeps it on today's lists.
+    func testUnscheduleIsOfferedForAnArrivedDeadline() {
+        var due = task()
+        due.state.dueDate = now
+        XCTAssertTrue(available([due]).more.contains(.unschedule))
+        due.state.dueDate = calendar.date(byAdding: .day, value: 2, to: now)
+        XCTAssertFalse(available([due]).more.contains(.unschedule))
+    }
+
     private func available(_ tasks: [MovableTask], windows: [FreeWindow] = []) -> MoveOptions {
         MoveOptions.available(for: tasks, now: now, freeWindows: windows, calendar: calendar)
     }

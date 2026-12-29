@@ -630,7 +630,7 @@ public enum FocusSessionStateMachine {
             guard updated.state == .running else { return updated }
             updated.state = .paused
             updated.pausedAt = max(command.occurredAt, updated.startedAt)
-            if updated.isStoppedAtPlannedEnd == false { updated.interruptionCount += 1 }
+            if command.pauseReason != .plannedEnd, updated.isStoppedAtPlannedEnd == false { updated.interruptionCount += 1 }
         case .resume:
             guard updated.state == .paused, let pausedAt = updated.pausedAt else { return updated }
             updated.addTimeIfSpent()
@@ -646,6 +646,8 @@ public enum FocusSessionStateMachine {
             updated.endedAt = max(command.occurredAt, updated.startedAt)
             updated.outcome = outcome
             updated.state = .ended
+        case .extend:
+            updated.addExtensionIfRunning(at: command.occurredAt)
         }
         return updated
     }
@@ -683,9 +685,7 @@ public actor FocusCompletionReceiptEventStream {
 }
 
 /// The sole command surface for new focus UX. It owns companion recovery,
-/// canonical state-machine commands, completion receipts, and system-surface
-/// synchronization. Callers can preserve legacy presentation models without
-/// preserving a legacy persistence writer.
+/// state-machine commands, completion receipts, and system-surface sync.
 public actor FocusSessionCommands {
     /// Names a session for the Dynamic Island and the notification fallback.
     /// `nil` falls back to "Focus session". The activity's title is an
@@ -693,8 +693,8 @@ public actor FocusSessionCommands {
     /// is requested, which happens here on `start`, not in the Plan store.
     public typealias TitleResolver = @Sendable (FocusSessionV2) async -> String?
 
-    private let repository: any FocusExecutionCoordinator
-    private let companionStore: FocusSessionCompanionStore
+    let repository: any FocusExecutionCoordinator
+    let companionStore: FocusSessionCompanionStore
     private let titleResolver: TitleResolver?
     public let completionEvents: FocusCompletionReceiptEventStream
 
@@ -768,11 +768,10 @@ public actor FocusSessionCommands {
                 at: date
             )
         }
+        let known = try? await companionStore.companion(sessionID: sessionID, now: date)
         let session = try await repository.handle(.init(
-            id: commandID,
-            sessionID: sessionID,
-            kind: .pause,
-            occurredAt: date
+            id: commandID, sessionID: sessionID, kind: .pause, occurredAt: date,
+            pauseReason: interruptionReason == nil ? FocusPauseReason.automatic(at: date, companion: known) : nil
         ))
         let companion = try await companionStore.companion(sessionID: sessionID, now: date)
         await synchronizePresentation(session)
@@ -886,7 +885,7 @@ public actor FocusSessionCommands {
         )
     }
 
-    private func synchronizePresentation(_ session: FocusSessionV2) async {
+    func synchronizePresentation(_ session: FocusSessionV2) async {
         let title = await Self.presentationTitle(for: session, companion: try? await companionStore.companion(sessionID: session.id), resolver: titleResolver)
         _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
         await FocusNotificationFallbackCoordinator.shared.synchronize(session: session, title: title)

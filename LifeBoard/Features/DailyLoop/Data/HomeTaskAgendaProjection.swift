@@ -19,16 +19,15 @@ struct HomeTaskAgendaProjection: Equatable, Sendable {
         isToday: Bool,
         calendar: Calendar
     ) -> Placement? {
+        let isFromEarlier = FromEarlier.includes(task, now: dayStart, calendar: calendar)
+        // Today, "from earlier" is its own row, so it is settled before the day's list.
+        if isToday, isFromEarlier { return .overdue }
         let planned = task.metadata.planningDay?.startDate(calendar: calendar)
         // Moved to a later day on purpose, so it has left this one.
         if let planned, planned >= dayEnd { return nil }
-        if let due = task.dueDate, due >= dayStart, due < dayEnd { return .day }
-        if let planned, planned >= dayStart { return .day }
-        // Set aside on purpose: its old deadline no longer calls it back.
-        if task.metadata.unscheduledDisposition == .someday { return nil }
-        if let due = task.dueDate, due < dayStart { return .overdue }
-        // Planned for an earlier day and still open: it comes along to today.
-        return planned != nil && isToday ? .day : nil
+        let days = [task.dueDate, planned, task.scheduledStartAt].compactMap { $0 }
+        if days.contains(where: { $0 >= dayStart && $0 < dayEnd }) { return .day }
+        return isFromEarlier ? .overdue : nil
     }
 
     static func build(
@@ -46,7 +45,7 @@ struct HomeTaskAgendaProjection: Equatable, Sendable {
         var due: [PlanningTaskSummary] = []
 
         for task in tasks {
-            guard task.dueDate != nil || task.metadata.planningDay != nil,
+            guard task.dueDate != nil || task.metadata.planningDay != nil || task.scheduledStartAt != nil,
                   task.metadata.unscheduledDisposition.isVisibleInHomeTaskAgenda,
                   seenTaskIDs.insert(task.id).inserted else { continue }
             switch placement(of: task, dayStart: dayStart, dayEnd: dayEnd, isToday: isToday, calendar: calendar) {

@@ -26,7 +26,7 @@ final class MoveTaskUseCaseTests: XCTestCase {
         tasks = CoreDataTaskDefinitionRepository(container: container)
         planning = CoreDataPlanningRepository(container: container)
         reader = CoreDataMovableTaskReader(container: container, planning: planning)
-        move = MoveTaskUseCase(reader: reader, ledger: planning)
+        move = MoveTaskUseCase(reader: reader, ledger: planning, blocks: planning)
     }
 
     func testFutureDeadlineStaysArrivedMoves() async throws {
@@ -120,6 +120,89 @@ final class MoveTaskUseCaseTests: XCTestCase {
         XCTAssertEqual(stored.map(\.state.moveCount), [0, 0])
     }
 
+    /// A task set aside must not keep reading as due; a deadline still ahead is
+    /// a fact and stays.
+    func testRestingClearsAnArrivedDeadlineAndKeepsAFutureOne() async throws {
+        for destination in [MoveDestination.someday, .letGo] {
+            let ids = [
+                try await makeTask(planned: 0, due: day(4)),
+                try await makeTask(planned: 0, due: day(0)),
+                try await makeTask(planned: 0, due: day(-3))
+            ]
+            let before = try await reader.movableTasks(ids: ids)
+            let result = try await move.move(taskIDs: ids, to: destination, now: now)
+            let rested = try await reader.movableTasks(ids: ids)
+            XCTAssertEqual(rested.map(\.state.dueDate), [day(4), nil, nil])
+            try await move.undo(result)
+            let after = try await reader.movableTasks(ids: ids)
+            XCTAssertEqual(after, before)
+        }
+    }
+
+    func testABlockMadeForTheTaskMovesAtItsClockTime() async throws {
+        let id = try await makeTask(planned: 0, due: nil)
+        let start = day(0).addingTimeInterval(15 * 60 * 60)
+        try await makeBlock(for: id, at: start)
+        try await makeBlock(for: nil, at: start)
+
+        let result = try await move.move(taskIDs: [id], to: .tomorrow, now: now)
+        let moved = try await blocks()
+        XCTAssertEqual(moved.first { $0.taskID == id }?.startAt, calendar.date(byAdding: .day, value: 1, to: start))
+        XCTAssertEqual(moved.first { $0.taskID == nil }?.startAt, start)
+        let receipts = try await planning.fetchMutationReceipts(since: nil)
+        XCTAssertEqual(receipts.count, 1)
+
+        try await move.undo(result)
+        let restored = try await blocks()
+        XCTAssertEqual(restored.map(\.startAt), [start, start])
+    }
+
+    func testABlockIsRemovedWhenItsTimeHasPassedOrTheTaskLeavesEveryDay() async throws {
+        let early = try await makeTask(planned: 1, due: nil)
+        let shelved = try await makeTask(planned: 0, due: nil)
+        try await makeBlock(for: early, at: day(1).addingTimeInterval(8 * 60 * 60))
+        try await makeBlock(for: shelved, at: day(0).addingTimeInterval(15 * 60 * 60))
+
+        // 8:00 has gone by at 10:00.
+        let first = try await move.move(taskIDs: [early], to: .today, now: now)
+        let second = try await move.move(taskIDs: [shelved], to: .someday, now: now)
+        let left = try await blocks()
+        XCTAssertTrue(left.isEmpty)
+
+        try await move.undo(second)
+        try await move.undo(first)
+        let restored = try await blocks()
+        XCTAssertEqual(restored.count, 2)
+    }
+
+    /// "Today" from Rescue, for a task already on today with an old deadline.
+    func testSettlingInPlaceIsNotAMove() async throws {
+        let late = try await makeTask(planned: 0, due: day(-3))
+        let ahead = try await makeTask(planned: 0, due: day(3))
+        let result = try await move.move(taskIDs: [late, ahead], to: .today, settlesInPlace: true, now: now)
+        XCTAssertEqual(result.taskIDs, [late])
+        let stored = try await reader.movableTasks(ids: [late, ahead])
+        XCTAssertEqual(stored.map(\.state.dueDate), [day(0), day(3)])
+        XCTAssertEqual(stored.map(\.state.moveCount), [0, 0])
+    }
+
+    /// Same rule as Someday, everywhere, the Move sheet included.
+    func testUnscheduleClearsAnArrivedDeadlineAndKeepsAFutureOne() async throws {
+        let ids = [
+            try await makeTask(planned: 0, due: day(4)),
+            try await makeTask(planned: 0, due: day(0)),
+            try await makeTask(planned: nil, due: day(-1))
+        ]
+        let before = try await reader.movableTasks(ids: ids)
+        let result = try await move.perform(.unschedule, taskIDs: ids, now: now)
+        let unscheduled = try await reader.movableTasks(ids: ids)
+        XCTAssertEqual(unscheduled.map(\.state.dueDate), [day(4), nil, nil])
+        XCTAssertEqual(unscheduled.map(\.planning.planningDay), [nil, nil, nil])
+        try await move.undo(result)
+        let after = try await reader.movableTasks(ids: ids)
+        XCTAssertEqual(after, before)
+    }
+
     func testDeletingIsUndoable() async throws {
         let id = try await makeTask(planned: 0, due: nil)
         let before = try await reader.movableTasks(ids: [id])
@@ -146,6 +229,16 @@ final class MoveTaskUseCaseTests: XCTestCase {
 
     private func day(_ offset: Int) -> Date {
         calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: Date())!)
+    }
+
+    private func makeBlock(for taskID: UUID?, at start: Date) async throws {
+        try await planning.saveTimeBlock(
+            InternalTimeBlock(title: "Pay rent", startAt: start, endAt: start.addingTimeInterval(60 * 60), taskID: taskID)
+        )
+    }
+
+    private func blocks() async throws -> [InternalTimeBlock] {
+        try await planning.fetchTimeBlocks(from: .distantPast, to: .distantFuture)
     }
 
     private func makeTask(planned: Int?, due: Date?, start: Date? = nil, moveCount: Int = 0) async throws -> UUID {

@@ -53,7 +53,7 @@ struct MoveOptions: Equatable, Sendable {
             }
         }
         let more = MoveSecondaryAction.allCases.filter { action in
-            action == .keepAsIs || open.contains { action.changes($0, calendar: calendar) }
+            action == .keepAsIs || open.contains { action.changes($0, now: now, calendar: calendar) }
         }
         return MoveOptions(rows: rows, more: more)
     }
@@ -113,10 +113,13 @@ enum MoveSecondaryAction: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Whether running it would alter this task at all.
-    func changes(_ task: MovableTask, calendar: Calendar) -> Bool {
+    /// Whether running it would alter this task at all. A deadline that has
+    /// arrived keeps a task on today's lists, so Unschedule clears that too.
+    func changes(_ task: MovableTask, now: Date, calendar: Calendar) -> Bool {
         switch self {
-        case .unschedule: task.day(calendar: calendar) != nil
+        case .unschedule:
+            task.day(calendar: calendar) != nil
+                || TaskMoveRule(now: now, calendar: calendar).hasArrived(task.state.dueDate)
         case .keepAsIs: false
         case .waiting: task.planning.availability != .waiting
         case .paused: task.planning.availability != .paused

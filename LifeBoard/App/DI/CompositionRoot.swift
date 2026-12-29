@@ -428,6 +428,8 @@ extension AppBootstrapCoordinator {
             habitPolicies: { try await track.fetchHabitResiliencePolicies() }
         )
         try compatibilityRoot.assertV3RuntimeReady()
+        // Eva, Rescue, Home replan and reschedule move tasks through one use case.
+        compatibilityRoot.useCaseCoordinator.routeMoves(container: container)
 
         guard let notificationService = compatibilityRoot.notificationService else {
             throw BootstrapFailure.dependencyGraph()

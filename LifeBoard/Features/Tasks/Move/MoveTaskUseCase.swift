@@ -21,15 +21,19 @@ struct MoveTaskUseCase: Sendable {
 
     private let reader: any MovableTaskReading
     private let ledger: any PlanningMutationRepository
-    private let calendar: Calendar
+    /// Where the time blocks made for a task live. Without it blocks stay put.
+    private let blocks: (any InternalTimeBlockRepository)?
+    let calendar: Calendar
 
     init(
         reader: any MovableTaskReading,
         ledger: any PlanningMutationRepository,
+        blocks: (any InternalTimeBlockRepository)? = nil,
         calendar: Calendar = .current
     ) {
         self.reader = reader
         self.ledger = ledger
+        self.blocks = blocks
         self.calendar = calendar
     }
 
@@ -37,8 +41,15 @@ struct MoveTaskUseCase: Sendable {
         try await reader.movableTasks(ids: unique(ids))
     }
 
-    /// Finished tasks, and tasks already there, are left alone.
-    func move(taskIDs: [UUID], to destination: MoveDestination, now: Date = Date()) async throws -> MoveResult {
+    /// Finished tasks, and tasks already there, are left alone. Rescue and Eva
+    /// pass `settlesInPlace`, so "Today" also brings along the old deadline of a
+    /// task that is already planned for today.
+    func move(
+        taskIDs: [UUID],
+        to destination: MoveDestination,
+        settlesInPlace: Bool = false,
+        now: Date = Date()
+    ) async throws -> MoveResult {
         let destination = destination.resolved(now: now, calendar: calendar)
         let rule = TaskMoveRule(now: now, calendar: calendar)
         var nextStart: Date?
@@ -52,7 +63,7 @@ struct MoveTaskUseCase: Sendable {
                 target = .laterToday(start: start)
                 nextStart = start.addingTimeInterval(task.duration)
             }
-            let changes = rule.mutations(moving: task, to: target)
+            let changes = rule.mutations(moving: task, to: target, settlesInPlace: settlesInPlace)
             guard changes.isEmpty == false else { continue }
             mutations += changes
             moved.append(task.id)
@@ -60,7 +71,8 @@ struct MoveTaskUseCase: Sendable {
         let text = destination.receiptText(count: moved.count, now: now, calendar: calendar)
         return try await commit(
             mutations, taskIDs: moved, text: text,
-            event: destination == .alreadyDone ? .completed : .rescheduled
+            event: destination == .alreadyDone ? .completed : .rescheduled,
+            now: now
         )
     }
 
@@ -68,13 +80,14 @@ struct MoveTaskUseCase: Sendable {
     func perform(_ action: MoveSecondaryAction, taskIDs: [UUID], now: Date = Date()) async throws -> MoveResult {
         let rule = TaskMoveRule(now: now, calendar: calendar)
         let affected = try await tasks(ids: taskIDs).filter {
-            $0.isComplete == false && action.changes($0, calendar: calendar)
+            $0.isComplete == false && action.changes($0, now: now, calendar: calendar)
         }
         return try await commit(
             affected.flatMap { rule.mutations(performing: action, on: $0) },
             taskIDs: affected.map(\.id),
             text: action.receiptText(count: affected.count),
-            event: action == .delete ? .deleted : .updated
+            event: action == .delete ? .deleted : .updated,
+            now: now
         )
     }
 
@@ -88,13 +101,23 @@ struct MoveTaskUseCase: Sendable {
         _ mutations: [PlanMutation],
         taskIDs: [UUID],
         text: String,
-        event: HomeTaskMutationEvent
+        event: HomeTaskMutationEvent,
+        now: Date
     ) async throws -> MoveResult {
         guard mutations.isEmpty == false else { return .unchanged }
-        let receipt = try await ledger.prepare(.batch(mutations), source: Self.receiptSource, summary: text)
+        let change = PlanMutation.batch(mutations + (try await blocksFollowing(mutations, now: now)))
+        let receipt = try await ledger.prepare(change, source: Self.receiptSource, summary: text)
         try await ledger.apply(receiptID: receipt.id)
         announce(event, taskIDs: taskIDs)
         return MoveResult(receiptID: receipt.id, receiptText: text, taskIDs: taskIDs)
+    }
+
+    /// The time blocks that change day with their task, for the same receipt.
+    func blocksFollowing(_ mutations: [PlanMutation], now: Date) async throws -> [PlanMutation] {
+        guard let blocks,
+              let range = PlanBlocksFollowTasks.searchRange(for: mutations, now: now, calendar: calendar) else { return [] }
+        let found = try await blocks.fetchTimeBlocks(from: range.start, to: range.end)
+        return PlanBlocksFollowTasks.mutations(following: mutations, blocks: found, now: now, calendar: calendar)
     }
 
     /// Home, reminders and widgets reload on this; the ledger alone is silent.
@@ -119,10 +142,21 @@ struct TaskMoveRule: Sendable {
     let now: Date
     let calendar: Calendar
 
-    /// Empty when the task is already there.
-    func mutations(moving task: MovableTask, to destination: MoveDestination) -> [PlanMutation] {
+    /// Empty when the task is already there, unless `settlesInPlace` finds a
+    /// deadline that has arrived and is behind that day. That is not a move, so
+    /// the move count stays.
+    func mutations(
+        moving task: MovableTask,
+        to destination: MoveDestination,
+        settlesInPlace: Bool = false
+    ) -> [PlanMutation] {
         var after = task
-        switch destination.resolved(now: now, calendar: calendar) {
+        let destination = destination.resolved(now: now, calendar: calendar)
+        if settlesInPlace, let day = day(of: destination), task.isPlanned(on: day, calendar: calendar) {
+            settleDeadline(&after, on: day)
+            return after.state == task.state ? [] : difference(from: task, to: after)
+        }
+        switch destination {
         case .today:
             guard place(&after, on: now) else { return [] }
         case .tomorrow:
@@ -146,14 +180,21 @@ struct TaskMoveRule: Sendable {
         return difference(from: task, to: after)
     }
 
+    /// Today or earlier. A deadline still ahead is a fact a move never changes.
+    func hasArrived(_ deadline: Date?) -> Bool {
+        guard let deadline else { return false }
+        return calendar.startOfDay(for: deadline) <= calendar.startOfDay(for: now)
+    }
+
     func mutations(performing action: MoveSecondaryAction, on task: MovableTask) -> [PlanMutation] {
-        guard action.changes(task, calendar: calendar) else { return [] }
+        guard action.changes(task, now: now, calendar: calendar) else { return [] }
         var after = task
         switch action {
         case .keepAsIs: return []
         case .unschedule:
             after.planning.planningDay = nil
             clearTime(&after)
+            clearArrivedDeadline(&after)
         case .waiting: after.planning.availability = .waiting
         case .paused: after.planning.availability = .paused
         case .delete:
@@ -178,10 +219,7 @@ struct TaskMoveRule: Sendable {
                 clearTime(&task)
             }
         }
-        if let due = task.state.dueDate {
-            let moved = time(of: due, on: date)
-            settleDeadline(&task, movingTo: moved >= now ? moved : calendar.startOfDay(for: date))
-        }
+        settleDeadline(&task, on: date)
         return true
     }
 
@@ -203,18 +241,42 @@ struct TaskMoveRule: Sendable {
     }
 
     /// Off every day. A "must do" or a pin would keep it on top of a list
-    /// nobody plans from.
+    /// nobody plans from, and a deadline that has arrived would keep it reading
+    /// as due. One still ahead stays.
     private func rest(_ task: inout MovableTask, as disposition: UnscheduledDisposition) {
         task.planning.planningDay = nil
         task.planning.unscheduledDisposition = disposition
         task.planning.commitmentLevel = .standard
         task.planning.pinOrder = nil
         clearTime(&task)
+        clearArrivedDeadline(&task)
+    }
+
+    private func clearArrivedDeadline(_ task: inout MovableTask) {
+        guard hasArrived(task.state.dueDate) else { return }
+        task.state.dueDate = nil
+        task.state.isAllDay = false
     }
 
     private func clearTime(_ task: inout MovableTask) {
         task.state.scheduledStartAt = nil
         task.state.scheduledEndAt = nil
+    }
+
+    /// The deadline keeps its time of day, unless that has gone by.
+    private func settleDeadline(_ task: inout MovableTask, on date: Date) {
+        guard let due = task.state.dueDate else { return }
+        let moved = time(of: due, on: date)
+        settleDeadline(&task, movingTo: moved >= now ? moved : calendar.startOfDay(for: date))
+    }
+
+    private func day(of destination: MoveDestination) -> Date? {
+        switch destination {
+        case .today: now
+        case .tomorrow: calendar.date(byAdding: .day, value: 1, to: now)
+        case .day(let date): date
+        case .laterToday, .someday, .letGo, .alreadyDone: nil
+        }
     }
 
     /// A deadline still ahead stays; one that has arrived moves along.

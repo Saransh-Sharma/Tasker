@@ -115,7 +115,7 @@ struct DayCloseRoute: View {
         .navigationTitle(mode == .close ? "Close the day" : "Start the day")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("dayClose.root")
-        .task { await store.load() }
+        .modifier(DayCloseLoading(store: store))
         // The one-shot night handoff. Its documented role, and the reason no new
         // shader was needed for the closing moment.
         .lifeboardDaypartCrossDissolve(trigger: closeTrigger, daypart: .night)

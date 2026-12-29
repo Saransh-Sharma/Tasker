@@ -2,21 +2,13 @@ import Foundation
 
 extension HomeLifeOSProjectionStore {
     /// Moves tasks to Someday in one change, so one Undo brings all of them
-    /// back exactly as they were.
+    /// back exactly as they were. A deadline that has arrived is cleared; it
+    /// would keep asking.
     func setAside(_ tasks: [PlanningTaskSummary]) async -> Bool {
         guard let planningRepository, tasks.isEmpty == false else { return false }
-        let changes = tasks.map { task -> PlanMutation in
-            var after = task.metadata
-            after.unscheduledDisposition = .someday
-            after.planningDay = nil
-            after.updatedAt = Date()
-            return .saveTaskMetadata(before: task.metadata, after: after)
-        }
         do {
-            let receipt = try await planningRepository.prepare(
-                PlanMutation.batch(changes), source: "home.welcomeBack", summary: "Set aside \(tasks.count) tasks")
-            try await planningRepository.apply(receiptID: receipt.id)
-            setAsideReceiptID = receipt.id
+            let result = try await planningRepository.moveTasks.move(taskIDs: tasks.map(\.id), to: .someday)
+            setAsideReceiptID = result.receiptID
             mutationRevision &+= 1
             await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
             return true
