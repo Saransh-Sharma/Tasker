@@ -5336,14 +5336,14 @@ final class LifeOSFoundationContractTests: XCTestCase {
         }
     }
 
-    func testQuickCaptureSavesInPlaceOnlyForTypedConfidentTasks() {
+    func testQuickCaptureSavesInPlaceOnlyForConfidentTasks() {
         let structured = TaskCaptureParser.parse("Dentist fri 3pm")
         XCTAssertTrue(QuickCaptureSavePolicy.canSaveInPlace(
             CaptureSeed(rawText: "Dentist fri 3pm", parsedCapture: structured, inputSource: .typed)
         ))
-        XCTAssertFalse(QuickCaptureSavePolicy.canSaveInPlace(
+        XCTAssertTrue(QuickCaptureSavePolicy.canSaveInPlace(
             CaptureSeed(rawText: "Dentist fri 3pm", parsedCapture: structured, inputSource: .dictated)
-        ), "Dictation reviews in the editor")
+        ), "Dictation is reviewed in the field")
 
         let verbOnly = TaskCaptureParser.parse("buy milk")
         XCTAssertTrue(QuickCaptureSavePolicy.canSaveInPlace(

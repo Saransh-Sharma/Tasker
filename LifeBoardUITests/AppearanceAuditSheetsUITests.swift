@@ -121,7 +121,7 @@ final class AppearanceAuditSheetsUITests: XCTestCase {
     }
 
     func testSettingsCategories() {
-        let categories = ["planAndOrganize", "calendarAndHealth", "eva", "reminders", "lookAndFeel", "dataAndHelp"]
+        let categories = ["eva", "reminders", "calendar", "health", "planAndOrganize", "lookAndFeel", "privacyAndData", "help", "advanced"]
         for appearance in appearances {
             let app = launch(appearance: appearance, seeds: [.testSeedEstablishedWorkspace])
             app.launchArguments.append("-LIFEBOARD_TEST_OPEN_SETTINGS")

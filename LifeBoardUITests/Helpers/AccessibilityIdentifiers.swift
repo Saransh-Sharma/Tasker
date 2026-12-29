@@ -137,30 +137,17 @@ enum AccessibilityIdentifiers {
         static let customDateChip = "lifeboard.datePicker.customDateChip"
     }
 
-    // MARK: - Task Detail Screen
-
-    enum TaskDetail {
-        static let view = "taskDetail.view"
-        static let titleField = "taskDetail.titleField"
-        static let descriptionField = "taskDetail.descriptionField"
-        static let priorityControl = "taskDetail.priorityControl"
-        static let projectLabel = "taskDetail.projectLabel"
-        static let completeButton = "taskDetail.completeButton"
-        static let deleteButton = "taskDetail.deleteButton"
-        static let closeButton = "taskDetail.closeButton"
-        static let dueChip = "taskDetail.chip.due"
-        static let stepsDisclosure = "taskDetail.disclosure.steps"
-        static let detailsDisclosure = "taskDetail.disclosure.details"
-        static let relationshipsDisclosure = "taskDetail.disclosure.relationships"
-        static let contextDisclosure = "taskDetail.disclosure.context"
-    }
-
     // MARK: - Settings Screen
 
     enum Settings {
         static let navigationBar = "Settings"
         static let doneButton = "Done"
-        static let heroCard = "settings.hero.card"
+        /// Search sits above the nine rows of the hub.
+        static let searchField = "settings.search.field"
+        static let categoryGroup = "settings.categoryGroup"
+        /// A hub row: `eva`, `reminders`, `calendar`, `health`, `planAndOrganize`,
+        /// `lookAndFeel`, `privacyAndData`, `help`, `advanced`.
+        static func category(_ route: String) -> String { "settings.category.\(route)" }
         static let lifeManagementRow = "settings.workspace.lifeManagement.row"
         static let aiAssistantRow = "settings.aiAssistant.row"
         static let calendarAccessRow = "settings.calendar.access.row"
@@ -172,7 +159,6 @@ enum AccessibilityIdentifiers {
         static let timelineAnchorsCard = "settings.timeline.anchors.card"
         static let timelineRiseAndShinePicker = "settings.timeline.riseAndShine.picker"
         static let timelineWindDownPicker = "settings.timeline.windDown.picker"
-        static let decorativeButtonEffectsCard = "settings.appearance.decorativeButtonEffects.card"
         static let decorativeButtonEffectsToggle = "settings.appearance.decorativeButtonEffects.toggle"
         static let appVersionRow = "settings.appVersionRow"
         static let onboardingRestartButton = "settings.onboarding.restartButton"
@@ -229,11 +215,8 @@ enum AccessibilityIdentifiers {
         static let contextPrimary = "habitDetail.context.primary"
         static let contextSecondary = "habitDetail.context.secondary"
         static let detailsDisclosure = "habitDetail.detailsDisclosure"
-        static let helperText = "habitDetail.helperText"
-        static let currentStreakMetric = "habitDetail.metric.currentStreak"
         static let bestStreakMetric = "habitDetail.metric.bestStreak"
         static let totalCountMetric = "habitDetail.metric.totalCount"
-        static let completionRateMetric = "habitDetail.metric.completionRate"
         static func dayCell(_ dateStamp: String) -> String { "habitDetail.cell.\(dateStamp)" }
     }
 

@@ -51,11 +51,12 @@ class ThemeAndAppearanceTests: BaseUITest {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.lifeManagementRow].waitForExistence(timeout: 3), "Life Management row should exist")
-        XCTAssertTrue(app.staticTexts["Eva"].waitForExistence(timeout: 3), "AI Assistant row should exist")
-        XCTAssertTrue(settingsPage.heroCard.waitForExistence(timeout: 3), "Settings hero should exist")
-
+        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.category("eva")].waitForExistence(timeout: 3), "Eva row should exist")
+        XCTAssertTrue(settingsPage.searchField.waitForExistence(timeout: 3), "Settings search should exist")
         takeScreenshot(named: "workspace_settings_rows")
+
+        XCTAssertTrue(settingsPage.openCategory("planAndOrganize"), "Plan & areas should open")
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.lifeManagementRow].waitForExistence(timeout: 3), "Life Management row should exist")
     }
 
     // MARK: - Test 63: Theme Propagation Into Settings
@@ -66,9 +67,11 @@ class ThemeAndAppearanceTests: BaseUITest {
 
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should appear")
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.lifeManagementRow].waitForExistence(timeout: 3), "Workspace rows should remain visible in settings")
-        XCTAssertTrue(app.staticTexts["Eva"].waitForExistence(timeout: 3), "AI Assistant row should remain visible in settings")
+        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.category("eva")].waitForExistence(timeout: 3), "Eva row should remain visible in settings")
         takeScreenshot(named: "brand_surface_settings")
+        XCTAssertTrue(settingsPage.openCategory("planAndOrganize"), "Plan & areas should open")
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.lifeManagementRow].waitForExistence(timeout: 3), "Workspace rows should remain visible in settings")
+        XCTAssertTrue(settingsPage.returnToHub(), "Should return to Settings")
 
         homePage = settingsPage.tapDone()
         XCTAssertTrue(homePage.verifyIsDisplayed(), "Home should be displayed after closing settings")
@@ -141,11 +144,14 @@ class ThemeAndAppearanceTests: BaseUITest {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
 
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.lifeManagementRow].waitForExistence(timeout: 3), "Life Management setting should exist")
-        XCTAssertTrue(app.staticTexts["Eva"].waitForExistence(timeout: 3), "AI Assistant setting should exist")
-        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.onboardingRestartButton].waitForExistence(timeout: 3), "Guided Setup row should exist")
-
+        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.category("eva")].waitForExistence(timeout: 3), "Eva setting should exist")
         takeScreenshot(named: "theme_and_llm_settings_visibility")
+
+        XCTAssertTrue(settingsPage.openCategory("planAndOrganize"), "Plan & areas should open")
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.lifeManagementRow].waitForExistence(timeout: 3), "Life Management setting should exist")
+        XCTAssertTrue(settingsPage.returnToHub(), "Should return to Settings")
+        XCTAssertTrue(settingsPage.openCategory("help"), "Help should open")
+        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.onboardingRestartButton].waitForExistence(timeout: 3), "Replay setup row should exist")
     }
 
     func testThemePropagationAcrossHomeAddTaskSettingsAndLLM() throws {
@@ -164,13 +170,14 @@ class ThemeAndAppearanceTests: BaseUITest {
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
         takeScreenshot(named: "theme_surface_settings")
 
-        if settingsPage.verifyAIAssistantRowExists() {
-            settingsPage.navigateToAIAssistant()
-            let llmNav = app.navigationBars["Eva"]
-            XCTAssertTrue(llmNav.waitForExistence(timeout: 3) || app.navigationBars.firstMatch.exists, "LLM settings should be displayed")
-            takeScreenshot(named: "theme_surface_llm")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-        }
+        XCTAssertTrue(settingsPage.openCategory("advanced"), "Advanced should open")
+        settingsPage.navigateToAIAssistant()
+        XCTAssertTrue(
+            app.descendants(matching: .any)[AccessibilityIdentifiers.LLMSettings.view].waitForExistence(timeout: 8),
+            "LLM settings should be displayed"
+        )
+        takeScreenshot(named: "theme_surface_llm")
+        XCTAssertTrue(settingsPage.returnToHub(), "Should return to Settings")
 
         homePage = settingsPage.tapDone()
         XCTAssertTrue(homePage.verifyIsDisplayed(), "Home should be displayed after closing settings")

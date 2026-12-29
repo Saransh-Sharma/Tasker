@@ -131,10 +131,9 @@ final class ChatCompletedChromeUITests: BaseUITest {
         let emptyState = app.descendants(matching: .any)["chat.emptyState.container"]
         let composer = app.descendants(matching: .any)["chat.composer.container"]
         let structuredComposer = app.descendants(matching: .any)["eva.structured.composer"]
-        let navTitle = app.descendants(matching: .any)["chat.nav.title"]
         let emptyGreeting = app.staticTexts["Hi there"]
         let predicate = NSPredicate { _, _ in
-            emptyState.exists || composer.exists || structuredComposer.exists || navTitle.exists || emptyGreeting.exists
+            emptyState.exists || composer.exists || structuredComposer.exists || emptyGreeting.exists
         }
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: app)
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed

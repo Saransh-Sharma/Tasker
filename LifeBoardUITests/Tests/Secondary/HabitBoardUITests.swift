@@ -103,10 +103,6 @@ final class HabitBoardUITests: BaseUITest {
             app.staticTexts[AccessibilityIdentifiers.HabitDetail.contextSecondary].waitForExistence(timeout: 3),
             "Context secondary text should remain visible at large text sizes"
         )
-        XCTAssertTrue(
-            app.staticTexts[AccessibilityIdentifiers.HabitDetail.helperText].waitForExistence(timeout: 3),
-            "Calendar helper text should remain visible at large text sizes"
-        )
     }
 
     func testHabitBoardRowTapOpensHabitDetail() throws {
@@ -134,12 +130,12 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertTrue(grid.waitForExistence(timeout: 3), "Habit detail should expose the streak grid")
 
         XCTAssertTrue(
-            app.otherElements[AccessibilityIdentifiers.HabitDetail.currentStreakMetric].waitForExistence(timeout: 3),
-            "Habit detail should show current streak metadata below the grid"
+            app.descendants(matching: .any)[AccessibilityIdentifiers.HabitDetail.bestStreakMetric].waitForExistence(timeout: 3),
+            "Habit detail should show the best streak below the grid"
         )
         XCTAssertTrue(
-            app.otherElements[AccessibilityIdentifiers.HabitDetail.completionRateMetric].waitForExistence(timeout: 3),
-            "Habit detail should show completion rate metadata below the grid"
+            app.descendants(matching: .any)[AccessibilityIdentifiers.HabitDetail.totalCountMetric].waitForExistence(timeout: 3),
+            "Habit detail should show the total below the grid"
         )
 
         let todayCell = app.buttons[AccessibilityIdentifiers.HabitDetail.dayCell(Self.accessibilityStamp(Date()))]
@@ -166,7 +162,11 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertTrue(todayCell.waitForExistence(timeout: 5), "Today's habit cell should exist in the detail grid")
         XCTAssertTrue(waitForElementToBeHittable(todayCell, timeout: 3))
 
+        // A tap opens the day's answers; picking one saves it.
         todayCell.tap()
+        let skipped = app.buttons["Skipped"]
+        XCTAssertTrue(skipped.waitForExistence(timeout: 3), "A day should offer its answers")
+        skipped.tap()
 
         XCTAssertTrue(detailView.waitForExistence(timeout: 5), "Habit detail should remain visible after mutating a day")
         XCTAssertTrue(grid.waitForExistence(timeout: 5), "Streak grid should remain mounted after day mutation")

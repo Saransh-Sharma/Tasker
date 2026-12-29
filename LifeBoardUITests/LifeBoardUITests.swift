@@ -259,16 +259,23 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertLessThan(mode.frame.height, 80, "Smart should fit without splitting its last letter.")
         dismissDisplayPanel(in: app)
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let badge = app.buttons["eva.privacy.badge"]
-        XCTAssertTrue(badge.waitForExistence(timeout: 8))
+        // Where Eva runs and what she sees moved from a badge to her "…" menu.
+        let evaMore = app.buttons["foundation.more.eva"]
+        XCTAssertTrue(evaMore.waitForExistence(timeout: 8))
         let card = app.descendants(matching: .any)["chat.cloudAccess.card"].firstMatch
         if card.waitForExistence(timeout: 3) {
-            XCTAssertLessThanOrEqual(badge.frame.maxY, card.frame.minY + 1)
+            XCTAssertLessThanOrEqual(evaMore.frame.maxY, card.frame.minY + 1)
         }
-        XCTAssertTrue(badge.isHittable)
-        badge.tap()
-        XCTAssertTrue(badge.waitForExistence(timeout: 4))
-        badge.tap()
+        XCTAssertTrue(evaMore.isHittable)
+        evaMore.tap()
+        XCTAssertTrue(app.buttons["Sharing"].waitForExistence(timeout: 4), "Eva's menu must offer what she may use.")
+        let review = app.buttons["chat.emptyState.reviewContext"]
+        XCTAssertTrue(review.waitForExistence(timeout: 4))
+        review.tap()
+        let closeReview = app.buttons["chat.contextSettings.close"]
+        XCTAssertTrue(closeReview.waitForExistence(timeout: 8), "What Eva sees must open from her menu.")
+        closeReview.tap()
+        XCTAssertTrue(waitForElementToDisappear(closeReview, timeout: 5))
         _ = assertFoundationEvaRestingLayout(in: app)
         attachScreenshot(named: "Eva privacy and composer at accessibility XXXL")
     }
@@ -354,12 +361,15 @@ class LifeBoardUITests: XCTestCase {
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
         let (composer, _) = assertFoundationEvaRestingLayout(in: app)
         let keyboard = app.keyboards.firstMatch
-        let guide = app.buttons["eva.structured.help"]
-        XCTAssertTrue(guide.waitForExistence(timeout: 5), "Eva's empty state needs its guide.")
+        let more = app.buttons["foundation.more.eva"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "Eva's header needs its menu.")
 
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-        XCTAssertTrue(guide.isHittable, "The guide must stay reachable while typing.")
+        XCTAssertTrue(more.isHittable, "The menu must stay reachable while typing.")
+        more.tap()
+        let guide = app.buttons["eva.structured.help"]
+        XCTAssertTrue(guide.waitForExistence(timeout: 5), "Eva's menu needs the guide.")
         guide.tap()
         XCTAssertTrue(
             app.descendants(matching: .any)["eva.guide.sheet"].waitForExistence(timeout: 5),
@@ -385,7 +395,7 @@ class LifeBoardUITests: XCTestCase {
 
         // Move one card at a time through the unobscured reading area.
         // The gap just above the composer is outside the scroll view.
-        let top = app.buttons["eva.privacy.badge"].frame.maxY + 12
+        let top = app.buttons["foundation.more.eva"].frame.maxY + 12
         let bottom = composer.frame.minY - 72
         let start = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: app.frame.width / 2, dy: bottom))
@@ -440,7 +450,10 @@ class LifeBoardUITests: XCTestCase {
         composer.tap()
         composer.typeText("Keep my notes")
         for action in ["Keep draft", "Replace draft"] {
-            app.buttons["eva.structured.help"].tap()
+            app.buttons["foundation.more.eva"].tap()
+            let guide = app.buttons["eva.structured.help"]
+            XCTAssertTrue(guide.waitForExistence(timeout: 5))
+            guide.tap()
             let sheet = app.descendants(matching: .any)["eva.guide.sheet"]
             XCTAssertTrue(sheet.waitForExistence(timeout: 5))
             let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "eva.guide.prompt.")).firstMatch
@@ -1194,6 +1207,7 @@ class LifeBoardUITests: XCTestCase {
         let policy = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "track.habit.resilience.")
         ).firstMatch
+        scrollUntilVisible(policy, in: app) // "All habits" now sits above the list.
         XCTAssertTrue(policy.waitForExistence(timeout: 12), "The canonical seeded habit should expose a resilience policy.")
         scrollUntilHittable(policy, in: app)
         policy.tap()
@@ -1396,16 +1410,18 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)["track.hydration.composer"].waitForExistence(timeout: 8)
         )
-        app.buttons["Bottle, 500 mL"].tap()
+        // One tap logs; the sheet stays open with its receipt until Close (T30).
         XCTAssertTrue(app.buttons["Add 500 mL"].waitForExistence(timeout: 4))
-        attachScreenshot(named: "Hydration Composer 500 mL")
         app.buttons["Add 500 mL"].tap()
+        XCTAssertTrue(app.staticTexts["Added 500 mL of water"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "Hydration Composer 500 mL")
+        app.navigationBars.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(
             waitForElementToDisappear(
                 app.descendants(matching: .any)["track.hydration.composer"],
                 timeout: 5
             ),
-            "The hydration composer should dismiss only after the log is committed."
+            "Close should dismiss the water sheet."
         )
     }
 
@@ -1992,8 +2008,9 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(water.waitForExistence(timeout: 4), "The template row leads the composer")
         water.tap()
         XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "8 glasses a day")).firstMatch.waitForExistence(timeout: 4),
-            "The living preview reads the target back"
+            app.buttons.matching(NSPredicate(format: "identifier == %@ AND value == %@", "addHabit.amount", "8 glasses a day"))
+                .firstMatch.waitForExistence(timeout: 4),
+            "How much reads the template's target back"
         )
         keepScreenshot(app, named: "add-habit-water-template")
         let create = app.buttons["addHabit.createButton"].exists

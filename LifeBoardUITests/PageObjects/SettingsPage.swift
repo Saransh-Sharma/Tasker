@@ -32,8 +32,8 @@ class SettingsPage {
         return app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.aiAssistantRow]
     }
 
-    var heroCard: XCUIElement {
-        return app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.heroCard]
+    var searchField: XCUIElement {
+        return app.textFields[AccessibilityIdentifiers.Settings.searchField]
     }
 
     var appVersionRow: XCUIElement {
@@ -62,10 +62,10 @@ class SettingsPage {
 
     /// Open a Settings category from the hub (`settings.category.<route>`):
     /// the hub lists categories, and rows such as the calendar controls live
-    /// inside "Calendar & Health".
+    /// inside "Calendar".
     @discardableResult
     func openCategory(_ route: String, timeout: TimeInterval = 5) -> Bool {
-        let category = app.descendants(matching: .any)["settings.category.\(route)"]
+        let category = app.buttons[AccessibilityIdentifiers.Settings.category(route)]
         guard category.exists || category.waitForExistence(timeout: timeout) else { return false }
         category.tap()
         return true
@@ -87,21 +87,29 @@ class SettingsPage {
         return navigationBar.waitForExistence(timeout: timeout)
     }
 
-    /// Navigate to Life Management
+    /// Navigate to Life Management, on the "Plan & areas" page.
     func navigateToLifeManagement() {
+        if lifeManagementRow.exists == false {
+            openCategory("planAndOrganize")
+        }
+        _ = lifeManagementRow.waitForExistence(timeout: 5)
         lifeManagementRow.tap()
     }
 
-    /// Navigate to AI Assistant settings
+    /// Navigate to "All Eva settings", on the "Advanced" page.
     func navigateToAIAssistant() {
+        if aiAssistantRow.exists == false {
+            openCategory("advanced")
+        }
+        _ = aiAssistantRow.waitForExistence(timeout: 5)
         aiAssistantRow.tap()
     }
 
     /// Backward-compatible alias for older tests.
     @discardableResult
     func navigateToProjectManagement() -> ProjectManagementPage {
-        // Life Management lives in the Workspace section of the "Plan &
-        // Organize" category; the hub lists categories, not the rows in them.
+        // Life Management lives on the "Plan & areas" page; the hub lists
+        // pages, not the rows in them.
         if lifeManagementRow.waitForExistence(timeout: 1) == false {
             openCategory("planAndOrganize", timeout: 3)
         }
@@ -139,9 +147,9 @@ class SettingsPage {
         return aiAssistantRow.exists
     }
 
-    /// Backward-compatible alias for older tests.
+    /// A row of its own for projects, apart from Life management.
     func verifyProjectManagementRowExists() -> Bool {
-        return lifeManagementRow.exists
+        return app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Project")).firstMatch.exists
     }
 
     /// Backward-compatible alias for older tests.

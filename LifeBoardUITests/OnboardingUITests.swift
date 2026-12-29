@@ -25,11 +25,9 @@ final class LifeWeaveOnboardingUITests: BaseUITest {
         try requireFlow()
 
         XCTAssertTrue(step("arrival").waitForExistence(timeout: 10))
-        XCTAssertFalse(primary.isEnabled, "the primary must not act before an intent is picked")
-        XCTAssertEqual(primary.label, "Pick one")
+        // M33: choosing moves on by itself, so there is no button to press.
+        XCTAssertFalse(primary.exists, "an unanswered first question offers only Set up later")
         app.buttons[AccessibilityIdentifiers.LifeWeave.intent("clarityToday")].firstMatch.tap()
-        XCTAssertEqual(primary.label, "Continue")
-        primary.tap()
 
         XCTAssertTrue(step("lifeAreas").waitForExistence(timeout: 10))
         XCTAssertEqual(primary.label, "Pick 2 more")
@@ -103,13 +101,13 @@ final class LifeWeaveOnboardingUITests: BaseUITest {
         try requireFlow()
         XCTAssertTrue(step("arrival").waitForExistence(timeout: 10))
         app.buttons[AccessibilityIdentifiers.LifeWeave.intent("reduceMentalLoad")].firstMatch.tap()
-        primary.tap()
 
         XCTAssertTrue(step("lifeAreas").waitForExistence(timeout: 10))
         app.buttons[AccessibilityIdentifiers.LifeWeave.back].tap()
 
         XCTAssertTrue(step("arrival").waitForExistence(timeout: 10))
         XCTAssertTrue(primary.isEnabled, "returning to a step must find the answer still there")
+        XCTAssertEqual(primary.label, "Continue")
     }
 
     /// The map is one semantic element, not a pile of decorative paths.
@@ -117,7 +115,6 @@ final class LifeWeaveOnboardingUITests: BaseUITest {
         try requireFlow()
         XCTAssertTrue(step("arrival").waitForExistence(timeout: 10))
         app.buttons[AccessibilityIdentifiers.LifeWeave.intent("clarityToday")].firstMatch.tap()
-        primary.tap()
         XCTAssertTrue(step("lifeAreas").waitForExistence(timeout: 10))
         let canvas = app.descendants(matching: .any)[AccessibilityIdentifiers.LifeWeave.canvas]
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
@@ -130,7 +127,6 @@ final class LifeWeaveOnboardingUITests: BaseUITest {
     private func walkToCapture() throws {
         XCTAssertTrue(step("arrival").waitForExistence(timeout: 10))
         app.buttons[AccessibilityIdentifiers.LifeWeave.intent("clarityToday")].firstMatch.tap()
-        primary.tap()
         XCTAssertTrue(step("lifeAreas").waitForExistence(timeout: 10))
         app.buttons[AccessibilityIdentifiers.LifeWeave.lifeArea("work-career")].firstMatch.tap()
         app.buttons[AccessibilityIdentifiers.LifeWeave.lifeArea("health-self")].firstMatch.tap()
@@ -225,7 +221,6 @@ final class SeamlessOnboardingUITests: BaseUITest {
         let intent = app.buttons[AccessibilityIdentifiers.LifeWeave.intent("clarityToday")].firstMatch
         XCTAssertTrue(intent.waitForExistence(timeout: 20))
         intent.tap()
-        primary.tap()
         app.buttons[AccessibilityIdentifiers.LifeWeave.lifeArea("work-career")].firstMatch.tap()
         app.buttons[AccessibilityIdentifiers.LifeWeave.lifeArea("health-self")].firstMatch.tap()
         primary.tap()
@@ -267,7 +262,6 @@ final class SeamlessOnboardingLargeTextUITests: BaseUITest {
         let intent = app.buttons[AccessibilityIdentifiers.LifeWeave.intent("clarityToday")].firstMatch
         XCTAssertTrue(intent.waitForExistence(timeout: 20))
         intent.tap()
-        primary.tap()
         for area in ["work-career", "health-self"] {
             let button = app.buttons[AccessibilityIdentifiers.LifeWeave.lifeArea(area)].firstMatch
             if !button.isHittable { app.swipeUp() }

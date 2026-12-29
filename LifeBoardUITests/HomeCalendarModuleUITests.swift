@@ -17,7 +17,7 @@ final class HomeCalendarModuleUITests: XCTestCase {
         let homePage = HomePage(app: app)
         let settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(timeout: 8))
-        XCTAssertTrue(settingsPage.openCategory("calendarAndHealth"), "Calendar settings live in the Calendar & Health category")
+        XCTAssertTrue(settingsPage.openCategory("calendar"), "Calendar settings live on the Calendar page")
 
         let accessRow = findInScrollableView(app: app, identifier: "settings.calendar.access.row", elementType: .any)
         let selectionRow = findInScrollableView(app: app, identifier: "settings.calendar.selection.row", elementType: .any)
@@ -43,7 +43,7 @@ final class HomeCalendarModuleUITests: XCTestCase {
         let homePage = HomePage(app: app)
         let settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(timeout: 8))
-        XCTAssertTrue(settingsPage.openCategory("calendarAndHealth"), "Calendar settings live in the Calendar & Health category")
+        XCTAssertTrue(settingsPage.openCategory("calendar"), "Calendar settings live on the Calendar page")
 
         let accessRow = findInScrollableView(app: app, identifier: "settings.calendar.access.row", elementType: .any)
         XCTAssertTrue(accessRow.exists)

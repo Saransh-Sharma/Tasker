@@ -386,12 +386,20 @@ final class AppStoreScreenshotUITests: BaseUITest {
         let areas = app.buttons["track.lens.areas"]
         try require(areas, timeout: 12, message: "Track did not expose Areas")
         try tap(areas)
+        // Areas is tiles only; the goals are behind theirs.
+        let goalsTile = app.buttons["track.areas.goals"]
+        scrollUntilVisible(goalsTile, maxSwipes: 6)
+        try requireVisible(goalsTile, timeout: 8, message: "Track did not expose the Goals tile")
+        try tap(goalsTile)
         let goal = app.descendants(matching: .any)
-            .matching(identifier: "track.goal.A7200000-0000-0000-0000-000000000001")
+            .matching(identifier: "goals.goal.A7200000-0000-0000-0000-000000000001")
             .firstMatch
         scrollUntilVisible(goal, maxSwipes: 10)
         try requireVisible(goal, timeout: 8, message: "The seeded launch goal was not visible")
-        XCTAssertTrue(app.staticTexts["Launch the partner experience calmly"].exists)
+        // The name is inside the button that opens the goal.
+        XCTAssertTrue(app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Launch the partner experience calmly")
+        ).firstMatch.exists)
         assertNoFixtureCopyIsVisible()
         saveScreenshot("08-track-goals-routines")
     }
@@ -681,15 +689,14 @@ final class AppStoreScreenshotUITests: BaseUITest {
         let emptyState = app.descendants(matching: .any)["chat.emptyState.container"]
         let standardComposer = app.descendants(matching: .any)["chat.composer.container"]
         let composer = app.descendants(matching: .any)["eva.structured.composer"]
-        let navTitle = app.descendants(matching: .any)["chat.nav.title"]
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if transcriptText.count > 0 || emptyGreeting.exists || emptyState.exists || standardComposer.exists || composer.exists || navTitle.exists {
+            if transcriptText.count > 0 || emptyGreeting.exists || emptyState.exists || standardComposer.exists || composer.exists {
                 return true
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
-        return transcriptText.count > 0 || emptyGreeting.exists || emptyState.exists || standardComposer.exists || composer.exists || navTitle.exists
+        return transcriptText.count > 0 || emptyGreeting.exists || emptyState.exists || standardComposer.exists || composer.exists
     }
 
     private func waitForRealisticHomeContent(timeout: TimeInterval) -> Bool {

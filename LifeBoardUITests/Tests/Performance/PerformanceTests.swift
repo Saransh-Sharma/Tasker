@@ -137,14 +137,12 @@ class PerformanceTests: BaseUITest {
             title.typeText("Composer performance")
             XCTAssertEqual(title.value as? String, "Composer performance")
 
-            let countType = app.buttons["track.goal.type.count"]
-            XCTAssertTrue(countType.waitForExistence(timeout: 2))
-            tapElement(countType)
-            composer.swipeUp()
+            // The composer asks for a name, a target and a date. The type is
+            // read from them, so there is none to choose first.
             let target = app.textFields["track.goal.target"]
             XCTAssertTrue(
                 target.waitForExistence(timeout: 2),
-                "Changing goal type should lazily reveal the target controls"
+                "The target should be there without choosing a type"
             )
             tapElement(target)
             XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 2))
@@ -173,10 +171,11 @@ class PerformanceTests: BaseUITest {
             let composer = app.descendants(matching: .any)["track.hydration.composer"]
             XCTAssertTrue(composer.waitForExistence(timeout: 2), "Hydration composer should present promptly")
 
-            let bottle = app.buttons["Bottle, 500 mL"]
+            // One tap logs, and the receipt says so (T30).
+            let bottle = app.buttons["Add 500 mL"]
             XCTAssertTrue(bottle.waitForExistence(timeout: 2))
             tapElement(bottle)
-            XCTAssertTrue(app.buttons["Add 500 mL"].waitForExistence(timeout: 2))
+            XCTAssertTrue(app.staticTexts["Added 500 mL of water"].waitForExistence(timeout: 2))
             composer.swipeUp()
 
             dismissComposer(identifier: "track.hydration.composer")
@@ -215,9 +214,6 @@ class PerformanceTests: BaseUITest {
                 title.typeText("Accessible goal")
                 XCTAssertEqual(title.value as? String, "Accessible goal")
 
-                let countType = app.buttons["track.goal.type.count"]
-                XCTAssertTrue(countType.waitForExistence(timeout: 2))
-                tapElement(countType)
                 composer.swipeUp()
                 XCTAssertTrue(
                     app.descendants(matching: .any)["track.goal.target"].waitForExistence(timeout: 2),
@@ -237,13 +233,12 @@ class PerformanceTests: BaseUITest {
         tapElement(mood)
         let moodComposer = app.descendants(matching: .any)["track.mood.composer"]
         XCTAssertTrue(moodComposer.waitForExistence(timeout: 2))
-        let happy = app.buttons["track.mood.choice.happy"]
+        let happy = app.buttons["journal.today.mood.happy"]
         XCTAssertTrue(happy.waitForExistence(timeout: 2))
         tapElement(happy)
-        XCTAssertTrue(happy.isSelected, "Mood selection should retain its native selected trait")
-        moodComposer.swipeUp()
-        XCTAssertTrue(app.buttons["track.mood.commit"].exists)
-        dismissComposer(identifier: "track.mood.composer")
+        // The tap saves and closes; energy is offered on the receipt (T30).
+        XCTAssertTrue(waitForElementToDisappear(moodComposer, timeout: 5))
+        XCTAssertTrue(app.buttons["Add energy"].waitForExistence(timeout: 5))
 
         let areas = app.buttons["track.lens.areas"]
         XCTAssertTrue(areas.waitForExistence(timeout: 2))
@@ -655,11 +650,12 @@ class PerformanceTests: BaseUITest {
         hydration.tap()
         let composer = app.descendants(matching: .any)["track.hydration.composer"].firstMatch
         XCTAssertTrue(composer.waitForExistence(timeout: 8))
-        let commit = app.descendants(matching: .any)["track.hydration.commit"].firstMatch
-        XCTAssertTrue(commit.waitForExistence(timeout: 5))
-        let save = commit.elementType == .button ? commit : commit.buttons.firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        save.tap()
+        // One tap logs; the sheet closes only when asked (T30).
+        let add = app.buttons["Add 250 mL"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        XCTAssertTrue(app.staticTexts["Added 250 mL of water"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Close"].firstMatch.tap()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: composer)
         XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 10), .completed)
         let updated = XCTNSPredicateExpectation(
@@ -669,7 +665,7 @@ class PerformanceTests: BaseUITest {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "Home after shared hydration capture"
         attachment.lifetime = .keepAlways
-        add(attachment)
+        self.add(attachment)
     }
 
     func testFoundationHomeAnimationOnScrollPerformance() throws {

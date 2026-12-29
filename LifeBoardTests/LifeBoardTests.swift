@@ -2797,7 +2797,6 @@ final class ArchitectureBoundaryTests: XCTestCase {
         let knownPreExistingViolations: Set<String> = [
             "WeeklyPlanningWorkspaceView.swift",
             "AppOnboardingCoordinator.swift",
-            "ChatHostViewController.swift",
             "HomeiPadShell.swift",
             "HomeTaskListWidgetSnapshotService.swift"
         ]
@@ -10073,7 +10072,7 @@ final class AddTaskViewModelAISuggestionPerformanceTests: XCTestCase {
             manageTagsUseCase: nil,
             gamificationEngine: nil,
             aiSuggestionService: aiSuggestionService,
-            isAISuggestionRefinementReady: { false }
+            isAISuggestionRefinementReady: { true } // Typing never sends the title; only askForSuggestion() does.
         )
 
         let expectation = expectation(description: "heuristic suggestion surfaced")
@@ -10136,10 +10135,17 @@ final class AddTaskViewModelAISuggestionPerformanceTests: XCTestCase {
         )
 
         let expectation = expectation(description: "latest refined suggestion wins")
-        viewModel.taskName = "draft weekly plan for team sync"
+        // Refining needs an ask: typing alone stays on the device.
+        MainActor.assumeIsolated {
+            viewModel.taskName = "draft weekly plan for team sync"
+            viewModel.askForSuggestion()
+        }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.72) {
-            viewModel.taskName = "call dentist after standup"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            MainActor.assumeIsolated {
+                viewModel.taskName = "call dentist after standup"
+                viewModel.askForSuggestion()
+            }
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
@@ -11484,9 +11490,9 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
         XCTAssertEqual(nightly?.title, "Close the day")
         XCTAssertEqual(
             nightly?.body,
-            "See what’s done and what’s left."
+            "1 left" // D33: today carries counts.
         )
-        XCTAssertEqual(nightly.map { calendar.component(.hour, from: $0.fireDate) }, 21)
+        XCTAssertEqual(nightly.map { calendar.component(.hour, from: $0.fireDate) }, 18)
         XCTAssertEqual(nightly.map { calendar.component(.minute, from: $0.fireDate) }, 0)
         XCTAssertEqual(
             nightly?.route,
@@ -11550,7 +11556,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
         let nightly = notificationService.scheduled.first(where: { $0.id == "daily.nightly.20260224" })
         XCTAssertEqual(
             nightly?.body,
-            "See what’s done and what’s left."
+            "1 done" // D33: today carries counts, never XP.
         )
     }
 
@@ -11580,7 +11586,7 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
         let nightly = notificationService.scheduled.first(where: { $0.id == "daily.nightly.20260224" })
         XCTAssertEqual(
             nightly?.body,
-            "See what’s done and what’s left."
+            "1 done" // D33: today carries counts, never XP.
         )
     }
 
@@ -12891,9 +12897,13 @@ final class XPExactPreviewParityTests: XCTestCase {
 @MainActor
 final class XPRewardPreviewCopyRegressionTests: XCTestCase {
     func testPrimaryTaskSurfacesDoNotUseCompletionRewardPreviewAPI() throws {
+        // The task editor replaced `TaskDetailScreen` as the task’s own page.
         let primaryTaskSurfaceFiles = [
-            "LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift",
-            "LifeBoard/Features/Tasks/UI/TaskDetailScreen+Sheets.swift"
+            "LifeBoard/Foundation/Navigation/TaskRouteView.swift",
+            "LifeBoard/Foundation/Navigation/TaskEditorRelationsSection.swift",
+            "LifeBoard/Features/Tasks/UI/Editor/TaskEditorChips.swift",
+            "LifeBoard/Features/Tasks/UI/Editor/TaskEditorSchedule.swift",
+            "LifeBoard/Features/Tasks/UI/Editor/TaskEditorMoreSection.swift"
         ]
 
         for relativePath in primaryTaskSurfaceFiles {
@@ -12919,8 +12929,11 @@ final class XPRewardPreviewCopyRegressionTests: XCTestCase {
 
     func testPrimaryTaskSurfacesDoNotUseRewardCopy() throws {
         let primaryTaskCopyFiles = [
-            "LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift",
-            "LifeBoard/Features/Tasks/UI/TaskDetailScreen+Sheets.swift",
+            "LifeBoard/Foundation/Navigation/TaskRouteView.swift",
+            "LifeBoard/Foundation/Navigation/TaskEditorRelationsSection.swift",
+            "LifeBoard/Features/Tasks/UI/Editor/TaskEditorChips.swift",
+            "LifeBoard/Features/Tasks/UI/Editor/TaskEditorSchedule.swift",
+            "LifeBoard/Features/Tasks/UI/Editor/TaskEditorMoreSection.swift",
             "LifeBoard/Features/Tasks/UI/TaskDetailComponents.swift"
         ]
 
@@ -14894,61 +14907,26 @@ final class HabitDetailViewModelHydrationTests: XCTestCase {
         XCTAssertEqual(fixture.projectRepository.getTaskCountCallCount, fixture.projectRepository.projectCount)
     }
 
-    func testMutateDayRefreshesReadOnlyDataWithoutLoadingEditorSupport() async {
+    // A tap on a day now names its answer (`HabitDayOption`), and the receipt
+    // replaced the mutation feedback.
+    func testAnsweringADayLeavesEditorSupportAloneAndKeepsAReceipt() async {
         let fixture = makeDetailFixture()
         fixture.occurrenceRepository.occurrences = [makePendingOccurrence(habitID: fixture.row.habitID, on: Date())]
-
         fixture.viewModel.loadIfNeeded()
         await waitUntil { fixture.viewModel.isLoading == false }
 
-        guard let todayCell = fixture.viewModel.detailCalendarWeeks
-            .flatMap(\.cells)
-            .first(where: { Calendar.current.isDateInToday($0.date) }) else {
-            XCTFail("Expected a today cell in the detail calendar")
-            return
-        }
+        let saved = await fixture.viewModel.set(.done, on: Date())
 
-        fixture.viewModel.mutateDay(todayCell)
-        await waitUntil { fixture.viewModel.isSaving == false && fixture.viewModel.isLoading == false }
-
-        XCTAssertEqual(fixture.readRepository.fetchDetailSummaryCallCount, 2)
+        XCTAssertTrue(saved)
+        XCTAssertNotNil(fixture.viewModel.logReceipt)
+        XCTAssertFalse(fixture.viewModel.isSaving)
         XCTAssertEqual(fixture.readRepository.fetchFilteredLibraryCallCount, 0)
-        XCTAssertEqual(fixture.readRepository.fetchHistoryCallCount, 2)
         XCTAssertEqual(fixture.lifeAreaRepository.fetchAllCallCount, 0)
         XCTAssertEqual(fixture.projectRepository.fetchAllProjectsCallCount, 0)
         XCTAssertEqual(fixture.projectRepository.getTaskCountCallCount, 0)
     }
 
-    func testMutateDayPublishesMutationFeedbackWithTargetState() async {
-        let fixture = makeDetailFixture()
-        fixture.occurrenceRepository.occurrences = [makePendingOccurrence(habitID: fixture.row.habitID, on: Date())]
-
-        fixture.viewModel.loadIfNeeded()
-        await waitUntil { fixture.viewModel.isLoading == false }
-
-        guard let todayCell = fixture.viewModel.detailCalendarWeeks
-            .flatMap(\.cells)
-            .first(where: { Calendar.current.isDateInToday($0.date) }) else {
-            XCTFail("Expected a today cell in the detail calendar")
-            return
-        }
-
-        fixture.viewModel.mutateDay(todayCell)
-        await waitUntil {
-            fixture.viewModel.isSaving == false
-                && fixture.viewModel.isLoading == false
-                && fixture.viewModel.mutationFeedback != nil
-        }
-
-        let feedback = try! XCTUnwrap(fixture.viewModel.mutationFeedback)
-        XCTAssertTrue(feedback.message.contains("Marked complete"))
-        XCTAssertEqual(feedback.haptic, .success)
-
-        fixture.viewModel.clearMutationFeedback()
-        XCTAssertNil(fixture.viewModel.mutationFeedback)
-    }
-
-    func testMutateDayReportsFailureWithoutSuccessFeedback() async {
+    func testAnsweringADayReportsFailureWithoutAReceipt() async {
         let fixture = makeDetailFixture()
         fixture.occurrenceRepository.occurrences = [makePendingOccurrence(habitID: fixture.row.habitID, on: Date())]
         fixture.occurrenceRepository.resolveError = NSError(
@@ -14959,15 +14937,10 @@ final class HabitDetailViewModelHydrationTests: XCTestCase {
         fixture.viewModel.loadIfNeeded()
         await waitUntil { fixture.viewModel.isLoading == false }
 
-        let todayCell = fixture.viewModel.detailCalendarWeeks
-            .flatMap(\.cells)
-            .first(where: { Calendar.current.isDateInToday($0.date) })!
-        var didSucceed: Bool?
-        fixture.viewModel.mutateDay(todayCell) { success in didSucceed = success }
-        await waitUntil { didSucceed != nil }
+        let saved = await fixture.viewModel.set(.done, on: Date())
 
-        XCTAssertEqual(didSucceed, false)
-        XCTAssertNil(fixture.viewModel.mutationFeedback)
+        XCTAssertFalse(saved)
+        XCTAssertNil(fixture.viewModel.logReceipt)
         XCTAssertEqual(fixture.viewModel.errorMessage, "Could not update day")
     }
 
