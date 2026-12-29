@@ -588,8 +588,7 @@ final class LifeMapOnboardingTests: XCTestCase {
                     createdTaskCount += 1
                     return request.toTaskDefinition(projectName: request.projectName)
                 },
-                fetchReflection: { _ in nil },
-                saveReflection: { $0 },
+                appendJournalEntry: { _, _ in },
                 saveWorkingHours: { _ in
                     if failWorkingHoursOnce {
                         failWorkingHoursOnce = false
@@ -708,8 +707,7 @@ final class LifeMapOnboardingTests: XCTestCase {
                 },
                 fetchTask: { _ in nil },
                 createTask: { $0.toTaskDefinition(projectName: $0.projectName) },
-                fetchReflection: { _ in nil },
-                saveReflection: { $0 },
+                appendJournalEntry: { _, _ in },
                 saveWorkingHours: { _ in workingHoursWrites += 1 },
                 fetchHomeLayout: { nil },
                 saveHomeLayout: { _ in
@@ -769,8 +767,7 @@ final class LifeMapOnboardingTests: XCTestCase {
                 updateLifeArea: { $0 },
                 fetchTask: { _ in nil },
                 createTask: { $0.toTaskDefinition(projectName: $0.projectName) },
-                fetchReflection: { _ in nil },
-                saveReflection: { $0 },
+                appendJournalEntry: { _, _ in },
                 saveWorkingHours: { _ in workingHoursWrites += 1 },
                 fetchHomeLayout: { existing },
                 saveHomeLayout: { saved = $0 }

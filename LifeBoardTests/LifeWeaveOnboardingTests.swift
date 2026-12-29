@@ -584,8 +584,7 @@ final class LifeWeaveRedesignTests: XCTestCase {
                 updateLifeArea: { $0 },
                 fetchTask: { _ in nil },
                 createTask: { $0.toTaskDefinition(projectName: $0.projectName) },
-                fetchReflection: { _ in nil },
-                saveReflection: { $0 },
+                appendJournalEntry: { _, _ in },
                 saveWorkingHours: { _ in },
                 fetchHomeLayout: { nil },
                 saveHomeLayout: { _ in }

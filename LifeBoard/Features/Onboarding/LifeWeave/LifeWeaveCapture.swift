@@ -21,18 +21,12 @@ extension LifeWeaveOnboardingModel {
 
     /// The destinations onboarding can honestly offer.
     ///
-    /// Task and Journal only, and deliberately not Note. `LifeMapCommitCoordinator`
-    /// writes both `.note` and `.journal` to the same `ReflectionNote` store,
-    /// while the rest of the product routes a note to Knowledge via
-    /// `KnowledgeStore.createNote` — so offering "Note" here promises a
-    /// destination onboarding does not actually write to.
-    ///
-    /// Routing it to Knowledge properly is the real fix, but `createNote`
-    /// requires a `selectedSpaceID` and returns nil without one, and a brand-new
-    /// workspace has no knowledge space yet. That would make the first capture —
-    /// the one write that must not fail — depend on space bootstrapping. Until
-    /// that exists, offering two truthful destinations beats offering three when
-    /// one of them is a lie.
+    /// Task and Journal only, and deliberately not Note. The commit writes a
+    /// task to the Inbox or an entry to today's journal day, while the rest of
+    /// the product keeps notes in Knowledge via `KnowledgeStore.createNote`.
+    /// That call needs a `selectedSpaceID`, and a brand-new workspace has no
+    /// knowledge space yet, so offering "Note" would promise a destination
+    /// onboarding cannot write to.
     static let offeredCaptureKinds: [LifeMapCaptureKind] = [.task, .journal]
 
     /// Classifies the typed sentence and stages a **proposal**.
@@ -84,8 +78,8 @@ extension LifeWeaveOnboardingModel {
         switch resolution {
         case .captureDraft(let captureDraft):
             switch captureDraft.kind {
-            // A note and a journal entry land in the same store today, and the
-            // user is told "Journal" because that is where it goes.
+            // Onboarding offers no Note, so a note is kept as a journal entry
+            // and the user is told "Journal" because that is where it goes.
             case .note, .journal: kind = .journal
             default: kind = .task
             }
@@ -111,7 +105,8 @@ extension LifeWeaveOnboardingModel {
                 text: text,
                 kind: kind,
                 lifeAreaTemplateID: suggestedAreaID(for: text),
-                isReviewed: false
+                isReviewed: false,
+                parsed: OnboardingCapturePlan.parse(text)
             )
         )
     }

@@ -68,17 +68,20 @@ final class AppOnboardingCoordinator: NSObject {
                 },
                 createTask: { [weak self] request in
                     guard let self else { return request.toTaskDefinition(projectName: request.projectName) }
-                    return try await self.presentationDependencyContainer.coordinator.createTaskDefinition.executeAsync(request: request)
+                    return try await self.presentationDependencyContainer.coordinator.createTaskDefinition.executeAsync(
+                        request: request,
+                        scheduleIsIndependent: true
+                    )
                 },
-                fetchReflection: { [weak self] id in
-                    guard let self else { return nil }
-                    return try await self.presentationDependencyContainer.coordinator.reflectionNoteRepository
-                        .fetchNotesAsync(query: ReflectionNoteQuery(limit: 200))
-                        .first(where: { $0.id == id })
-                },
-                saveReflection: { [weak self] note in
-                    guard let self else { return note }
-                    return try await self.presentationDependencyContainer.coordinator.reflectionNoteRepository.saveNoteAsync(note)
+                appendJournalEntry: { id, text in
+                    guard let container = await MainActor.run(body: {
+                        (UIApplication.shared.delegate as? AppDelegate)?.persistentContainer
+                    }) else { throw OnboardingJournalEntry.StoreUnavailable() }
+                    try await OnboardingJournalEntry.append(
+                        id: id,
+                        text: text,
+                        to: CoreDataLifeBoardPhaseIIRepository(container: container)
+                    )
                 },
                 saveWorkingHours: { profile in
                     guard let container = await MainActor.run(body: {

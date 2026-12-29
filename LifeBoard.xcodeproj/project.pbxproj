@@ -713,6 +713,7 @@
 		A3100000000000000000AACF /* CaptureDismissal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AACE /* CaptureDismissal.swift */; };
 		A3100000000000000000AAD3 /* PlannedSeriesDates.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAD2 /* PlannedSeriesDates.swift */; };
 		A3100000000000000000AAD5 /* TaskCaptureRepeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAD4 /* TaskCaptureRepeat.swift */; };
+		A3100000000000000000AADB /* OnboardingCapturePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AADA /* OnboardingCapturePlan.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -877,6 +878,7 @@
 		A3100000000000000000AAD1 /* ComposerChipDismissalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAD0 /* ComposerChipDismissalTests.swift */; };
 		A3100000000000000000AAD7 /* ComposerRepeatCreationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAD6 /* ComposerRepeatCreationTests.swift */; };
 		A3100000000000000000AAD9 /* TaskCaptureGrammarWave1Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAD8 /* TaskCaptureGrammarWave1Tests.swift */; };
+		A3100000000000000000AADD /* OnboardingCaptureCommitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AADC /* OnboardingCaptureCommitTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2161,6 +2163,7 @@
 		A3100000000000000000AACE /* CaptureDismissal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureDismissal.swift; path = LifeBoard/Features/Tasks/Domain/CaptureDismissal.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAD2 /* PlannedSeriesDates.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlannedSeriesDates.swift; path = LifeBoard/Features/Tasks/Domain/PlannedSeriesDates.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAD4 /* TaskCaptureRepeat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCaptureRepeat.swift; path = LifeBoard/Features/Tasks/Domain/TaskCaptureRepeat.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AADA /* OnboardingCapturePlan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OnboardingCapturePlan.swift; path = LifeBoard/Features/Onboarding/LifeWeave/OnboardingCapturePlan.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2325,6 +2328,7 @@
 		A3100000000000000000AAD0 /* ComposerChipDismissalTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerChipDismissalTests.swift; path = LifeBoardTests/ComposerChipDismissalTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAD6 /* ComposerRepeatCreationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerRepeatCreationTests.swift; path = LifeBoardTests/ComposerRepeatCreationTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAD8 /* TaskCaptureGrammarWave1Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCaptureGrammarWave1Tests.swift; path = LifeBoardTests/TaskCaptureGrammarWave1Tests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AADC /* OnboardingCaptureCommitTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OnboardingCaptureCommitTests.swift; path = LifeBoardTests/OnboardingCaptureCommitTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4277,6 +4281,7 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AADA /* OnboardingCapturePlan.swift */,
 				A3100000000000000000AAD4 /* TaskCaptureRepeat.swift */,
 				A3100000000000000000AAD2 /* PlannedSeriesDates.swift */,
 				A3100000000000000000AACE /* CaptureDismissal.swift */,
@@ -4420,6 +4425,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AADC /* OnboardingCaptureCommitTests.swift */,
 				A3100000000000000000AAD8 /* TaskCaptureGrammarWave1Tests.swift */,
 				A3100000000000000000AAD6 /* ComposerRepeatCreationTests.swift */,
 				A3100000000000000000AAD0 /* ComposerChipDismissalTests.swift */,
@@ -6528,6 +6534,7 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AADB /* OnboardingCapturePlan.swift in Sources */,
 		A3100000000000000000AAD5 /* TaskCaptureRepeat.swift in Sources */,
 		A3100000000000000000AAD3 /* PlannedSeriesDates.swift in Sources */,
 		A3100000000000000000AACF /* CaptureDismissal.swift in Sources */,
@@ -6880,6 +6887,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AADD /* OnboardingCaptureCommitTests.swift in Sources */,
 				A3100000000000000000AAD9 /* TaskCaptureGrammarWave1Tests.swift in Sources */,
 				A3100000000000000000AAD7 /* ComposerRepeatCreationTests.swift in Sources */,
 				A3100000000000000000AAD1 /* ComposerChipDismissalTests.swift in Sources */,
