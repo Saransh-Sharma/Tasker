@@ -139,7 +139,7 @@ public final class HabitBoardViewModel: ObservableObject {
     func periodProgress(for habitID: UUID) -> HomeHabitCopy.PeriodProgress? {
         guard let goal = HabitPeriodGoal(libraryRow(for: habitID)?.targetConfig) else { return nil }
         let marks = latestHistoryByHabitID[habitID] ?? libraryRow(for: habitID)?.last14Days ?? []
-        let done = goal.daysDone(in: marks, on: Date())
+        let done = goal.daysDone(in: marks, on: Date(), calendar: calendar)
         return .init(text: goal.progressText(done: done), isMet: done >= goal.count)
     }
 
@@ -243,14 +243,16 @@ public final class HabitBoardViewModel: ObservableObject {
     }
 
     public func moveWindow(byDays offset: Int) {
-        endingOn = HabitBoardWindow.end(moving: endingOn, byDays: offset, now: Date(), calendar: .current)
+        endingOn = HabitBoardWindow.end(moving: endingOn, byDays: offset, now: Date(), calendar: calendar)
         refresh()
     }
 
     /// Whether a later window exists.
     var canMoveForward: Bool { window.daysBack > 0 }
 
-    private var window: HabitBoardWindow { HabitBoardWindow(endingOn: endingOn, now: Date(), calendar: .current) }
+    private var window: HabitBoardWindow { HabitBoardWindow(endingOn: endingOn, now: Date(), calendar: calendar) }
+
+    private var calendar: Calendar { .habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn) }
 
     public func configureViewport(columnCount: Int, historySpan: Int) {
         let resolvedViewport = max(1, columnCount)
@@ -295,7 +297,7 @@ public final class HabitBoardViewModel: ObservableObject {
                     let historyByHabitID = windows.reduce(into: [UUID: [HabitDayMark]]()) { partial, window in
                         partial[window.habitID] = window.marks
                     }
-                    let calendar = Calendar.current
+                    let calendar = self.calendar
                     self.graphRows = rows.map { row in
                         HabitBoardPresentationBuilder.row(
                             for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
@@ -343,7 +345,7 @@ public final class HabitBoardViewModel: ObservableObject {
     }
 
     private func rebuildPresentations(using historyByHabitID: [UUID: [HabitDayMark]]) {
-        let calendar = Calendar.current
+        let calendar = self.calendar
         let window = self.window
         let today = HabitBoardWindow(endingOn: window.today, now: window.today, calendar: calendar)
         func rows(in window: HabitBoardWindow) -> [HabitBoardRowPresentation] {

@@ -8,7 +8,7 @@ enum HabitRunBuilder {
         occurrences: [OccurrenceDefinition],
         policy: HabitResiliencePolicy? = nil,
         referenceDate: Date,
-        calendar: Calendar = .current
+        calendar: Calendar
     ) -> HabitRun {
         let days = days(for: habit, occurrences: occurrences, policy: policy, referenceDate: referenceDate, calendar: calendar)
         guard let goal = HabitPeriodGoal(habit.targetConfig) else {

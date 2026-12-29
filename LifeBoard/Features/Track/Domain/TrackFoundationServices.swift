@@ -36,10 +36,11 @@ public final class CanonicalTrackHabitProjectionService: TrackHabitProjectionSer
         let upperBound = min(to, now)
         let goals = Dictionary(active.compactMap { row in HabitPeriodGoal(row.targetConfig).map { (row.habitID, $0) } },
                                uniquingKeysWith: { first, _ in first })
+        let week = Calendar.habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn, using: calendar)
         return Dictionary(uniqueKeysWithValues: history.map { window in
             // For a weekly goal only the days a finished week fell short by
             // count against it.
-            let shortfall = goals[window.habitID]?.shortfallDays(in: window.marks, now: now, calendar: calendar)
+            let shortfall = goals[window.habitID]?.shortfallDays(in: window.marks, now: now, calendar: week)
             let evidence = window.marks.compactMap { mark -> HabitOccurrenceEvidence? in
                 guard mark.date >= from && mark.date < to else { return nil }
                 let day = PlanningDay(date: mark.date, timeZone: calendar.timeZone, calendar: calendar)

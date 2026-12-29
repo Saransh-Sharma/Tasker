@@ -7,15 +7,18 @@ public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let occurrenceRepository: OccurrenceRepositoryProtocol
     private let policies: PolicyReader?
+    private let weekStartsOn: @Sendable () -> Weekday
 
     public init(
         habitRepository: HabitRepositoryProtocol,
         occurrenceRepository: OccurrenceRepositoryProtocol,
-        policies: PolicyReader? = nil
+        policies: PolicyReader? = nil,
+        weekStartsOn: @escaping @Sendable () -> Weekday = { WorkspacePreferencesStore.shared.load().weekStartsOn }
     ) {
         self.habitRepository = habitRepository
         self.occurrenceRepository = occurrenceRepository
         self.policies = policies
+        self.weekStartsOn = weekStartsOn
     }
 
     public func execute(
@@ -65,7 +68,7 @@ public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
                     completion(.success([]))
                     return
                 }
-                let calendar = Calendar.current
+                let calendar = Calendar.habitWeek(weekStartsOn: self.weekStartsOn())
                 let earliest = filteredHabits
                     .map { calendar.startOfDay(for: $0.createdAt) }
                     .min() ?? calendar.startOfDay(for: referenceDate)

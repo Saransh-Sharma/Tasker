@@ -3,6 +3,7 @@ import LifeBoardDomain
 
 /// A goal of so many days a week or month. Which days is up to the person, so
 /// a quiet day is never a miss; only a finished period can fall short.
+/// Weeks come from the calendar passed in: use `Calendar.habitWeek`.
 public struct HabitPeriodGoal: Equatable, Sendable {
     public let count: Int
     public let period: HabitQuotaPeriod
@@ -17,7 +18,7 @@ public struct HabitPeriodGoal: Equatable, Sendable {
     var component: Calendar.Component { period == .month ? .month : .weekOfYear }
 
     /// Days shown up in the period `date` falls in.
-    func daysDone(in marks: [HabitDayMark], on date: Date, calendar: Calendar = .current) -> Int {
+    func daysDone(in marks: [HabitDayMark], on date: Date, calendar: Calendar) -> Int {
         guard let interval = calendar.dateInterval(of: component, for: date) else { return 0 }
         return Set(marks.filter { $0.state == .success && interval.contains($0.date) && $0.date < interval.end }
             .map { calendar.startOfDay(for: $0.date) }).count
@@ -32,7 +33,7 @@ public struct HabitPeriodGoal: Equatable, Sendable {
 
     /// The days that count against a finished period: as many as it fell short
     /// by, latest first. Everything else quiet is just quiet.
-    func shortfallDays(in marks: [HabitDayMark], now: Date, calendar: Calendar = .current) -> Set<Date> {
+    func shortfallDays(in marks: [HabitDayMark], now: Date, calendar: Calendar) -> Set<Date> {
         let byPeriod = Dictionary(grouping: marks) { calendar.dateInterval(of: component, for: $0.date)?.start ?? $0.date }
         var short: Set<Date> = []
         for (start, days) in byPeriod {
