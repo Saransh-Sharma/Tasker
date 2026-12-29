@@ -96,7 +96,7 @@ final class DailyBriefService {
         // generic encouragement. On cloud the roster travels as typed context and
         // the model can name the actual work; offline keeps the counts, which is
         // what a 0.6B model can handle.
-        let cloudContext = await EvaTurnContextAssembler.sections(
+        let cloudContext = await EvaTurnContextAssembler.turnContext(
             budget: EvaContextBudget.resolveForChat(route: .dailyBrief, currentModelName: modelName, offlineModel: .defaultModel),
             compactProjection: "",
             executiveState: nil,
@@ -106,7 +106,7 @@ final class DailyBriefService {
             evidence: .notProvided,
             consent: EvaCloudAccountState.shared.consent,
             route: .dailyBrief
-        )
+        ).sections
         let thread = Thread()
         thread.messages.append(
             Message(

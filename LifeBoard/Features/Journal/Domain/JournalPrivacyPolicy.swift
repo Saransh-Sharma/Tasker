@@ -33,6 +33,23 @@ public struct JournalPrivacyPolicy: Codable, Hashable, Sendable {
     }
 }
 
+/// Whether Eva may read the journal and, if not, the one thing in the way.
+///
+/// Ordered by what has to change first: a locked journal stays closed whatever
+/// the switch says, and the cloud choice means nothing while the switch is off.
+enum JournalEvaGate: String, Codable, Equatable, Sendable {
+    case open
+    case cloudGrantOff
+    case switchOff
+    case locked
+
+    static func resolve(policy: JournalPrivacyPolicy, hasCloudJournalGrant: Bool) -> JournalEvaGate {
+        if policy.requiresAuthentication { return .locked }
+        guard policy.sharesWithEva else { return .switchOff }
+        return hasCloudJournalGrant ? .open : .cloudGrantOff
+    }
+}
+
 public enum JournalPrivacyPolicyPersistence {
     public static let defaultsKey = "lifeboard.journal.privacy-policy.v1"
 

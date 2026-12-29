@@ -34,6 +34,16 @@ enum EvaContextRouteManifest {
     }
 }
 
+/// What one turn sends to Eva, and what the answer has to remember about it.
+struct EvaAssembledContext: Sendable {
+    var sections: [EvaCloudContextSection]
+    /// Whether the journal was readable for this turn. Nil when the route does
+    /// not use the journal, or nothing leaves the device.
+    var journalGate: JournalEvaGate?
+    /// The journal days sent this turn, so a citation of one can be opened.
+    var journalDays: [EvaJournalCitationDay] = []
+}
+
 /// Assembles the context sections for one turn.
 ///
 /// This is the seam the chat view calls. It exists so the provider split lives
@@ -48,7 +58,7 @@ enum EvaTurnContextAssembler {
     /// A failed or timed-out rich projection degrades to the compact sections
     /// rather than to nothing: a smaller honest envelope still answers most
     /// questions, whereas an empty one makes EVA claim it cannot see anything.
-    static func sections(
+    static func turnContext(
         budget: EvaContextBudget,
         compactProjection: String,
         executiveState: String?,
@@ -60,7 +70,13 @@ enum EvaTurnContextAssembler {
         route: EvaCloudRoute = .chat,
         userQuery: String = "",
         now: Date = Date()
-    ) async -> [EvaCloudContextSection] {
+    ) async -> EvaAssembledContext {
+        let journalGate: JournalEvaGate? = budget.isCloud && EvaContextRouteManifest.includes(.journal, route: route)
+            ? JournalEvaGate.resolve(
+                policy: JournalPrivacyPolicyPersistence.load(from: JournalPrivacyPolicyPersistence.sharedDefaults),
+                hasCloudJournalGrant: consent?.grants.contains(.journal) == true
+            )
+            : nil
         let compact = EvaCloudContextProjection.sections(
             taskProjection: compactProjection,
             executiveState: executiveState,
@@ -70,7 +86,7 @@ enum EvaTurnContextAssembler {
             consent: consent
         )
         guard budget.isCloud, let projector = EvaPlanningProjector.makeDefault() else {
-            return compact
+            return EvaAssembledContext(sections: compact, journalGate: journalGate)
         }
 
         guard let projection = await projectionWithDeadline(projector, now: now) else {
@@ -79,7 +95,10 @@ enum EvaTurnContextAssembler {
                 partialSections: ["planningProjectionDeadline"],
                 now: now
             )
-            return EvaEnvelopeAllocator.allocate([degraded], budget: budget)
+            return EvaAssembledContext(
+                sections: EvaEnvelopeAllocator.allocate([degraded], budget: budget),
+                journalGate: journalGate
+            )
         }
         async let prioritizedTasks = semanticallyPrioritized(projection.tasks, query: userQuery)
         async let knowledgeRecords = EvaContextRouteManifest.includes(.knowledge, route: route)
@@ -94,15 +113,15 @@ enum EvaTurnContextAssembler {
         async let retrospectiveRecord = EvaContextRouteManifest.includes(.retrospective, route: route)
             ? retrospectiveRecord(now: now)
             : nil
-        async let journalEvidence = EvaContextRouteManifest.includes(.journal, route: route)
-            ? journalEvidenceSection(query: userQuery, consent: consent)
-            : nil
+        async let semanticJournalMatches = journalGate == .open
+            ? journalMatches(query: userQuery)
+            : []
         let tasks = await prioritizedTasks
         let knowledge = await knowledgeRecords
         let calendar = await calendarProjection
         let goals = await goalRecords
         let retrospective = await retrospectiveRecord
-        let journal = await journalEvidence
+        let journal = await semanticJournalMatches
         let capacity = EvaContextRouteManifest.includes(.capacity, route: route)
             ? await capacityRecord(tasks: tasks, calendar: calendar.events, now: now)
             : nil
@@ -129,11 +148,15 @@ enum EvaTurnContextAssembler {
         )
         let allowed = EvaContextRouteManifest.categories(for: route)
         var sections = envelope.ordered().filter { allowed.contains($0.category) }
-        if let journal {
+        if let journalSection = EvaJournalEvidence.section(for: journal) {
             sections.removeAll { $0.category == .journal }
-            sections.append(journal)
+            sections.append(journalSection)
         }
-        return EvaEnvelopeAllocator.allocate(sections, budget: budget)
+        return EvaAssembledContext(
+            sections: EvaEnvelopeAllocator.allocate(sections, budget: budget),
+            journalGate: journalGate,
+            journalDays: EvaJournalEvidence.citationDays(for: journal)
+        )
     }
 
     private static func projectionWithDeadline(
@@ -245,15 +268,11 @@ enum EvaTurnContextAssembler {
         return max(-1, min(1, dot / (left * right)))
     }
 
-    private static func journalEvidenceSection(
-        query: String,
-        consent: EvaConsentPolicy?
-    ) async -> EvaCloudContextSection? {
+    /// Call only when `JournalEvaGate` is open.
+    private static func journalMatches(query: String) async -> [EvaJournalEvidence.Match] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false,
-              consent?.grants.contains(.journal) == true,
-              JournalPrivacyPolicyPersistence.load(from: JournalPrivacyPolicyPersistence.sharedDefaults).sharesWithEva,
-              let repository = LLMContextRepositoryFactory.phaseIIRepository else { return nil }
+              let repository = LLMContextRepositoryFactory.phaseIIRepository else { return [] }
         let snapshots: @Sendable () async throws -> [JournalEntrySnapshot] = {
             try await repository
                 .fetchJournalDays(search: nil, starredOnly: false, mood: nil)
@@ -263,19 +282,15 @@ enum EvaTurnContextAssembler {
         // Only entries about the question leave the device. Without a floor
         // the eight closest went every time, related or not.
         let references = (try? await index.search(query: trimmed, limit: 8, minimumSimilarity: 0.42)) ?? []
-        guard references.isEmpty == false else { return nil }
-        let events = references.map { reference in
-            EvaEvidenceEventPayload(
-                reference: "J-\(reference.entryID.uuidString.prefix(8).uppercased())",
-                domain: "journal",
-                kind: "semantic_match",
-                occurredAt: reference.date,
-                freshness: EventFreshness.complete.rawValue,
-                source: String(reference.snippet.prefix(500)),
-                value: reference.score
+        let matches = references.map { reference in
+            EvaJournalEvidence.Match(
+                dayID: reference.entryID,
+                date: reference.date,
+                snippet: reference.snippet,
+                score: reference.score
             )
         }
-        return EvaContextSectionFactory.evidence(category: .journal, events: events)
+        return EvaJournalEvidence.permitted(matches, exclusions: EvaContextExclusionStore.load())
     }
 
     private static func matchedExcerpt(in text: String, terms: [String]) -> String {

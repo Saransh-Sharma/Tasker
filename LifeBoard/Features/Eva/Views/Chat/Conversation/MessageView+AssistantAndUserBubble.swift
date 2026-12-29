@@ -161,6 +161,7 @@ extension MessageView {
                 }
 
                 if let answer = renderModel.answerText {
+                    if isLiveOutput == false { journalGateNotice }
                     markdownText(
                         answer,
                         color: Color.lifeboard(.textPrimary)
@@ -323,7 +324,7 @@ extension MessageView {
 
     @ViewBuilder
     func evidenceCitationRail(for text: String) -> some View {
-        let citations = authorizedLifeEvidence.citations(in: text)
+        let citations = citableEvidence.citations(in: text)
         if citations.isEmpty == false {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text("Sources")

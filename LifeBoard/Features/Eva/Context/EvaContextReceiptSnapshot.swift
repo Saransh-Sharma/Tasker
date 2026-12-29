@@ -17,6 +17,25 @@ struct EvaContextReceiptSnapshot: Codable, Equatable, Sendable {
     let consentRevision: Int
     let configurationVersion: Int
     let categories: [CategoryReceipt]
+    /// Why Eva could not read the journal. Set only when the question was
+    /// about it. Optional so receipts stored before this still decode.
+    var closedJournalGate: JournalEvaGate? = nil
+    /// The journal days sent with this turn: ids and dates, never text.
+    var journalDays: [EvaJournalCitationDay]? = nil
+
+    static func make(
+        runtime: EvaTurnRuntime,
+        context: EvaAssembledContext,
+        question: String,
+        timestamp: Date = Date()
+    ) -> EvaContextReceiptSnapshot? {
+        var receipt = make(runtime: runtime, sections: context.sections, timestamp: timestamp)
+        if let gate = context.journalGate, gate != .open, JournalQuestionDetector.isAboutJournal(question) {
+            receipt?.closedJournalGate = gate
+        }
+        receipt?.journalDays = context.journalDays.isEmpty ? nil : context.journalDays
+        return receipt
+    }
 
     static func make(
         runtime: EvaTurnRuntime,
