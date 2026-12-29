@@ -382,13 +382,8 @@ extension FoundationShell {
             // two header buttons, and the long form broke onto a second line.
             Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         case .plan, .journal, .insights: ""
-        // The privacy promise moved to the lock badge on Eva's own strip,
-        // which expands to the full sentence and the sharing controls on
-        // tap. Repeating it here spent two wrapped lines of a chat screen
-        // restating something that never changes.
-        case .eva:
-            // At AX sizes the hint travels with the scrollable welcome.
-            dynamicTypeSize.isAccessibilitySize ? "" : String(localized: "Ask \(AssistantIdentityText.currentSnapshot().displayName) or type /")
+        // Eva's field already says "Ask Eva"; its hint names the commands.
+        case .eva: ""
         }
     }
 

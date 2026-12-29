@@ -75,6 +75,7 @@ struct EvaOverdueRescueSheetV2: View {
             [PlanningTaskMetadata],
             @escaping @Sendable (Result<Void, Error>) -> Void
         ) -> Void = { _, completion in completion(.success(())) },
+        moves: MoveTaskUseCase? = nil,
         onTrack: @escaping (String, [String: Any]) -> Void
     ) {
         let resolvedLaunchContext = launchContext ?? .home(referenceDate: referenceDate)
@@ -107,6 +108,7 @@ struct EvaOverdueRescueSheetV2: View {
             onApplyBulk: onApply,
             onUndoBulk: onUndo,
             onSavePlanningMetadata: onSavePlanningMetadata,
+            moves: moves,
             onTrack: onTrack
         ))
     }
@@ -218,6 +220,7 @@ struct OverdueRescuePresentationHost: View {
     var onDismiss: () -> Void = {}
 
     @Environment(\.lifeboardLayoutClass) private var layoutClass
+    @Environment(\.moveTasks) private var moves
     /// Latched when the deck opens: a window resize mid-rescue must not move the
     /// deck between the overlay and the sheet, which would rebuild it and lose
     /// the session's place.
@@ -309,6 +312,7 @@ struct OverdueRescuePresentationHost: View {
             onApply: onApply,
             onUndo: onUndo,
             onSavePlanningMetadata: onSavePlanningMetadata,
+            moves: moves?.useCase,
             onTrack: onTrack
         )
     }

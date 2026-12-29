@@ -18,39 +18,17 @@ extension HomeViewModel {
     public func placeReplanCandidate(taskID: UUID, at startDate: Date) {
         guard replanApplyingAction == nil else { return }
         guard let candidate = activeReplanCandidates.first(where: { $0.task.id == taskID }) else { return }
-        let roundedStart = roundedToNearestQuarterHour(startDate)
-        var updated = candidate.task
-        updated.dueDate = roundedStart
-        updated.scheduledStartAt = roundedStart
-        updated.scheduledEndAt = roundedStart.addingTimeInterval(candidate.rescheduleDuration)
-        updated.isAllDay = false
-        updated.replanCount = max(0, updated.replanCount) + 1
-        updated.updatedAt = Date()
-        applyReplanCommand(
-            .restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: updated)),
-            action: .rescheduled,
-            candidate: candidate,
-            reloadReason: .rescheduled
+        let commands = HomeReplanCommands.place(
+            candidate.task, at: roundedToNearestQuarterHour(startDate), duration: candidate.rescheduleDuration
         )
+        applyReplanCommands(commands, action: .rescheduled, candidate: candidate, reloadReason: .rescheduled)
     }
 
     public func placeReplanCandidateAllDay(taskID: UUID, on day: Date) {
         guard replanApplyingAction == nil else { return }
         guard let candidate = activeReplanCandidates.first(where: { $0.task.id == taskID }) else { return }
-        let normalizedDay = Calendar.current.startOfDay(for: day)
-        var updated = candidate.task
-        updated.dueDate = normalizedDay
-        updated.scheduledStartAt = nil
-        updated.scheduledEndAt = nil
-        updated.isAllDay = true
-        updated.replanCount = max(0, updated.replanCount) + 1
-        updated.updatedAt = Date()
-        applyReplanCommand(
-            .restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: updated)),
-            action: .rescheduled,
-            candidate: candidate,
-            reloadReason: .rescheduled
-        )
+        let commands = HomeReplanCommands.placeAllDay(candidate.task, on: Calendar.current.startOfDay(for: day))
+        applyReplanCommands(commands, action: .rescheduled, candidate: candidate, reloadReason: .rescheduled)
     }
 
     public func undoLastReplanAction() {
@@ -201,8 +179,8 @@ extension HomeViewModel {
         updateReplanState(phase: phase)
     }
 
-    func applyReplanCommand(
-        _ command: AssistantCommand,
+    func applyReplanCommands(
+        _ commands: [AssistantCommand],
         action: HomeReplanResolutionKind,
         candidate: HomeReplanCandidate,
         reloadReason: HomeTaskMutationEvent
@@ -210,7 +188,7 @@ extension HomeViewModel {
         beginReplanApplying(applyingAction(for: action))
         let envelope = AssistantCommandEnvelope(
             schemaVersion: 2,
-            commands: [command],
+            commands: commands,
             rationaleText: "Needs Replan"
         )
         let threadID = "home-needs-replan-\(UUID().uuidString)"

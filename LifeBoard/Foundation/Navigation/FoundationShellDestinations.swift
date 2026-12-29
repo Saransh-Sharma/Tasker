@@ -229,34 +229,28 @@ extension FoundationShell {
         dependencies: PlanFeatureDependencies,
         router: AppRouter
     ) async -> Bool {
-        let repository = dependencies.planningRepository
-        let store = PlanStore(
-            planningRepository: repository,
-            blockRepository: repository,
-            scenarioCoordinator: DefaultPlanningScenarioCoordinator(
-                planning: repository,
-                mutations: repository
-            ),
-            taskDefinitionRepository: dependencies.taskDefinitionRepository,
-            focusCommands: dependencies.focusCommands
-        )
-        let timeBlockID: UUID?
-        let duration: TimeInterval
-        if let hint {
-            // Home already read today's plan; loading the whole day again
-            // only to find the same block made every Start wait.
-            timeBlockID = hint.timeBlockID
-            duration = hint.duration
-        } else {
-            await store.load()
-            let block = store.daySnapshot?.blocks.first { $0.taskID == taskID }
-            timeBlockID = block?.id
-            duration = block?.duration ?? store.task(for: taskID)?.estimatedDuration ?? 25 * 60
+        var estimate = hint?.duration
+        var timeBlockID = hint?.timeBlockID
+        if hint == nil {
+            // Home had no plan loaded, so read today's block, or the estimate.
+            let today = Calendar.current.startOfDay(for: Date())
+            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today) ?? today
+            let blocks = try? await dependencies.planningRepository.fetchTimeBlocks(from: today, to: tomorrow)
+            if let block = blocks?.first(where: { $0.taskID == taskID }) {
+                timeBlockID = block.id
+                estimate = block.duration
+            } else {
+                let task: TaskDefinition? = try? await withCheckedThrowingContinuation { continuation in
+                    dependencies.taskDefinitionRepository.fetchTaskDefinition(id: taskID) { continuation.resume(with: $0) }
+                }
+                estimate = task?.estimatedDuration
+            }
         }
-        guard await store.startFocus(taskID: taskID, timeBlockID: timeBlockID, targetDuration: duration),
-              let session = store.activeFocusSession else { return false }
+        let outcome = await FocusQuickStart(commands: dependencies.focusCommands)
+            .start(taskID: taskID, estimate: estimate, timeBlockID: timeBlockID)
+        guard let sessionID = outcome.sessionID else { return false }
         // One step, race-safe: the root switch settles before the push.
-        router.navigate(.focusSession(session.id), in: .plan)
+        router.navigate(.focusSession(sessionID), in: .plan)
         return true
     }
 

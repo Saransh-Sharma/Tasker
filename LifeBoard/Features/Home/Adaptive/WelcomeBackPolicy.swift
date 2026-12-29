@@ -1,6 +1,5 @@
 import Foundation
 import LifeBoardDomain
-import UIKit
 
 /// What Home does for someone returning after a week or more.
 ///
@@ -63,11 +62,8 @@ enum WelcomeBackPolicy {
 
 /// Tasks put in Someday do not follow the person onto widgets as late.
 enum SetAsideTasks {
-    @MainActor
-    static func removing(from tasks: [TaskDefinition], now: Date) async -> [TaskDefinition] {
-        guard let container = (UIApplication.shared.delegate as? AppDelegate)?.persistentContainer else { return tasks }
-        let plans = (try? await CoreDataPlanningRepository(container: container).fetchPlanningTasks(includeCompleted: false)) ?? []
-        return removing(from: tasks, setAside: Set(plans.filter { $0.metadata.unscheduledDisposition == .someday }.map(\.id)), now: now)
+    static func removing(from tasks: [TaskDefinition], plans: [PlanningTaskSummary], now: Date) -> [TaskDefinition] {
+        removing(from: tasks, setAside: Set(plans.filter { $0.metadata.unscheduledDisposition == .someday }.map(\.id)), now: now)
     }
 
     /// A deadline still ahead keeps its place.

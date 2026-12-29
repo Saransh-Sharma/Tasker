@@ -293,6 +293,7 @@ public struct FoundationShell: View {
                     }) {
                         PresentationScaffold(mode: .utility, readableWidth: 520) {
                             DisplayPanel(
+                                mode: Binding(get: { runtime.router.dashboardMode }, set: { runtime.router.dashboardMode = $0 }),
                                 density: dashboardDensityBinding,
                                 daypart: daypartSelectionBinding,
                                 resolvedDaypart: atmosphereSnapshot.semanticDaypart,
@@ -302,7 +303,11 @@ public struct FoundationShell: View {
                                     pendingDisplayPanelSettingsPush = true
                                     showsHomeDisplayPanel = false
                                 },
-                                onMeasure: { homeDisplayPanelHeight = $0 }
+                                onMeasure: { homeDisplayPanelHeight = $0 },
+                                onCustomizeHome: {
+                                    showsHomeDisplayPanel = false
+                                    HomeCustomizationRequest.shared.send()
+                                }
                             )
                         }
                         .environment(\.lifeBoardAtmosphereSnapshot, atmosphereSnapshot)

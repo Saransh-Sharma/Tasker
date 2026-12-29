@@ -39,7 +39,7 @@ struct HomeStartFocusAction {
 }
 
 /// Opens the Overdue Rescue deck — the same one Plan's Rescue card presents —
-/// from Home's "Needs you" row. Absent where the shell has no rescue host, in
+/// from Home's "From earlier" row. Absent where the shell has no rescue host, in
 /// which case the row falls back to the week's overdue workspace.
 struct HomeOpenOverdueRescueAction {
     let open: @MainActor () -> Void
@@ -54,44 +54,58 @@ struct HomeFocusNowWidget: View {
     @Environment(\.homeStartFocus) private var startFocus
     @State private var isStarting = false
     @State private var startFailure: String?
-    let preset: WidgetSizePreset
+    /// `nil` before today has been read.
+    let now: HomeNow?
     let lifeOSStore: HomeLifeOSProjectionStore
-    let projectionAdapter: HomeProjectionCoordinator
     let router: AppRouter
     let captureRouter: CaptureRouter
     let palette: DaypartPalette
+    var onHideDose: (() -> Void)?
 
     var body: some View {
-        let hero = lifeOSStore.heroSnapshot
         Group {
-            switch lifeOSStore.heroLoadState {
+            switch lifeOSStore.heroLoadState(for: now) {
             case .loading: HomeHeroLoadingContent(palette: palette)
             case .failed: HomeLoadFailureNotice(lifeOSStore: lifeOSStore, density: .compact).padding(16)
-            case .loaded: focusCard(hero)
+            case .loaded:
+                if let now {
+                    // Once a minute: "in 12 min" and "12 min left" keep time.
+                    ActiveVisibleTimeline(every: 60) { _ in
+                        card(now, at: lifeOSStore.presentationDate)
+                    }
+                } else {
+                    HomeHeroLoadingContent(palette: palette)
+                }
             }
         }
         // The card outlives its hero now, so a failure must not follow the next one.
-        .onChange(of: hero?.id) { _, _ in startFailure = nil }
+        .onChange(of: now?.hero.id) { _, _ in startFailure = nil }
     }
 
-    private func focusCard(_ hero: AdaptiveHeroSnapshot?) -> some View {
-        let isEmptyDay = lifeOSStore.hasHeroContent == false
-            && lifeOSStore.isNothingPlannedToday(hasFinishedTasks: projectionAdapter.snapshot.completionRate > 0)
-        let primary = isEmptyDay ? String(localized: "Nothing planned")
-            : hero?.title ?? lifeOSStore.focusTask?.title ?? projectionAdapter.snapshot.focusTitles.first
-        let actionTitle = isEmptyDay ? String(localized: "Pick a task")
-            : hero?.primaryActionTitle ?? (primary == nil ? String(localized: "Choose") : String(localized: "Start"))
-        let lowEnergy = router.dashboardMode == .lowEnergy
-        return HomeFocusCardContent(
-            title: lowEnergy ? String(localized: "Low energy") : HomeSectionCopy.heroLabel(for: hero?.priority),
-            primary: primary ?? (lowEnergy ? String(localized: "Water break") : String(localized: "Pick a task")),
-            reason: hero?.detail ?? lifeOSStore.focusResult?.reasons.first?.text,
-            symbol: lowEnergy ? "leaf.fill" : HomeSectionCopy.heroSymbol(for: hero?.priority),
-            actionTitle: HomeSectionCopy.compactHeroActionTitle(actionTitle),
-            actionHint: hero?.secondaryActionTitles.first.map { action in String(localized: "Also: \(action)") } ?? "",
-            preset: preset, palette: palette, onOpen: { performHeroPrimaryAction(hero) },
+    private func card(_ now: HomeNow, at date: Date) -> some View {
+        let task: PlanningTaskSummary? = if case .task(let item) = now.choice {
+            lifeOSStore.planningTasks.first { $0.id == item.id }
+        } else { nil }
+        let isDose = if case .dose = now.choice { true } else { false }
+        // The mode names itself on the ordinary card, never over a dose or an event.
+        let showsLowEnergy = router.dashboardMode == .lowEnergy && (task != nil || now.isNextStep == false)
+        return HomeNowCard(
+            label: showsLowEnergy ? String(localized: "Low energy") : HomeSectionCopy.nowLabel(for: now, at: date),
+            symbol: showsLowEnergy ? "leaf.fill" : HomeSectionCopy.heroSymbol(for: now.hero.priority),
+            title: now.hero.title,
+            fact: HomeNowFact.text(for: now, tasks: lifeOSStore.planningTasks, at: date),
+            actionTitle: now.hero.primaryActionTitle,
+            palette: palette,
+            taskID: V2FeatureFlags.lifeBoardDailyLoopV1Enabled ? task?.id : nil,
+            onComplete: {
+                guard let task else { return false }
+                return await lifeOSStore.setTaskCompletion(task, to: true)
+            },
+            onOpenTask: { if let task { router.navigate(.taskDetail(task.id), in: .home) } },
+            onHide: isDose ? onHideDose : nil,
             isBusy: isStarting,
-            failureMessage: startFailure
+            failureMessage: startFailure,
+            onAction: { perform(now) }
         )
     }
 
@@ -102,12 +116,12 @@ struct HomeFocusNowWidget: View {
         if let block = snapshot.blocks.first(where: { $0.taskID == taskID }) {
             return .init(timeBlockID: block.id, duration: block.endAt.timeIntervalSince(block.startAt))
         }
-        let task = (snapshot.plannedTasks + lifeOSStore.taskAgenda.dueTasks).first { $0.id == taskID }
+        let task = lifeOSStore.planningTasks.first { $0.id == taskID }
         return .init(timeBlockID: nil, duration: task?.estimatedDuration ?? 25 * 60)
     }
 
-    private func performHeroPrimaryAction(_ hero: AdaptiveHeroSnapshot?) {
-        switch HomeNowAction.resolve(hero) {
+    private func perform(_ now: HomeNow) {
+        switch HomeNowAction.resolve(now.hero) {
         case .pick:
             captureRouter.request(kind: .task, source: .shell)
             return
@@ -138,9 +152,12 @@ struct HomeFocusNowWidget: View {
         case .openRoutine(let routineID):
             router.openLeaf(.routine(routineID), in: .track)
         case .openTrack:
-            router.select(.track)
+            // A dose is the one hero that lands here with somewhere to go.
+            router.navigate(.careLibrary, in: .track)
         case .openPlan:
-            router.select(.plan)
+            router.navigate(.planDay, in: .plan)
+        case .closeDay:
+            router.push(.dayClose(lifeOSStore.presentationDate), in: .home)
         }
         Haptic.pick.play()
     }
@@ -206,11 +223,15 @@ struct HomeTasksWidget: View {
     let palette: DaypartPalette
     let motionAnimation: Animation?
     let reduceMotion: Bool
+    /// What the Now card on the same screen already shows.
+    var nowCard: HomeNowCardContext = .hidden
     @Binding var expandedTaskWidgetIDs: Set<UUID>
 
     var body: some View {
         HomeTasksCardContent(
-            tasks: lifeOSStore.taskAgenda.tasks,
+            tasks: HomeTaskList.rows(
+                in: lifeOSStore.taskAgenda, nowTaskID: nowCard.taskID, today: lifeOSStore.presentationDate
+            ),
             title: HomeSectionCopy.taskWidgetTitle(lifeOSStore),
             emptyMessage: emptyMessage,
             isLoading: isLoading,
@@ -244,19 +265,21 @@ struct HomeTasksWidget: View {
 
     private var isLoading: Bool {
         lifeOSStore.loadState == .loading
-            || (lifeOSStore.isAwaitingFirstPlan && lifeOSStore.taskAgenda.tasks.isEmpty)
+            || (lifeOSStore.isAwaitingFirstPlan && lifeOSStore.taskAgenda.dueTasks.isEmpty)
     }
 
     /// `nil` after a failed load: Home's notice says so once, and an empty
     /// line here would claim a day nobody has read.
     private var emptyMessage: String? {
         guard lifeOSStore.loadState != .failed else { return nil }
-        let showsToday = Calendar.current.isDate(
-            lifeOSStore.taskAgenda.selectedDate, inSameDayAs: lifeOSStore.presentationDate
-        )
+        let agenda = lifeOSStore.taskAgenda
+        // The only task today is in the Now card.
+        if agenda.dueTasks.isEmpty == false { return String(localized: "Nothing else today") }
+        let showsToday = Calendar.current.isDate(agenda.selectedDate, inSameDayAs: lifeOSStore.presentationDate)
         let hasFinishedTasks = (dayProjection?.snapshot.completionRate ?? 0) > 0
         if showsToday, lifeOSStore.isNothingPlannedToday(hasFinishedTasks: hasFinishedTasks) {
-            return String(localized: "Nothing planned")
+            // Said once: the Now card says it when it is on screen.
+            return nowCard.saysNothingPlanned ? nil : String(localized: "Nothing planned")
         }
         return HomeSectionCopy.taskWidgetEmptyMessage(lifeOSStore)
     }

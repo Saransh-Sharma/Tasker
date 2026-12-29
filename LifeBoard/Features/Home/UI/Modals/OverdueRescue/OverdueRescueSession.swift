@@ -274,6 +274,8 @@ struct OverdueRescueUndoRecord: Identifiable, Codable, Equatable, Sendable {
     let previousDeletedState: Bool
     let previousRecurrenceState: RecurrenceInstanceSnapshot?
     let previousPlanningMetadata: PlanningTaskMetadata?
+    /// The move's own receipt. It undoes the day, the deadline and the blocks.
+    let moveReceiptID: UUID?
     let fullSnapshot: AssistantTaskSnapshot
     let createdAt: Date
 
@@ -282,7 +284,8 @@ struct OverdueRescueUndoRecord: Identifiable, Codable, Equatable, Sendable {
         source: OverdueRescueDecisionSource,
         action: OverdueRescueDecisionAction,
         runID: UUID?,
-        previousPlanningMetadata: PlanningTaskMetadata? = nil
+        previousPlanningMetadata: PlanningTaskMetadata? = nil,
+        moveReceiptID: UUID? = nil
     ) {
         self.id = UUID()
         self.runID = runID
@@ -303,6 +306,7 @@ struct OverdueRescueUndoRecord: Identifiable, Codable, Equatable, Sendable {
             scheduledEndAt: taskSnapshot.scheduledEndAt
         )
         self.previousPlanningMetadata = previousPlanningMetadata
+        self.moveReceiptID = moveReceiptID
         self.fullSnapshot = AssistantTaskSnapshot(task: taskSnapshot)
         self.createdAt = Date()
     }

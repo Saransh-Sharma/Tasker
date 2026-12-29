@@ -41,8 +41,10 @@ final class AdaptiveHomeRefreshCoordinator {
         generation += 1
         var reasons = pending?.reasons ?? []
         reasons.insert(boundary)
+        // This request discards the read in flight, so it inherits its urgency.
+        let wasImmediate = pending?.urgency == .immediate || activeRequest?.urgency == .immediate
         pending = Request(now: now, boundary: boundary, reasons: reasons,
-            urgency: immediate || pending?.urgency == .immediate ? .immediate : .automatic)
+            urgency: immediate || wasImmediate ? .immediate : .automatic)
         self.deferred = deferred && !immediate
         PerformanceTrace.event("HomeRefreshRequested", value: requestCount)
         if immediate, isDebouncing {
@@ -182,49 +184,49 @@ enum HomeContextCandidateDerivation {
     /// a candidate only where `HomeNowPresentation.heroBecomesCandidate` says.
     static func homeContextCandidates(
         lifeOSStore: HomeLifeOSProjectionStore,
+        hero: AdaptiveHeroSnapshot? = nil,
         lowEnergy: Bool,
         now: Date
     ) -> [HomeContextCandidate] {
-        var candidates: [HomeContextCandidate] = []
-        if let hero = lifeOSStore.heroSnapshot,
-           HomeNowPresentation.heroBecomesCandidate(hero.priority, lowEnergy: lowEnergy) {
-            let destination: Destination = switch hero.priority {
-            case .safetySensitiveCare, .timedRoutine: .track
-            case .activeFocus, .fixedCommitment, .urgentPlannedWork, .generalFocus, .recovery: .plan
-            }
-            let kind: DashboardWidgetKind = switch hero.priority {
-            case .safetySensitiveCare: .care
-            case .timedRoutine: .routines
-            case .fixedCommitment: .compactTimeline
-            default: .focusNow
-            }
-            let route: AppRoute? = switch hero.priority {
-            case .safetySensitiveCare: .careLibrary
-            case .timedRoutine: hero.sourceID.map { AppRoute.routine($0) }
-            case .activeFocus: hero.sourceID.map { AppRoute.focusSession($0) }
-            case .fixedCommitment: .planDay
-            case .urgentPlannedWork, .generalFocus: hero.sourceID.map { AppRoute.taskDetail($0) }
-            case .recovery: nil
-            }
-            candidates.append(
-                .init(
-                    id: hero.id,
-                    widgetKind: kind,
-                    title: hero.title,
-                    reason: .init(
-                        message: hero.detail ?? String(localized: "Next on your plan."),
-                        signal: hero.priority == .activeFocus ? String(localized: "active focus") : String(localized: "today’s plan")
-                    ),
-                    destination: destination,
-                    sensitivity: hero.priority == .safetySensitiveCare ? .privateSensitive : .privateStandard,
-                    priority: hero.priority.rawValue,
-                    relevantFrom: now,
-                    isUserStartedActiveState: hero.priority == .activeFocus,
-                    route: route
-                )
-            )
+        guard let hero = hero ?? lifeOSStore.heroSnapshot,
+              HomeNowPresentation.heroBecomesCandidate(hero.priority, lowEnergy: lowEnergy) else { return [] }
+        return [candidate(for: hero, now: now)]
+    }
+
+    static func candidate(for hero: AdaptiveHeroSnapshot, now: Date) -> HomeContextCandidate {
+        let destination: Destination = switch hero.priority {
+        case .safetySensitiveCare, .timedRoutine: .track
+        case .activeFocus, .fixedCommitment, .urgentPlannedWork, .generalFocus, .recovery: .plan
         }
-        return candidates
+        let kind: DashboardWidgetKind = switch hero.priority {
+        case .safetySensitiveCare: .care
+        case .timedRoutine: .routines
+        case .fixedCommitment: .compactTimeline
+        default: .focusNow
+        }
+        let route: AppRoute? = switch hero.priority {
+        case .safetySensitiveCare: .careLibrary
+        case .timedRoutine: hero.sourceID.map { AppRoute.routine($0) }
+        case .activeFocus: hero.sourceID.map { AppRoute.focusSession($0) }
+        case .fixedCommitment: .planDay
+        case .urgentPlannedWork, .generalFocus: hero.sourceID.map { AppRoute.taskDetail($0) }
+        case .recovery: nil
+        }
+        return .init(
+            id: hero.id,
+            widgetKind: kind,
+            title: hero.title,
+            reason: .init(
+                message: hero.detail ?? String(localized: "Next on your plan."),
+                signal: hero.priority == .activeFocus ? String(localized: "active focus") : String(localized: "today’s plan")
+            ),
+            destination: destination,
+            sensitivity: hero.priority == .safetySensitiveCare ? .privateSensitive : .privateStandard,
+            priority: hero.priority.rawValue,
+            relevantFrom: now,
+            isUserStartedActiveState: hero.priority == .activeFocus,
+            route: route
+        )
     }
 }
 

@@ -425,13 +425,25 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
                 return
             }
             let requested = Date().addingTimeInterval(TimeInterval(minutes * 60))
-            homeViewModel.rescheduleTask(
-                taskID: task.id,
-                to: min(requested, Date().addingTimeInterval(24 * 60 * 60))
-            ) { _ in
-                TaskListWidgetActionCommand.clearPending()
-            }
+            snooze(task.id, to: min(requested, Date().addingTimeInterval(24 * 60 * 60)))
         }
         homeViewModel.setQuickView(.today)
+    }
+
+    /// A snooze made outside the app lands with a receipt and Undo in the shell.
+    private func snooze(_ taskID: UUID, to start: Date) {
+        guard let moves = homeViewModel.useCaseCoordinator.rescheduleTaskDefinition.moveTasks else {
+            homeViewModel.rescheduleTask(taskID: taskID, to: start) { _ in TaskListWidgetActionCommand.clearPending() }
+            return
+        }
+        Task { @MainActor [router] in
+            do {
+                let result = try await moves.move(taskIDs: [taskID], to: .laterToday(start: start), settlesInPlace: true)
+                router.showMove(result, using: moves)
+            } catch {
+                logError(event: "widget_snooze_unsaved", message: "Could not snooze a task", fields: ["error": String(describing: error)])
+            }
+            TaskListWidgetActionCommand.clearPending()
+        }
     }
 }

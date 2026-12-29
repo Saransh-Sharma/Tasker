@@ -3,6 +3,8 @@ import SwiftUI
 /// The first card on Home after a week or more away.
 struct HomeWelcomeBackCard: View {
     let lifeOSStore: HomeLifeOSProjectionStore
+    /// The task the Now card above already offers.
+    let nowTaskID: UUID?
     let onOpenTask: (UUID) -> Void
     let onDismiss: () -> Void
     @State private var setAsideCount: Int?
@@ -12,7 +14,7 @@ struct HomeWelcomeBackCard: View {
     var body: some View {
         let older = WelcomeBackPolicy.olderTasks(in: lifeOSStore.planningTasks)
         let olderIDs = Set(older.map(\.id))
-        let next = WelcomeBackPolicy.smallStep(in: lifeOSStore.taskAgenda.tasks.filter { olderIDs.contains($0.id) == false })
+        let next = WelcomeBackPolicy.smallStep(in: lifeOSStore.taskAgenda.dueTasks.filter { olderIDs.contains($0.id) == false })
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Welcome back")
@@ -73,8 +75,7 @@ struct HomeWelcomeBackCard: View {
                     .lifeboardFont(.support)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
-            // The Now card below may already offer it.
-            if let next, next.id != lifeOSStore.heroSnapshot?.sourceID {
+            if let next, next.id != nowTaskID {
                 Button { onOpenTask(next.id) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "leaf").foregroundStyle(Color(SemanticColorTokens.foundationSunInk))
@@ -101,10 +102,11 @@ struct HomeWelcomeBackCard: View {
 
 extension AdaptiveHome {
     /// Up on the day someone returns after a week or more.
-    @ViewBuilder var welcomeBackCard: some View {
+    @ViewBuilder func welcomeBackCard(nowTaskID: UUID?) -> some View {
         if showsWelcomeBack, !store.isCustomizing {
             HomeWelcomeBackCard(
                 lifeOSStore: lifeOSStore,
+                nowTaskID: nowTaskID,
                 onOpenTask: { router.navigate(.taskDetail($0), in: .home) },
                 onDismiss: {
                     WelcomeBackPolicy.dismiss()

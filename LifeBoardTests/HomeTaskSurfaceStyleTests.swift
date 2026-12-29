@@ -12,7 +12,9 @@ final class HomeTaskSurfaceStyleTests: XCTestCase {
         XCTAssertTrue(source.contains("struct AdaptiveHome: View"))
         XCTAssertTrue(source.contains("ScrollView"))
         XCTAssertTrue(source.contains("HomeProjectionCoordinator"))
-        XCTAssertTrue(source.contains("AdaptiveHomePlacementSection("))
+        // Each section lives in its slot.
+        let slots = try loadWorkspaceFile("LifeBoard/Features/Home/Adaptive/HomeSectionSlots.swift")
+        XCTAssertTrue(slots.contains("AdaptiveHomePlacementSection("))
     }
 
     func testEvaKeepsOrdinaryRepliesOpenAndCardsOnlyForStructuredPayloads() throws {

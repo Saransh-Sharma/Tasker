@@ -2109,7 +2109,9 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    func testRescueTailIncludesOnlyTasksOlderThanTwoWeeksAndRemovesThemFromAgendaAndFocus() {
+    /// Rescue has no 14-day floor any more: everything `FromEarlier` names is
+    /// in the tail, and none of it is repeated in the agenda.
+    func testRescueTailHoldsEverythingFromEarlierAndRemovesItFromAgendaAndFocus() {
         let suiteName = "HomeViewModelPersistenceTests.RescuePartition.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             return XCTFail("Failed to create test UserDefaults suite")
@@ -2165,8 +2167,8 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         let focusTitles = viewModel.focusNowSectionState.rows.map(\.title)
         let visibleWorkTitles = agendaTitles + focusTitles
 
-        XCTAssertEqual(rescueTitles, ["Rescue Older", "Rescue Old"])
-        XCTAssertTrue(visibleWorkTitles.contains("Agenda Overdue"))
+        XCTAssertEqual(rescueTitles, ["Rescue Older", "Rescue Old", "Agenda Overdue"])
+        XCTAssertFalse(agendaTitles.contains("Agenda Overdue"))
         XCTAssertTrue(visibleWorkTitles.contains("Due Today"))
         XCTAssertFalse(agendaTitles.contains("Rescue Older"))
         XCTAssertFalse(agendaTitles.contains("Rescue Old"))
@@ -2177,7 +2179,10 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    func testOpenRescueBuildsPlanFromStaleOverdueDeckCandidates() {
+    /// Rescue takes every task from earlier (`FromEarlier`), four days old or
+    /// eighteen. It reads each task's plan first, so the deck arrives a moment
+    /// after the launch.
+    func testOpenRescueBuildsPlanFromEveryTaskFromEarlier() {
         let suiteName = "HomeViewModelPersistenceTests.RescueOpenFilters.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             return XCTFail("Failed to create test UserDefaults suite")
@@ -2235,7 +2240,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         waitForMainQueueFlush()
 
         viewModel.openRescue()
-        waitForMainQueueFlush()
+        waitUntil("Rescue is ready") { viewModel.evaRescueLauncherState == .ready }
 
         let plan = viewModel.evaRescuePlan
         let doTodayIDs = (plan?.doToday ?? []).map(\.taskID)
@@ -2252,7 +2257,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         XCTAssertLessThanOrEqual(rescueReferenceDate, Date())
         XCTAssertEqual(viewModel.buildHomeOverlayState().rescueReferenceDate, rescueReferenceDate)
         XCTAssertTrue(recommendedTaskIDs.contains(oldRescueTask.id))
-        XCTAssertFalse(recommendedTaskIDs.contains(recentOverdueTask.id))
+        XCTAssertTrue(recommendedTaskIDs.contains(recentOverdueTask.id))
         XCTAssertFalse(recommendedTaskIDs.contains(dueTodayTask.id))
         XCTAssertFalse(recommendedTaskIDs.contains(completedOverdueTask.id))
         XCTAssertFalse(recommendedTaskIDs.contains(subtaskOverdueTask.id))
@@ -2313,7 +2318,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         waitForMainQueueFlush()
 
         viewModel.startTriage()
-        waitForMainQueueFlush()
+        waitUntil("Rescue is ready") { viewModel.evaRescueLauncherState == .ready }
 
         XCTAssertTrue(viewModel.evaRescueSheetPresented)
         XCTAssertEqual(viewModel.evaRescueLauncherState, .ready)
@@ -2327,7 +2332,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         XCTAssertNil(viewModel.evaRescueReferenceDate)
 
         viewModel.startTriage(scope: .allInbox)
-        waitForMainQueueFlush()
+        waitUntil("Rescue is ready") { viewModel.evaRescueLauncherState == .ready }
 
         XCTAssertTrue(viewModel.evaRescueSheetPresented)
         XCTAssertEqual(viewModel.evaRescueLauncherState, .ready)
@@ -2336,7 +2341,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         waitForMainQueueFlush()
 
         viewModel.startNextDecision(scope: .visible)
-        waitForMainQueueFlush()
+        waitUntil("Rescue is ready") { viewModel.evaRescueLauncherState == .ready }
 
         XCTAssertTrue(viewModel.evaRescueSheetPresented)
         XCTAssertEqual(viewModel.evaRescueLauncherState, .ready)
@@ -2368,7 +2373,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         waitForMainQueueFlush()
 
         viewModel.startDayCompassRescueSession()
-        waitForMainQueueFlush()
+        waitUntil("Rescue is ready") { viewModel.evaRescueLauncherState == .ready }
 
         XCTAssertEqual(viewModel.activeScope.quickView, .overdue)
         XCTAssertTrue(viewModel.evaRescueSheetPresented)
@@ -2406,7 +2411,7 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         waitForMainQueueFlush()
 
         viewModel.startNextDecision(scope: .visible)
-        waitForMainQueueFlush()
+        waitUntil("Rescue is ready") { viewModel.evaRescueLauncherState == .ready }
 
         XCTAssertTrue(viewModel.evaRescueSheetPresented)
         XCTAssertEqual(viewModel.evaRescueLauncherState, .ready)
@@ -2451,7 +2456,8 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         XCTAssertEqual(rescueTail.totalCount, 2)
         XCTAssertEqual(rescueTail.mode, .compact)
         XCTAssertFalse(rescueTail.isInlineExpanded)
-        XCTAssertEqual(rescueTail.subtitle, "2 tasks, 2+ weeks old")
+        // Rescue takes everything from earlier now, so the line no longer names an age.
+        XCTAssertEqual(rescueTail.subtitle, "2 tasks from earlier")
 
         defaults.removePersistentDomain(forName: suiteName)
     }
@@ -2532,7 +2538,9 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
     }
 
-    func testRescueTailIsAbsentWhenNoRescueItemsExist() {
+    /// Absent only when nothing is from earlier. A task a few days old belongs
+    /// there: `testRescueTailHoldsEverythingFromEarlierAndRemovesItFromAgendaAndFocus`.
+    func testRescueTailIsAbsentWhenNothingIsFromEarlier() {
         let suiteName = "HomeViewModelPersistenceTests.RescueAbsent.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             return XCTFail("Failed to create test UserDefaults suite")
@@ -2544,7 +2552,8 @@ final class HomeViewModelPersistenceTests: XCTestCase {
         let inbox = Project.createInbox()
         let tasks = [
             makeTask(name: "Due Today", project: inbox, dueDate: now, priority: .high),
-            makeTask(name: "Recent Overdue", project: inbox, dueDate: calendar.date(byAdding: .day, value: -4, to: now), priority: .low)
+            makeTask(name: "Due Tomorrow", project: inbox, dueDate: calendar.date(byAdding: .day, value: 1, to: now), priority: .low),
+            makeTask(name: "No Deadline", project: inbox, dueDate: nil, priority: .low)
         ]
 
         let coordinator = UseCaseCoordinator(

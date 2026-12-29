@@ -64,11 +64,33 @@ struct HomeSignalRow: View {
     @Binding var fastStartReceiptAt: Date?
     @Binding var showsFastingError: Bool
     @Binding var fastingStateChangeTrigger: Int
+    /// False inside Keep steady, whose section is the surface.
+    var ownsSurface = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.lifeboardLayoutClass) private var layoutClass
 
     var body: some View {
-        row.lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
+        if ownsSurface {
+            row.lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
+        } else {
+            row
+        }
+    }
+
+    /// "2 of 4": how many of the signals drawn have something recorded today.
+    var recordedFact: String {
+        let slots = presentedSlots
+        let recorded = slots.filter { hasRecord($0) }.count
+        return String(localized: "\(recorded) of \(slots.count)")
+    }
+
+    private func hasRecord(_ slot: HomeSignalSlot) -> Bool {
+        switch slot.id {
+        case "fasting": lifeOSStore.activeFast != nil
+        case "hydration":
+            (healthStore.aggregates[.water]?.value ?? lifeOSStore.trackSnapshot?.hydrationAmountMilliliters ?? 0) > 0
+        default: slot.valueText != nil
+        }
     }
 
     @ViewBuilder private var row: some View {

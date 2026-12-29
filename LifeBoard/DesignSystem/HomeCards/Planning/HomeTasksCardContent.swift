@@ -177,7 +177,7 @@ struct HomeTasksCardContent<DateControls: View>: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .homeCardEvidence("tasks.text.\(task.id.uuidString)", role: "text", copy: task.title, typography: .init(role: "subheadline", points: 15, weight: "medium"))
-                        if let fact = fact(for: task) {
+                        if let fact = RowFact.text(for: task, now: now) {
                             Text(fact)
                                 .lifeboardFont(.meta)
                                 .foregroundStyle(palette.color(for: .foregroundSecondary))
@@ -200,40 +200,36 @@ struct HomeTasksCardContent<DateControls: View>: View {
         .homeCardEvidence("tasks.row.\(task.id.uuidString)", role: "row")
     }
 
-    private func fact(for task: PlanningTaskSummary) -> String? {
-        RowFact.text(
-            start: task.scheduledStartAt,
-            planned: task.metadata.planningDay?.startDate(),
-            due: task.dueDate,
-            duration: task.estimatedDuration,
-            now: now
-        )
-    }
-
     private var addButton: some View {
         Button {
             onAdd()
         } label: {
-            Label("Add a task", systemImage: "plus")
+            Label("Add task", systemImage: "plus")
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.tasks.add")
-        .homeCardEvidence("tasks.add", role: "control", copy: "Add a task", typography: .init(role: "subheadline", points: 15, weight: "semibold"))
+        .homeCardEvidence("tasks.add", role: "control", copy: "Add task", typography: .init(role: "subheadline", points: 15, weight: "semibold"))
+    }
+
+    /// "Show 8 more": how many the card is holding back.
+    static func expansionTitle(isExpanded: Bool, hiddenCount: Int) -> String {
+        isExpanded ? String(localized: "Show less") : String(localized: "Show \(hiddenCount) more")
     }
 
     private func expansionButton(isExpanded: Bool) -> some View {
-        Button {
+        let title = Self.expansionTitle(isExpanded: isExpanded, hiddenCount: tasks.count - collapsedLimit)
+        return Button {
             onToggleExpansion()
         } label: {
-            Label(isExpanded ? "Show less" : "Show more", systemImage: isExpanded ? "chevron.up" : "chevron.down")
+            Label(title, systemImage: isExpanded ? "chevron.up" : "chevron.down")
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isExpanded ? "home.tasks.showLess" : "home.tasks.showMore")
-        .homeCardEvidence("tasks.expansion", role: "control", copy: isExpanded ? "Show less" : "Show more", typography: .init(role: "subheadline", points: 15, weight: "semibold"))
+        .homeCardEvidence("tasks.expansion", role: "control", copy: title, typography: .init(role: "subheadline", points: 15, weight: "semibold"))
         .accessibilityHint(isExpanded ? "Shows fewer tasks" : "Shows all tasks for today")
     }
 

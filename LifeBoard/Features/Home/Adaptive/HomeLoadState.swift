@@ -42,13 +42,8 @@ extension HomeLifeOSProjectionStore {
         planningRepository != nil && planSnapshot == nil && loadFailed == false
     }
 
-    /// True when the top card has something to do, rather than asking for it.
-    var hasHeroContent: Bool {
-        heroSnapshot.map { $0.id != Self.chooseFocusID } ?? (focusTask != nil)
-    }
-
-    var heroLoadState: HomeLoadState {
-        .resolveHero(day: loadState, hasHero: hasHeroContent, awaitsPlan: isAwaitingFirstPlan)
+    func heroLoadState(for now: HomeNow?) -> HomeLoadState {
+        .resolveHero(day: loadState, hasHero: now?.isNextStep ?? false, awaitsPlan: isAwaitingFirstPlan)
     }
 
     /// Nothing was planned today, as opposed to everything planned being done.
@@ -58,7 +53,7 @@ extension HomeLifeOSProjectionStore {
         let now = presentationDate
         return planSnapshot.plannedTasks.isEmpty
             && planSnapshot.blocks.isEmpty
-            && HomeTaskAgendaProjection.build(tasks: planningTasks, selectedDate: now, now: now).tasks.isEmpty
+            && HomeTaskAgendaProjection.build(tasks: planningTasks, selectedDate: now, now: now).dueTasks.isEmpty
             && HomeTodayStorySection.upNextItems(lifeOSStore: self, now: now).isEmpty
     }
 

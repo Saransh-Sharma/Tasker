@@ -1,4 +1,5 @@
 import Foundation
+import LifeBoardDomain
 import LifeBoardUI
 
 /// The one line of fact under a task's title: "2:00 PM · 25 min".
@@ -7,6 +8,17 @@ import LifeBoardUI
 /// age of work from an earlier day when neither a time nor a deadline shows.
 enum RowFact {
     static let separator = " · "
+
+    static func text(for task: PlanningTaskSummary, now: Date = Date(), calendar: Calendar = .current) -> String? {
+        text(
+            start: task.scheduledStartAt,
+            planned: task.metadata.planningDay?.startDate(calendar: calendar),
+            due: task.dueDate,
+            duration: task.estimatedDuration,
+            now: now,
+            calendar: calendar
+        )
+    }
 
     /// `planned` is a day; `start` is a day and time. A `due` at midnight is a
     /// day with no time. `nil` when there is nothing true to say.
@@ -18,6 +30,12 @@ enum RowFact {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> String? {
+        // A task saved with only a due day is stored with a start at that same
+        // midnight and `isAllDay` false. That start is a day, not a time.
+        let isDayOnly = start != nil && start == due
+            && start.map { TaskScheduleNormalizer.isDateOnly($0, calendar: calendar) } == true
+        let planned = isDayOnly ? planned ?? start : planned
+        let start = isDayOnly ? nil : start
         let when = whenText(start: start, planned: planned, now: now, calendar: calendar)
         let deadline = deadlineText(due: due, start: start, planned: planned, now: now, calendar: calendar)
         var facts = [when, durationText(duration), deadline].compactMap { $0 }

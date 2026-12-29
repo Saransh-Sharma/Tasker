@@ -765,6 +765,22 @@
 		A3100000000000000000ABA1 /* ComposerInterpretationChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABA0 /* ComposerInterpretationChips.swift */; };
 		A3100000000000000000ABA3 /* ComposerToolTray.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABA2 /* ComposerToolTray.swift */; };
 		A3100000000000000000ABA5 /* ComposerValuePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABA4 /* ComposerValuePicker.swift */; };
+		A3100000000000000000ABB1 /* FromEarlier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABB0 /* FromEarlier.swift */; };
+		A3100000000000000000ABB3 /* HomeDaySize.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABB2 /* HomeDaySize.swift */; };
+		A3100000000000000000ABB5 /* HomeEventStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABB4 /* HomeEventStrip.swift */; };
+		A3100000000000000000ABB7 /* HomeHeaderLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABB6 /* HomeHeaderLine.swift */; };
+		A3100000000000000000ABB9 /* HomeModeMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABB8 /* HomeModeMenu.swift */; };
+		A3100000000000000000ABBB /* HomeNowCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABBA /* HomeNowCard.swift */; };
+		A3100000000000000000ABBD /* HomeNowFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABBC /* HomeNowFact.swift */; };
+		A3100000000000000000ABBF /* HomeNowSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABBE /* HomeNowSelection.swift */; };
+		A3100000000000000000ABC1 /* HomeSectionFolds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABC0 /* HomeSectionFolds.swift */; };
+		A3100000000000000000ABC3 /* HomeSectionSlots.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABC2 /* HomeSectionSlots.swift */; };
+		A3100000000000000000ABC5 /* HomeTaskList.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABC4 /* HomeTaskList.swift */; };
+		A3100000000000000000ABC7 /* HomeTileMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABC6 /* HomeTileMenu.swift */; };
+		A3100000000000000000ABC9 /* WidgetDayLists.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABC8 /* WidgetDayLists.swift */; };
+		A3100000000000000000ABCB /* OverdueRescueMoves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABCA /* OverdueRescueMoves.swift */; };
+		A3100000000000000000ABCD /* HomeDayNavigationDirection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABCC /* HomeDayNavigationDirection.swift */; };
+		A3100000000000000000ABCF /* HomeNotificationNameExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABCE /* HomeNotificationNameExtension.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -980,6 +996,17 @@
 		A3100000000000000000ABAB /* CaptureOverridesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABAA /* CaptureOverridesTests.swift */; };
 		A3100000000000000000ABAD /* ComposerToolOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABAC /* ComposerToolOrderTests.swift */; };
 		A3100000000000000000ABAF /* NewTaskSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABAE /* NewTaskSheetTests.swift */; };
+		A3100000000000000000ABD1 /* FromEarlierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABD0 /* FromEarlierTests.swift */; };
+		A3100000000000000000ABD3 /* HomeDayRitualTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABD2 /* HomeDayRitualTests.swift */; };
+		A3100000000000000000ABD5 /* HomeDaySizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABD4 /* HomeDaySizeTests.swift */; };
+		A3100000000000000000ABD7 /* HomeEventStripTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABD6 /* HomeEventStripTests.swift */; };
+		A3100000000000000000ABD9 /* HomeHeaderLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABD8 /* HomeHeaderLineTests.swift */; };
+		A3100000000000000000ABDB /* HomeNowFactTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABDA /* HomeNowFactTests.swift */; };
+		A3100000000000000000ABDD /* HomeSectionFoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABDC /* HomeSectionFoldTests.swift */; };
+		A3100000000000000000ABDF /* HomeSuggestionRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABDE /* HomeSuggestionRefreshTests.swift */; };
+		A3100000000000000000ABE1 /* HomeTaskListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABE0 /* HomeTaskListTests.swift */; };
+		A3100000000000000000ABE3 /* HomeTaskRowFactTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABE2 /* HomeTaskRowFactTests.swift */; };
+		A3100000000000000000ABE5 /* NowSelectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ABE4 /* NowSelectorTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2314,6 +2341,22 @@
 		A3100000000000000000ABA0 /* ComposerInterpretationChips.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerInterpretationChips.swift; path = LifeBoard/Foundation/Navigation/ComposerInterpretationChips.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000ABA2 /* ComposerToolTray.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerToolTray.swift; path = LifeBoard/Foundation/Navigation/ComposerToolTray.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000ABA4 /* ComposerValuePicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerValuePicker.swift; path = LifeBoard/Foundation/Navigation/ComposerValuePicker.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABB0 /* FromEarlier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FromEarlier.swift; path = LifeBoard/Features/Home/Adaptive/FromEarlier.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABB2 /* HomeDaySize.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeDaySize.swift; path = LifeBoard/Features/Home/Adaptive/HomeDaySize.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABB4 /* HomeEventStrip.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeEventStrip.swift; path = LifeBoard/Features/Home/Adaptive/HomeEventStrip.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABB6 /* HomeHeaderLine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHeaderLine.swift; path = LifeBoard/Features/Home/Adaptive/HomeHeaderLine.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABB8 /* HomeModeMenu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeModeMenu.swift; path = LifeBoard/Features/Home/Adaptive/HomeModeMenu.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABBA /* HomeNowCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowCard.swift; path = LifeBoard/Features/Home/Adaptive/HomeNowCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABBC /* HomeNowFact.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowFact.swift; path = LifeBoard/Features/Home/Adaptive/HomeNowFact.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABBE /* HomeNowSelection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowSelection.swift; path = LifeBoard/Features/Home/Adaptive/HomeNowSelection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABC0 /* HomeSectionFolds.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSectionFolds.swift; path = LifeBoard/Features/Home/Adaptive/HomeSectionFolds.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABC2 /* HomeSectionSlots.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSectionSlots.swift; path = LifeBoard/Features/Home/Adaptive/HomeSectionSlots.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABC4 /* HomeTaskList.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTaskList.swift; path = LifeBoard/Features/Home/Adaptive/HomeTaskList.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABC6 /* HomeTileMenu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTileMenu.swift; path = LifeBoard/Features/Home/Adaptive/HomeTileMenu.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABC8 /* WidgetDayLists.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetDayLists.swift; path = LifeBoard/Features/Home/Adaptive/WidgetDayLists.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABCA /* OverdueRescueMoves.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OverdueRescueMoves.swift; path = LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueMoves.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABCC /* HomeDayNavigationDirection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeDayNavigationDirection.swift; path = LifeBoard/Features/Home/UI/ViewModels/Support/HomeDayNavigationDirection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABCE /* HomeNotificationNameExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNotificationNameExtension.swift; path = LifeBoard/Features/Home/UI/ViewModels/Support/HomeNotificationNameExtension.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2529,6 +2572,17 @@
 		A3100000000000000000ABAA /* CaptureOverridesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureOverridesTests.swift; path = LifeBoardTests/CaptureOverridesTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000ABAC /* ComposerToolOrderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerToolOrderTests.swift; path = LifeBoardTests/ComposerToolOrderTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000ABAE /* NewTaskSheetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NewTaskSheetTests.swift; path = LifeBoardTests/NewTaskSheetTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABD0 /* FromEarlierTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FromEarlierTests.swift; path = LifeBoardTests/FromEarlierTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABD2 /* HomeDayRitualTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeDayRitualTests.swift; path = LifeBoardTests/HomeDayRitualTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABD4 /* HomeDaySizeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeDaySizeTests.swift; path = LifeBoardTests/HomeDaySizeTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABD6 /* HomeEventStripTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeEventStripTests.swift; path = LifeBoardTests/HomeEventStripTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABD8 /* HomeHeaderLineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHeaderLineTests.swift; path = LifeBoardTests/HomeHeaderLineTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABDA /* HomeNowFactTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowFactTests.swift; path = LifeBoardTests/HomeNowFactTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABDC /* HomeSectionFoldTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSectionFoldTests.swift; path = LifeBoardTests/HomeSectionFoldTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABDE /* HomeSuggestionRefreshTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSuggestionRefreshTests.swift; path = LifeBoardTests/HomeSuggestionRefreshTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABE0 /* HomeTaskListTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTaskListTests.swift; path = LifeBoardTests/HomeTaskListTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABE2 /* HomeTaskRowFactTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTaskRowFactTests.swift; path = LifeBoardTests/HomeTaskRowFactTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ABE4 /* NowSelectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NowSelectorTests.swift; path = LifeBoardTests/NowSelectorTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4471,6 +4525,22 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000ABCE /* HomeNotificationNameExtension.swift */,
+				A3100000000000000000ABCC /* HomeDayNavigationDirection.swift */,
+				A3100000000000000000ABCA /* OverdueRescueMoves.swift */,
+				A3100000000000000000ABC8 /* WidgetDayLists.swift */,
+				A3100000000000000000ABC6 /* HomeTileMenu.swift */,
+				A3100000000000000000ABC4 /* HomeTaskList.swift */,
+				A3100000000000000000ABC2 /* HomeSectionSlots.swift */,
+				A3100000000000000000ABC0 /* HomeSectionFolds.swift */,
+				A3100000000000000000ABBE /* HomeNowSelection.swift */,
+				A3100000000000000000ABBC /* HomeNowFact.swift */,
+				A3100000000000000000ABBA /* HomeNowCard.swift */,
+				A3100000000000000000ABB8 /* HomeModeMenu.swift */,
+				A3100000000000000000ABB6 /* HomeHeaderLine.swift */,
+				A3100000000000000000ABB4 /* HomeEventStrip.swift */,
+				A3100000000000000000ABB2 /* HomeDaySize.swift */,
+				A3100000000000000000ABB0 /* FromEarlier.swift */,
 				A3100000000000000000ABA4 /* ComposerValuePicker.swift */,
 				A3100000000000000000ABA2 /* ComposerToolTray.swift */,
 				A3100000000000000000ABA0 /* ComposerInterpretationChips.swift */,
@@ -4670,6 +4740,17 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000ABE4 /* NowSelectorTests.swift */,
+				A3100000000000000000ABE2 /* HomeTaskRowFactTests.swift */,
+				A3100000000000000000ABE0 /* HomeTaskListTests.swift */,
+				A3100000000000000000ABDE /* HomeSuggestionRefreshTests.swift */,
+				A3100000000000000000ABDC /* HomeSectionFoldTests.swift */,
+				A3100000000000000000ABDA /* HomeNowFactTests.swift */,
+				A3100000000000000000ABD8 /* HomeHeaderLineTests.swift */,
+				A3100000000000000000ABD6 /* HomeEventStripTests.swift */,
+				A3100000000000000000ABD4 /* HomeDaySizeTests.swift */,
+				A3100000000000000000ABD2 /* HomeDayRitualTests.swift */,
+				A3100000000000000000ABD0 /* FromEarlierTests.swift */,
 				A3100000000000000000ABAE /* NewTaskSheetTests.swift */,
 				A3100000000000000000ABAC /* ComposerToolOrderTests.swift */,
 				A3100000000000000000ABAA /* CaptureOverridesTests.swift */,
@@ -6823,6 +6904,22 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000ABCF /* HomeNotificationNameExtension.swift in Sources */,
+		A3100000000000000000ABCD /* HomeDayNavigationDirection.swift in Sources */,
+		A3100000000000000000ABCB /* OverdueRescueMoves.swift in Sources */,
+		A3100000000000000000ABC9 /* WidgetDayLists.swift in Sources */,
+		A3100000000000000000ABC7 /* HomeTileMenu.swift in Sources */,
+		A3100000000000000000ABC5 /* HomeTaskList.swift in Sources */,
+		A3100000000000000000ABC3 /* HomeSectionSlots.swift in Sources */,
+		A3100000000000000000ABC1 /* HomeSectionFolds.swift in Sources */,
+		A3100000000000000000ABBF /* HomeNowSelection.swift in Sources */,
+		A3100000000000000000ABBD /* HomeNowFact.swift in Sources */,
+		A3100000000000000000ABBB /* HomeNowCard.swift in Sources */,
+		A3100000000000000000ABB9 /* HomeModeMenu.swift in Sources */,
+		A3100000000000000000ABB7 /* HomeHeaderLine.swift in Sources */,
+		A3100000000000000000ABB5 /* HomeEventStrip.swift in Sources */,
+		A3100000000000000000ABB3 /* HomeDaySize.swift in Sources */,
+		A3100000000000000000ABB1 /* FromEarlier.swift in Sources */,
 		A3100000000000000000ABA5 /* ComposerValuePicker.swift in Sources */,
 		A3100000000000000000ABA3 /* ComposerToolTray.swift in Sources */,
 		A3100000000000000000ABA1 /* ComposerInterpretationChips.swift in Sources */,
@@ -7231,6 +7328,17 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000ABE5 /* NowSelectorTests.swift in Sources */,
+				A3100000000000000000ABE3 /* HomeTaskRowFactTests.swift in Sources */,
+				A3100000000000000000ABE1 /* HomeTaskListTests.swift in Sources */,
+				A3100000000000000000ABDF /* HomeSuggestionRefreshTests.swift in Sources */,
+				A3100000000000000000ABDD /* HomeSectionFoldTests.swift in Sources */,
+				A3100000000000000000ABDB /* HomeNowFactTests.swift in Sources */,
+				A3100000000000000000ABD9 /* HomeHeaderLineTests.swift in Sources */,
+				A3100000000000000000ABD7 /* HomeEventStripTests.swift in Sources */,
+				A3100000000000000000ABD5 /* HomeDaySizeTests.swift in Sources */,
+				A3100000000000000000ABD3 /* HomeDayRitualTests.swift in Sources */,
+				A3100000000000000000ABD1 /* FromEarlierTests.swift in Sources */,
 				A3100000000000000000ABAF /* NewTaskSheetTests.swift in Sources */,
 				A3100000000000000000ABAD /* ComposerToolOrderTests.swift in Sources */,
 				A3100000000000000000ABAB /* CaptureOverridesTests.swift in Sources */,

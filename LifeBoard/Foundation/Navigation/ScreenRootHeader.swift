@@ -5,7 +5,7 @@ import VisionKit
 
 /// The round glass control a root header carries.
 ///
-/// The sun and moon rest below the controls (`CelestialPlacement`), but clouds
+/// The sun and moon rest clear of the controls (`CelestialPlacement`), but clouds
 /// and their glow still pass behind. A surface backing under the glass keeps a
 /// known ground for the glyph whatever drifts there.
 private struct RootHeaderControlSurface: ViewModifier {
@@ -44,14 +44,20 @@ struct ScreenRootHeader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// Home's mode rides its date line. Track's greeting carries the day's
-    /// position: `DESIGN.md` wants its daypart reading to differ "two glances
-    /// an hour apart", and the scenic sky alone cannot say how much of the day
+    /// Home's date line is plain text, except where the day needs a button or a
+    /// row of its own. Track's greeting carries the day's position: `DESIGN.md`
+    /// wants its daypart reading to differ "two glances an hour apart", and the scenic sky alone cannot say how much of the day
     /// is left — this can, and it has a VoiceOver description the sky lacks.
-    private var contextAccessory: AnyView? {
+    private func contextAccessory(home line: HomeHeaderLine?) -> AnyView? {
         switch destination {
         case .home:
-            AnyView(HomeModeMenu(router: runtime.router))
+            // At accessibility sizes the facts share the controls' row, so the
+            // date and the greeting each keep a full line.
+            line.flatMap { line in
+                line.finish != nil || dynamicTypeSize.isAccessibilitySize
+                    ? AnyView(HomeHeaderFactsView(line: line, router: runtime.router))
+                    : nil
+            }
         case .track:
             AnyView(
                 CelestialDaypartIndicator()
@@ -64,6 +70,21 @@ struct ScreenRootHeader: View {
     }
 
     var body: some View {
+        if destination == .home {
+            // The finish time moves with the clock.
+            TimelineView(.everyMinute) { timeline in
+                let now = HomeReferenceClock.isProductionEvidenceEnabled ? HomeReferenceClock.now : timeline.date
+                header(home: HomeHeaderFeed.shared.line(date: context, now: now))
+            }
+            .zIndex(20)
+        } else {
+            header(home: nil)
+        }
+    }
+
+    private func header(home line: HomeHeaderLine?) -> some View {
+        let accessory = contextAccessory(home: line)
+        let context = accessory == nil ? line?.text ?? self.context : self.context
         let model = RootHeaderModel(
             title: title,
             context: context.isEmpty ? nil : context,
@@ -73,7 +94,7 @@ struct ScreenRootHeader: View {
             // the other roots name a destination.
             titleRespondsToTouch: destination == .home || destination == .track
         )
-        AppRootHeader(
+        return AppRootHeader(
             model: model,
             captureExpanded: captureState.isExpanded,
             usesInverseInk: AtmosphereDescriptor.usesInverseHeaderInk(
@@ -91,7 +112,7 @@ struct ScreenRootHeader: View {
             // is how every root is left. A "Back to Home" there implied
             // Eva was pushed on top of Home.
             leadingAccessory: nil,
-            contextAccessory: contextAccessory,
+            contextAccessory: accessory.map { AnyView($0.reportsHeader(.accessory, for: .root(destination))) },
             secondaryActions: AnyView(
                 // Home's controls outgrew a menu. Atmosphere is a sequence
                 // — a day — and a menu can only list it; SwiftUI menus
@@ -102,7 +123,7 @@ struct ScreenRootHeader: View {
                 if destination != .eva {
                     // Eva is a tap away from every tab, without being one.
                     Button {
-                        runtime.router.select(.eva)
+                        runtime.router.openEva()
                         Haptic.pick.play()
                     } label: {
                         Image(systemName: Destination.eva.systemImage)
@@ -153,13 +174,7 @@ struct ScreenRootHeader: View {
                                 Divider()
                             }
                             if destination == .eva {
-                                // The chats list (search, export, applied
-                                // changes) hung off the legacy chat host's
-                                // nav bar and had no entry on this root.
-                                Button("Chats", systemImage: "text.below.folder") {
-                                    NotificationCenter.default.post(name: .toggleChatHistory, object: nil)
-                                }
-                                .accessibilityIdentifier("foundation.eva.chats")
+                                EvaChatMenuItems()
                                 Divider()
                             }
                             if destination == .track {
@@ -190,12 +205,13 @@ struct ScreenRootHeader: View {
                 .accessibilityLabel("More")
                 .accessibilityIdentifier("foundation.more.\(destination.rawValue)")
                 }
-                .reportsHeaderControls(for: .root(destination))
+                .reportsHeader(.controls, for: .root(destination))
             )
         )
         // Opening the palette must not renegotiate the height of the header.
         // A compressed action row can move Close directly behind the first item.
         .fixedSize(horizontal: false, vertical: true)
+        .reportsHeaderFrame(title: title, context: model.context, for: .root(destination))
         .overlay {
             if captureState.isExpanded, headerOwnsCapture {
                 GeometryReader { bounds in
@@ -274,51 +290,5 @@ struct ScreenRootHeader: View {
                 .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
         }
         .accessibilityIdentifier("foundation.capture.palette")
-    }
-}
-
-/// Home's mode, on the date line: "Wednesday, September 16 · Smart ⌄".
-///
-/// Smart, Work, Personal, and Low Energy change what Home includes, so the
-/// choice belongs where the day is named, not two levels down a display panel
-/// or in a second date row repeated beneath the header.
-private struct HomeModeMenu: View {
-    let router: AppRouter
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Menu {
-            Picker("Home mode", selection: Binding(
-                get: { router.dashboardMode },
-                set: { mode in
-                    Haptic.pick.play()
-                    // Home reflows rather than snaps into the new mode.
-                    withAnimation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion)) {
-                        router.dashboardMode = mode
-                    }
-                }
-            )) {
-                ForEach(DashboardMode.allCases, id: \.self) { mode in
-                    Text(mode.title).tag(mode)
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                if !typeSize.isAccessibilitySize {
-                    Text("·").accessibilityHidden(true)
-                }
-                Text(router.dashboardMode.title)
-                Image(systemName: "chevron.down")
-                    .lifeboardFont(.caption2)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .accessibilityHidden(true)
-            }
-            .lifeboardFont(.buttonSmall)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Home mode, \(router.dashboardMode.title)")
-        .accessibilityIdentifier("home.mode")
     }
 }

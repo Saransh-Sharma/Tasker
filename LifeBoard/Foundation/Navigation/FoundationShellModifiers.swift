@@ -258,7 +258,8 @@ struct ShellSheets: ViewModifier {
             .sheet(item: $router.evaSheetRequest) { request in
                 EvaSheetHost(
                     request: request,
-                    onClose: { router.evaSheetRequest = nil },
+                    originTitle: router.selectedDestination.title,
+                    onClose: { router.closeEva() },
                     content: { makeEvaSheet(request) }
                 )
             }

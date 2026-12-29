@@ -5,6 +5,8 @@ struct DashboardLayoutRevision: Equatable {
     var id: UUID?
     var expanded = false
     var shortcut = false
+    /// The task the Now card took from the list, which changes its height.
+    var nowTaskID: UUID?
     var content: HomeCardSnapshot?
     var dynamicType = ""
     var locale = ""

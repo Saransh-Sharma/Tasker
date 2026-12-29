@@ -221,44 +221,6 @@ private struct HomeUpNextRow: View {
     }
 }
 
-struct HomeUpNextRescueRow: View {
-    /// Grows with Dynamic Type; a fixed 58 wrapped "10:30 AM" onto two or three
-    /// lines at large sizes.
-    @ScaledMetric(relativeTo: .caption) var timeColumnWidth: CGFloat = 58
-
-    let count: Int
-    let palette: DaypartPalette
-    let onRescue: () -> Void
-
-    var body: some View {
-        Button(action: onRescue) {
-            HStack(spacing: 12) {
-                Image(systemName: "arrow.uturn.forward.circle")
-                    .lifeboardFont(.headline)
-                    .frame(width: timeColumnWidth, alignment: .leading)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(count == 1 ? "1 task from earlier" : "\(count) tasks from earlier")
-                        .lifeboardFont(.support)
-                        .fontWeight(.semibold)
-                    Text("Sort what’s left")
-                        .lifeboardFont(.caption1)
-                        .foregroundStyle(palette.color(for: .foregroundSecondary))
-                }
-                Spacer(minLength: 8)
-                Text("Rescue")
-                    .lifeboardFont(.caption1)
-                    .fontWeight(.semibold)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.upNext.rescue")
-    }
-}
-
 @MainActor
 enum HomePlanningHandoff {
     static var pending: (PlanningDay, PlanningScenario)?

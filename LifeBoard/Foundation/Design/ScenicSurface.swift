@@ -442,7 +442,7 @@ extension View {
 struct ScenicOrb: UIViewRepresentable {
     let orbit: ScenicOrbit
     let descriptor: AtmosphereDescriptor
-    let placement: AtmospherePlacement
+    let diameter: CGFloat
     let opacity: Double
     let lunar: Bool
 
@@ -458,7 +458,7 @@ struct ScenicOrb: UIViewRepresentable {
     private let glow = CAGradientLayer()
     private var name: String?
     private var lunar = false
-    private var diameterScale: CGFloat = 0
+    private var diameter: CGFloat = 0
     private var strength = 1.0
     private var lastLevel = -1
 
@@ -485,9 +485,8 @@ struct ScenicOrb: UIViewRepresentable {
         if lunar != value.lunar { lastLevel = -1 }
         lunar = value.lunar
         strength = value.opacity
-        let scale = value.descriptor.celestialScale * value.placement.celestialScaleMultiplier
-        if diameterScale != scale {
-            diameterScale = scale
+        if diameter != value.diameter {
+            diameter = value.diameter
             setNeedsLayout()
         }
         place(value.orbit.centre, value.orbit.cloud)
@@ -496,8 +495,7 @@ struct ScenicOrb: UIViewRepresentable {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let d = min(520, max(140, bounds.width * diameterScale))
-        sprite.bounds = CGRect(x: 0, y: 0, width: d, height: d)
+        sprite.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
         glow.bounds = sprite.bounds
     }
 

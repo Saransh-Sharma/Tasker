@@ -44,13 +44,15 @@ final class HomeNowActionTests: XCTestCase {
         }
     }
 
-    func testDoseKeepsTheFilteredContextCard() {
-        let dose = candidate("dose")
-        let presentation = HomeNowPresentation(
-            hero: hero(.safetySensitiveCare), candidates: [dose, candidate("a")], lowEnergy: false
-        )
-        XCTAssertEqual(presentation.lead, .contextCard(dose))
-        XCTAssertEqual(presentation.suggestions.map(\.id), ["a"])
+    /// `NowSelector` now applies the sensitive-content rule before a dose can
+    /// be the hero, so the Now card shows it and no suggestion stands in for it.
+    func testDoseLeadsInTheNowCardAndIsNotSuggestedAgain() {
+        for lowEnergy in [false, true] {
+            let presentation = present(hero(.safetySensitiveCare), ["care:\(sourceID.uuidString)", "a"], lowEnergy: lowEnergy)
+            XCTAssertEqual(presentation.lead, .focusWidget)
+            XCTAssertTrue(presentation.hasNextStep)
+            XCTAssertEqual(presentation.suggestions.map(\.id), lowEnergy ? [] : ["a"])
+        }
     }
 
     func testLowEnergyKeepsItsSmallStepWhenThereIsNoTask() {

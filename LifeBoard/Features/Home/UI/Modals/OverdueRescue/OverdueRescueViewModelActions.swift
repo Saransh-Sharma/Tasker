@@ -106,6 +106,13 @@ extension OverdueRescueViewModel {
     func keepToday(source: OverdueRescueDecisionSource) {
         guard let card = currentCard else { return }
         let targetDate = keepTargetDate
+        if let moves {
+            applyMove(
+                task: card.task, to: targetDate, using: moves,
+                action: .keepToday, source: source, message: { _ in self.launchContext.keepSuccessMessage() }
+            )
+            return
+        }
         let schedule = TaskRescueScheduleShifter.shift(
             task: card.task,
             to: targetDate,
@@ -123,8 +130,7 @@ extension OverdueRescueViewModel {
             task: card.task,
             request: UpdateTaskDefinitionRequest(
                 id: card.id,
-                dueDate: schedule.dueDate,
-                clearDueDate: schedule.dueDate == nil,
+                dueDate: keptDeadline(of: card.task, movingTo: schedule.dueDate),
                 plannedDate: targetDate,
                 scheduledStartAt: schedule.scheduledStartAt,
                 clearScheduledStartAt: schedule.clearScheduledStartAt,
@@ -146,6 +152,13 @@ extension OverdueRescueViewModel {
             now: launchContext.targetDate(),
             calendar: launchContext.decisionCalendar()
         )
+        if let moves {
+            applyMove(
+                task: card.task, to: dueDate, using: moves,
+                action: .moveLater, source: source, message: { $0.receiptText ?? String(localized: "Moved later") }
+            )
+            return
+        }
         let schedule = TaskRescueScheduleShifter.shift(
             task: card.task,
             to: dueDate,
@@ -155,8 +168,7 @@ extension OverdueRescueViewModel {
             task: card.task,
             request: UpdateTaskDefinitionRequest(
                 id: card.id,
-                dueDate: schedule.dueDate,
-                clearDueDate: schedule.dueDate == nil,
+                dueDate: keptDeadline(of: card.task, movingTo: schedule.dueDate),
                 plannedDate: dueDate,
                 scheduledStartAt: schedule.scheduledStartAt,
                 clearScheduledStartAt: schedule.clearScheduledStartAt,
@@ -214,7 +226,7 @@ extension OverdueRescueViewModel {
         let fixes = safeFixes
         guard fixes.isEmpty == false else { return }
         guard transition(to: .applyingBulk) else { return }
-        let keepDate = keepTargetDate
+        let keepDate = localDay(keepTargetDate)
         let mutations = fixes.compactMap { card -> EvaBatchMutationInstruction? in
             switch card.recommendation?.action {
             case .doToday:
@@ -227,7 +239,7 @@ extension OverdueRescueViewModel {
                 return EvaBatchMutationInstruction(
                     taskID: card.id,
                     expectedUpdatedAt: card.task.updatedAt,
-                    dueDate: card.moveDate
+                    dueDate: card.moveDate.map(localDay)
                 )
             default:
                 return nil
@@ -238,55 +250,10 @@ extension OverdueRescueViewModel {
                 guard let self else { return }
                 switch result {
                 case .success(let run):
-                    self.synchronizeBulkPlanningIfNeeded(fixes: fixes, run: run)
+                    self.finishSafeFixes(fixes: fixes, run: run)
                 case .failure(let error):
                     self.errorMessage = error.localizedDescription
                     _ = self.transition(to: .error)
-                }
-            }
-        }
-    }
-
-    func synchronizeBulkPlanningIfNeeded(
-        fixes: [OverdueRescueCardModel],
-        run: AssistantActionRunDefinition
-    ) {
-        guard launchContext.synchronizesKeptTasksWithPlan,
-              let targetPlanningDay = launchContext.targetPlanningDay else {
-            finishSafeFixes(fixes: fixes, run: run)
-            return
-        }
-        let keptCards = fixes.filter { $0.recommendation?.action == .doToday }
-        let updatedMetadata = keptCards.map { card -> PlanningTaskMetadata in
-            var metadata = launchContext.planningMetadataByTaskID[card.id]
-                ?? PlanningTaskMetadata(taskID: card.id)
-            metadata.planningDay = targetPlanningDay
-            metadata.updatedAt = nowProvider()
-            return metadata
-        }
-        guard updatedMetadata.isEmpty == false else {
-            finishSafeFixes(fixes: fixes, run: run)
-            return
-        }
-        onSavePlanningMetadata(updatedMetadata) { [weak self] result in
-            Task { @MainActor in
-                guard let self else { return }
-                switch result {
-                case .success:
-                    self.finishSafeFixes(fixes: fixes, run: run)
-                case .failure(let planningError):
-                    self.onUndoBulk { [weak self] undoResult in
-                        Task { @MainActor in
-                            guard let self else { return }
-                            switch undoResult {
-                            case .success:
-                                self.errorMessage = planningError.localizedDescription
-                            case .failure:
-                                self.errorMessage = String(localized: "Couldn’t undo the fixes.")
-                            }
-                            _ = self.transition(to: .error)
-                        }
-                    }
                 }
             }
         }
@@ -298,15 +265,11 @@ extension OverdueRescueViewModel {
     ) {
         for card in fixes {
             let isKeep = card.recommendation?.action == .doToday
-            let previousMetadata = isKeep && launchContext.synchronizesKeptTasksWithPlan
-                ? (launchContext.planningMetadataByTaskID[card.id] ?? PlanningTaskMetadata(taskID: card.id))
-                : nil
             undoRecords.append(OverdueRescueUndoRecord(
                 taskSnapshot: card.task,
                 source: .bulk,
                 action: isKeep ? .keepToday : .moveLater,
-                runID: run.id,
-                previousPlanningMetadata: previousMetadata
+                runID: run.id
             ))
         }
         summary.kept += fixes.filter { $0.recommendation?.action == .doToday }.count
@@ -373,6 +336,10 @@ extension OverdueRescueViewModel {
                 }
             }
         case .keepToday, .moveLater, .edit:
+            if let moveReceiptID = record.moveReceiptID {
+                undoMove(record, receiptID: moveReceiptID)
+                return
+            }
             restorePlanningMetadataIfNeeded(record) { [weak self] planningResult in
                 Task { @MainActor in
                     guard let self else { return }
@@ -465,7 +432,8 @@ extension OverdueRescueViewModel {
         action: OverdueRescueDecisionAction,
         source: OverdueRescueDecisionSource,
         message: String,
-        previousPlanningMetadata: PlanningTaskMetadata?
+        previousPlanningMetadata: PlanningTaskMetadata?,
+        moveReceiptID: UUID? = nil
     ) {
         isDecisionInFlight = false
         undoRecords.append(OverdueRescueUndoRecord(
@@ -473,7 +441,8 @@ extension OverdueRescueViewModel {
             source: source,
             action: action,
             runID: nil,
-            previousPlanningMetadata: previousPlanningMetadata
+            previousPlanningMetadata: previousPlanningMetadata,
+            moveReceiptID: moveReceiptID
         ))
         switch action {
         case .keepToday: summary.kept += 1

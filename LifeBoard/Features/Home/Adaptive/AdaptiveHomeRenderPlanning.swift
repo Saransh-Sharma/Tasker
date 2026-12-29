@@ -347,15 +347,7 @@ extension AdaptiveHome {
                      _ size: WidgetSizePreset) -> HomeTileDisplay {
         guard !store.isCustomizing, lifeOSStore.hasLoadedCore else { return .content }
         let empty: Bool?
-        var needsAttention = false
         switch kind {
-        case .tasks:
-            guard hasPlanningRepository,
-                  Calendar.current.isDate(lifeOSStore.taskAgendaDate, inSameDayAs: HomeReferenceClock.now)
-            else { return .content }
-            needsAttention = lifeOSStore.lastCompletedTask != nil || lifeOSStore.taskMutationError != nil
-            if case .failed = lifeOSStore.lastTaskMutationRefreshOutcome { needsAttention = true }
-            empty = lifeOSStore.taskAgenda.tasks.isEmpty
         case .care:
             guard hasTrackFoundationRepository, let track = lifeOSStore.trackSnapshot else { return .content }
             empty = track.unresolvedMedicationEvents.isEmpty
@@ -371,8 +363,9 @@ extension AdaptiveHome {
         case .progressReflection:
             empty = projectionAdapter.snapshot.openTaskCount == 0 && projectionAdapter.snapshot.completionRate == 0
                 && HomeSectionCopy.dayLoopRhythmText(dayLoopSummary) == nil
-        case .focusNow, .lifeSnapshot, .quickCapture, .journal, .logMeal, .fasting:
+        case .tasks, .focusNow, .lifeSnapshot, .quickCapture, .journal, .logMeal, .fasting:
             // Useful capture affordances and active timers own their own state.
+            // An empty task list still offers "Add task".
             return .content
         default:
             empty = nil
@@ -380,7 +373,6 @@ extension AdaptiveHome {
         return .resolve(availability: lifeOSStore.cardSnapshot(kind: kind, size: size)?.availability,
                         // A finished checklist has nothing left to resume, pinned or not.
                         empty: empty, pinned: placement.ownership == .pinned && kind != .setupChecklist,
-                        customizing: store.isCustomizing, loaded: lifeOSStore.hasLoadedCore,
-                        needsAttention: needsAttention)
+                        customizing: store.isCustomizing, loaded: lifeOSStore.hasLoadedCore)
     }
 }

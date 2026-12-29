@@ -248,6 +248,13 @@ extension AdaptiveHome {
         }
         .task(id: rootActivity) {
             guard rootActivity.performsContinuousWork else { return }
+            await followNow()
+        }
+        .onChange(of: HomeCustomizationRequest.shared.count) { _, _ in
+            withAnimation(motionAnimation) { store.beginCustomization() }
+        }
+        .task(id: rootActivity) {
+            guard rootActivity.performsContinuousWork else { return }
             await lifeOSStore.observeCommittedMoodChanges()
         }
         .task(id: rootActivity) {

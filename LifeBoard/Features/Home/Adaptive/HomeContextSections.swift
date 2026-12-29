@@ -9,12 +9,9 @@ struct HomeNeedsAttentionSection: View {
     let palette: DaypartPalette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HomeSectionHeading(
-                "Suggestions",
-                state: "\(candidates.count)",
-                palette: palette
-            )
+        HomeFoldSection(
+            fold: .suggestions, title: String(localized: "Suggestions"), count: candidates.count, palette: palette
+        ) {
             ForEach(candidates) { candidate in
                 Button {
                     HomeSuggestionOpener.open(candidate: candidate, router: router)
@@ -42,8 +39,6 @@ struct HomeNeedsAttentionSection: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(14)
-        .lifeBoardWidgetGlass(palette: palette, homeTile: true)
         .accessibilityIdentifier("home.needsAttention")
     }
 }

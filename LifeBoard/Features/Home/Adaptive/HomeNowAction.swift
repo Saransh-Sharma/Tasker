@@ -10,14 +10,17 @@ enum HomeNowAction: Equatable {
     case openRoutine(routineID: UUID)
     case openTrack
     case openPlan
+    /// Everything today is done; the day can be put down.
+    case closeDay
 
     static func resolve(_ hero: AdaptiveHeroSnapshot?) -> HomeNowAction {
         guard let hero else { return .pick }
+        if hero.id == HomeNow.allDoneID { return .closeDay }
         switch hero.priority {
         case .activeFocus:
             return hero.sourceID.map { HomeNowAction.openFocus(sessionID: $0) } ?? .openPlan
         case .urgentPlannedWork, .generalFocus:
-            // The "Pick what's next" hero names no task; Plan is where to choose one.
+            // "Nothing planned" names no task; Plan is where to choose one.
             return hero.sourceID.map { HomeNowAction.startFocus(taskID: $0) } ?? .openPlan
         case .timedRoutine:
             return hero.sourceID.map { HomeNowAction.openRoutine(routineID: $0) } ?? .openTrack
@@ -29,8 +32,8 @@ enum HomeNowAction: Equatable {
     }
 }
 
-/// Splits Home's hero and its provider suggestions between the Now card and
-/// the Suggestions section, so nothing is lost and nothing appears twice.
+/// Splits what `NowSelector` chose and the provider suggestions between the Now
+/// card and the Suggestions section, so nothing is lost or appears twice.
 struct HomeNowPresentation: Equatable {
     enum Lead: Equatable {
         case focusWidget
@@ -43,19 +46,18 @@ struct HomeNowPresentation: Equatable {
     let candidates: [HomeContextCandidate]
     let lowEnergy: Bool
 
-    /// The hero leads and a suggestion never replaces it. Two cases keep the
-    /// context card: a dose, which has been through the sensitive-content
-    /// filter only as a candidate, and Low Energy's own small step when there
-    /// is no task to start or session to return to.
+    /// The hero leads and a suggestion never replaces it. Low Energy keeps its
+    /// own small step when there is no task, session or dose to go to. A dose
+    /// got here through the selector's sensitive-content rule.
     var lead: Lead {
-        guard let first = candidates.first else { return .focusWidget }
+        guard let first = candidates.first, hero?.priority != .safetySensitiveCare else { return .focusWidget }
         switch HomeNowAction.resolve(hero) {
-        case .startFocus, .openFocus:
+        case .startFocus, .openFocus, .closeDay:
             return .focusWidget
         case .pick:
             return .contextCard(first)
         case .openRoutine, .openTrack, .openPlan:
-            return lowEnergy || hero?.priority == .safetySensitiveCare ? .contextCard(first) : .focusWidget
+            return lowEnergy ? .contextCard(first) : .focusWidget
         }
     }
 
@@ -73,7 +75,19 @@ struct HomeNowPresentation: Equatable {
     var hasNextStep: Bool {
         switch lead {
         case .contextCard: true
-        case .focusWidget: hero.map { $0.id != HomeLifeOSProjectionStore.chooseFocusID } ?? false
+        case .focusWidget:
+            hero.map { $0.id != HomeLifeOSProjectionStore.chooseFocusID && $0.id != HomeNow.allDoneID } ?? false
+        }
+    }
+
+    /// Whether the top card is on screen at this stage of the day.
+    func isShown(at stage: DayLoopStage, usesSpine: Bool = V2FeatureFlags.homeLoopSpineV1Enabled) -> Bool {
+        guard usesSpine else { return true }
+        return switch stage {
+        case .commit, .act: true
+        // An evening with nothing left does not ask for another task.
+        case .close: hasNextStep
+        case .repair, .rest: false
         }
     }
 
@@ -95,9 +109,9 @@ struct HomeNowPresentation: Equatable {
 }
 
 extension AdaptiveHome {
-    var nowPresentation: HomeNowPresentation {
+    func nowPresentation(for now: HomeNow?) -> HomeNowPresentation {
         HomeNowPresentation(
-            hero: lifeOSStore.heroSnapshot,
+            hero: now?.hero,
             candidates: store.contextSelection.candidates,
             lowEnergy: router.dashboardMode == .lowEnergy
         )
