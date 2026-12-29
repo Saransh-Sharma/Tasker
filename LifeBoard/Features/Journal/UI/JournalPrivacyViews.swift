@@ -238,11 +238,9 @@ private struct JournalSharingSection: View {
             .toggleStyle(.lifeBoardClay)
             .disabled(controller.policy.requiresAuthentication)
             .accessibilityIdentifier("journal.privacy.eva")
-            .confirmationDialog(
-                "Let Eva read your journal?",
-                isPresented: $isAskingForEva,
-                titleVisibility: .visible
-            ) {
+            // An alert, not a dialog: the dialog hides its cancel button here,
+            // and a question about consent has to show both answers.
+            .alert("Let Eva read your journal?", isPresented: $isAskingForEva) {
                 Button("Allow") {
                     controller.allowEva()
                     Task { await Self.shareJournalWithCloud() }
