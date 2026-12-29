@@ -1,154 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct HabitBoardLayoutMetrics: Equatable {
-    private static let fixedVisibleColumns = 7
-
-    let leadingRailWidth: CGFloat
-    let railTrailingPadding: CGFloat
-    let iconSlotWidth: CGFloat
-    let iconToTextSpacing: CGFloat
-    let dayColumnWidth: CGFloat
-    let cellHeight: CGFloat
-    let rowHeight: CGFloat
-    let headerHeight: CGFloat
-    let boardPadding: CGFloat
-    let cellGap: CGFloat
-    let cellCornerRadius: CGFloat
-    let visibleColumns: Int
-    let historySpan: Int
-    let showsFullWeekday: Bool
-    let usesCompressedWeekday: Bool
-
-    var pinnedRailWidth: CGFloat {
-        leadingRailWidth + railTrailingPadding
-    }
-
-    var titleLeadingInset: CGFloat {
-        iconSlotWidth + iconToTextSpacing
-    }
-
-    var gridViewportWidth: CGFloat {
-        contentWidth(dayCount: visibleColumns)
-    }
-
-    func contentWidth(dayCount: Int) -> CGFloat {
-        guard dayCount > 0 else { return 0 }
-        return (CGFloat(dayCount) * dayColumnWidth) + (CGFloat(max(0, dayCount - 1)) * cellGap)
-    }
-
-    static func forContainerWidth(_ width: CGFloat, dynamicTypeSize: DynamicTypeSize) -> HabitBoardLayoutMetrics {
-        let expandedType = dynamicTypeSize >= .accessibility1
-
-        if width < 390 {
-            let leadingRailWidth: CGFloat = expandedType ? 146 : 140
-            let railTrailingPadding: CGFloat = 10
-            let boardPadding: CGFloat = 16
-            return HabitBoardLayoutMetrics(
-                leadingRailWidth: leadingRailWidth,
-                railTrailingPadding: railTrailingPadding,
-                iconSlotWidth: 22,
-                iconToTextSpacing: 10,
-                dayColumnWidth: resolvedDayColumnWidth(
-                    containerWidth: width,
-                    leadingRailWidth: leadingRailWidth,
-                    railTrailingPadding: railTrailingPadding,
-                    boardPadding: boardPadding,
-                    minimum: expandedType ? 34 : 32,
-                    maximum: expandedType ? 40 : 36
-                ),
-                cellHeight: expandedType ? 60 : 56,
-                rowHeight: expandedType ? 60 : 56,
-                headerHeight: expandedType ? 74 : 70,
-                boardPadding: boardPadding,
-                cellGap: 0,
-                cellCornerRadius: 2,
-                visibleColumns: fixedVisibleColumns,
-                historySpan: 28,
-                showsFullWeekday: false,
-                usesCompressedWeekday: true
-            )
-        }
-
-        if width < 600 {
-            let leadingRailWidth: CGFloat = expandedType ? 148 : 144
-            let railTrailingPadding: CGFloat = 10
-            let boardPadding: CGFloat = 16
-            return HabitBoardLayoutMetrics(
-                leadingRailWidth: leadingRailWidth,
-                railTrailingPadding: railTrailingPadding,
-                iconSlotWidth: 22,
-                iconToTextSpacing: 10,
-                dayColumnWidth: resolvedDayColumnWidth(
-                    containerWidth: width,
-                    leadingRailWidth: leadingRailWidth,
-                    railTrailingPadding: railTrailingPadding,
-                    boardPadding: boardPadding,
-                    minimum: expandedType ? 36 : 34,
-                    maximum: expandedType ? 44 : 40
-                ),
-                cellHeight: expandedType ? 60 : 56,
-                rowHeight: expandedType ? 60 : 56,
-                headerHeight: expandedType ? 76 : 72,
-                boardPadding: boardPadding,
-                cellGap: 0,
-                cellCornerRadius: 2,
-                visibleColumns: fixedVisibleColumns,
-                historySpan: 28,
-                showsFullWeekday: false,
-                usesCompressedWeekday: true
-            )
-        }
-
-        let fullRegularWidth = width >= 900
-        let leadingRailWidth: CGFloat = expandedType ? 152 : 148
-        let railTrailingPadding: CGFloat = 12
-        let boardPadding: CGFloat = 18
-        return HabitBoardLayoutMetrics(
-            leadingRailWidth: leadingRailWidth,
-            railTrailingPadding: railTrailingPadding,
-            iconSlotWidth: 22,
-            iconToTextSpacing: 10,
-            dayColumnWidth: resolvedDayColumnWidth(
-                containerWidth: width,
-                leadingRailWidth: leadingRailWidth,
-                railTrailingPadding: railTrailingPadding,
-                boardPadding: boardPadding,
-                minimum: expandedType ? 40 : 38,
-                // Seven days is the board's grammar at every width, but at
-                // 900+ points the cells may grow: capped at 52, a 1366-point
-                // board stopped at ~560 points and left the rest of the row
-                // empty.
-                maximum: fullRegularWidth ? 110 : (expandedType ? 56 : 52)
-            ),
-            cellHeight: expandedType ? 62 : 58,
-            rowHeight: expandedType ? 62 : 58,
-            headerHeight: expandedType ? 80 : 74,
-            boardPadding: boardPadding,
-            cellGap: 0,
-            cellCornerRadius: 2,
-            visibleColumns: fixedVisibleColumns,
-            historySpan: 42,
-            showsFullWeekday: fullRegularWidth,
-            usesCompressedWeekday: false
-        )
-    }
-
-    private static func resolvedDayColumnWidth(
-        containerWidth: CGFloat,
-        leadingRailWidth: CGFloat,
-        railTrailingPadding: CGFloat,
-        boardPadding: CGFloat,
-        minimum: CGFloat,
-        maximum: CGFloat
-    ) -> CGFloat {
-        let horizontalInsets = boardPadding * 2
-        let availableGridWidth = containerWidth - horizontalInsets - leadingRailWidth - railTrailingPadding
-        let projectedCellWidth = floor(availableGridWidth / CGFloat(fixedVisibleColumns))
-        return min(maximum, max(minimum, projectedCellWidth))
-    }
-}
-
 enum HabitBoardAccessibilityID {
     static let view = "habitBoard.view"
     static let rangeTitle = "habitBoard.rangeTitle"
@@ -467,7 +319,7 @@ struct HabitBoardScreen: View {
     let onManageHabits: () -> Void
     @State private var selectedHabitRow: HabitLibraryRow?
     @State private var amountEntry: HabitAmountEntryContext?
-    @State private var measuredBoardWidth: CGFloat = 0
+    @State private var containerWidth: CGFloat = 0
     @State private var mode: HabitBoardMode = .week
     @State private var grouping: HabitBoardGrouping = .timeOfDay
     @Namespace private var modeNamespace
@@ -481,8 +333,10 @@ struct HabitBoardScreen: View {
     private var layoutMetrics: HabitBoardLayoutMetrics {
         HabitBoardLayoutMetrics.forContainerWidth(resolvedBoardWidth, dynamicTypeSize: dynamicTypeSize)
     }
+    /// The card's width, read from the scroll container. Reading it from the
+    /// card fed an overflowing board its own overflow.
     private var resolvedBoardWidth: CGFloat {
-        measuredBoardWidth > 1 ? measuredBoardWidth : 320
+        containerWidth > 1 ? containerWidth - spacing.s16 * 2 : 320
     }
 
     init(
@@ -529,6 +383,11 @@ struct HabitBoardScreen: View {
             .padding(.horizontal, spacing.s16)
             .padding(.top, spacing.s12)
             .padding(.bottom, spacing.s24)
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { newWidth in
+            containerWidth = newWidth
         }
         .background(Color.lifeboard.bgCanvas)
         .accessibilityIdentifier(HabitBoardAccessibilityID.view)
@@ -683,11 +542,6 @@ struct HabitBoardScreen: View {
             }
         }
         .background(HabitBoardFlatSurfaceBackground(cornerRadius: 24))
-        .background(HabitBoardWidthReader())
-        .onPreferenceChange(HabitBoardWidthPreferenceKey.self) { width in
-            guard width > 1 else { return }
-            measuredBoardWidth = width
-        }
     }
 
     private func boardPagerButton(
@@ -818,7 +672,7 @@ extension HabitBoardScreen {
               let end = viewModel.aggregateDays.last?.date else {
             return String(localized: "Last \(viewModel.viewportColumnCount) days")
         }
-        return "\(start.formatted(date: .abbreviated, time: .omitted)) – \(end.formatted(date: .abbreviated, time: .omitted))"
+        return HabitBoardRangeTitle.text(from: start, to: end, now: Date(), calendar: .current, locale: .current)
     }
 }
 
@@ -1011,20 +865,29 @@ private struct HabitBoardHeaderDayCell: View {
                 .frame(maxWidth: .infinity, alignment: .center)
 
             Text(day.date.formatted(.dateTime.day()))
-                .font(.lifeboard(.title3).weight(.semibold))
+                .fontWeight(.semibold)
                 .monospacedDigit()
+                .lifeboardFont(.title3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(day.isToday ? HabitEverydayPalette.todayStroke(colorScheme: colorScheme) : Color.lifeboard.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 28)
                 .background(todayBackground)
 
             Text(weekdayLabel)
-                .font(.lifeboard(.caption1).weight(.semibold))
+                .fontWeight(.semibold)
+                .lifeboardFont(.caption1)
                 .foregroundStyle(day.isToday ? Color.lifeboard.textPrimary : Color.lifeboard.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
+        // A seventh of a phone is all a day has, so its text stops growing
+        // where the column does. VoiceOver still reads the full date.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        // Inside the row's height: padding added outside it pushed the month
+        // above the scroll view, which clipped it.
+        .padding(.bottom, 6)
         .frame(width: layoutMetrics.dayColumnWidth, height: layoutMetrics.headerHeight, alignment: .bottom)
-        .padding(.vertical, 12)
         .background(headerBackground)
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier(HabitBoardAccessibilityID.dayHeader(day.date))
@@ -1056,10 +919,11 @@ private struct HabitBoardHeaderDayCell: View {
     private var monthMarker: some View {
         if showsMonthMarker {
             Text(day.date.formatted(.dateTime.month(.abbreviated)))
-                .font(.lifeboard(.caption1).weight(.semibold))
+                .fontWeight(.semibold)
+                .lifeboardFont(.caption1)
                 .foregroundStyle(Color.lifeboard.textSecondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.9)
+                .minimumScaleFactor(0.5)
         } else {
             Color.clear
                 .frame(height: 13)
@@ -1194,23 +1058,6 @@ private struct HabitBoardSurfaceBackground: View {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .stroke(Color.lifeboard.strokeHairline.opacity(0.58), lineWidth: 1)
             )
-    }
-}
-
-private struct HabitBoardWidthReader: View {
-    var body: some View {
-        GeometryReader { proxy in
-            Color.clear
-                .preference(key: HabitBoardWidthPreferenceKey.self, value: proxy.size.width)
-        }
-    }
-}
-
-private struct HabitBoardWidthPreferenceKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
     }
 }
 
