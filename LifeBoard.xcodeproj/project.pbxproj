@@ -699,6 +699,14 @@
 		A3100000000000000000AA97 /* TrackReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA96 /* TrackReminders.swift */; };
 		A3100000000000000000AA99 /* MedicationDoseRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA98 /* MedicationDoseRows.swift */; };
 		A3100000000000000000AA9B /* TrackStoreMedication.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA9A /* TrackStoreMedication.swift */; };
+		A3100000000000000000AAAD /* CoreDataMovableTaskReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAAC /* CoreDataMovableTaskReader.swift */; };
+		A3100000000000000000AAAF /* MoveTaskCapabilityWiring.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAAE /* MoveTaskCapabilityWiring.swift */; };
+		A3100000000000000000AAB1 /* MovableTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB0 /* MovableTask.swift */; };
+		A3100000000000000000AAB3 /* MoveDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB2 /* MoveDestination.swift */; };
+		A3100000000000000000AAB5 /* MoveOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB4 /* MoveOptions.swift */; };
+		A3100000000000000000AAB7 /* MoveSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB6 /* MoveSheet.swift */; };
+		A3100000000000000000AAB9 /* MoveTaskCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB8 /* MoveTaskCapability.swift */; };
+		A3100000000000000000AABB /* MoveTaskUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABA /* MoveTaskUseCase.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -854,6 +862,8 @@
 		A3100000000000000000AAA7 /* ValueChipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA6 /* ValueChipTests.swift */; };
 		A3100000000000000000AAA9 /* CountedDisclosureStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA8 /* CountedDisclosureStateTests.swift */; };
 		A3100000000000000000AAAB /* AdaptiveStackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAAA /* AdaptiveStackTests.swift */; };
+		A3100000000000000000AABD /* MoveOptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABC /* MoveOptionsTests.swift */; };
+		A3100000000000000000AABF /* MoveTaskUseCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABE /* MoveTaskUseCaseTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2124,6 +2134,14 @@
 		A3100000000000000000AA96 /* TrackReminders.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackReminders.swift; path = LifeBoard/Features/Track/Domain/TrackReminders.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA98 /* MedicationDoseRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MedicationDoseRows.swift; path = LifeBoard/Features/Track/UI/MedicationDoseRows.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA9A /* TrackStoreMedication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackStoreMedication.swift; path = LifeBoard/Features/Track/UI/TrackStoreMedication.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAAC /* CoreDataMovableTaskReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CoreDataMovableTaskReader.swift; path = LifeBoard/Features/Tasks/Data/CoreDataMovableTaskReader.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAAE /* MoveTaskCapabilityWiring.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskCapabilityWiring.swift; path = LifeBoard/Features/Tasks/Data/MoveTaskCapabilityWiring.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAB0 /* MovableTask.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MovableTask.swift; path = LifeBoard/Features/Tasks/Move/MovableTask.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAB2 /* MoveDestination.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveDestination.swift; path = LifeBoard/Features/Tasks/Move/MoveDestination.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAB4 /* MoveOptions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveOptions.swift; path = LifeBoard/Features/Tasks/Move/MoveOptions.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAB6 /* MoveSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveSheet.swift; path = LifeBoard/Features/Tasks/Move/MoveSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAB8 /* MoveTaskCapability.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskCapability.swift; path = LifeBoard/Features/Tasks/Move/MoveTaskCapability.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AABA /* MoveTaskUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskUseCase.swift; path = LifeBoard/Features/Tasks/Move/MoveTaskUseCase.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2279,6 +2297,8 @@
 		A3100000000000000000AAA6 /* ValueChipTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ValueChipTests.swift; path = LifeBoardTests/DesignSystem/ValueChipTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAA8 /* CountedDisclosureStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CountedDisclosureStateTests.swift; path = LifeBoardTests/DesignSystem/CountedDisclosureStateTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAAA /* AdaptiveStackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AdaptiveStackTests.swift; path = LifeBoardTests/DesignSystem/AdaptiveStackTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AABC /* MoveOptionsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveOptionsTests.swift; path = LifeBoardTests/MoveOptionsTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AABE /* MoveTaskUseCaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskUseCaseTests.swift; path = LifeBoardTests/MoveTaskUseCaseTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4231,6 +4251,14 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AABA /* MoveTaskUseCase.swift */,
+				A3100000000000000000AAB8 /* MoveTaskCapability.swift */,
+				A3100000000000000000AAB6 /* MoveSheet.swift */,
+				A3100000000000000000AAB4 /* MoveOptions.swift */,
+				A3100000000000000000AAB2 /* MoveDestination.swift */,
+				A3100000000000000000AAB0 /* MovableTask.swift */,
+				A3100000000000000000AAAE /* MoveTaskCapabilityWiring.swift */,
+				A3100000000000000000AAAC /* CoreDataMovableTaskReader.swift */,
 				A3100000000000000000AA9A /* TrackStoreMedication.swift */,
 				A3100000000000000000AA98 /* MedicationDoseRows.swift */,
 				A3100000000000000000AA96 /* TrackReminders.swift */,
@@ -4360,6 +4388,8 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AABE /* MoveTaskUseCaseTests.swift */,
+				A3100000000000000000AABC /* MoveOptionsTests.swift */,
 				A3100000000000000000AAAA /* AdaptiveStackTests.swift */,
 				A3100000000000000000AAA8 /* CountedDisclosureStateTests.swift */,
 				A3100000000000000000AAA6 /* ValueChipTests.swift */,
@@ -6459,6 +6489,14 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AABB /* MoveTaskUseCase.swift in Sources */,
+		A3100000000000000000AAB9 /* MoveTaskCapability.swift in Sources */,
+		A3100000000000000000AAB7 /* MoveSheet.swift in Sources */,
+		A3100000000000000000AAB5 /* MoveOptions.swift in Sources */,
+		A3100000000000000000AAB3 /* MoveDestination.swift in Sources */,
+		A3100000000000000000AAB1 /* MovableTask.swift in Sources */,
+		A3100000000000000000AAAF /* MoveTaskCapabilityWiring.swift in Sources */,
+		A3100000000000000000AAAD /* CoreDataMovableTaskReader.swift in Sources */,
 		A3100000000000000000AA9B /* TrackStoreMedication.swift in Sources */,
 		A3100000000000000000AA99 /* MedicationDoseRows.swift in Sources */,
 		A3100000000000000000AA97 /* TrackReminders.swift in Sources */,
@@ -6797,6 +6835,8 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AABF /* MoveTaskUseCaseTests.swift in Sources */,
+				A3100000000000000000AABD /* MoveOptionsTests.swift in Sources */,
 				A3100000000000000000AAAB /* AdaptiveStackTests.swift in Sources */,
 				A3100000000000000000AAA9 /* CountedDisclosureStateTests.swift in Sources */,
 				A3100000000000000000AAA7 /* ValueChipTests.swift in Sources */,

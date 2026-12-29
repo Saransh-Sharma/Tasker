@@ -1862,7 +1862,7 @@ private actor TemplatePlanningRepository:
             metadataByTaskID[after.taskID] = after
         case let .batch(values):
             for value in values { applyForward(value) }
-        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             break
         }
     }
@@ -1873,7 +1873,7 @@ private actor TemplatePlanningRepository:
             metadataByTaskID[before.taskID] = before
         case let .batch(values):
             for value in values.reversed() { applyUndo(value) }
-        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             break
         }
     }

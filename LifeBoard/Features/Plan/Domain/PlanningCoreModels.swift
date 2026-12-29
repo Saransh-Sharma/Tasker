@@ -985,14 +985,14 @@ public enum PlanMutation: Codable, Hashable, Sendable {
     case saveTaskMetadata(before: PlanningTaskMetadata, after: PlanningTaskMetadata)
     case saveTimeBlock(before: InternalTimeBlock?, after: InternalTimeBlock)
     case deleteTimeBlock(InternalTimeBlock)
-    /// Completion is planning state, not planning *metadata*: it lives on the
-    /// canonical `TaskDefinition` rather than on `PlanningTaskMetadata`. Routing
-    /// it through `PlanMutation` anyway is what gives a completion the same
-    /// receipt and one-step Undo as every other planning change, which the
-    /// batch-mutation contract requires. Appended last so previously encoded
-    /// `forwardData`/`undoData` payloads keep decoding.
+    /// Completion lives on the canonical `TaskDefinition`, not on
+    /// `PlanningTaskMetadata`. Routing it through `PlanMutation` anyway gives it
+    /// the same receipt and one-step Undo as every other planning change.
+    /// Receipts decode cases by name; never rename one that has shipped.
     case setTaskCompletion(taskID: UUID, before: Bool, after: Bool)
     indirect case batch([PlanMutation])
+    /// The deadline, time and move count that go along when a task moves.
+    case setTaskMoveState(taskID: UUID, before: TaskMoveState, after: TaskMoveState)
 }
 
 public enum PlanningScenarioSource: String, Codable, CaseIterable, Sendable {

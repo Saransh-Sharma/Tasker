@@ -907,6 +907,7 @@ public extension PlanMutation {
             .setTaskCompletion(taskID: taskID, before: after, after: before)
         case .batch(let mutations):
             .batch(mutations.reversed().map(\.inverse))
+        case .setTaskMoveState(let id, let before, let after): .setTaskMoveState(taskID: id, before: after, after: before)
         }
     }
 }
