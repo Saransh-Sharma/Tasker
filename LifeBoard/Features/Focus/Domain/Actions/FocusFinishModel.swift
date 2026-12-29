@@ -1,0 +1,94 @@
+import Foundation
+import LifeBoardUI
+import Observation
+
+/// "30 min on Write spec": the one question a finished session asks.
+struct FocusFinishQuestion: Equatable, Sendable {
+    let taskID: UUID
+    let taskTitle: String
+    let focusedDuration: TimeInterval
+
+    var title: String {
+        String(localized: "\(LifeBoardDuration.text(seconds: focusedDuration)) on \(taskTitle)")
+    }
+
+    /// Nil unless the session was finished, on a task that is still open.
+    static func make(from receipt: FocusExecutionReceipt?, openTaskTitle: String?) -> FocusFinishQuestion? {
+        guard let receipt, receipt.outcome == .completed,
+              let taskID = receipt.taskID,
+              let openTaskTitle, openTaskTitle.isEmpty == false else { return nil }
+        return .init(taskID: taskID, taskTitle: openTaskTitle, focusedDuration: receipt.actualFocusedDuration)
+    }
+}
+
+/// Is it done? Completes the task, or leaves it open, and can take it back.
+@MainActor
+@Observable
+final class FocusFinishModel {
+    enum Phase: Equatable {
+        case asking
+        case saving
+        case markedDone
+        case keptOpen
+    }
+
+    let question: FocusFinishQuestion
+    private(set) var phase: Phase = .asking
+    private(set) var errorMessage: String?
+    @ObservationIgnored private let tasks: FocusTaskCapability
+    /// Saves the note, or closes the session's reflection when it is nil.
+    @ObservationIgnored private let saveNote: @MainActor (String?) async -> Bool
+
+    init(
+        question: FocusFinishQuestion,
+        tasks: FocusTaskCapability,
+        saveNote: @escaping @MainActor (String?) async -> Bool
+    ) {
+        self.question = question
+        self.tasks = tasks
+        self.saveNote = saveNote
+    }
+
+    var isAnswered: Bool { phase == .markedDone || phase == .keptOpen }
+
+    @discardableResult
+    func markDone(note: String = "") async -> Bool {
+        await answer(note: note, as: .markedDone)
+    }
+
+    @discardableResult
+    func keepOpen(note: String = "") async -> Bool {
+        await answer(note: note, as: .keptOpen)
+    }
+
+    /// Reopens the task "Mark done" completed.
+    func undo() async -> Bool {
+        guard phase == .markedDone else { return false }
+        phase = .saving
+        let reopened = await tasks.setCompletion(taskID: question.taskID, to: false)
+        phase = reopened ? .keptOpen : .markedDone
+        return reopened
+    }
+
+    /// The note goes first: once the task is done there is no asking again.
+    private func answer(note: String, as answer: Phase) async -> Bool {
+        guard phase == .asking else { return false }
+        phase = .saving
+        errorMessage = nil
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard await saveNote(note.isEmpty ? nil : note) else {
+            return fail(String(localized: "Couldn’t save note. Try again."))
+        }
+        if answer == .markedDone, await tasks.setCompletion(taskID: question.taskID, to: true) == false {
+            return fail(String(localized: "Couldn’t complete task. Try again."))
+        }
+        phase = answer
+        return true
+    }
+
+    private func fail(_ message: String) -> Bool {
+        errorMessage = message
+        phase = .asking
+        return false
+    }
+}

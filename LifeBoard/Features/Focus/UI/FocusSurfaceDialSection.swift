@@ -13,11 +13,8 @@ import SwiftUI
 ///     together." Pause is therefore announced in the dial's own label, not
 ///     only by the arc changing tint.
 ///
-/// Deliberately *not* implemented: scrub-to-extend. `PlanStore` exposes
-/// `startFocus`/`pause`/`resume`/`advancePomodoro`/`recordInterruption`/`endFocus`
-/// and nothing that changes a running session's target duration, so a scrub
-/// gesture would either be a lie or would need new domain plumbing. A dial you
-/// can drag but that changes nothing is worse than one you cannot drag.
+/// Deliberately *not* implemented: scrub-to-extend. "+5 min" in the controls
+/// changes the running target; a drag would need a visible control anyway.
 struct FocusSurfaceDialSection: View {
     let store: PlanStore
     let session: FocusSessionV2
@@ -63,6 +60,10 @@ struct FocusSurfaceDialSection: View {
         // The session's hero. 300 on a 13-inch iPad or a Mac window was a small
         // ring in a large empty screen; pad widths get a dial sized for them.
         .frame(maxWidth: layoutClass.isPad ? 440 : 300)
+        // The ring's stroke is centred on this frame's edge, and the completion
+        // burst below clips to its bounds, so without room around it the ring
+        // was cut flat at the top and bottom.
+        .padding(16)
         .frame(maxWidth: .infinity)
         // A running session should read as running even between ticks. Only
         // while actually running: a paused dial that keeps breathing would be

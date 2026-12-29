@@ -139,6 +139,14 @@ enum FocusStartupRepairPolicy {
 actor FocusNotificationFallbackCoordinator {
     static let shared = FocusNotificationFallbackCoordinator()
     private let center: UNUserNotificationCenter
+    /// The last session synchronized, so a reminder the budget deferred can be rebuilt.
+    private var latest: (session: FocusSessionV2, title: String)?
+
+    func reschedule() async -> Bool {
+        guard let latest else { return false }
+        await synchronize(session: latest.session, title: latest.title)
+        return true
+    }
 
     init(center: UNUserNotificationCenter = .current()) {
         self.center = center
@@ -149,6 +157,7 @@ actor FocusNotificationFallbackCoordinator {
         title: String,
         now: Date = Date()
     ) async {
+        latest = (session, title)
         let settings = await center.notificationSettings()
         let authorized = switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral: true
@@ -159,7 +168,7 @@ actor FocusNotificationFallbackCoordinator {
         let stalePhases = await center.pendingNotificationRequests()
             .map(\.identifier)
             .filter { $0.hasPrefix(phasePrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: [identifier] + stalePhases)
+        await NotificationGate.shared.remove(owner: .focus, ids: [identifier] + stalePhases)
 
         // Pomodoro phase ends are announced whether or not a Live Activity is
         // showing: the activity counts down, it does not alert. Paused or
@@ -188,7 +197,7 @@ actor FocusNotificationFallbackCoordinator {
             content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
         )
-        try? await center.add(request)
+        await NotificationGate.shared.replace(owner: .focus, ids: [identifier], with: [.init(request)])
     }
 
     /// "25 min on ‘Write spec’", or just the length when the session has no
@@ -220,7 +229,7 @@ actor FocusNotificationFallbackCoordinator {
                     repeats: false
                 )
             )
-            try? await center.add(request)
+            await NotificationGate.shared.replace(owner: .focus, ids: [request.identifier], with: [.init(request)])
         }
     }
 
@@ -243,9 +252,8 @@ actor FocusNotificationFallbackCoordinator {
     }
 
     func cancelAll() async {
-        let requests = await center.pendingNotificationRequests()
-        let identifiers = requests.map(\.identifier).filter { $0.hasPrefix("lifeboard.focus.fallback.") }
-        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        latest = nil
+        await NotificationGate.shared.cancelAll(owner: .focus)
     }
 
     private static func identifier(for sessionID: UUID) -> String {
@@ -263,23 +271,24 @@ actor FocusLiveActivityCoordinator {
     @discardableResult
     func synchronize(session: FocusSessionV2, title: String = "Focus session", now: Date = Date()) async -> Bool {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
-        // Only a spent session's phase depends on its companion, so only it pays
+        // Only a timed session's end depends on its companion, so only it pays
         // for the lookup.
         var companion: FocusSessionCompanion?
-        if session.isTimeUp {
+        if session.targetDuration > 0 {
             companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now)
         }
-        let state = contentState(for: session, companion: companion, now: now)
-        let content = ActivityContent(state: state, staleDate: state.expectedEndAt)
+        let state = Self.contentState(for: session, companion: companion, now: now)
+        // Going stale is how the widget learns the time ran out while the app
+        // was closed. A Pomodoro goes on after its phase, so it never does.
+        let content = ActivityContent(state: state, staleDate: companion?.pomodoroPhase == nil ? state.expectedEndAt : nil)
         let existing = Activity<FocusActivityAttributes>.activities.first {
             $0.attributes.sessionID == session.id
         }
 
         if session.state == .ended {
-            // "Focus done · 25 min" stays on the Lock Screen for a minute, so ending
-            // from the island reads as finished rather than as vanished.
+            // "Done · 25 min" stays on the Lock Screen for 15 minutes.
             if let existing {
-                await existing.end(content, dismissalPolicy: .after(now.addingTimeInterval(60)))
+                await existing.end(content, dismissalPolicy: .after(now.addingTimeInterval(15 * 60)))
             }
             return true
         }
@@ -309,19 +318,21 @@ actor FocusLiveActivityCoordinator {
         }
     }
 
-    private func contentState(
+    static func contentState(
         for session: FocusSessionV2,
         companion: FocusSessionCompanion?,
         now: Date
     ) -> FocusActivityAttributes.ContentState {
         let focused = session.focusedDuration(at: now)
         let remaining = max(0, session.targetDuration - focused)
+        // A stopwatch has no end, so it must not be given one at zero.
+        let isTimed = session.targetDuration > 0
         return .init(
             phase: session.activityPhase(companion: companion),
             remainingDuration: remaining,
-            expectedEndAt: session.state == .running ? now.addingTimeInterval(remaining) : nil,
+            expectedEndAt: session.state == .running && isTimed ? now.addingTimeInterval(remaining) : nil,
             updatedAt: now,
-            targetDuration: session.targetDuration > 0 ? session.targetDuration : nil,
+            targetDuration: isTimed ? session.targetDuration : nil,
             focusedDuration: focused
         )
     }

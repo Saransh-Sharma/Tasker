@@ -46,10 +46,18 @@ struct FocusLiveActivityWidget: Widget {
                     Text(context.attributes.title)
                         .font(.headline)
                         .lineLimit(1)
-                    focusTime(context.state)
+                    focusTime(context.shown)
+                    if let start = context.shown.progressStart, let end = context.shown.expectedEndAt, end > start {
+                        ProgressView(timerInterval: start...end, countsDown: false) {
+                            EmptyView()
+                        } currentValueLabel: {
+                            EmptyView()
+                        }
+                        .tint(WidgetPalette.bodyInk)
+                    }
                 }
                 Spacer(minLength: 8)
-                if context.state.phase == "ended" {
+                if context.shown.phase == "ended" {
                     Image(systemName: "checkmark")
                         .frame(width: 44, height: 44)
                         // Fixed dark ink on the fixed pale ground: the default foreground
@@ -67,10 +75,10 @@ struct FocusLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FocusProgressRing(state: context.state, diameter: 44)
+                    FocusProgressRing(state: context.shown, diameter: 44)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if context.state.phase != "ended" {
+                    if context.shown.phase != "ended" {
                         FocusActivityControls(context: context)
                     }
                 }
@@ -78,17 +86,17 @@ struct FocusLiveActivityWidget: Widget {
                     HStack {
                         Text(context.attributes.title).font(.caption).lineLimit(1)
                         Spacer(minLength: 8)
-                        focusTime(context.state)
+                        focusTime(context.shown)
                     }
                 }
             } compactLeading: {
-                FocusProgressRing(state: context.state, diameter: 18)
+                focusCompactMark(context.shown)
             } compactTrailing: {
                 // The ring alone said "something is running" but not how long
                 // is left; the time is what a glance at the island is for.
-                focusCompactTime(context.state)
+                focusCompactTime(context.shown)
             } minimal: {
-                FocusProgressRing(state: context.state, diameter: 18)
+                focusCompactMark(context.shown)
             }
             .keylineTint(WidgetPalette.sun)
         }
@@ -96,47 +104,97 @@ struct FocusLiveActivityWidget: Widget {
 
     @ViewBuilder
     private func focusTime(_ state: FocusActivityAttributes.ContentState) -> some View {
-        if state.phase == "ended" {
-            Text("Focus done · \(Int(((state.focusedDuration ?? 0) / 60).rounded())) min")
-                .font(.subheadline.monospacedDigit())
-        } else if state.phase == "paused" {
-            Text("Paused \(durationLabel(state.remainingDuration))")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
-        } else if state.phase == "running", let end = state.expectedEndAt {
-            Text(timerInterval: Date()...max(Date().addingTimeInterval(1), end), countsDown: true)
-                .font(.subheadline.monospacedDigit())
-        } else {
-            Text(durationLabel(state.remainingDuration))
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+        Group {
+            if state.phase == "ended" {
+                Text("Done · \(state.focusedText)")
+            } else if state.phase == "paused" {
+                Text("Paused \(durationLabel(state.pausedClock))")
+                    .foregroundStyle(.secondary)
+            } else if let end = state.expectedEndAt {
+                // One text: a timer beside another text claims the whole row.
+                Text("\(Text(timerInterval: Date()...max(Date().addingTimeInterval(1), end), countsDown: true)) · ends \(end.formatted(date: .omitted, time: .shortened))")
+                    .lineLimit(1)
+            } else {
+                Text(state.countUpStart, style: .timer)
+            }
         }
+        .font(.subheadline.monospacedDigit())
     }
 
     @ViewBuilder
     private func focusCompactTime(_ state: FocusActivityAttributes.ContentState) -> some View {
         Group {
-            if state.phase == "running", let end = state.expectedEndAt {
+            if state.phase == "ended" {
+                Text(state.focusedText)
+            } else if state.phase == "paused" {
+                Text(durationLabel(state.pausedClock))
+            } else if let end = state.expectedEndAt {
                 Text(timerInterval: Date()...max(Date().addingTimeInterval(1), end), countsDown: true)
-            } else if state.phase == "ended" {
-                Image(systemName: "checkmark")
-                    .accessibilityLabel("Focus done")
             } else {
-                Text(durationLabel(state.remainingDuration))
+                Text(state.countUpStart, style: .timer)
             }
         }
         .font(.caption2.monospacedDigit())
         .multilineTextAlignment(.trailing)
-        .frame(maxWidth: 44, alignment: .trailing)
+        .lineLimit(1)
+        .frame(maxWidth: 52, alignment: .trailing)
+    }
+
+    /// Check when done, a dot when there is no end to fill towards, else the ring.
+    @ViewBuilder
+    private func focusCompactMark(_ state: FocusActivityAttributes.ContentState) -> some View {
+        if state.phase == "ended" {
+            Image(systemName: "checkmark")
+                .foregroundStyle(WidgetPalette.sun)
+                .accessibilityLabel("Focus done")
+        } else if state.targetDuration == nil {
+            Circle()
+                .fill(WidgetPalette.sun)
+                .frame(width: 8, height: 8)
+                .accessibilityLabel("Focus session")
+        } else {
+            FocusProgressRing(state: state, diameter: 18)
+        }
     }
 
     private func durationLabel(_ interval: TimeInterval) -> String {
         let seconds = max(0, Int(interval.rounded()))
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        return seconds >= 3_600
+            ? String(format: "%d:%02d:%02d", seconds / 3_600, seconds % 3_600 / 60, seconds % 60)
+            : String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 }
 
-/// Pause or resume, and end — acting in place through an intent instead of
+private extension ActivityViewContext where Attributes == FocusActivityAttributes {
+    /// What to draw. The app may not run at the planned end, so the system
+    /// marks the activity stale then and the widget shows it as done.
+    var shown: FocusActivityAttributes.ContentState {
+        guard isStale, state.phase == "running", let target = state.targetDuration else { return state }
+        var done = state
+        done.phase = "ended"
+        done.focusedDuration = target
+        done.expectedEndAt = nil
+        return done
+    }
+}
+
+private extension FocusActivityAttributes.ContentState {
+    /// "30 min"
+    var focusedText: String {
+        let minutes = Int(((focusedDuration ?? 0) / 60).rounded())
+        return minutes < 60
+            ? String(localized: "\(minutes) min")
+            : String(localized: "\(minutes / 60) hr \(minutes % 60) min")
+    }
+
+    /// Time left, or time spent when the session has no end.
+    var pausedClock: TimeInterval { targetDuration == nil ? (focusedDuration ?? 0) : remainingDuration }
+
+    /// When an untimed session would have begun had it never paused.
+    var countUpStart: Date { updatedAt.addingTimeInterval(-(focusedDuration ?? 0)) }
+}
+
+/// Pause or resume, acting in place through an intent instead of
 /// opening the app, so a glance at the Lock Screen is enough.
 private struct FocusActivityControls: View {
     let context: ActivityViewContext<FocusActivityAttributes>
@@ -160,15 +218,6 @@ private struct FocusActivityControls: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isPaused ? "Resume focus" : "Pause focus")
-            Button(intent: FocusLiveActivityCommandIntent(
-                sessionID: context.attributes.sessionID,
-                command: "end",
-                token: context.state.endCommandToken
-            )) {
-                Image(systemName: "stop.fill").frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("End focus")
         }
     }
 }

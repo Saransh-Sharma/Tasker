@@ -36,6 +36,16 @@ struct FocusSurface: View {
     /// Done or Skip on the in-place reflection; the way back stays available
     /// throughout, this only decides whether the reflection is still shown.
     @State private var reflectionFinished = false
+    /// "Is it done?", asked once a session on a task is finished.
+    @State private var finish: FocusFinishModel?
+    /// Kept at the ending, because a completed task leaves the store.
+    @State private var settledTaskTitle: String?
+    @State private var steps: [FocusStep] = []
+    @Environment(\.focusTasks) private var focusTasks
+
+    private var taskTitle: String? {
+        settledTaskTitle ?? liveSession.taskID.flatMap { store.task(for: $0)?.title }
+    }
 
     /// The route loads its session once, so reading `session` alone left the
     /// dial and the pause button saying "In focus" after a pause succeeded. The
@@ -81,7 +91,7 @@ struct FocusSurface: View {
                     DecisionSurface(
                         title: FocusSurfaceCommitmentSection.headline(
                             companion: store.focusCompanion,
-                            taskTitle: liveSession.taskID.flatMap { store.task(for: $0)?.title }
+                            taskTitle: taskTitle
                         ),
                         context: FocusSurfaceCommitmentSection.context(
                             session: liveSession,
@@ -99,7 +109,7 @@ struct FocusSurface: View {
                         },
                         primary: {
                             if settledAt == nil {
-                                FocusPauseResumeButton(
+                                FocusRunningControls(
                                     store: store,
                                     session: liveSession,
                                     isTimeUp: isTimeUp,
@@ -115,16 +125,26 @@ struct FocusSurface: View {
                         }
                     )
 
+                    if settledAt == nil, steps.isEmpty == false, let focusTasks {
+                        FocusStepsSection(steps: $steps, tasks: focusTasks)
+                    }
+
+                    if let finish, finish.isAnswered == false {
+                        FocusFinishSection(model: finish) {
+                            receipt = ActionReceiptPresentation(message: String(localized: "Task completed"))
+                        }
+                    }
+
                     // The reflection happens here, right after the ending is
                     // persisted, rather than as a card waiting on Plan. The
                     // store's pending receipt is the source of truth, so a
                     // session that ended elsewhere still gets Plan's card.
-                    if settledAt != nil, reflectionFinished == false,
+                    if settledAt != nil, finish == nil, reflectionFinished == false,
                        let pending = store.pendingFocusReflection, pending.sessionID == liveSession.id {
                         FocusReflectionSection(
                             store: store,
                             receipt: pending,
-                            taskTitle: liveSession.taskID.flatMap { store.task(for: $0)?.title },
+                            taskTitle: taskTitle,
                             onFinished: { reflectionFinished = true }
                         )
                     }
@@ -155,10 +175,18 @@ struct FocusSurface: View {
         .lifeBoardMotion(.contentInsertion, value: pendingOutcome)
         .lifeBoardMotion(.contentInsertion, value: settledAt)
         .lifeBoardMotion(.contentInsertion, value: reflectionFinished)
+        .lifeBoardMotion(.contentInsertion, value: finish?.isAnswered)
         .lifeBoardReceipt(
             $receipt,
-            destination: onOpenHistory.map { open in ReceiptBar.Destination(title: "History", action: open) }
+            undo: finish?.phase == .markedDone ? { shown in undoMarkedDone(shown) } : nil,
+            destination: finish == nil
+                ? onOpenHistory.map { open in ReceiptBar.Destination(title: "History", action: open) }
+                : nil
         )
+        .task(id: liveSession.taskID) {
+            guard let taskID = liveSession.taskID, let focusTasks else { return }
+            steps = await focusTasks.steps(of: taskID)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 // A pushed screen, so not the sheet-dismiss chevron; Esc closes
@@ -211,6 +239,39 @@ struct FocusSurface: View {
               ) else { return }
         Haptic.threshold.play()
         await store.advancePomodoro()
+        // The last phase finishes the session, so settle as Finish does.
+        if store.activeFocusSession == nil, settledAt == nil, case .success = store.focusCommitPhase {
+            handleCommitted(.completed)
+        }
+    }
+
+    private func finishQuestion() -> FocusFinishModel? {
+        guard let focusTasks,
+              let question = FocusFinishQuestion.make(
+                  from: store.pendingFocusReflection,
+                  openTaskTitle: taskTitle
+              ) else { return nil }
+        return FocusFinishModel(question: question, tasks: focusTasks) { [store] note in
+            guard store.pendingFocusReflection != nil else { return true }
+            if let note {
+                await store.saveFocusReflection(energy: nil, note: note)
+            } else {
+                store.dismissFocusReflection()
+            }
+            return store.pendingFocusReflection == nil
+        }
+    }
+
+    private func undoMarkedDone(_ shown: ActionReceiptPresentation) {
+        Task {
+            guard let finish else { return }
+            if await finish.undo() {
+                Haptic.decline.play()
+            } else {
+                Haptic.fail.play()
+                receipt = ActionReceiptPresentation(message: shown.message)
+            }
+        }
     }
 
     /// Success motion and the receipt both begin *after* the store reports the
@@ -224,9 +285,13 @@ struct FocusSurface: View {
     /// asks for was never on screen. It now settles in place and the person
     /// leaves when they are ready.
     private func handleCommitted(_ outcome: FocusCompletionOutcome) {
+        settledTaskTitle = taskTitle
         settledAt = Date()
         completionTrigger &+= 1
         Haptic.commit.play()
+        finish = finishQuestion()
+        // The question already says the time was kept.
+        guard finish == nil else { return }
         receipt = ActionReceiptPresentation(message: Self.receiptMessage(for: outcome))
     }
 
@@ -288,6 +353,11 @@ enum FocusSurfaceCommitmentSection {
         guard let companion else { return nil }
         var parts: [String] = []
         switch companion.mode {
+        case .countdown where session.state == .running:
+            // The end moves with "+5 min", so it is said here.
+            let end = FocusStartupRepairPolicy.plannedEnd(for: session).formatted(date: .omitted, time: .shortened)
+            parts.append(LifeBoardDuration.text(seconds: session.targetDuration))
+            parts.append(String(localized: "ends \(end)"))
         case .countdown:
             parts.append("Countdown")
         case .stopwatch:

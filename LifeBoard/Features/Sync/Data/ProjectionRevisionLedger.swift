@@ -275,7 +275,7 @@ final class FoundationDomainMaintenance {
                 if let current = session, let repair = FocusStartupRepairPolicy.commandKind(for: current, companion: companion, now: now) {
                     let plannedEnd = FocusStartupRepairPolicy.plannedEnd(for: current, companion: companion)
                     if let focusCommands, repair == .pause { session = try await focusCommands.pause(sessionID: current.id, at: plannedEnd).session }
-                    else { session = try await planning.handle(.init(sessionID: current.id, kind: repair, occurredAt: plannedEnd)) }
+                    else { session = try await planning.handle(.init(sessionID: current.id, kind: repair, occurredAt: plannedEnd, pauseReason: .plannedEnd)) }
                     changed = true
                 }
                 await FocusLiveActivityCoordinator.shared.endOrphanedActivities(except: session?.id)

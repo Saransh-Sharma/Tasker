@@ -45,6 +45,62 @@ struct FocusSurfaceTransportSection: View {
 
 }
 
+/// Pause, "+5 min" and Finish in one row. Once the time is up the row is only
+/// Finish, because "+10 min" takes the quiet slot beside it.
+struct FocusRunningControls: View {
+    let store: PlanStore
+    let session: FocusSessionV2
+    let isTimeUp: Bool
+    @Binding var pendingOutcome: FocusCompletionOutcome?
+
+    @State private var isExtending = false
+
+    var body: some View {
+        AdaptiveStack(spacing: 12) {
+            FocusPauseResumeButton(
+                store: store,
+                session: session,
+                isTimeUp: isTimeUp,
+                pendingOutcome: $pendingOutcome
+            )
+            if isTimeUp == false {
+                if session.canExtend(companion: store.focusCompanion) { extendButton }
+                finishButton
+            }
+        }
+    }
+
+    private var extendButton: some View {
+        Button(FocusSessionV2.extensionTitle) {
+            // One tap, one extension: a second waits for the first to save.
+            guard isExtending == false else { return }
+            isExtending = true
+            Task {
+                let extended = await store.extendFocus()
+                isExtending = false
+                if extended { Haptic.lift.play() } else { Haptic.fail.play() }
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+        .frame(minWidth: 44, minHeight: 44)
+        .buttonStyle(.plain)
+        .lifeBoardPressResponse(.control, haptic: nil)
+        .disabled(isExtending || pendingOutcome != nil)
+        .accessibilityLabel("Add 5 minutes")
+        .accessibilityIdentifier("focus.surface.extend")
+    }
+
+    private var finishButton: some View {
+        Button("Finish") { pendingOutcome = .completed }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+            .buttonStyle(.lifeBoardChip)
+            .disabled(pendingOutcome != nil)
+            .accessibilityIdentifier("focus.surface.finish")
+    }
+}
+
 /// Focus's single primary action, lifted out of the transport so the hero can
 /// hold it. Once the planned time is up there is nothing to pause or resume,
 /// so the same slot finishes the session; more time is the quiet alternative.

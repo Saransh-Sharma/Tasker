@@ -75,7 +75,7 @@ struct FocusSurfaceCloseSection: View {
     static func consequence(for outcome: FocusCompletionOutcome) -> String {
         switch outcome {
         case .completed:
-            String(localized: "Keeps your time. The task stays open.")
+            String(localized: "Keeps your time.")
         case .continueLater:
             String(localized: "Keeps your time to pick up later.")
         case .abandoned, .stopped:
