@@ -735,6 +735,9 @@ public struct RoutineStep: Codable, Hashable, Identifiable, Sendable {
     public var linkedMutation: RoutineLinkedMutationKind?
     public var choices: [String]
     public var branches: [RoutineBranchCondition]
+    /// Both optional, so steps saved before them still decode.
+    public var keepInShort: Bool?
+    public var addedDuration: TimeInterval?
 
     public init(
         id: UUID = UUID(),
@@ -823,14 +826,6 @@ public struct RoutineRun: Codable, Hashable, Identifiable, Sendable {
     public var pausedAt: Date? = nil
     public var accumulatedPausedDuration: TimeInterval? = nil
     public var currentStepPausedDuration: TimeInterval? = nil
-
-    public var effectivePausedDuration: TimeInterval {
-        max(0, accumulatedPausedDuration ?? 0)
-    }
-
-    public var effectiveCurrentStepPausedDuration: TimeInterval {
-        max(0, currentStepPausedDuration ?? 0)
-    }
 }
 
 public struct RoutineTransition: Codable, Hashable, Sendable {
@@ -1671,4 +1666,6 @@ public struct TrackTodaySnapshot: Codable, Equatable, Sendable {
     public var normalizedEvents: [NormalizedLifeEvent] = []
     public var completeness: ProjectionCompleteness = .partial
     public var generatedAt: Date
+    /// Home's line for each goal.
+    public var goalLines: [UUID: String]?
 }

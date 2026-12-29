@@ -12,6 +12,12 @@ enum TrackTestRepository {
     static func makePair() async throws -> (
         track: CoreDataTrackFoundationRepository, phaseII: CoreDataLifeBoardPhaseIIRepository
     ) {
+        let container = try await makeContainer()
+        return (CoreDataTrackFoundationRepository(container: container), CoreDataLifeBoardPhaseIIRepository(container: container))
+    }
+
+    /// The store itself, for tests that also read the Apple Health queue.
+    static func makeContainer() async throws -> NSPersistentContainer {
         let model = try XCTUnwrap(NSManagedObjectModel(
             contentsOf: try PersistenceTestModel.url().appendingPathComponent("TaskModelV3_BehaviorFlagship.mom")
         ))
@@ -41,7 +47,7 @@ enum TrackTestRepository {
             checkpoint.setValue(Date(), forKey: "updatedAt")
             try context.save()
         }
-        return (CoreDataTrackFoundationRepository(container: container), CoreDataLifeBoardPhaseIIRepository(container: container))
+        return container
     }
 
     /// Correction receipts in their own folder, so tests never share them.

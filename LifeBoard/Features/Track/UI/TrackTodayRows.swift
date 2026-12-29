@@ -52,16 +52,18 @@ struct TrackTodayRow: Identifiable, Equatable {
 
 @MainActor
 enum TrackTodayRows {
-    static func water(amount: Double?, target: Double?) -> TrackTodayRow {
+    static func water(
+        amount: Double?, target: Double?, unit: HydrationUnit = WaterUnit.load()
+    ) -> TrackTodayRow {
         let amount = amount.flatMap { $0 > 0 ? $0 : nil }
         let target = target.flatMap { $0 > 0 ? $0 : nil }
         let value: TrackTodayRow.Value = switch (amount, target) {
         case let (amount?, target?):
-            .fact(String(localized: "\(whole(amount)) of \(TrackSectionCopy.milliliters(target))"))
+            .fact(String(localized: "\(WaterAmounts.number(milliliters: amount, in: unit)) of \(WaterAmounts.text(milliliters: target, in: unit))"))
         case let (amount?, nil):
-            .fact(String(localized: "\(TrackSectionCopy.milliliters(amount)) · no target"))
+            .fact(String(localized: "\(WaterAmounts.text(milliliters: amount, in: unit)) · no target"))
         case let (nil, target?):
-            .fact(String(localized: "Target \(TrackSectionCopy.milliliters(target))"))
+            .fact(String(localized: "Target \(WaterAmounts.text(milliliters: target, in: unit))"))
         case (nil, nil):
             .action(String(localized: "Set target"))
         }
@@ -119,20 +121,25 @@ enum TrackTodayRows {
     static func routines(due: [RoutineDefinition], all: [RoutineDefinition]) -> TrackTodayRow {
         let active = all.filter { $0.isArchived == false }
         let value: TrackTodayRow.Value = if let only = due.first, due.count == 1 {
-            .fact("\(only.title) · \(TrackSectionCopy.stepCount(only.steps.count))")
+            .fact("\(only.title) · \(only.factLine)")
         } else if due.isEmpty == false {
             .fact(String(localized: "\(due.count) due now"))
         } else if active.isEmpty {
             .action(String(localized: "New routine"))
+        } else if let only = active.first, active.count == 1 {
+            .fact("\(only.title) · \(only.factLine)")
         } else {
-            .fact(active.count == 1 ? String(localized: "1 routine") : String(localized: "\(active.count) routines"))
+            .fact(String(localized: "\(active.count) routines"))
         }
         return .init(module: .routines, value: value)
     }
 
-    static func fasting(active: FastingSessionValue?, now: Date, calendar: Calendar = .current) -> TrackTodayRow {
+    /// With nothing running, the row starts `last` again, or the first fast.
+    static func fasting(
+        active: FastingSessionValue?, last: FastingRepeat? = nil, now: Date, calendar: Calendar = .current
+    ) -> TrackTodayRow {
         guard let active else {
-            return .init(module: .fasting, value: .action(String(localized: "Start fast")))
+            return .init(module: .fasting, value: .action(last?.title ?? String(localized: "Start fast")))
         }
         guard let target = active.targetDuration, target > 0 else {
             let start = timeText(active.startedAt, now: now, calendar: calendar)
@@ -141,7 +148,7 @@ enum TrackTodayRows {
         let end = active.startedAt.addingTimeInterval(target)
         let time = timeText(end, now: now, calendar: calendar)
         return .init(module: .fasting, value: .fact(
-            end > now ? String(localized: "Ends \(time)") : String(localized: "Target met \(time)")
+            end > now ? String(localized: "\(LifeBoardDuration.text(seconds: active.elapsed(at: now))) · Ends \(time)") : String(localized: "Target met \(time)")
         ))
     }
 
@@ -180,9 +187,5 @@ enum TrackTodayRows {
         return abs(days) < 7
             ? date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
             : date.formatted(.dateTime.month(.abbreviated).day())
-    }
-
-    private static func whole(_ amount: Double) -> String {
-        amount.formatted(.number.precision(.fractionLength(0)))
     }
 }

@@ -28,6 +28,7 @@ enum TrackReminderContent {
         content.title = String(localized: "Medication")
         content.body = String(localized: "Due \(time)")
         content.sound = .default
+        content.categoryIdentifier = NotificationReplyCategory.medication.identifier
         content.userInfo = ["medicationID": id.uuidString]
         return content
     }

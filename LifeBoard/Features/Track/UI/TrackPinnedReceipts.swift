@@ -14,14 +14,13 @@ struct TrackHabitPinnedReceipt {
 /// composer and dock.
 struct TrackPinnedReceipts: ViewModifier {
     enum Kind: CaseIterable {
-        case habit, goal, archive, finish, deletion, hydration
+        case habit, archive, finish, deletion, hydration, mood, change
     }
 
     let store: TrackFoundationStore
     let lens: TrackLens
-    /// The water sheet shows its own receipts while it is open.
+    /// A sheet that shows its own receipts is open.
     let isCovered: Bool
-    @Binding var goalReceipt: GoalTransitionReceipt?
     @Binding var habitReceipt: TrackHabitPinnedReceipt?
 
     @State private var latest: Kind?
@@ -53,12 +52,13 @@ struct TrackPinnedReceipts: ViewModifier {
     private var live: [Kind: UUID] {
         var live: [Kind: UUID] = [:]
         live[.habit] = habitReceipt?.receipt.id
-        live[.goal] = goalReceipt?.id
         live[.archive] = store.routineArchive.shown?.presentation.id
         live[.finish] = store.routineFinishReceipt?.id
         // History still draws its own beside its records.
         live[.deletion] = lens == .history ? nil : store.deletionReceipt?.id
         live[.hydration] = store.hydrationReceipt?.id
+        live[.mood] = store.mood.receipt?.id
+        live[.change] = UndoReceipts.track.shown?.id
         return live
     }
 
@@ -76,8 +76,6 @@ struct TrackPinnedReceipts: ViewModifier {
         switch kind {
         case .habit:
             if let habitReceipt { habitBar(habitReceipt) }
-        case .goal:
-            if let goalReceipt { goalBar(goalReceipt) }
         case .archive: RoutineArchiveReceiptBar(store: store)
         case .finish: RoutineFinishReceiptBar(store: store)
         case .deletion: TrackDeletionReceiptBar(store: store, domains: [.hydration, .sleep, .mood])
@@ -90,6 +88,8 @@ struct TrackPinnedReceipts: ViewModifier {
                 )
                 .accessibilityIdentifier("track.hydration.receipt")
             }
+        case .change: UndoReceiptBar(receipts: .track, identifier: "track.change.receipt")
+        case .mood: MoodReceiptBar(store: store.mood).modifier(MoodProblemAlert(store: store.mood))
         }
     }
 
@@ -110,20 +110,5 @@ struct TrackPinnedReceipts: ViewModifier {
             }
         )
         .id(pinned.receipt.id)
-    }
-
-    private func goalBar(_ receipt: GoalTransitionReceipt) -> some View {
-        ReceiptBar(
-            ActionReceiptPresentation(
-                id: receipt.id,
-                message: ReceiptCopy.goalTransition(receipt.after.effectiveStatus, title: receipt.after.title)
-            ),
-            undo: {
-                goalReceipt = nil
-                Task { await store.undoGoalTransition(receipt) }
-            },
-            onDismiss: { goalReceipt = nil }
-        )
-        .accessibilityIdentifier("track.goal.receipt")
     }
 }

@@ -6,13 +6,18 @@ enum TrackHabitsTodayState: Equatable {
     case failed
     /// No active habit at all: one card with one action.
     case none
+    /// Habits exist, and every one of them is paused.
+    case allPaused
     case list
 
-    static func resolve(rowCount: Int, habitCount: Int, hasLoaded: Bool, isLoading: Bool, hasError: Bool) -> Self {
+    static func resolve(
+        rowCount: Int, habitCount: Int, pausedCount: Int = 0, hasLoaded: Bool, isLoading: Bool, hasError: Bool
+    ) -> Self {
         if rowCount > 0 { return .list }
         if hasLoaded == false || isLoading { return .loading }
         if hasError { return .failed }
-        return habitCount == 0 ? .none : .list
+        if habitCount > 0 { return .list }
+        return pausedCount > 0 ? .allPaused : .none
     }
 }
 

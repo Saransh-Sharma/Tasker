@@ -43,11 +43,15 @@ struct TrackLogSection: View {
         // The write plays its own haptic, so the tap does not add a second.
         TrackLogButton(identifier: "track.quick.water", playsSelectionHaptic: false) {
             Task {
-                await store.quickAddHydration(250)
+                await store.repeatLastWater()
                 await trackOfferHealthConnect()
             }
         } label: {
-            TrackLogTile(title: String(localized: "Water"), detail: "+250 mL", symbol: "drop.fill")
+            TrackLogTile(
+                title: String(localized: "Water"),
+                detail: "+\(WaterAmounts.text(store.water.buttonAmounts.first ?? 250, store.water.unit))",
+                symbol: "drop.fill"
+            )
         }
     }
 

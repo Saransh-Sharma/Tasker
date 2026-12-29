@@ -238,7 +238,8 @@ public actor FastingTimerStore {
         session.targetDuration = targetDuration
         let trimmedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         session.note = trimmedNote?.isEmpty == true ? nil : trimmedNote
-        session.completionKind = .corrected
+        // A running fast has no outcome yet; moving its start gives it none.
+        session.completionKind = endedAt == nil ? nil : .corrected
         session.updatedAt = now()
         try await repository.saveFastingSession(session)
         await FastingLiveActivityCoordinator.shared.synchronize(session: session)

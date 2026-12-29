@@ -64,15 +64,12 @@ struct NutritionTodayHero: View {
 
     private var provenanceLabel: String {
         let origin = source == .appleHealth ? String(localized: "Apple Health") : String(localized: "Logged here")
-        return isPartial ? String(localized: "\(origin) · some nutrients missing") : origin
+        return isPartial ? String(localized: "\(origin) · partial") : origin
     }
 
     private var targetLabel: String? {
-        guard let targetCalories, targetCalories > 0, let calories else { return nil }
-        let remaining = Int((targetCalories - calories).rounded())
-        if remaining > 0 { return String(localized: "\(remaining) kcal below target") }
-        if remaining < 0 { return String(localized: "\(abs(remaining)) kcal above target") }
-        return String(localized: "At target")
+        guard let targetCalories, targetCalories > 0, calories != nil else { return nil }
+        return String(localized: "of \(targetCalories.formatted(.number.precision(.fractionLength(0)))) kcal")
     }
 }
 

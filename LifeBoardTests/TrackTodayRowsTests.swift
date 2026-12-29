@@ -12,11 +12,11 @@ final class TrackTodayRowsTests: XCTestCase {
 
     func testWaterFacts() {
         XCTAssertEqual(
-            TrackTodayRows.water(amount: 750, target: 2_000).value,
+            TrackTodayRows.water(amount: 750, target: 2_000, unit: .milliliters).value,
             .fact("750 of \(TrackSectionCopy.milliliters(2_000))")
         )
         XCTAssertEqual(
-            TrackTodayRows.water(amount: 750, target: nil).value,
+            TrackTodayRows.water(amount: 750, target: nil, unit: .milliliters).value,
             .fact("\(TrackSectionCopy.milliliters(750)) · no target")
         )
     }
@@ -25,7 +25,7 @@ final class TrackTodayRowsTests: XCTestCase {
         XCTAssertEqual(TrackTodayRows.water(amount: nil, target: nil).value, .action("Set target"))
         XCTAssertEqual(TrackTodayRows.water(amount: 0, target: nil).value, .action("Set target"))
         XCTAssertEqual(
-            TrackTodayRows.water(amount: 0, target: 2_000).value,
+            TrackTodayRows.water(amount: 0, target: 2_000, unit: .milliliters).value,
             .fact("Target \(TrackSectionCopy.milliliters(2_000))")
         )
     }
@@ -104,7 +104,14 @@ final class TrackTodayRowsTests: XCTestCase {
             TrackTodayRows.timeText(now.addingTimeInterval(hours * 3_600), now: now, calendar: calendar)
         }
         XCTAssertEqual(TrackTodayRows.fasting(active: nil, now: now).value, .action("Start fast"))
-        XCTAssertEqual(fast(hours: 4, target: 6), .fact("Ends \(time(2))"))
+        // Once there is a last target, the row repeats it (T30).
+        let last = FastingRepeat(target: 16 * 3_600, reminderOffsets: [])
+        XCTAssertEqual(TrackTodayRows.fasting(active: nil, last: last, now: now).value, .action(last.title))
+        // The running time leads its end time (T30).
+        XCTAssertEqual(
+            fast(hours: 4, target: 6),
+            .fact("\(LifeBoardDuration.text(minutes: 240)) · Ends \(time(2))")
+        )
         XCTAssertEqual(fast(hours: 8, target: 6), .fact("Target met \(time(-2))"))
         XCTAssertEqual(fast(hours: 4, target: nil), .fact("Since \(time(-4))"))
     }
@@ -141,6 +148,12 @@ final class TrackTodayRowsTests: XCTestCase {
         XCTAssertEqual(state(loading: true), .loading)
         XCTAssertEqual(state(error: true), .failed)
         XCTAssertEqual(state(habits: 2), .list)
+        XCTAssertEqual(
+            TrackHabitsTodayState.resolve(
+                rowCount: 0, habitCount: 0, pausedCount: 2, hasLoaded: true, isLoading: false, hasError: false
+            ),
+            .allPaused
+        )
         XCTAssertEqual(state(rows: 2, habits: 2, loading: true), .list)
     }
 

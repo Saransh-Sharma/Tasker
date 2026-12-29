@@ -49,29 +49,14 @@ struct TrackDueDosesSection: View {
 /// Routines for this part of the day, started from their own card.
 struct TrackTodayRoutinesSection: View {
     let store: TrackFoundationStore
+    let onOpen: (UUID) -> Void
 
     var body: some View {
         if store.snapshot.dueRoutines.isEmpty == false {
             VStack(spacing: 16) {
                 SectionHeader("Today’s routines", symbol: "sun.max")
                 ForEach(store.snapshot.dueRoutines) { routine in
-                    Button { Task { await store.startRoutine(routine) } } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "play.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(routine.title).font(.lifeboard(.headline))
-                                Text(TrackSectionCopy.stepCount(routine.steps.count))
-                                    .font(.lifeboard(.caption1))
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }
-                        .trackClayCard()
-                    }
-                    .buttonStyle(.plain)
+                    RoutineRow(store: store, routine: routine) { onOpen(routine.id) }
                 }
             }
         }

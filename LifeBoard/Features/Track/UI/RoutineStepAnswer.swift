@@ -127,13 +127,16 @@ struct RoutineCheckInFormPicker: View {
     let parsed: [String]
 
     var body: some View {
-        Picker("Answer", selection: Binding(
-            get: { RoutineCheckInForm(choices: parsed) },
-            set: { choices = $0.choices.joined(separator: ", ") }
-        )) {
-            ForEach(RoutineCheckInForm.allCases, id: \.self) { Text($0.displayName).tag($0) }
-        }
-        .accessibilityIdentifier("routine.step.answer")
+        MenuRow(
+            "Answer",
+            selection: Binding(
+                get: { RoutineCheckInForm(choices: parsed) },
+                set: { choices = $0.choices.joined(separator: ", ") }
+            ),
+            values: RoutineCheckInForm.allCases,
+            title: \.displayName,
+            identifier: "routine.step.answer"
+        )
     }
 }
 

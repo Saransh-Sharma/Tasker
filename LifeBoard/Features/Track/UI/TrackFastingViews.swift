@@ -4,234 +4,15 @@ import LifeBoardTokens
 import LifeBoardUI
 import SwiftUI
 
-// The fasting surfaces, extracted from `LifeBoardTrackFoundationViews.swift`.
-//
-// Fasting appears three times in the product — a Home card, a Track module and
-// its own destination — and two of those live here. Keeping them adjacent is
-// what stops them drifting into three different designs again, which is exactly
-// what had happened before this pass.
-//
-// The extraction itself is for the file-size ratchet, whose `largest` metric
-// tracks the `-Onone` launch stack budget. Track's root file is the largest
-// view tree in the app.
-
-private struct TrackFastingSurface: ViewModifier {
-    let isHero: Bool
-    let palette: DaypartPalette
-
-    func body(content: Content) -> some View {
-        if isHero {
-            content.lifeBoardHeroSurface(palette: palette)
-        } else {
-            content.lifeBoardWidgetGlass(palette: palette)
-        }
-    }
-}
-
-struct TrackFastingSection: View {
-    let fastingTimerStore: FastingTimerStore
-    let sessions: [FastingSessionValue]
-    @Binding var fastingError: String?
-    @Binding var showsFastingComposer: Bool
-    @Binding var showsFastingHistory: Bool
-    let reloadFasting: () async -> Void
-    /// Cancelling ends a running session, so it asks first — and reports a
-    /// failure instead of swallowing it with `try?`.
-    @State private var confirmsCancellation = false
-    /// The fast as it was before Finish, so the receipt can reopen it.
-    @State private var finishedSession: FastingSessionValue?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Whether this lens has nominated fasting as its one hero.
-    ///
-    /// Decided by the root rather than here: a section cannot know what else is
-    /// on screen beside it, and `DESIGN.md`'s one-hero rule is a property of the
-    /// composition. `HeroSurface`'s environment claim catches nesting on its
-    /// own; sibling sections need the screen to choose between them.
-    var isHero = false
-
-    @Environment(PresentationPreferences.self) private var preferences
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var activeFast: FastingSessionValue? {
-        sessions.first { $0.endedAt == nil }
-    }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            SectionHeader("Fasting", symbol: "timer")
-
-            VStack(alignment: .leading, spacing: 12) {
-                if let activeFast {
-                    ActiveVisibleTimeline(every: 1) { context in
-                        let elapsed = max(0, activeFast.elapsed(at: context.date))
-                        HStack(spacing: 14) {
-                            let fraction = activeFast.targetDuration.map { target in
-                                target > 0 ? min(1, elapsed / target) : 0
-                            } ?? 0
-                            ProgressRing(
-                                fraction: fraction,
-                                tint: Color(SemanticColorTokens.foundationSunInk),
-                                trackTint: Color(SemanticColorTokens.foundationSurfaceRecessed),
-                                lineWidth: 7
-                            )
-                            .frame(width: 56, height: 56)
-                            .lifeboardFastingEmberRing(
-                                progress: fraction,
-                                tint: Color(SemanticColorTokens.foundationSunAccent)
-                            )
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(TrackSectionCopy.fastingClock(elapsed))
-                                    .lifeboardFont(.metric)
-                                    .monospacedDigit()
-                                Text(TrackSectionCopy.fastingTargetText(activeFast.targetDuration))
-                                    .lifeboardFont(.caption1)
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        // "3:12:07" read aloud is three numbers; say what it means.
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(TrackSectionCopy.fastingSpokenElapsed(elapsed))
-                        .accessibilityValue(TrackSectionCopy.fastingTargetText(activeFast.targetDuration))
-                    }
-
-                    HStack(spacing: 12) {
-                        Button("End fast") {
-                            let before = activeFast
-                            Task {
-                                do {
-                                    _ = try await fastingTimerStore.finish()
-                                    Haptic.commit.play()
-                                    withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                                        finishedSession = before
-                                    }
-                                } catch {
-                                    fastingError = TrackSectionCopy.fastingFailure(error)
-                                    Haptic.fail.play()
-                                }
-                                await reloadFasting()
-                            }
-                        }
-                        .buttonStyle(.lifeBoardPrimary)
-                        Button("Cancel fast") { confirmsCancellation = true }
-                            .buttonStyle(.lifeBoardChip)
-                    }
-                    .frame(minHeight: 44)
-                    .confirmationDialog(
-                        "Cancel fast?",
-                        isPresented: $confirmsCancellation,
-                        titleVisibility: .visible
-                    ) {
-                        Button("Cancel fast", role: .destructive) {
-                            Task {
-                                do {
-                                    _ = try await fastingTimerStore.cancel()
-                                    finishedSession = nil
-                                } catch {
-                                    fastingError = TrackSectionCopy.fastingFailure(error)
-                                    Haptic.fail.play()
-                                }
-                                await reloadFasting()
-                            }
-                        }
-                        Button("Keep fasting", role: .cancel) {}
-                    } message: {
-                        Text("It stays in history as cancelled.")
-                    }
-                } else {
-                    // Finishing is reversible, so it runs at once and offers
-                    // Undo here, under the control that finished it.
-                    if let finishedSession {
-                        ReceiptBar(
-                            ActionReceiptPresentation(
-                                id: finishedSession.id,
-                                message: String(localized: "Fast ended"),
-                                detail: TrackSectionCopy.fastingSpokenElapsed(finishedSession.elapsed(at: Date()))
-                            ),
-                            undo: { Task { await undoFinish(finishedSession) } },
-                            onDismiss: { self.finishedSession = nil }
-                        )
-                        .accessibilityIdentifier("track.fasting.finishReceipt")
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-                    Text("No fast running")
-                        .lifeboardFont(.support)
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    Button("Start fast") { showsFastingComposer = true }
-                        .buttonStyle(.lifeBoardPrimary)
-                }
-
-                if let message = fastingError {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(message)
-                            .lifeboardFont(.caption1)
-                            .foregroundStyle(Color(SemanticColorTokens.foundationDanger))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Try again") {
-                            fastingError = nil
-                            Task { await reloadFasting() }
-                        }
-                        .lifeboardFont(.buttonSmall)
-                        .minimumHitTarget()
-                    }
-                }
-
-                if sessions.contains(where: { $0.endedAt != nil }) {
-                    Divider()
-                    Button {
-                        showsFastingHistory = true
-                    } label: {
-                        HStack {
-                            Text("Fasting history")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(isHero ? 20 : 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .featureHeaderArtwork(.fasting)
-            .modifier(TrackFastingSurface(isHero: isHero, palette: DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme)))
-            .accessibilityIdentifier("track.fasting")
-        }
-    }
-
-    /// Reopens the fast Finish just closed, with its original start, target
-    /// and note — and so its reminders.
-    private func undoFinish(_ session: FastingSessionValue) async {
-        do {
-            _ = try await fastingTimerStore.correct(
-                sessionID: session.id,
-                startedAt: session.startedAt,
-                endedAt: nil,
-                targetDuration: session.targetDuration,
-                note: session.note
-            )
-            finishedSession = nil
-            Haptic.pick.play()
-        } catch {
-            fastingError = TrackSectionCopy.fastingFailure(error)
-            Haptic.fail.play()
-        }
-        await reloadFasting()
-    }
-}
-
-/// Focused fasting destination used by Home and URL deep links. The Track root
-/// keeps its compact module, while this surface owns the complete lifecycle and
-/// history so a card never has to drop the person on a generic overview.
+/// Fasting, from its tile, its reminder and its links: the running fast, one tap
+/// to repeat the last, and the history.
 struct FastingDestinationView: View {
     private let store: FastingTimerStore
     @State private var sessions: [FastingSessionValue] = []
     @State private var showsComposer = false
     @State private var confirmsCancellation = false
     @State private var errorMessage: String?
-    @State private var finishedUndoSession: FastingSessionValue?
+    @State private var endReceipt: FastingEndReceipt?
     @State private var correctionReceipts: [UUID: FastingSessionMutationReceipt] = [:]
     /// The history session whose times are open in the exact-time editor.
     @State private var editingTimesSession: FastingSessionValue?
@@ -278,6 +59,7 @@ struct FastingDestinationView: View {
         }
         .sheet(item: $editingTimesSession) { session in
             FastingTimesEditor(session: session) { startedAt, endedAt in
+                // A running fast has no end, and stays running.
                 Task { await correct(session, startedAt: startedAt, endedAt: endedAt) }
             }
         }
@@ -333,6 +115,7 @@ struct FastingDestinationView: View {
                     .accessibilityLabel(TrackSectionCopy.fastingSpokenElapsed(elapsed))
                     .accessibilityValue(TrackSectionCopy.fastingTargetText(activeFast.targetDuration))
                 }
+                FastingStartTimeButton(session: activeFast) { editingTimesSession = activeFast }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) { finishButton; cancelButton }
                     VStack(alignment: .leading, spacing: 12) { finishButton; cancelButton }
@@ -343,9 +126,11 @@ struct FastingDestinationView: View {
                     title: String(localized: "No fast running"),
                     message: ""
                 )
-                Button("Start fast") { showsComposer = true }
-                    .buttonStyle(.lifeBoardPrimary)
-                    .accessibilityIdentifier("fasting.start")
+                FastingStartButtons(
+                    sessions: sessions,
+                    onRepeat: { last in Task { await start(last) } },
+                    onChoose: { showsComposer = true }
+                )
             }
         }
         .padding(20)
@@ -380,11 +165,11 @@ struct FastingDestinationView: View {
     private var historySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("History").font(Typography.sectionTitle())
-            if let finished = finishedUndoSession {
+            if let endReceipt {
                 ReceiptBar(
-                    ActionReceiptPresentation(id: finished.id, message: String(localized: "Fast ended")),
-                    undo: { Task { await undoFinish() } },
-                    onDismiss: { finishedUndoSession = nil }
+                    endReceipt.presentation,
+                    undo: { Task { await undoFinish(endReceipt.before) } },
+                    onDismiss: { self.endReceipt = nil }
                 )
                 .accessibilityIdentifier("fasting.finishReceipt")
             }
@@ -443,22 +228,33 @@ struct FastingDestinationView: View {
 
     private func finish() async {
         do {
-            finishedUndoSession = activeFast
-            _ = try await store.finish()
+            endReceipt = try await store.finishWithReceipt()
+            Haptic.commit.play()
             await reload()
         } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
+    }
+
+    private func start(_ last: FastingRepeat) async {
+        do {
+            try await store.start(last)
+            endReceipt = nil
+            Haptic.commit.play()
+            await reload()
+        } catch {
+            Haptic.fail.play()
+            errorMessage = TrackSectionCopy.fastingFailure(error)
+        }
     }
 
     private func cancel() async {
         do {
             _ = try await store.cancel()
-            finishedUndoSession = nil
+            endReceipt = nil
             await reload()
         } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
     }
 
-    private func undoFinish() async {
-        guard let session = finishedUndoSession else { return }
+    private func undoFinish(_ session: FastingSessionValue) async {
         do {
             _ = try await store.correct(
                 sessionID: session.id,
@@ -467,7 +263,7 @@ struct FastingDestinationView: View {
                 targetDuration: session.targetDuration,
                 note: session.note
             )
-            finishedUndoSession = nil
+            endReceipt = nil
             await reload()
         } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
     }
@@ -493,7 +289,8 @@ struct FastingDestinationView: View {
                 targetDuration: session.targetDuration,
                 note: session.note
             )
-            correctionReceipts[session.id] = receipt
+            // Undoing this after the fast ended would start it again.
+            correctionReceipts[session.id] = endedAt == nil ? nil : receipt
             await reload()
         } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
     }

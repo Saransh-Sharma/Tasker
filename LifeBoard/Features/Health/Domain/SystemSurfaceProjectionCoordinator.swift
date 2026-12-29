@@ -127,8 +127,9 @@ public actor SystemSurfaceProjectionCoordinator {
     private func refreshNutrition(now: Date) async {
         var calendar = Calendar(identifier: .gregorian); calendar.timeZone = .autoupdatingCurrent
         let values = (try? await nutrition.logs(from: calendar.startOfDay(for: now), to: nil)) ?? []
-        let total = values.reduce(NutritionMacros.zero) { $0.adding($1.resolvedMacrosSnapshot) }
-        let snapshot = SystemSurfaceSnapshot(id: UUID(), title: "Nutrition", primaryValue: values.isEmpty ? String(localized: "Nothing logged") : "\(Int(total.calories.rounded())) kcal", secondaryValue: values.isEmpty ? nil : (values.count == 1 ? String(localized: "1 meal") : String(localized: "\(values.count) meals")), systemImage: "fork.knife", sensitivity: .privateSensitive, isExplicitlyAuthorized: permitted(.nutrition), deepLinkPath: "nutrition", updatedAt: values.map(\.updatedAt).max() ?? now)
+        let mealCount = values.count == 1 ? String(localized: "1 meal") : String(localized: "\(values.count) meals")
+        let energy = NutritionTotal(values).energyText
+        let snapshot = SystemSurfaceSnapshot(id: UUID(), title: "Nutrition", primaryValue: values.isEmpty ? String(localized: "Nothing logged") : energy ?? mealCount, secondaryValue: energy == nil ? nil : mealCount, systemImage: "fork.knife", sensitivity: .privateSensitive, isExplicitlyAuthorized: permitted(.nutrition), deepLinkPath: "nutrition", updatedAt: values.map(\.updatedAt).max() ?? now)
         await write(.nutrition, [snapshot], now: now)
     }
 

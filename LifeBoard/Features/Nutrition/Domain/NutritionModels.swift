@@ -1,68 +1,5 @@
 import Foundation
 
-public struct NutritionMacros: Codable, Hashable, Sendable {
-    public var calories: Double
-    public var proteinGrams: Double
-    public var carbohydrateGrams: Double
-    public var fatGrams: Double
-    public var fiberGrams: Double?
-    public var sodiumMilligrams: Double?
-
-    public init(
-        calories: Double,
-        proteinGrams: Double,
-        carbohydrateGrams: Double,
-        fatGrams: Double,
-        fiberGrams: Double? = nil,
-        sodiumMilligrams: Double? = nil
-    ) throws {
-        let required = [calories, proteinGrams, carbohydrateGrams, fatGrams]
-        guard required.allSatisfy({ $0.isFinite && $0 >= 0 }),
-              fiberGrams.map({ $0.isFinite && $0 >= 0 }) ?? true,
-              sodiumMilligrams.map({ $0.isFinite && $0 >= 0 }) ?? true else {
-            throw NutritionError.invalidMacros
-        }
-        self.calories = calories
-        self.proteinGrams = proteinGrams
-        self.carbohydrateGrams = carbohydrateGrams
-        self.fatGrams = fatGrams
-        self.fiberGrams = fiberGrams
-        self.sodiumMilligrams = sodiumMilligrams
-    }
-
-    public func scaled(by factor: Double) throws -> Self {
-        guard factor.isFinite, factor > 0 else { throw NutritionError.invalidServing }
-        return try .init(
-            calories: calories * factor,
-            proteinGrams: proteinGrams * factor,
-            carbohydrateGrams: carbohydrateGrams * factor,
-            fatGrams: fatGrams * factor,
-            fiberGrams: fiberGrams.map { $0 * factor },
-            sodiumMilligrams: sodiumMilligrams.map { $0 * factor }
-        )
-    }
-
-    public static var zero: Self {
-        try! .init(calories: 0, proteinGrams: 0, carbohydrateGrams: 0, fatGrams: 0)
-    }
-
-    public func adding(_ other: Self) -> Self {
-        try! .init(
-            calories: calories + other.calories,
-            proteinGrams: proteinGrams + other.proteinGrams,
-            carbohydrateGrams: carbohydrateGrams + other.carbohydrateGrams,
-            fatGrams: fatGrams + other.fatGrams,
-            fiberGrams: Self.optionalSum(fiberGrams, other.fiberGrams),
-            sodiumMilligrams: Self.optionalSum(sodiumMilligrams, other.sodiumMilligrams)
-        )
-    }
-
-    private static func optionalSum(_ lhs: Double?, _ rhs: Double?) -> Double? {
-        guard lhs != nil || rhs != nil else { return nil }
-        return (lhs ?? 0) + (rhs ?? 0)
-    }
-}
-
 public struct FoodServingDefinition: Codable, Hashable, Identifiable, Sendable {
     public let id: UUID
     public var name: String
@@ -1067,6 +1004,8 @@ public struct NutritionSummaryProjection: Equatable, Sendable {
     public var source: NutritionSummarySource
     public var updatedAt: Date?
     public var isPartial: Bool
+    /// Sums that skip a meal whose value is unknown.
+    public var partialFields: Set<NutritionField>
 
     public init(
         calories: Double?,
@@ -1075,7 +1014,8 @@ public struct NutritionSummaryProjection: Equatable, Sendable {
         fatGrams: Double?,
         source: NutritionSummarySource,
         updatedAt: Date?,
-        isPartial: Bool = false
+        isPartial: Bool = false,
+        partialFields: Set<NutritionField> = []
     ) {
         self.calories = calories
         self.proteinGrams = proteinGrams
@@ -1084,6 +1024,7 @@ public struct NutritionSummaryProjection: Equatable, Sendable {
         self.source = source
         self.updatedAt = updatedAt
         self.isPartial = isPartial
+        self.partialFields = partialFields
     }
 }
 
@@ -1093,20 +1034,22 @@ public struct NutritionSummaryProjection: Equatable, Sendable {
 public enum HealthFirstNutritionSummaryResolver {
     public static func resolve(
         health snapshot: HealthMetricsSnapshot?,
-        local: NutritionMacros,
+        local: NutritionTotal,
         localUpdatedAt: Date? = nil
     ) -> NutritionSummaryProjection {
         guard let snapshot,
               healthCanLead(snapshot.statuses[.nutrition]),
               snapshot.aggregates.keys.contains(where: { $0.domain == .nutrition }) else {
-            let hasLocalRecord = localUpdatedAt != nil
+            let known = localUpdatedAt == nil ? NutritionTotal([NutritionMacros]()) : local
             return NutritionSummaryProjection(
-                calories: hasLocalRecord ? local.calories : nil,
-                proteinGrams: hasLocalRecord ? local.proteinGrams : nil,
-                carbohydrateGrams: hasLocalRecord ? local.carbohydrateGrams : nil,
-                fatGrams: hasLocalRecord ? local.fatGrams : nil,
+                calories: known.value(.calories),
+                proteinGrams: known.value(.protein),
+                carbohydrateGrams: known.value(.carbohydrate),
+                fatGrams: known.value(.fat),
                 source: .lifeBoard,
-                updatedAt: localUpdatedAt
+                updatedAt: localUpdatedAt,
+                isPartial: known.isPartial,
+                partialFields: known.partialFields
             )
         }
 

@@ -19,6 +19,7 @@ enum InsightsRecordHistory {
         habitTitles: [UUID: String],
         trackers: [TrackerDefinitionValue],
         trackerEntries: [TrackerEntryValue],
+        finishedTasks: [DayCloseCompletionMark] = [],
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [NormalizedLifeEvent] {
@@ -44,6 +45,13 @@ enum InsightsRecordHistory {
             }
         }
 
+        events += finishedTasks.map { task in
+            projector.event(
+                sourceID: task.id, domain: "task", kind: "done", occurredAt: task.completedAt,
+                provenance: String(localized: "Task"), evidenceDisplay: task.title, now: now
+            )
+        }
+
         // A sensitive tracker stays in Track.
         let shown = Dictionary(
             trackers.filter { $0.effectivePrivacyClass != .sensitive }.map { ($0.id, $0) },
@@ -66,6 +74,7 @@ enum InsightsRecordHistory {
     static func load(
         from store: TrackFoundationStore,
         habitTitles: [UUID: String],
+        taskReader: (any DayCloseCompletionReading)? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) async -> [NormalizedLifeEvent] {
@@ -74,6 +83,7 @@ enum InsightsRecordHistory {
         let to = calendar.date(byAdding: .day, value: 1, to: today) ?? now
         let trackers = (try? await store.phaseIIRepository.fetchTrackers()) ?? []
         let entries = (try? await store.phaseIIRepository.fetchTrackerEntries(trackerID: nil, from: from, to: to)) ?? []
+        let finished = (try? await taskReader?.completions(on: DateInterval(start: from, end: to))) ?? []
         return events(
             snapshot: store.snapshot.normalizedEvents,
             water: store.hydrationHistory,
@@ -81,6 +91,7 @@ enum InsightsRecordHistory {
             habitTitles: habitTitles,
             trackers: trackers,
             trackerEntries: entries,
+            finishedTasks: finished,
             now: now,
             calendar: calendar
         )

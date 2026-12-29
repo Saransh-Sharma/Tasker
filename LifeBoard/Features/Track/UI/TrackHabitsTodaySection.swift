@@ -25,6 +25,9 @@ private struct TrackHabitsTodayList: View {
     @State private var slipCandidate: HabitBoardRowPresentation?
     /// First-seen order, so logging a habit never slides rows under the finger.
     @State private var order: [UUID] = []
+    /// Paused habits are not in the board's rows. Nil until they are counted.
+    @State private var pausedCount: Int?
+    @Environment(\.habitRunReader) private var habitRunReader
 
     init(
         router: AppRouter,
@@ -45,12 +48,14 @@ private struct TrackHabitsTodayList: View {
             switch TrackHabitsTodayState.resolve(
                 rowCount: split.due.count + split.notDue.count,
                 habitCount: viewModel.libraryRows.count,
-                hasLoaded: viewModel.hasLoadedOnce,
+                pausedCount: pausedCount ?? 0,
+                hasLoaded: viewModel.hasLoadedOnce && pausedCount != nil,
                 isLoading: viewModel.isLoading,
                 hasError: viewModel.errorMessage != nil
             ) {
             case .loading: EmptyView()
             case .none: noHabits
+            case .allPaused: allPaused
             case .failed: loadFailure
             case .list:
                 if split.due.isEmpty == false { dueHabits(split.due) }
@@ -81,6 +86,8 @@ private struct TrackHabitsTodayList: View {
             Text(HomeHabitCopy.slipConfirmMessage)
         }
         .task { viewModel.loadIfNeeded() }
+        // Loading ends after every change, so a habit just paused counts too.
+        .task(id: viewModel.isLoading) { await countPaused() }
         .onChange(of: viewModel.boardRows.map(\.habitID)) { _, ids in
             order = HomeHabitsTodayOrder.merged(order, with: ids)
         }
@@ -131,6 +138,40 @@ private struct TrackHabitsTodayList: View {
         .trackClayCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("track.habits.empty")
+    }
+
+    private var allPaused: some View {
+        AdaptiveStack {
+            Text("All habits paused")
+                .lifeboardFont(.headline)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            Spacer(minLength: 8)
+            Button("Manage habits") {
+                Haptic.pick.play()
+                router.navigate(.habitLibrary, in: .track)
+            }
+            .buttonStyle(.lifeBoardPrimaryCompact)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("track.habits.manage")
+        }
+        .trackClayCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("track.habits.allPaused")
+    }
+
+    /// Only asked when there is no active habit to show.
+    private func countPaused() async {
+        guard viewModel.isLoading == false else { return }
+        guard viewModel.libraryRows.isEmpty, let habitRunReader else {
+            pausedCount = 0
+            return
+        }
+        let habits = try? await habitRunReader.habitRepository.fetchAllAsync()
+        guard Task.isCancelled == false else { return }
+        let policies = (try? await habitRunReader.policies?()) ?? []
+        guard Task.isCancelled == false else { return }
+        let away = Set(policies.filter { $0.resumeDate(after: Date()) != nil }.map(\.habitID))
+        pausedCount = habits?.filter { $0.archivedAt == nil && ($0.isPaused || away.contains($0.id)) }.count ?? 0
     }
 
     private var loadFailure: some View {
@@ -193,7 +234,7 @@ private struct TrackHabitsTodayList: View {
         if model.slippedToday { return HomeHabitCopy.slipStatus }
         if row.isSkippedToday { return String(localized: "Skipped today") }
         return HabitFact.line(
-            amount: model.reading,
+            amount: model.leadReading(),
             period: viewModel.periodProgress(for: row.habitID),
             streak: model.streak,
             isQuit: model.kind.isQuit

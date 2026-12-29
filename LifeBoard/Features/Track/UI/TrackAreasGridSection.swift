@@ -3,16 +3,15 @@ import LifeBoardTokens
 import LifeBoardUI
 import SwiftUI
 
-/// The areas Track holds, under three headings at the top of the Areas lens.
-/// Each tile pushes a typed route on Track's stack, so restoration, the Journal
-/// lock and the destination's own router all work.
+/// The areas Track holds, under three headings: the whole of the Areas lens.
 struct TrackAreasGridSection: View {
     let store: TrackFoundationStore
     let activeFast: FastingSessionValue?
     let nutritionRepository: any NutritionRepository
     let wellnessRepository: any WellnessRepository
     let lifeMomentRepository: any LifeMomentRepository
-    let onOpenRoute: (AppRoute) -> Void
+    let healthStore: HealthConnectionStore
+    let onOpen: (TrackArea) -> Void
 
     /// Facts whose records Track's own store does not hold.
     @State private var loadedFacts: [TrackArea: String] = [:]
@@ -44,8 +43,7 @@ struct TrackAreasGridSection: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(section.areas) { area in
                         TrackAreaTile(area: area, fact: areaFacts[area]) {
-                            Haptic.pick.play()
-                            onOpenRoute(area.route)
+                            onOpen(area)
                         }
                     }
                 }
@@ -53,18 +51,31 @@ struct TrackAreasGridSection: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("track.areas")
-        .task { await loadFacts() }
+        .task(id: store.snapshot.generatedAt) { await loadFacts() }
     }
 
     private func facts(at now: Date) -> [TrackArea: String] {
         var facts = loadedFacts
         facts[.fasting] = TrackAreaFacts.row(TrackTodayRows.fasting(active: activeFast, now: now))
-        facts[.behavior] = TrackAreaFacts.row(TrackTodayRows.medication(store: store, now: now))
-        facts[.habits] = TrackAreaFacts.habits(activeCount: store.snapshot.habitGrades.count)
+        // A dose outranks a tracker's log; `loadedFacts` holds the tracker's.
+        if let dose = TrackAreaFacts.row(TrackTodayRows.medication(store: store, now: now)) { facts[.behavior] = dose }
+        facts[.water] = TrackAreaFacts.row(TrackTodayRows.water(
+            amount: store.snapshot.hydrationAmountMilliliters, target: store.snapshot.hydrationTargetMilliliters
+        ))
+        facts[.mood] = store.checkIns.first.map { MoodStore.fact($0, now: now) }
+        facts[.health] = TrackAreaFacts.row(TrackTodayRows.health(healthStore, now: now))
+        facts[.habitSettings] = TrackAreaFacts.habitSettings(grades: store.snapshot.habitGrades.compactMap(\.grade))
+        facts[.starterPacks] = TrackAreaFacts.starterPacks(
+            installed: store.starterPackInstallations.filter { $0.removedAt == nil }.count
+        )
+        facts[.habits] = TrackAreaFacts.habits(
+            activeCount: store.snapshot.habitGrades.count,
+            bestCurrentStreak: store.snapshot.habitGrades.map(\.streak).max() ?? 0
+        )
         facts[.routines] = TrackAreaFacts.row(
             TrackTodayRows.routines(due: store.snapshot.dueRoutines, all: store.routines)
         )
-        facts[.goals] = TrackAreaFacts.goals(store.definitions)
+        facts[.goals] = TrackAreaFacts.goals(store.definitions, progress: store.snapshot.goals)
         return facts
     }
 
@@ -80,11 +91,21 @@ struct TrackAreasGridSection: View {
                from: today, to: calendar.date(byAdding: .day, value: 1, to: today)
            ),
            let preferences = try? await nutritionRepository.preferences() {
-            loaded[.nutrition] = TrackAreaFacts.nutrition(logs: logs, hidesCalories: preferences.caloriesHidden)
+            let goals = (try? await nutritionRepository.goals()) ?? []
+            loaded[.nutrition] = TrackAreaFacts.nutrition(
+                logs: logs, target: goals.first?.targetMacros.value(.calories), hidesCalories: preferences.caloriesHidden
+            )
         }
         if available.contains(.wellness),
            let weights = try? await wellnessRepository.bodyMetricSamples(kind: .bodyMass) {
-            loaded[.wellness] = TrackAreaFacts.wellness(weights: weights)
+            loaded[.wellness] = TrackAreaFacts.wellness(weights: weights, now: now)
+        }
+        if available.contains(.wellness), let nights = try? await wellnessRepository.sleepNotes() {
+            loaded[.sleep] = SleepNights.lastNight(in: nights).map(SleepFact.text)
+        }
+        if let trackers = try? await store.phaseIIRepository.fetchTrackers(),
+           let entries = try? await store.phaseIIRepository.fetchTrackerEntries(trackerID: nil, from: today, to: now) {
+            loaded[.behavior] = TrackAreaFacts.trackers(trackers, entries: entries, now: now)
         }
         if available.contains(.lifeMoments),
            let moments = try? await lifeMomentRepository.moments(includeArchived: false) {

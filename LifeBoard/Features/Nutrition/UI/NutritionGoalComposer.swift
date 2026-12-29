@@ -12,30 +12,22 @@ struct NutritionGoalComposer: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var calories: Double
-    @State private var protein: Double
-    @State private var carbohydrate: Double
-    @State private var fat: Double
+    @State private var target: NutritionTargetDraft
 
     init(existing: NutritionGoal?, onSave: @escaping (NutritionMacros) -> Void) {
         self.existing = existing
         self.onSave = onSave
-        // Defaults are a neutral starting point, not a recommendation — LifeBoard
-        // does not give dietary advice.
-        _calories = State(initialValue: existing?.targetMacros.calories ?? 2_000)
-        _protein = State(initialValue: existing?.targetMacros.proteinGrams ?? 100)
-        _carbohydrate = State(initialValue: existing?.targetMacros.carbohydrateGrams ?? 225)
-        _fat = State(initialValue: existing?.targetMacros.fatGrams ?? 65)
+        _target = State(initialValue: NutritionTargetDraft(existing: existing?.targetMacros))
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Daily target") {
-                    row("Energy", value: $calories, unit: "kcal", step: 50)
-                    row("Protein", value: $protein, unit: "g", step: 5)
-                    row("Carbs", value: $carbohydrate, unit: "g", step: 5)
-                    row("Fat", value: $fat, unit: "g", step: 5)
+                    row("Energy", .calories, unit: "kcal")
+                    row("Protein", .protein, unit: "g")
+                    row("Carbs", .carbohydrate, unit: "g")
+                    row("Fat", .fat, unit: "g")
                 }
 
                 Section {
@@ -58,41 +50,61 @@ struct NutritionGoalComposer: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .disabled(target.macros == nil)
                         .accessibilityIdentifier("nutrition.goal.save")
                 }
             }
         }
     }
 
-    private func row(_ title: String, value: Binding<Double>, unit: String, step: Double) -> some View {
-        Stepper(value: value, in: 0...10_000, step: step) {
-            HStack {
-                Text(title)
-                Spacer()
-                // A field as well as the stepper: reaching 2,000 kcal by
-                // stepping was forty clicks on a Mac, with no way to type it.
-                TextField(title, value: value, format: .number.precision(.fractionLength(0)))
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .fixedSize()
-                    .padKeyboard(.numberPad)
-                    .accessibilityLabel("\(title) in \(unit)")
-                Text(unit)
-                    .foregroundStyle(Color.lifeboard(.textSecondary))
-            }
+    private func row(_ title: String, _ field: NutritionField, unit: String) -> some View {
+        HStack {
+            Text(title)
+            TextField(unit, text: Binding(
+                get: { target.amounts[field] ?? "" },
+                set: { target.amounts[field] = $0 }
+            ))
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .padKeyboard(.decimalPad)
+            .accessibilityLabel("\(title) in \(unit)")
+            .accessibilityIdentifier("nutrition.goal.\(title.lowercased())")
+            Text(unit)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
         }
-        .sensoryFeedback(.selection, trigger: value.wrappedValue)
-        .accessibilityIdentifier("nutrition.goal.\(title.lowercased())")
+        .frame(minHeight: 44)
     }
 
     private func save() {
-        guard let macros = try? NutritionMacros(
-            calories: calories,
-            proteinGrams: protein,
-            carbohydrateGrams: carbohydrate,
-            fatGrams: fat
-        ) else { return }
+        guard let macros = target.macros else { return }
         onSave(macros)
         dismiss()
+    }
+}
+
+/// The target being typed. It opens empty or on the saved one, because a
+/// number nobody chose must not be one tap from being the target.
+struct NutritionTargetDraft: Equatable {
+    var amounts: [NutritionField: String]
+
+    init(existing: NutritionMacros?) {
+        amounts = Dictionary(uniqueKeysWithValues: NutritionField.allCases.map { field in
+            (field, existing?.value(field).map(GoalNumber.text) ?? "")
+        })
+    }
+
+    /// `nil` until something above 0 is typed, or while a number is not one.
+    /// A blank stays unknown.
+    var macros: NutritionMacros? {
+        var values: [NutritionField: Double] = [:]
+        for (field, text) in amounts {
+            guard let value = try? NutritionMealDraft.number(text) else {
+                if text.nutritionTrimmed == nil { continue }
+                return nil
+            }
+            values[field] = value
+        }
+        guard values.values.contains(where: { $0 > 0 }) else { return nil }
+        return try? NutritionMacros(entered: values)
     }
 }

@@ -7,9 +7,11 @@ struct TrackCareRowsSection: View {
     let store: TrackFoundationStore
     let healthStore: HealthConnectionStore
     let activeFast: FastingSessionValue?
+    let lastFast: FastingRepeat?
     /// A fast can start from here, so a start that did not save says so here.
     let fastingError: String?
     let onOpen: (TrackTodayRow) -> Void
+    let onRepeatFast: (FastingRepeat) -> Void
 
     @State private var showsConnection = false
 
@@ -30,7 +32,16 @@ struct TrackCareRowsSection: View {
     private func moduleRows(at now: Date) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             OpenRowGroup(rows(at: now)) { row in
-                TrackCareRow(row: row) { open(row) }
+                if canRepeatFast(row) {
+                    // A tap repeats the last fast; a hold offers another target.
+                    TrackCareRow(row: row) { open(row) }
+                        .contextMenu {
+                            Button("Other…", systemImage: "timer") { onOpen(row) }
+                        }
+                        .accessibilityAction(named: Text("Other target")) { onOpen(row) }
+                } else {
+                    TrackCareRow(row: row) { open(row) }
+                }
             }
             if let fastingError {
                 Text(fastingError)
@@ -54,13 +65,22 @@ struct TrackCareRowsSection: View {
             ),
             TrackTodayRows.medication(store: store, now: now),
             TrackTodayRows.routines(due: store.snapshot.dueRoutines, all: store.routines),
-            TrackTodayRows.fasting(active: activeFast, now: now),
+            TrackTodayRows.fasting(active: activeFast, last: lastFast, now: now),
             TrackTodayRows.mood(checkIns: store.checkIns, now: now),
-            TrackTodayRows.health(healthStore.presentation, now: now)
+            TrackTodayRows.health(healthStore, now: now)
         ].compactMap { $0 }
     }
 
+    private func canRepeatFast(_ row: TrackTodayRow) -> Bool {
+        guard row.module == .fasting, case .action = row.value else { return false }
+        return lastFast != nil
+    }
+
     private func open(_ row: TrackTodayRow) {
+        if canRepeatFast(row), let lastFast {
+            onRepeatFast(lastFast)
+            return
+        }
         if row.module == .health, case .action = row.value {
             Haptic.pick.play()
             showsConnection = true

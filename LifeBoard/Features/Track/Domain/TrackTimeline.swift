@@ -173,7 +173,7 @@ enum TrackTimeline {
             ))
         }
         let trackers = Dictionary(sources.trackers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for entry in sources.trackerEntries {
+        for entry in sources.trackerEntries where GoalManualProgress.isGoalEntry(entry) == false {
             let tracker = trackers[entry.trackerID]
             entries.append(.init(
                 id: "tracker:\(entry.id.uuidString)",

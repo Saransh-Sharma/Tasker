@@ -290,9 +290,9 @@ public final class CanonicalStarterPackMutationApplier: StarterPackCanonicalMuta
         return created.id
     }
 
-    public func archiveHabit(id: UUID) async throws {
+    public func setHabitArchived(id: UUID, isArchived: Bool) async throws {
         let _: HabitDefinitionRecord = try await withCheckedThrowingContinuation { continuation in
-            setHabitArchivedUseCase.execute(id: id, isArchived: true) { continuation.resume(with: $0) }
+            setHabitArchivedUseCase.execute(id: id, isArchived: isArchived) { continuation.resume(with: $0) }
         }
     }
 
@@ -746,7 +746,7 @@ public struct DefaultGoalProgressService: GoalProgressService {
         links: [GoalLink],
         samples: [GoalProgressSample]
     ) -> GoalProgressSnapshot {
-        let relevantLinks = links.filter { $0.goalID == goal.id }
+        let relevantLinks = GoalManualProgress.counted(links, for: goal, samples: samples)
         let sampleByLink = Dictionary(samples.map { ($0.linkID, $0) }, uniquingKeysWith: { older, newer in
             older.measuredAt > newer.measuredAt ? older : newer
         })

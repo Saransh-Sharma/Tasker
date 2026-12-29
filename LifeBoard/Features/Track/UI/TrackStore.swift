@@ -18,7 +18,7 @@ import LifeBoardContracts
 final class TrackStore {
     private(set) var trackers: [TrackerDefinitionValue] = []
     private(set) var trackerEntries: [TrackerEntryValue] = []
-    private(set) var checkIns: [MoodEnergyCheckInValue] = []
+    let mood: MoodStore
     private(set) var medications: [MedicationDefinitionValue] = []
     private(set) var medicationSchedules: [MedicationScheduleValue] = []
     private(set) var medicationEvents: [MedicationEventValue] = []
@@ -29,11 +29,14 @@ final class TrackStore {
     private(set) var isLoading = false
     /// The last dose logged here, with the Undo its card offers.
     var doseReceipt: MedicationDoseReceipt?
+    /// The last log made in a tracker's row, with its Undo.
+    var trackerRowReceipt: TrackerRowReceipt?
+    var isLoggingInRow = false
     var errorMessage: String?
 
     let healthStore: HealthStore
     let repository: any PhaseIIRepository
-    private let trackerService: TrackerDefinitionService
+    let trackerService: TrackerDefinitionService
     let medicationService: MedicationScheduleService
     private let fastingTimerStore: FastingTimerStore
     private let correctionReceiptRepository: any TrackCorrectionReceiptRepository
@@ -44,6 +47,7 @@ final class TrackStore {
         correctionReceiptRepository: any TrackCorrectionReceiptRepository = LocalTrackCorrectionReceiptRepository.shared
     ) {
         self.repository = repository
+        mood = MoodStore(repository: repository)
         self.healthStore = healthStore
         trackerService = TrackerDefinitionService(repository: repository)
         medicationService = MedicationScheduleService(repository: repository)
@@ -69,27 +73,20 @@ final class TrackStore {
             let historyStart = calendar.date(byAdding: .day, value: -29, to: start) ?? start
             async let trackerValues = repository.fetchTrackers()
             async let entryValues = repository.fetchTrackerEntries(trackerID: nil)
-            async let moodValues = repository.fetchMoodCheckIns(from: start, to: end)
             async let medicationValues = repository.fetchMedications()
             async let medicationScheduleValues = repository.fetchMedicationSchedules(medicationID: nil)
             async let eventValues = repository.fetchMedicationEvents(from: historyStart, to: end)
             async let fastingValues = fastingTimerStore.sessions(limit: 30)
             async let correctionValues = correctionReceiptRepository.fetchTrackCorrectionReceipts()
-            (trackers, trackerEntries, checkIns, medications, medicationSchedules, medicationEvents, fastingSessions, correctionReceipts) = try await (
-                trackerValues, entryValues, moodValues, medicationValues, medicationScheduleValues, eventValues, fastingValues, correctionValues
+            (trackers, trackerEntries, medications, medicationSchedules, medicationEvents, fastingSessions, correctionReceipts) = try await (
+                trackerValues, entryValues, medicationValues, medicationScheduleValues, eventValues, fastingValues, correctionValues
             )
             trackers.removeAll(where: \.isArchived)
             medications.removeAll(where: \.isArchived)
+            await mood.load()
         } catch {
             errorMessage = TrackFoundationStore.readableFailure(error)
         }
-    }
-
-    func saveMood(_ mood: JournalMood, energy: Int?) async {
-        do {
-            try await repository.saveMoodCheckIn(.init(mood: mood, energy: energy))
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
     }
 
     func saveTracker(
@@ -193,6 +190,17 @@ final class TrackStore {
         } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
     }
 
+    /// A log made in the row, shown without reading everything again.
+    func adoptEntry(_ entry: TrackerEntryValue) {
+        dropEntry(id: entry.id)
+        trackerEntries.append(entry)
+        trackerEntries.sort { $0.timestamp > $1.timestamp }
+    }
+
+    func dropEntry(id: UUID) {
+        trackerEntries.removeAll { $0.id == id }
+    }
+
     func prepareTrackerExport(
         _ tracker: TrackerDefinitionValue,
         format: TrackerExportFormat
@@ -255,7 +263,7 @@ final class TrackStore {
         }
     }
 
-    private static func apply(
+    static func apply(
         _ value: TrackerValue,
         to entry: inout TrackerEntryValue,
         tracker: TrackerDefinitionValue
@@ -360,7 +368,7 @@ final class TrackStore {
     private func saveCorrectionPayload(_ payload: TrackCorrectionPayload, replacing old: TrackCorrectionPayload) async throws {
         switch payload {
         case .tracker(let value): try await trackerService.saveEntry(value)
-        case .mood(let value): try await repository.saveMoodCheckIn(value)
+        case .mood(let value): try await mood.write(value)
         case .medication(let value):
             guard case .medication(let oldValue) = old else { throw TrackCorrectionReceiptFailure.mismatchedPayload }
             try await MedicationDoseLog(repository: repository).save(value, replacing: oldValue)

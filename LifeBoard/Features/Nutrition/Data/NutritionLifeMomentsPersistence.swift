@@ -154,6 +154,7 @@ public final class CoreDataNutritionRepository: NutritionRepository, @unchecked 
         let macros = try encoder.encode(entry.resolvedMacrosSnapshot)
         try await write { context in
             let object = try Self.upsert("NutritionLogEntry", id: entry.id, context: context)
+            let isNew = object.isInserted
             Self.set(object, values: [
                 "id": entry.id, "foodID": entry.foodID, "foodNameSnapshot": entry.foodNameSnapshot,
                 "mealSlotRaw": entry.mealSlot.rawValue, "quantity": entry.quantity,
@@ -164,25 +165,7 @@ public final class CoreDataNutritionRepository: NutritionRepository, @unchecked 
                 "provenanceRaw": entry.provenance.rawValue, "sourceReference": entry.sourceReference,
                 "createdAt": entry.createdAt, "updatedAt": entry.updatedAt
             ])
-            let macroValues: [(HealthMetric, String, Double)] = [
-                (.dietaryEnergy, "calories", entry.resolvedMacrosSnapshot.calories),
-                (.dietaryProtein, "protein", entry.resolvedMacrosSnapshot.proteinGrams),
-                (.dietaryCarbohydrates, "carbohydrates", entry.resolvedMacrosSnapshot.carbohydrateGrams),
-                (.dietaryFat, "fat", entry.resolvedMacrosSnapshot.fatGrams)
-            ]
-            try HealthOutboxCoreDataWriter.enqueue(
-                payloads: macroValues.map { metric, role, value in
-                    .init(
-                        localID: entry.id,
-                        metric: metric,
-                        role: role,
-                        value: value,
-                        startDate: entry.loggedAt
-                    )
-                },
-                kind: .update,
-                in: context
-            )
+            try NutritionHealthWrites.enqueue(entry, isNew: isNew, in: context)
         }
     }
 

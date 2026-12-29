@@ -90,3 +90,26 @@ struct InsightHabitComparisonSection: View {
         .accessibilityIdentifier("insights.habitComparison")
     }
 }
+
+/// Overview on a day with nothing recorded yet, when earlier days still
+/// support the claim: one quiet line and the one relevant next step.
+struct InsightsQuietTodayRow: View {
+    let openTrack: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("Nothing logged today")
+                .lifeboardFont(.support)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+            Spacer(minLength: 8)
+            Button("Open Track", action: openTrack)
+                .buttonStyle(.lifeBoardChip)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("insights.empty.openTrack")
+        }
+        .padding(16)
+        .lifeBoardClaySurface(.resting)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("insights.overview.quietToday")
+    }
+}

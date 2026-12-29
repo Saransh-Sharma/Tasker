@@ -61,12 +61,6 @@ struct BehaviorNativeAreasView: View {
             FeatureScenicCanvas(area == .trackers ? .lifeSnapshot : .care).ignoresSafeArea()
             ScrollView {
                 LazyVStack(spacing: dynamicTypeSize.isAccessibilitySize ? 24 : 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(area == .trackers ? "Trackers" : "Medication")
-                            .font(Typography.screenTitle())
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
                     LensPicker(
                         "Area",
                         selection: $area,
@@ -328,9 +322,12 @@ extension BehaviorNativeAreasView {
                                 .frame(width: 32, height: 32)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(tracker.title).font(.headline)
-                                Text(trackerDefinitionSummary(tracker))
-                                    .font(.caption)
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                                if let fact = store.trackerFact(tracker) {
+                                    Text(fact)
+                                        .font(.caption)
+                                        .monospacedDigit()
+                                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                                }
                             }
                             Spacer()
                             Menu {
@@ -361,14 +358,7 @@ extension BehaviorNativeAreasView {
                             }
                             .accessibilityLabel("Actions for \(tracker.title)")
                         }
-                        Button("Log") {
-                            Haptic.pick.play()
-                            loggingTracker = tracker
-                        }
-                        .buttonStyle(.lifeBoardPrimaryCompact)
-                        .tint(Color(SemanticColorTokens.inkPrimary))
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("track.tracker.log.\(tracker.id.uuidString)")
+                        TrackerRowControls(store: store, tracker: tracker) { loggingTracker = tracker }
                         if tracker.effectivePrivacyClass != .sensitive,
                            let exportURL = store.trackerExportURLs[tracker.id] {
                             ShareLink(item: exportURL) {

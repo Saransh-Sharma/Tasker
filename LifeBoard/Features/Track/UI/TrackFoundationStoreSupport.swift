@@ -17,13 +17,6 @@ enum RoutineRunnerMinimizeMemory {
     }
 }
 
-enum TrackHydrationReceiptAnchor: Equatable, Sendable {
-    /// The Water button in the Quick log strip.
-    case quickLog
-    /// The +250 / +500 buttons on the hydration tile.
-    case hydrationTile
-}
-
 /// A deleted Track record and the write that restores it.
 struct TrackDeletionReceipt: Identifiable {
     enum Domain: Hashable, Sendable { case hydration, sleep, mood }

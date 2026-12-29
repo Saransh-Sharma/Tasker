@@ -1,5 +1,6 @@
 import Accessibility
 import Charts
+import LifeBoardUI
 import SwiftUI
 
 // The Health hub's sections, one `struct` each.
@@ -62,7 +63,7 @@ enum HealthHubFormat {
 
     static func domainStatus(_ status: HealthDomainStatus) -> String {
         if status.hasPartialWriteAuthorization { return String(localized: "Partly allowed") }
-        if status.writeAuthorizations.values.contains(.denied) { return String(localized: "Saving turned off in Health") }
+        if status.writeAuthorizations.values.contains(.denied) { return String(localized: "Sharing off in Settings") }
         if status.readRequestState == .neverRequested { return String(localized: "Not connected") }
         return status.writeEnabled ? String(localized: "Saves new logs to Health") : String(localized: "Read only")
     }
@@ -79,26 +80,35 @@ enum HealthHubFormat {
 /// return to clay". The rings, the chart and the value table are evidence, and
 /// evidence stays in clay beneath.
 struct HealthHubHeroSection: View {
-    let isConnected: Bool
-    let statusLine: String
+    let state: HealthConnectionState
     let palette: DaypartPalette
     let onConnect: () -> Void
     let onLogWater: () -> Void
     let pulseTrigger: Int
 
+    private var needsConnecting: Bool { state == .connect }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(statusLine)
-                .lifeboardFont(.meta)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
+            if needsConnecting == false {
+                Text(state.text())
+                    .lifeboardFont(.meta)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+            }
 
-            Text(isConnected ? String(localized: "Apple Health") : String(localized: "Connect Apple Health"))
+            Text(needsConnecting == false ? String(localized: "Apple Health") : String(localized: "Connect Apple Health"))
                 .lifeboardFont(.sectionTitle)
                 .foregroundStyle(Color.lifeboard(.textPrimary))
 
-            Button(isConnected ? String(localized: "Log water") : String(localized: "Connect"), action: isConnected ? onLogWater : onConnect)
-                .buttonStyle(.lifeBoardPrimary)
-                .accessibilityIdentifier(isConnected ? "health.hero.logWater" : "health.hero.connect")
+            if needsConnecting {
+                Button("Connect", action: onConnect)
+                    .buttonStyle(.lifeBoardPrimary)
+                    .accessibilityIdentifier("health.hero.connect")
+            } else {
+                Button("Log water", action: onLogWater)
+                    .buttonStyle(.lifeBoardPrimary)
+                    .accessibilityIdentifier("health.hero.logWater")
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,59 +123,50 @@ struct HealthHubHeroSection: View {
 
 struct HealthHubMovementSection: View {
     let store: HealthConnectionStore
-    let warpTrigger: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader("Activity", symbol: "clock")
-            HStack(spacing: 12) {
-                HealthHubMetricRing(store: store, metric: .steps, target: 10_000, label: "Steps")
-                HealthHubMetricRing(store: store, metric: .activeEnergy, target: 500, label: "Active kcal")
-                HealthHubMetricRing(store: store, metric: .walkingRunningDistance, target: 5_000, label: "Distance")
+        let facts = HealthMovementFacts.today(store.aggregates)
+        // Before connecting there is nothing to say, so there is no card.
+        if facts.isEmpty == false || HealthConnectionState(store) != .connect {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader("Activity", symbol: "clock")
+                if facts.isEmpty {
+                    StatusSurface(
+                        state: .noRecord,
+                        title: String(localized: "Nothing recorded today"),
+                        message: "",
+                        density: .compact
+                    )
+                } else {
+                    AdaptiveStack(alignment: .top, spacing: 12) {
+                        ForEach(facts) { HealthHubMovementValue(fact: $0) }
+                    }
+                }
             }
-            // The water-goal warp used to fire here, on the movement rings —
-            // an effect celebrating a metric this section does not show.
-            // `DESIGN.md`: signature effects belong to the recorded state they
-            // correspond to. It now lives on Hydration.
-            .lifeboardVitalOrbWarp(trigger: warpTrigger)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lifeBoardClaySurface(.raised)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lifeBoardClaySurface(.raised)
     }
 }
 
-private struct HealthHubMetricRing: View {
-    let store: HealthConnectionStore
-    let metric: HealthMetric
-    let target: Double
-    let label: String
+private struct HealthHubMovementValue: View {
+    let fact: HealthMovementFacts.Fact
 
     var body: some View {
-        let value = store.aggregates[metric]?.value
-        VStack(spacing: 8) {
-            // `EmptyView`, not `Text(label)`. The gauge drew the label *around*
-            // the ring and the caption below repeated it, so every ring showed
-            // its name twice — overlapping the arc, and truncated to "Activ…"
-            // and "Dist…" because an accessory ring has no room for a word.
-            Gauge(value: min(value ?? 0, target), in: 0...target) {
-                EmptyView()
-            } currentValueLabel: {
-                Text(value.map { HealthHubFormat.value($0, metric: metric) } ?? "—")
-                    .lifeboardFont(.caption2)
-            }
-            .gaugeStyle(.accessoryCircular)
-            .tint(Color.lifeboard(.accentPrimary))
-
-            Text(label)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(fact.value)
+                .lifeboardFont(.title3)
+                .monospacedDigit()
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+            Text(fact.label)
                 .lifeboardFont(.caption1)
                 .foregroundStyle(Color.lifeboard(.textSecondary))
-                .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(value.map { HealthHubFormat.value($0, metric: metric) } ?? String(localized: "No data"))
+        .accessibilityLabel(fact.label)
+        .accessibilityValue(fact.value)
     }
 }
 
@@ -213,11 +214,10 @@ struct HealthHubHydrationSection: View {
             // record actually has rather than asserting both every time.
             Text(
                 value.map { amount in
-                    let measured = Measurement(value: amount, unit: UnitVolume.milliliters)
-                        .formatted(.measurement(width: .abbreviated, usage: .asProvided))
+                    let unit = WaterUnit.load()
+                    let measured = WaterAmounts.text(milliliters: amount, in: unit)
                     let goal = targetMilliliters.map {
-                        " of " + Measurement(value: $0, unit: UnitVolume.milliliters)
-                            .formatted(.measurement(width: .abbreviated, usage: .asProvided))
+                        " of " + WaterAmounts.text(milliliters: $0, in: unit)
                     } ?? ""
                     return "\(measured)\(goal) today · \(store.aggregates[.water]?.sourceLabel ?? "Apple Health")"
                 } ?? String(localized: "No water recorded today")

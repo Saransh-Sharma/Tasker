@@ -5,12 +5,13 @@ import SwiftUI
 @MainActor @Observable
 final class NutritionTimelineStore {
     private(set) var foods: [FoodItem] = []
-    /// Foods logged most recently, for one-tap "Log again".
-    private(set) var recentFoods: [FoodItem] = []
+    /// The last meal of each recent food, for one-tap "Log again".
+    private(set) var recentMeals: [NutritionLogEntry] = []
     private(set) var entries: [NutritionLogEntry] = []
     private(set) var weekEntries: [NutritionLogEntry] = []
     private(set) var goals: [NutritionGoal] = []
-    private(set) var recentlyDeleted: NutritionLogEntry?
+    /// The last meal logged, edited or removed, with its Undo.
+    let receipts = UndoReceipts()
     private(set) var healthSnapshot: HealthMetricsSnapshot?
     private(set) var healthHistory: [HealthMetric: [HealthAggregateValue]] = [:]
     private(set) var isUpdatingAppleHealth = false
@@ -71,7 +72,7 @@ final class NutritionTimelineStore {
             self.weekEntries = try await weekEntries
             self.goals = try await goals
             // Optional: a failure here only hides the shortcut row.
-            recentFoods = (try? await repository.recentFoods(limit: 8)) ?? []
+            recentMeals = ((try? await repository.logs(from: nil, to: nil)) ?? []).lastMealPerFood(limit: 8)
             errorMessage = nil
         } catch { errorMessage = String(localized: "Couldn’t load nutrition") }
     }
@@ -99,7 +100,7 @@ final class NutritionTimelineStore {
     ) async {
         do {
             try await repository.save(food)
-            try await repository.save(NutritionLogEntry(
+            try await add(NutritionLogEntry(
                 food: food,
                 mealSlot: slot,
                 quantity: quantity,
@@ -107,35 +108,97 @@ final class NutritionTimelineStore {
                 provenance: provenance,
                 sourceReference: sourceReference
             ))
-            isUpdatingAppleHealth = healthSnapshot?.statuses[.nutrition]?.writeEnabled == true
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch { errorMessage = String(localized: "Couldn’t save meal") }
+        } catch { report(String(localized: "Couldn’t save meal.")) }
+    }
+
+    /// Saves what the composer holds: a new meal, or a correction to a saved one.
+    @discardableResult
+    func save(_ draft: NutritionMealDraft) async -> Bool {
+        do {
+            guard let before = draft.entry else {
+                let meal = try draft.meal()
+                try await repository.save(meal.food)
+                try await add(NutritionLogEntry(
+                    food: meal.food,
+                    mealSlot: draft.slot,
+                    quantity: draft.quantity,
+                    serving: meal.serving,
+                    provenance: draft.provenance,
+                    sourceReference: draft.barcode
+                ))
+                return true
+            }
+            let edited = try draft.edited()
+            try await repository.save(edited)
+            await settle()
+            receipts.offer(String(localized: "\(edited.foodNameSnapshot) updated")) { [self] in await restore(before) }
+            return true
+        } catch {
+            report(String(localized: "Couldn’t save meal."))
+            return false
+        }
+    }
+
+    /// Logs the same serving again, at once.
+    @discardableResult
+    func logAgain(_ meal: NutritionLogEntry, now: Date = Date()) async -> Bool {
+        do {
+            try await add(meal.repeated(at: now))
+            return true
+        } catch {
+            report(String(localized: "Couldn’t save meal."))
+            return false
+        }
     }
 
     func delete(_ entry: NutritionLogEntry) async {
         do {
             try await repository.deleteLog(id: entry.id)
-            recentlyDeleted = entry
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
+            await settle()
+            receipts.offer(String(localized: "\(entry.foodNameSnapshot) removed")) { [self] in await restore(entry) }
+        } catch { report(String(localized: "Couldn’t remove meal.")) }
+    }
+
+    private func add(_ entry: NutritionLogEntry) async throws {
+        try await repository.save(entry)
+        isUpdatingAppleHealth = healthSnapshot?.statuses[.nutrition]?.writeEnabled == true
+        await settle()
+        receipts.offer(
+            String(localized: "\(entry.foodNameSnapshot) added to \(entry.mealSlot.displayName)")
+        ) { [self] in await takeBack(entry) }
+    }
+
+    private func settle() async {
+        Haptic.commit.play()
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+    }
+
+    /// Puts a removed or edited meal back exactly as it was.
+    private func restore(_ entry: NutritionLogEntry) async -> Bool {
+        do { try await repository.save(entry) } catch {
+            report(String(localized: "Couldn’t restore meal."))
+            return false
         }
-        catch { errorMessage = String(localized: "Couldn’t remove meal") }
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
     }
 
-    /// Historical entries are immutable snapshots, so undo is a faithful
-    /// re-save of the exact removed record under its original identity.
-    func undoDelete() async {
-        guard let entry = recentlyDeleted else { return }
-        do {
-            try await repository.save(entry)
-            recentlyDeleted = nil
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch { errorMessage = String(localized: "Couldn’t restore meal") }
+    private func takeBack(_ entry: NutritionLogEntry) async -> Bool {
+        do { try await repository.deleteLog(id: entry.id) } catch {
+            report(String(localized: "Couldn’t remove meal."))
+            return false
+        }
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
     }
 
-    func dismissUndo() { recentlyDeleted = nil }
+    private func report(_ message: String) {
+        Haptic.fail.play()
+        errorMessage = message
+    }
 
     func entries(for slot: NutritionMealSlot) -> [NutritionLogEntry] {
         entries.filter { $0.mealSlot == slot }
@@ -165,36 +228,29 @@ final class NutritionTimelineStore {
         for offset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: todayStart) else { continue }
             let entries = grouped[day] ?? []
-            let total: Double? = entries.isEmpty
-                ? nil
-                : entries.reduce(0) { $0 + $1.resolvedMacrosSnapshot.calories }
-            report.append(DailyEnergy(day: day, calories: total))
+            report.append(DailyEnergy(day: day, calories: NutritionTotal(entries).value(.calories)))
         }
         return report.reversed()
     }
 
-    func food(barcode: String) async -> FoodItem? {
-        do { return try await repository.food(barcode: barcode) }
-        catch { errorMessage = String(localized: "Couldn’t check food library"); return nil }
-    }
-
-    func review(barcode: String) async -> NutritionBarcodeReview? {
-        do {
-            return try await barcodeReviewService.review(barcode: barcode, scope: .localOnly)
-        } catch {
-            errorMessage = String(localized: "Couldn’t read barcode")
+    /// What to open after a scan. A code nobody has saved yet stays on the
+    /// draft, so logging the meal by hand teaches the library that code.
+    func draft(scanned barcode: String) async -> NutritionMealDraft? {
+        guard let review = try? await barcodeReviewService.review(barcode: barcode, scope: .localOnly) else {
+            report(String(localized: "Couldn’t read barcode."))
             return nil
+        }
+        return switch review.kind {
+        case .noMatchRemoteDisabled:
+            NutritionMealDraft(barcode: review.barcode)
+        case .local(let food), .duplicate(let food, _):
+            NutritionMealDraft(food: food, barcode: review.barcode, provenance: .barcodeLocal)
+        case .remote(let food):
+            NutritionMealDraft(food: food, barcode: review.barcode, provenance: .barcodeRemote)
         }
     }
 
-    func selection(
-        from review: NutritionBarcodeReview,
-        resolution: NutritionBarcodeResolution
-    ) -> NutritionBarcodeSelection? {
-        barcodeReviewService.selection(from: review, resolution: resolution)
-    }
-
-    var total: NutritionMacros { entries.reduce(.zero) { $0.adding($1.resolvedMacrosSnapshot) } }
+    var total: NutritionTotal { NutritionTotal(entries) }
 
     var summary: NutritionSummaryProjection {
         HealthFirstNutritionSummaryResolver.resolve(

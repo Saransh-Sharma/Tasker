@@ -29,17 +29,8 @@ struct RoutineLibraryRunnerCover: ViewModifier {
                 set: { if $0 == false { presentation.close() } }
             )) {
                 if let run = presentation.run(in: store) {
-                    RoutineRunner(
-                        run: run,
-                        advance: { response, skip in
-                            Task { await store.advanceRoutine(response: response, skip: skip) }
-                        },
-                        pause: { Task { await store.pauseRoutine() } },
-                        resume: { Task { await store.resumeRoutine() } },
-                        minimize: { Task { await store.minimizeRoutine() } },
-                        abandon: { Task { await store.abandonRoutine() } }
-                    )
-                    .interactiveDismissDisabled()
+                    RoutineRunner(store: store, run: run)
+                        .interactiveDismissDisabled()
                 }
             }
             .onChange(of: store.presentedRoutineRun?.id) { _, id in
@@ -52,6 +43,24 @@ struct RoutineLibraryRunnerCover: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .foundationDomainMaintenanceCommitted)) { _ in
                 Task { await store.load() }
             }
+    }
+}
+
+/// The runner over any screen that starts routines, for as long as a run is
+/// open and not minimized.
+struct RoutineRunnerCover: ViewModifier {
+    let store: TrackFoundationStore
+
+    func body(content: Content) -> some View {
+        content.lifeboardCover(isPresented: Binding(
+            get: { store.presentedRoutineRun != nil },
+            set: { _ in }
+        )) {
+            if let run = store.presentedRoutineRun {
+                RoutineRunner(store: store, run: run)
+                    .interactiveDismissDisabled()
+            }
+        }
     }
 }
 

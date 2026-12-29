@@ -23,6 +23,10 @@ struct TrackHistorySection: View {
     @State private var hasLoaded = false
     @State private var loadFailed = false
     @State private var reloadCount = 0
+    @State private var logRevision = 0
+    /// The last log revision Track's store was read for. It starts behind, so
+    /// opening History after logging in another lens reads the store again.
+    @State private var storeRevision = -1
     @Environment(\.lifeBoardRootActivity) private var rootActivity
     @Environment(\.finishedTaskReader) private var finishedTaskReader
 
@@ -30,6 +34,7 @@ struct TrackHistorySection: View {
         let activity: RootActivityState
         let storeUpdatedAt: Date
         let reloadCount: Int
+        let logRevision: Int
     }
 
     var body: some View {
@@ -63,17 +68,28 @@ struct TrackHistorySection: View {
             }
             ForEach(days) { day in
                 SectionHeader(Self.title(for: day.day))
-                ForEach(day.entries) { row(for: $0) }
+                // On clay, so the rows read the same over every sky.
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(day.entries) { row(for: $0) }
+                }
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .trackClayCard()
             }
         }
         .task(id: LoadKey(
             activity: rootActivity,
             storeUpdatedAt: store.snapshot.generatedAt,
-            reloadCount: reloadCount
+            reloadCount: reloadCount,
+            logRevision: logRevision
         )) {
             guard rootActivity.performsContinuousWork else { return }
+            if storeRevision != logRevision {
+                storeRevision = logRevision
+                await store.load()
+            }
             await load()
         }
+        .onRecordedLogs(in: store.repository) { logRevision &+= 1 }
         .accessibilityIdentifier("track.history")
     }
 
@@ -87,6 +103,8 @@ struct TrackHistorySection: View {
                 .lifeboardFont(.button)
                 .minimumHitTarget()
         }
+        .foregroundStyle(Color.lifeboard(.textPrimary))
+        .trackClayCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("track.history.error")
     }

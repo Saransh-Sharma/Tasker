@@ -17,6 +17,10 @@ struct InsightsDestination: View {
     @State private var persistedPlanningEvents: [NormalizedLifeEvent] = []
     @State private var wellnessEvents: [NormalizedLifeEvent] = []
     @State private var trackEvents: [NormalizedLifeEvent] = []
+    @State private var hasLoadedEvidence = false
+    /// Advances with every saved log, so evidence read before it is read again.
+    @State private var logRevision = 0
+    @Environment(\.finishedTaskReader) private var finishedTaskReader
     @State private var planningEvidenceError: String?
     @State private var dayLoopEvidenceReport: DayLoopEvidenceReport?
     @State private var experienceAggregates: [DailyXPAggregateDefinition] = []
@@ -152,6 +156,8 @@ struct InsightsDestination: View {
                                 .font(.subheadline.weight(.semibold))
                                 .minimumHitTarget()
                         }
+                        .padding(16)
+                        .lifeBoardClaySurface(.resting)
                     }
 
                     // `DESIGN.md`: "Scrolling is not a quiet moment." Insights
@@ -159,7 +165,7 @@ struct InsightsDestination: View {
                     if lens == .experience {
                         insightContent
                             .lifeBoardScrollEntrance()
-                    } else if store.isLoading && events.isEmpty && healthStore.aggregates.isEmpty {
+                    } else if hasLoadedEvidence == false && events.isEmpty && healthStore.aggregates.isEmpty {
                         ProgressView("Loading…")
                             .frame(maxWidth: .infinity, minHeight: 180)
                     } else if events.isEmpty && healthStore.aggregates.isEmpty {
@@ -169,7 +175,7 @@ struct InsightsDestination: View {
                                 title: "Nothing recorded yet",
                                 message: "Logs from Track show up here."
                             )
-                            Button("Open Track") {
+                            Button("Log a habit") {
                                 router.select(.track)
                             }
                             .buttonStyle(.lifeBoardPrimaryCompact)
@@ -232,7 +238,8 @@ struct InsightsDestination: View {
         .background(Color.clear.ignoresSafeArea())
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: rootActivity) {
+        .onRecordedLogs(in: store.repository) { logRevision &+= 1 }
+        .task(id: EvidenceLoadKey(activity: rootActivity, logRevision: logRevision)) {
             guard rootActivity.performsContinuousWork else { return }
             await loadEvidence()
         }
@@ -280,6 +287,11 @@ struct InsightsDestination: View {
 }
 
 extension InsightsDestination {
+    private struct EvidenceLoadKey: Equatable {
+        let activity: RootActivityState
+        let logRevision: Int
+    }
+
     @ViewBuilder
     private var insightContent: some View {
         switch lens {
@@ -447,10 +459,19 @@ extension InsightsDestination {
             }
         }
         await trackLoad
-        trackEvents = await InsightsRecordHistory.load(from: store, habitTitles: habitTitles())
+        let logs = await InsightsRecordHistory.load(
+            from: store, habitTitles: habitTitles(), taskReader: finishedTaskReader
+        )
+        // A newer read is on its way; this one may predate the last log.
+        guard _Concurrency.Task.isCancelled == false else { return }
+        trackEvents = logs
+        // Logs show at once; Health can take longer.
+        rebuildRenderSnapshot()
         await experienceLoad
         await healthLoad
+        guard _Concurrency.Task.isCancelled == false else { return }
         rebuildRenderSnapshot()
+        hasLoadedEvidence = true
     }
 
     private func habitTitles() async -> [UUID: String] {
@@ -732,25 +753,4 @@ private struct InsightsEvidenceLayoutProbe: Equatable {
     let height: CGFloat
     let expanded: Bool
     let target: String?
-}
-
-/// Overview on a day with nothing recorded yet, when earlier days still
-/// support the claim: one quiet line and the one relevant next step.
-private struct InsightsQuietTodayRow: View {
-    let openTrack: () -> Void
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("Nothing logged today")
-                .lifeboardFont(.support)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-            Spacer(minLength: 8)
-            Button("Open Track", action: openTrack)
-                .buttonStyle(.lifeBoardChip)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("insights.empty.openTrack")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("insights.overview.quietToday")
-    }
 }

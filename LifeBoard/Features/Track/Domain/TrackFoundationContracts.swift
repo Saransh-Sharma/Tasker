@@ -89,7 +89,7 @@ public protocol RoutineLinkedMutationApplying: Sendable {
 
 public protocol StarterPackCanonicalMutationApplying: Sendable {
     func createHabit(title: String, pack: StarterPack, itemKind: StarterPackItemKind) async throws -> UUID
-    func archiveHabit(id: UUID) async throws
+    func setHabitArchived(id: UUID, isArchived: Bool) async throws
 }
 
 public protocol GoalProgressService: Sendable {

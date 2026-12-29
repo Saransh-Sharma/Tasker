@@ -124,10 +124,12 @@ struct GoalRouteView: View {
 
     let id: UUID
     let repository: CoreDataTrackFoundationRepository?
+    let phaseIIRepository: any PhaseIIRepository
     let sampleProvider: (any GoalSampleRepository)?
     let sourceRepository: any TypedSourcePickerRepository
     let router: AppRouter
     @State private var state: RouteLoadState<Snapshot> = .loading
+    @State private var showsProgress = false
     @State private var repairingLink: GoalLink?
     @State private var loadedGoal: GoalDefinition?
     @State private var showsEditor = false
@@ -140,8 +142,18 @@ struct GoalRouteView: View {
             VStack(alignment: .leading, spacing: 14) {
                 let goal = snapshot.goal
                 Text(goal.title).font(.title2.weight(.semibold))
-                LabeledContent("Type", value: goal.type.displayName)
-                LabeledContent("Target", value: goal.targetValue.map { "\($0.formatted()) \(goal.unitLabel ?? "")" } ?? String(localized: "Completion"))
+                Text(GoalFact.line(goal, links: snapshot.links.map(\.link), progress: snapshot.current))
+                    .font(.headline)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("goal.fact")
+                if let fraction = snapshot.current?.progressFraction {
+                    ProgressView(value: fraction).accessibilityHidden(true)
+                }
+                if GoalFact.isMeasured(goal) {
+                    Button("Set progress", systemImage: "number") { showsProgress = true }
+                        .buttonStyle(.lifeBoardChip)
+                        .accessibilityIdentifier("goal.setProgress")
+                }
                 LabeledContent("Target date", value: goal.targetDate?.formatted(date: .abbreviated, time: .omitted) ?? String(localized: "No date"))
 
                 Button(
@@ -167,20 +179,6 @@ struct GoalRouteView: View {
                         Label("More", systemImage: "ellipsis.circle")
                             .frame(minHeight: 44)
                     }
-                }
-
-                if let progress = snapshot.current {
-                    Divider()
-                    Text("Progress").font(.headline)
-                    if let fraction = progress.progressFraction {
-                        ProgressView(value: fraction)
-                            .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
-                        Text("\(fraction.formatted(.percent.precision(.fractionLength(0)))) · confidence \(progress.confidence.formatted(.percent.precision(.fractionLength(0))))")
-                            .font(.caption)
-                            .foregroundStyle(Color.lifeboard(.textSecondary))
-                    }
-                    Text(progress.nextUsefulAction)
-                        .font(.subheadline)
                 }
 
                 Divider()
@@ -210,14 +208,14 @@ struct GoalRouteView: View {
                     }
                 }
 
-                if snapshot.history.isEmpty == false {
+                if snapshot.history.contains(where: { $0.progress.currentValue != nil }) {
                     Divider()
                     Text("30-day history").font(.headline)
                     ForEach(snapshot.history) { point in
                         HStack {
                             Text(point.date.formatted(date: .abbreviated, time: .omitted))
                             Spacer()
-                            Text(point.progress.progressFraction?.formatted(.percent.precision(.fractionLength(0))) ?? "—")
+                            Text(GoalFact.amount(snapshot.goal, progress: point.progress) ?? "—")
                                 .foregroundStyle(Color.lifeboard(.textSecondary))
                         }
                         .font(.subheadline)
@@ -227,6 +225,9 @@ struct GoalRouteView: View {
             }
         }
         .task(id: id) { await load() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            UndoReceiptInset(receipts: .track, identifier: "goal.progress.receipt")
+        }
         .sheet(item: $repairingLink) { link in
             TypedSourcePickerView(
                 title: String(localized: "Relink source"),
@@ -240,6 +241,13 @@ struct GoalRouteView: View {
             if let loadedGoal {
                 GoalComposer(existing: loadedGoal) { draft in
                     await save(goal: loadedGoal, draft: draft)
+                }
+            }
+        }
+        .sheet(isPresented: $showsProgress) {
+            if let loadedGoal {
+                GoalProgressSheet(goal: loadedGoal, current: currentProgress?.currentValue) { value in
+                    Task { await record(value, for: loadedGoal) }
                 }
             }
         }
@@ -274,6 +282,35 @@ struct GoalRouteView: View {
         }
     }
 
+    private var currentProgress: GoalProgressSnapshot? {
+        guard case .loaded(let snapshot) = state else { return nil }
+        return snapshot.current
+    }
+
+    private func record(_ value: Double, for goal: GoalDefinition) async {
+        guard let repository else { return }
+        let recorder = GoalProgressRecorder(goals: repository, entries: phaseIIRepository)
+        let change = GoalManualProgress.change(to: value, from: currentProgress)
+        guard let entryID = try? await recorder.record(change, for: goal) else {
+            Haptic.fail.play()
+            actionError = String(localized: "Couldn’t save progress. Try again.")
+            return
+        }
+        await load()
+        Haptic.commit.play()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        UndoReceipts.track.offer(
+            String(localized: "\(goal.title) set to \(GoalFact.value(value, of: goal))")
+        ) {
+            do { try await recorder.remove(entryID: entryID) } catch {
+                actionError = String(localized: "Couldn’t undo. Try again.")
+                return false
+            }
+            await load()
+            return true
+        }
+    }
+
     private func load() async {
         guard let repository else { state = .failed(String(localized: "Couldn’t load goal.")); return }
         do {
@@ -287,7 +324,8 @@ struct GoalRouteView: View {
             for kind in Set(resolvedLinks.map { sourceKind($0.source) }) {
                 candidates[kind] = (try? await sourceRepository.candidates(for: kind, query: "")) ?? []
             }
-            let displayLinks = resolvedLinks.map { link in
+            // Progress typed on the goal is not a source to show or relink.
+            let displayLinks = resolvedLinks.filter { GoalManualProgress.isManual($0) == false }.map { link in
                 ResolvedLink(
                     link: link,
                     source: candidates[sourceKind(link.source)]?.first(where: { $0.id == link.sourceID })
