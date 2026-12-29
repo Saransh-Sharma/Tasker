@@ -253,20 +253,24 @@ struct PlanDayTimeCanvas: View {
     }
 
     private func freeWindowLayer(width: CGFloat) -> some View {
-        ForEach(snapshot.freeWindows.upcoming(now: Date(), minimum: 15 * 60)) { window in
+        ForEach(snapshot.freeWindows) { window in
+            // Drawn whole, so the day keeps its shape and all of it takes a
+            // tap; the block starts where there is still time.
+            let slot = PlanOpenTime.slot(in: window, now: Date())
+            let remaining = window.upcoming(now: Date(), minimum: 15 * 60)?.duration ?? 0
             Button {
-                // Clipped again: the canvas may have been on screen a while.
-                guard let open = window.upcoming(now: Date(), minimum: 15 * 60) else { return }
-                createBlock(String(localized: "Focus"), open.startAt, min(open.duration, 60 * 60), nil)
+                // Read again: the canvas may have been on screen a while.
+                guard let slot = PlanOpenTime.slot(in: window, now: Date()) else { return }
+                createBlock(String(localized: "Focus"), slot.startAt, slot.duration, nil)
             } label: {
                 // Open time stays quiet: short gaps carry no words at all.
                 VStack(alignment: .leading, spacing: 4) {
-                    if PlanCanvasGeometry.labelsOpenWindow(duration: window.duration) {
-                        Text("Open · \(durationLabel(window.duration))")
+                    if PlanCanvasGeometry.labelsOpenWindow(duration: remaining) {
+                        Text("Open · \(durationLabel(remaining))")
                             .lifeboardFont(.caption2)
                             .padding(.top, 4)
-                    } else if PlanCanvasGeometry.labelsOpenWindowBriefly(duration: window.duration) {
-                        Text(durationLabel(window.duration))
+                    } else if PlanCanvasGeometry.labelsOpenWindowBriefly(duration: remaining) {
+                        Text(durationLabel(remaining))
                             .lifeboardFont(.caption2)
                             .padding(.top, 4)
                     }
@@ -280,7 +284,8 @@ struct PlanDayTimeCanvas: View {
             }
             .buttonStyle(.plain)
             .offset(x: rulerWidth, y: yPosition(window.startAt))
-
+            .allowsHitTesting(slot != nil)
+            .accessibilityHidden(slot == nil)
             .accessibilityLabel("Free time, \(timeLabel(window.startAt)) to \(timeLabel(window.endAt))")
             .accessibilityHint("Adds a time block")
             .accessibilityIdentifier("plan.canvas.freeWindow.\(window.id)")
@@ -462,6 +467,7 @@ struct PlanCanvasBlock: View {
     /// Mirrors `draggedMinutes` outside the gesture so the detent haptic fires
     /// exactly once per crossing rather than on every touch sample.
     @State private var lastDetent: Int = 0
+    @State private var touch = PlanBlockTouch()
 
     private func snapped(_ translation: CGFloat) -> Int {
         let minutes = PlanBlockSnapResolver.snappedMinutes(
@@ -503,6 +509,7 @@ struct PlanCanvasBlock: View {
             }
             Spacer(minLength: 2)
             Menu {
+                if let openTask { Button("Open task", systemImage: "arrow.up.forward", action: openTask) }
                 Button("Start focus", systemImage: "timer", action: focus)
                 // The drag snaps to five minutes for small corrections, so the
                 // menu has to offer the same granularity or the pointer and
@@ -550,6 +557,10 @@ struct PlanCanvasBlock: View {
         }
         .offset(y: CGFloat(draggedMinutes + topResizeMinutes) / 60 * hourHeight)
         .contentShape(Rectangle())
+        // Beside the hold, not inside its gesture: a hold on the same view
+        // outranks a tap, and a quick tap was never recognized (the habit ring
+        // had the same fault). `touch` keeps a hold's release from opening.
+        .onTapGesture { if touch.isTap { openTask?() } }
         // Press and hold before moving, the way the system calendar does.
         //
         // A plain drag here used to claim every touch that landed on a block,
@@ -557,7 +568,7 @@ struct PlanCanvasBlock: View {
         // scroll that reaches the lanes past the second one could never win the
         // gesture, and those items were unreachable. Requiring the press frees
         // ordinary drags to scroll the strip and keeps the move deliberate.
-        .gesture(
+        .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.28)
                 .sequenced(before: DragGesture(minimumDistance: 0))
                 .updating($draggedMinutes) { value, state, _ in
@@ -566,7 +577,10 @@ struct PlanCanvasBlock: View {
                 }
                 .onChanged { value in
                     switch value {
+                    case .first:
+                        touch.began()
                     case .second(true, nil):
+                        touch.held()
                         // The hold registered: say so, or the block feels dead
                         // until the finger has already moved.
                         Haptic.settle.play()
@@ -593,14 +607,12 @@ struct PlanCanvasBlock: View {
                         Haptic.settle.play()
                     }
                 }
-                // A tap only wins once the hold has not registered, so opening
-                // the task can never start a move, nor a move open the task.
-                .exclusively(before: TapGesture().onEnded { openTask?() })
         )
         .overlay(alignment: .top) {
-            resizeHandle(
+            if showsGrips { resizeHandle(
                 label: "Resize start",
                 blockHeight: height,
+                edge: .top,
                 identifier: "plan.canvas.block.\(block.id.uuidString).resizeStart"
             )
                 .gesture(
@@ -622,12 +634,13 @@ struct PlanCanvasBlock: View {
                             Haptic.settle.play()
                             resizeEdges(delta, 0)
                         }
-                )
+                ) }
         }
         .overlay(alignment: .bottom) {
-            resizeHandle(
+            if showsGrips { resizeHandle(
                 label: "Resize end",
                 blockHeight: height,
+                edge: .bottom,
                 identifier: "plan.canvas.block.\(block.id.uuidString).resizeEnd"
             )
                 .gesture(
@@ -649,7 +662,7 @@ struct PlanCanvasBlock: View {
                             Haptic.settle.play()
                             resizeEdges(0, delta)
                         }
-                )
+                ) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(block.title), \(block.startAt.formatted(date: .omitted, time: .shortened)) to \(block.endAt.formatted(date: .omitted, time: .shortened))\(hasConflict ? ", overlaps another block" : "")")
@@ -665,8 +678,11 @@ struct PlanCanvasBlock: View {
         .accessibilityIdentifier("plan.canvas.block.\(block.id.uuidString)")
     }
 
-    /// The grips cover most of a short block, so a touch that never moved on
-    /// one is a tap on the block.
+    /// A shorter block has no room for grips beside its title; "Add 15 min" and
+    /// "Remove 15 min" in the menu resize it.
+    private var showsGrips: Bool { PlanBlockTouch.showsGrips(height: height) }
+
+    /// A touch that never moved on a grip is a tap on the block.
     private func openIfTapped(_ value: DragGesture.Value) {
         guard hypot(value.translation.width, value.translation.height) < 8 else { return }
         openTask?()
@@ -705,12 +721,13 @@ struct PlanCanvasBlock: View {
     /// whole block, so press-and-drag resized instead of moving, and the top
     /// one sat on the "…" menu, which could not be tapped. The grip now takes
     /// at most a quarter of the block's height and stops short of the menu.
-    private func resizeHandle(label: String, blockHeight: CGFloat, identifier: String) -> some View {
+    private func resizeHandle(label: String, blockHeight: CGFloat, edge: Alignment, identifier: String) -> some View {
         Capsule()
             .fill(Color(SemanticColorTokens.foundationApricotAccent))
             .frame(width: 30, height: 4)
             .frame(maxWidth: .infinity)
-            .frame(height: min(44, max(12, blockHeight / 4)))
+            // On the edge itself, clear of the title.
+            .frame(height: min(44, max(12, blockHeight / 4)), alignment: edge)
             .contentShape(Rectangle())
             .padding(.trailing, 44)
             .accessibilityLabel(label)

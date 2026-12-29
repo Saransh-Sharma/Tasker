@@ -36,3 +36,24 @@ extension PlanningFixedCommitment {
         }
     }
 }
+
+extension InternalTimeBlock {
+    /// Opens the task the block was made for. A block's own id is never a task
+    /// id, so a plain focus block opens nothing.
+    func openTaskAction(_ open: @escaping (UUID) -> Void) -> (() -> Void)? {
+        guard let taskID else { return nil }
+        return { open(taskID) }
+    }
+}
+
+/// Tells a tap on a block from the release that ends a hold: both reach the
+/// tap handler, and only the first may open the task.
+struct PlanBlockTouch: Equatable {
+    private(set) var isTap = true
+
+    mutating func began() { isTap = true }
+    mutating func held() { isTap = false }
+
+    /// Below the minimum touch size, two grips and a title cannot share a block.
+    static func showsGrips(height: Double) -> Bool { height >= 44 }
+}

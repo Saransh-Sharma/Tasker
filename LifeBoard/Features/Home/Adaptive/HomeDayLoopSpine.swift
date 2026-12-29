@@ -188,6 +188,11 @@ struct HomeSpineRepairBody: View {
                     destination: .init(title: "Open") { router.navigate(.planDay, in: .plan) },
                     onDismiss: { advance(.dismissedReceipt) }
                 )
+                // Home's daypart ink reaches the receipt's prominent button and
+                // drew its label dark on dark. Fill and ink are set as a pair;
+                // the receipt's other text names its own colours.
+                .foregroundStyle(Color.lifeboard(.onAccent, on: .accent))
+                .tint(Color.lifeboard(.actionPrimary))
             }
             if let error = repairStore?.errorMessage, phase != .applied {
                 Text(error)

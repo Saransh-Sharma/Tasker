@@ -51,3 +51,13 @@ struct PlanRepairSubject: Equatable {
         return PlanRepairSubject(title: title, detail: PlanRepairCopy.previousWindowDetail(window))
     }
 }
+
+extension PlanRepairCopy {
+    /// "Write spec · 6:15 PM": where "Later today" lands, read from the change
+    /// that will be applied. `nil` for every other repair.
+    static func laterTodayLanding(_ action: PlanRepairAction, mutation: PlanMutation, workTitle: String?) -> String? {
+        guard action == .moveLaterToday, case let .saveTimeBlock(_, after) = mutation else { return nil }
+        let time = after.startAt.formatted(date: .omitted, time: .shortened)
+        return "\(workTitle ?? after.title) · \(time)"
+    }
+}

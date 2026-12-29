@@ -200,21 +200,11 @@ struct PlanScenarioDiffRow: View {
                 .lifeboardFont(.support)
                 .fontWeight(.semibold)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if let before = change.before {
-                    Text(before)
-                        .strikethrough(isResolved)
-                        .opacity(isResolved ? 0.5 : 1)
-                    Image(systemName: "arrow.right")
-                        .lifeboardFont(.caption2)
-                        .accessibilityHidden(true)
-                }
-                if let after = change.after {
-                    Text(after)
-                        .fontWeight(isResolved ? .semibold : .regular)
-                        .foregroundStyle(Color(isResolved ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary))
-                        .contentTransition(.opacity)
-                }
+            // Side by side when both fit; otherwise the new time takes its own
+            // line and wraps. It is the fact being decided on.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { movement }
+                VStack(alignment: .leading, spacing: 4) { movement }
             }
             .lifeboardFont(.caption1)
             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
@@ -222,6 +212,26 @@ struct PlanScenarioDiffRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(PlanScenarioDiffRow.accessibilityText(change, isResolved: isResolved))
+    }
+
+    @ViewBuilder
+    private var movement: some View {
+        if let before = change.before {
+            Text(before)
+                .fixedSize(horizontal: false, vertical: true)
+                .strikethrough(isResolved)
+                .opacity(isResolved ? 0.5 : 1)
+            Image(systemName: "arrow.right")
+                .lifeboardFont(.caption2)
+                .accessibilityHidden(true)
+        }
+        if let after = change.after {
+            Text(after)
+                .fixedSize(horizontal: false, vertical: true)
+                .fontWeight(isResolved ? .semibold : .regular)
+                .foregroundStyle(Color(isResolved ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary))
+                .contentTransition(.opacity)
+        }
     }
 
     static func accessibilityText(_ change: PlanningScenarioDiff, isResolved: Bool) -> String {

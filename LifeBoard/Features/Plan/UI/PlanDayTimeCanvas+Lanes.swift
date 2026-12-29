@@ -127,7 +127,7 @@ extension PlanDayTimeCanvas {
                 split: { splitBlock(block) },
                 delete: { deleteBlock(block) },
                 focus: { startFocus(block) },
-                openTask: block.taskID.map { taskID in { onOpenTask(taskID) } }
+                openTask: block.openTaskAction(onOpenTask)
         )
     }
 

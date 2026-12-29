@@ -88,3 +88,22 @@ enum PlanLaterToday {
         return starts.first { $0.addingTimeInterval(block.duration) <= endOfDay }
     }
 }
+
+/// What tapping open time on the day canvas creates.
+enum PlanOpenTime {
+    /// Up to an hour from the window's start, or from the next quarter hour when
+    /// that start has gone by. A window that ended earlier today still takes a
+    /// tap, and also lands at the next quarter hour. `nil` for a past day, and
+    /// for the last minutes of today.
+    static func slot(in window: FreeWindow, now: Date, calendar: Calendar = .current) -> FreeWindow? {
+        let hour: TimeInterval = 60 * 60
+        if let open = window.upcoming(now: now, minimum: 15 * 60) {
+            return FreeWindow(startAt: open.startAt, endAt: open.startAt.addingTimeInterval(min(open.duration, hour)))
+        }
+        guard calendar.isDate(window.startAt, inSameDayAs: now),
+              let endOfDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return nil }
+        let start = FreeWindow.quarterHour(atOrAfter: now)
+        let rest = FreeWindow(startAt: start, endAt: min(endOfDay, start.addingTimeInterval(min(window.duration, hour))))
+        return rest.duration >= 15 * 60 ? rest : nil
+    }
+}
