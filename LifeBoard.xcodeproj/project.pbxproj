@@ -150,6 +150,8 @@
 		429BC3BC461278EFC2DCE53B /* HomeViewModel+EvaFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC8C891FA22F9B04EA07D70E /* HomeViewModel+EvaFocus.swift */; };
 		AD4A0000000000000000040F /* FocusControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A0000000000000000040E /* FocusControl.swift */; };
 		AD4A0000000000000000041F /* HabitsTodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A0000000000000000041E /* HabitsTodayWidget.swift */; };
+		AD4B00000000000000000003 /* HabitWidgetIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4B00000000000000000002 /* HabitWidgetIntents.swift */; };
+		AD4B00000000000000000005 /* HabitWidgetMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4B00000000000000000004 /* HabitWidgetMarks.swift */; };
 		42BF53D74D00FCF839E5BB25 /* LifeBoardCaptureControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2099A7314A109F91A5A0B3 /* LifeBoardCaptureControl.swift */; };
 		433493DCACF59AC715A519C4 /* LifeBoard/Features/Plan/Domain/GenerateOccurrencesUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F80480EA58FB983550B882B /* LifeBoard/Features/Plan/Domain/GenerateOccurrencesUseCase.swift */; };
 		43672EBCA0F500EAA29B3088 /* HomeViewModel+InsightsLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5991B0FA3A61ED01648C82AC /* HomeViewModel+InsightsLaunch.swift */; };
@@ -356,7 +358,6 @@
 		75F3C54B302B342C002A1BA0 /* LifeBoardContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A40000000000000000000103 /* LifeBoardContracts */; };
 		75F3C54C302B342C002A1BA0 /* LifeBoardContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A40000000000000000000104 /* LifeBoardContracts */; };
 		75F89F452DFC44E6009EDD8F /* ModelsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F89F3F2DFC44E6009EDD8F /* ModelsSettingsView.swift */; };
-		75F89F462DFC44E6009EDD8F /* ChatHostViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F89F432DFC44E6009EDD8F /* ChatHostViewController.swift */; };
 		75F89F472DFC44E6009EDD8F /* OnboardingDownloadingModelProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F89F382DFC44E6009EDD8F /* OnboardingDownloadingModelProgressView.swift */; };
 		75F89F482DFC44E6009EDD8F /* RequestLLMIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F89F302DFC44E6009EDD8F /* RequestLLMIntent.swift */; };
 		75F89F492DFC44E6009EDD8F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F89F2F2DFC44E6009EDD8F /* Models.swift */; };
@@ -614,7 +615,6 @@
 		A3100000000000000000A9A3 /* LifeBoardDayCloseMorningViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9A2 /* LifeBoardDayCloseMorningViews.swift */; };
 		A3100000000000000000A9A5 /* LLMStoreContainerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9A4 /* LLMStoreContainerViews.swift */; };
 		A3100000000000000000A9A7 /* EvaInstallStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9A6 /* EvaInstallStatusView.swift */; };
-		A3100000000000000000A9A9 /* HabitReminderWindowPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9A8 /* HabitReminderWindowPicker.swift */; };
 		A3100000000000000000A9AB /* HabitBoardGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9AA /* HabitBoardGrouping.swift */; };
 		A3100000000000000000A9AD /* HabitDetailCalendarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9AC /* HabitDetailCalendarViews.swift */; };
 		A3100000000000000000A9AF /* HabitDetailCalendarBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9AE /* HabitDetailCalendarBuilder.swift */; };
@@ -661,7 +661,6 @@
 		A3100000000000000000AA17 /* FocusContinueLater.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA16 /* FocusContinueLater.swift */; };
 		A3100000000000000000AA1B /* HomeTaskAgendaProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA1A /* HomeTaskAgendaProjection.swift */; };
 		A3100000000000000000AA1D /* RecomputeHabitStreaksUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA1C /* RecomputeHabitStreaksUseCase.swift */; };
-		A3100000000000000000AA1F /* HabitSmallVersionToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA1E /* HabitSmallVersionToggle.swift */; };
 		A3100000000000000000AA21 /* JournalPrivacyPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA20 /* JournalPrivacyPolicy.swift */; };
 		A3100000000000000000AA23 /* TrackHabitsTodaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA22 /* TrackHabitsTodaySection.swift */; };
 		A3100000000000000000AA25 /* HomeSetAsideActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA24 /* HomeSetAsideActions.swift */; };
@@ -704,7 +703,6 @@
 		A3100000000000000000AAB9 /* MoveTaskCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB8 /* MoveTaskCapability.swift */; };
 		A3100000000000000000AABB /* MoveTaskUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABA /* MoveTaskUseCase.swift */; };
 		A3100000000000000000AAC1 /* PlanReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC0 /* PlanReceipt.swift */; };
-		A3100000000000000000AAC5 /* InboxCaptureDayRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC4 /* InboxCaptureDayRule.swift */; };
 		A3100000000000000000AAC7 /* InboxCaptureEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC6 /* InboxCaptureEditorSheet.swift */; };
 		A3100000000000000000AACF /* CaptureDismissal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AACE /* CaptureDismissal.swift */; };
 		A3100000000000000000AAD3 /* PlannedSeriesDates.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAD2 /* PlannedSeriesDates.swift */; };
@@ -838,6 +836,174 @@
 		A3100000000000000000AC85 /* EvaReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC84 /* EvaReturn.swift */; };
 		A3100000000000000000AC87 /* EvaWriteClaimDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */; };
 		A3100000000000000000AC97 /* HabitRingControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC96 /* HabitRingControls.swift */; };
+		A3100000000000000000AC99 /* DayCloseStoreEvening.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC98 /* DayCloseStoreEvening.swift */; };
+		A3100000000000000000AC9B /* DayCloseStoreMorning.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC9A /* DayCloseStoreMorning.swift */; };
+		A3100000000000000000AC9D /* DayCloseFirstTomorrow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC9C /* DayCloseFirstTomorrow.swift */; };
+		A3100000000000000000AC9F /* DayCloseHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC9E /* DayCloseHeader.swift */; };
+		A3100000000000000000ACA1 /* DayOpenOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACA0 /* DayOpenOrder.swift */; };
+		A3100000000000000000ACA3 /* RitualWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACA2 /* RitualWindow.swift */; };
+		A3100000000000000000ACA5 /* TodaysOpenTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACA4 /* TodaysOpenTasks.swift */; };
+		A3100000000000000000ACA7 /* DayCloseEveningViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACA6 /* DayCloseEveningViews.swift */; };
+		A3100000000000000000ACA9 /* DayCloseThirdMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACA8 /* DayCloseThirdMove.swift */; };
+		A3100000000000000000ACAB /* ChatContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACAA /* ChatContainerView.swift */; };
+		A3100000000000000000ACAD /* EvaDisclosure.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACAC /* EvaDisclosure.swift */; };
+		A3100000000000000000ACAF /* LifeWeaveEvaDataCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACAE /* LifeWeaveEvaDataCopy.swift */; };
+		A3100000000000000000ACB1 /* EvaMemoryExpiry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACB0 /* EvaMemoryExpiry.swift */; };
+		A3100000000000000000ACB3 /* EvaMemoryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACB2 /* EvaMemoryRow.swift */; };
+		A3100000000000000000ACB5 /* EvaContextReceiptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACB4 /* EvaContextReceiptSheet.swift */; };
+		A3100000000000000000ACB7 /* EvaSourceItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACB6 /* EvaSourceItem.swift */; };
+		A3100000000000000000ACB9 /* EvaSourceLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACB8 /* EvaSourceLine.swift */; };
+		A3100000000000000000ACBB /* EvaSourceReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACBA /* EvaSourceReader.swift */; };
+		A3100000000000000000ACBD /* FocusTimeRollup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACBC /* FocusTimeRollup.swift */; };
+		A3100000000000000000ACBF /* FocusOrigin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACBE /* FocusOrigin.swift */; };
+		A3100000000000000000ACC1 /* FocusActivityLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACC0 /* FocusActivityLifecycle.swift */; };
+		A3100000000000000000ACC3 /* FocusPhaseClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACC2 /* FocusPhaseClock.swift */; };
+		A3100000000000000000ACC5 /* FocusTimelineBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACC4 /* FocusTimelineBlock.swift */; };
+		A3100000000000000000ACC7 /* TaskFocusTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACC6 /* TaskFocusTime.swift */; };
+		A3100000000000000000ACC9 /* HabitEditorDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACC8 /* HabitEditorDraft.swift */; };
+		A3100000000000000000ACCB /* HabitEditorDraftForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACCA /* HabitEditorDraftForm.swift */; };
+		A3100000000000000000ACCD /* HabitEditorForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACCC /* HabitEditorForm.swift */; };
+		A3100000000000000000ACCF /* HabitEditorSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACCE /* HabitEditorSections.swift */; };
+		A3100000000000000000ACD1 /* HabitEditorTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACD0 /* HabitEditorTypes.swift */; };
+		A3100000000000000000ACD3 /* HabitNameSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACD2 /* HabitNameSection.swift */; };
+		A3100000000000000000ACD7 /* AddHabitViewModelDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACD6 /* AddHabitViewModelDraft.swift */; };
+		A3100000000000000000ACD9 /* HabitLibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACD8 /* HabitLibraryViewModel.swift */; };
+		A3100000000000000000ACDB /* HealthConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACDA /* HealthConnectionState.swift */; };
+		A3100000000000000000ACDD /* SleepLastNightCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACDC /* SleepLastNightCard.swift */; };
+		A3100000000000000000ACDF /* HomeOverrunRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACDE /* HomeOverrunRow.swift */; };
+		A3100000000000000000ACE1 /* EasingBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACE0 /* EasingBack.swift */; };
+		A3100000000000000000ACE3 /* ReminderPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACE2 /* ReminderPause.swift */; };
+		A3100000000000000000ACE5 /* WelcomeBackContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACE4 /* WelcomeBackContent.swift */; };
+		A3100000000000000000ACE7 /* JournalMonthPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACE6 /* JournalMonthPicker.swift */; };
+		A3100000000000000000ACE9 /* JournalPastDayWriting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACE8 /* JournalPastDayWriting.swift */; };
+		A3100000000000000000ACEB /* JournalRecallSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACEA /* JournalRecallSheets.swift */; };
+		A3100000000000000000ACED /* JournalLibraryFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACEC /* JournalLibraryFilter.swift */; };
+		A3100000000000000000ACEF /* JournalLibraryLens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACEE /* JournalLibraryLens.swift */; };
+		A3100000000000000000ACF1 /* JournalTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACF0 /* JournalTrash.swift */; };
+		A3100000000000000000ACF3 /* JournalTrashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACF2 /* JournalTrashView.swift */; };
+		A3100000000000000000ACF5 /* JournalMediaAdds.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACF4 /* JournalMediaAdds.swift */; };
+		A3100000000000000000ACF7 /* JournalRecorderSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACF6 /* JournalRecorderSheet.swift */; };
+		A3100000000000000000ACF9 /* NutritionHealthWrites.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACF8 /* NutritionHealthWrites.swift */; };
+		A3100000000000000000ACFB /* NutritionMacros.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACFA /* NutritionMacros.swift */; };
+		A3100000000000000000ACFD /* NutritionMealDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACFC /* NutritionMealDraft.swift */; };
+		A3100000000000000000ACFF /* NutritionMealComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ACFE /* NutritionMealComposer.swift */; };
+		A3100000000000000000AD01 /* NutritionMealSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD00 /* NutritionMealSection.swift */; };
+		A3100000000000000000AD03 /* NutritionRecentMeals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD02 /* NutritionRecentMeals.swift */; };
+		A3100000000000000000AD05 /* LifeWeaveStarterHabit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD04 /* LifeWeaveStarterHabit.swift */; };
+		A3100000000000000000AD07 /* LifeWeaveStarterHabitRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD06 /* LifeWeaveStarterHabitRow.swift */; };
+		A3100000000000000000AD09 /* MakeItFitReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD08 /* MakeItFitReading.swift */; };
+		A3100000000000000000AD0B /* FitDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD0A /* FitDraft.swift */; };
+		A3100000000000000000AD0D /* FitPlanUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD0C /* FitPlanUseCase.swift */; };
+		A3100000000000000000AD0F /* KeepOneScenarioBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD0E /* KeepOneScenarioBuilder.swift */; };
+		A3100000000000000000AD11 /* MakeItFitCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD10 /* MakeItFitCapability.swift */; };
+		A3100000000000000000AD13 /* SlippingDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD12 /* SlippingDay.swift */; };
+		A3100000000000000000AD15 /* ThirdMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD14 /* ThirdMove.swift */; };
+		A3100000000000000000AD17 /* ThirdMoveQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD16 /* ThirdMoveQuestion.swift */; };
+		A3100000000000000000AD19 /* PlanBacklogGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD18 /* PlanBacklogGrouping.swift */; };
+		A3100000000000000000AD1B /* PlanStoreFocusHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD1A /* PlanStoreFocusHistory.swift */; };
+		A3100000000000000000AD1D /* PlanAnytimeChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD1C /* PlanAnytimeChips.swift */; };
+		A3100000000000000000AD1F /* PlanCanvasDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD1E /* PlanCanvasDrag.swift */; };
+		A3100000000000000000AD21 /* PlanCanvasPastFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD20 /* PlanCanvasPastFocus.swift */; };
+		A3100000000000000000AD23 /* PlanCanvasScale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD22 /* PlanCanvasScale.swift */; };
+		A3100000000000000000AD25 /* PlanDayTimeCanvasOpenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD24 /* PlanDayTimeCanvasOpenTime.swift */; };
+		A3100000000000000000AD27 /* PlanDayTimeCanvasZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD26 /* PlanDayTimeCanvasZoom.swift */; };
+		A3100000000000000000AD29 /* PlanOpenTimeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD28 /* PlanOpenTimeSheet.swift */; };
+		A3100000000000000000AD2B /* FitBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD2A /* FitBar.swift */; };
+		A3100000000000000000AD2D /* FitCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD2C /* FitCopy.swift */; };
+		A3100000000000000000AD2F /* FitTaskRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD2E /* FitTaskRow.swift */; };
+		A3100000000000000000AD31 /* MakeItFitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD30 /* MakeItFitView.swift */; };
+		A3100000000000000000AD33 /* ThirdMoveCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD32 /* ThirdMoveCard.swift */; };
+		A3100000000000000000AD35 /* SettingsFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD34 /* SettingsFacts.swift */; };
+		A3100000000000000000AD37 /* SettingsRowCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD36 /* SettingsRowCatalog.swift */; };
+		A3100000000000000000AD39 /* SettingsAdvancedPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD38 /* SettingsAdvancedPage.swift */; };
+		A3100000000000000000AD3B /* SettingsCalendarPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD3A /* SettingsCalendarPage.swift */; };
+		A3100000000000000000AD3D /* SettingsEvaPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD3C /* SettingsEvaPage.swift */; };
+		A3100000000000000000AD3F /* SettingsHealthPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD3E /* SettingsHealthPage.swift */; };
+		A3100000000000000000AD41 /* SettingsNotificationsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD40 /* SettingsNotificationsPage.swift */; };
+		A3100000000000000000AD43 /* SettingsPlanPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD42 /* SettingsPlanPage.swift */; };
+		A3100000000000000000AD45 /* SettingsPrivacyPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD44 /* SettingsPrivacyPage.swift */; };
+		A3100000000000000000AD47 /* OnboardingFirstActionCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD46 /* OnboardingFirstActionCard.swift */; };
+		A3100000000000000000AD49 /* CaptureSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD48 /* CaptureSplitter.swift */; };
+		A3100000000000000000AD4B /* CreateTaskDefinitionBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD4A /* CreateTaskDefinitionBatch.swift */; };
+		A3100000000000000000AD4D /* TaskCaptureDeadline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD4C /* TaskCaptureDeadline.swift */; };
+		A3100000000000000000AD4F /* TaskCaptureTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD4E /* TaskCaptureTime.swift */; };
+		A3100000000000000000AD51 /* TaskEditorChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD50 /* TaskEditorChips.swift */; };
+		A3100000000000000000AD53 /* TaskEditorMoreSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD52 /* TaskEditorMoreSection.swift */; };
+		A3100000000000000000AD55 /* TaskEditorSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD54 /* TaskEditorSchedule.swift */; };
+		A3100000000000000000AD57 /* TaskEditorStoreRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD56 /* TaskEditorStoreRecords.swift */; };
+		A3100000000000000000AD59 /* GoalManualProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD58 /* GoalManualProgress.swift */; };
+		A3100000000000000000AD5B /* RoutineReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD5A /* RoutineReminders.swift */; };
+		A3100000000000000000AD5D /* RoutineShortVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD5C /* RoutineShortVersion.swift */; };
+		A3100000000000000000AD5F /* TrackAreaSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD5E /* TrackAreaSheets.swift */; };
+		A3100000000000000000AD61 /* TrackMoodCheckIns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD60 /* TrackMoodCheckIns.swift */; };
+		A3100000000000000000AD63 /* FastingQuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD62 /* FastingQuickActions.swift */; };
+		A3100000000000000000AD65 /* GoalCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD64 /* GoalCard.swift */; };
+		A3100000000000000000AD67 /* GoalFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD66 /* GoalFact.swift */; };
+		A3100000000000000000AD69 /* GoalForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD68 /* GoalForm.swift */; };
+		A3100000000000000000AD6B /* GoalProgressSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD6A /* GoalProgressSheets.swift */; };
+		A3100000000000000000AD6D /* GoalReceiptInset.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD6C /* GoalReceiptInset.swift */; };
+		A3100000000000000000AD6F /* TrackFoundationStoreGoalProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD6E /* TrackFoundationStoreGoalProgress.swift */; };
+		A3100000000000000000AD71 /* LevelChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD70 /* LevelChips.swift */; };
+		A3100000000000000000AD73 /* MoodSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD72 /* MoodSheet.swift */; };
+		A3100000000000000000AD75 /* MoodStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD74 /* MoodStore.swift */; };
+		A3100000000000000000AD77 /* UndoReceipts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD76 /* UndoReceipts.swift */; };
+		A3100000000000000000AD79 /* RoutineComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD78 /* RoutineComposer.swift */; };
+		A3100000000000000000AD7B /* RoutineLibraryGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD7A /* RoutineLibraryGroup.swift */; };
+		A3100000000000000000AD7D /* RoutineRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD7C /* RoutineRow.swift */; };
+		A3100000000000000000AD7F /* RoutineRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD7E /* RoutineRunner.swift */; };
+		A3100000000000000000AD81 /* RoutinesDestinationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD80 /* RoutinesDestinationView.swift */; };
+		A3100000000000000000AD83 /* TrackFoundationStoreRoutines.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD82 /* TrackFoundationStoreRoutines.swift */; };
+		A3100000000000000000AD85 /* TrackStoreTrackerRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD84 /* TrackStoreTrackerRows.swift */; };
+		A3100000000000000000AD87 /* TrackerDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD86 /* TrackerDay.swift */; };
+		A3100000000000000000AD89 /* TrackerRowControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD88 /* TrackerRowControls.swift */; };
+		A3100000000000000000AD8B /* TrackFoundationStoreWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD8A /* TrackFoundationStoreWater.swift */; };
+		A3100000000000000000AD8D /* WaterAmounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD8C /* WaterAmounts.swift */; };
+		A3100000000000000000AD8F /* WaterLogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD8E /* WaterLogStore.swift */; };
+		A3100000000000000000AD91 /* WaterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD90 /* WaterSheet.swift */; };
+		A3100000000000000000AD93 /* WaterTargetComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD92 /* WaterTargetComposer.swift */; };
+		A3100000000000000000AD95 /* WeeklyFlowRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD94 /* WeeklyFlowRepository.swift */; };
+		A3100000000000000000AD97 /* WeeklyFlowSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD96 /* WeeklyFlowSources.swift */; };
+		A3100000000000000000AD99 /* WeeklyFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD98 /* WeeklyFlow.swift */; };
+		A3100000000000000000AD9B /* WeeklyReflectionLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD9A /* WeeklyReflectionLines.swift */; };
+		A3100000000000000000AD9D /* WeeklyDoorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD9C /* WeeklyDoorCard.swift */; };
+		A3100000000000000000AD9F /* WeeklyFlowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AD9E /* WeeklyFlowStore.swift */; };
+		A3100000000000000000ADA1 /* WeeklyFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADA0 /* WeeklyFlowView.swift */; };
+		A3100000000000000000ADA3 /* WeeklyMoreSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADA2 /* WeeklyMoreSection.swift */; };
+		A3100000000000000000ADA5 /* WeeklyReviewSteps.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADA4 /* WeeklyReviewSteps.swift */; };
+		A3100000000000000000ADA7 /* WeeklyWorkspaceActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADA6 /* WeeklyWorkspaceActions.swift */; };
+		A3100000000000000000ADA9 /* WeeklyWorkspaceChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADA8 /* WeeklyWorkspaceChrome.swift */; };
+		A3100000000000000000ADAB /* WeeklyWorkspaceDayLane.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADAA /* WeeklyWorkspaceDayLane.swift */; };
+		A3100000000000000000ADAD /* WeeklyWorkspaceHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADAC /* WeeklyWorkspaceHeader.swift */; };
+		A3100000000000000000ADAF /* WeeklyWorkspaceRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADAE /* WeeklyWorkspaceRibbon.swift */; };
+		A3100000000000000000ADB1 /* WeeklyWorkspaceTray.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADB0 /* WeeklyWorkspaceTray.swift */; };
+		A3100000000000000000ADB3 /* WeeklyWorkspaceWideBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADB2 /* WeeklyWorkspaceWideBoard.swift */; };
+		A3100000000000000000ADB5 /* SleepNights.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADB4 /* SleepNights.swift */; };
+		A3100000000000000000ADB7 /* BodyMetricCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADB6 /* BodyMetricCapture.swift */; };
+		A3100000000000000000ADB9 /* RecordedLogChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADB8 /* RecordedLogChanges.swift */; };
+		A3100000000000000000ADBB /* CaptureBatchReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADBA /* CaptureBatchReview.swift */; };
+		A3100000000000000000ADBD /* CaptureBatchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADBC /* CaptureBatchSheet.swift */; };
+		A3100000000000000000ADBF /* ComposerPickerSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADBE /* ComposerPickerSlot.swift */; };
+		A3100000000000000000ADC1 /* LifeThreadComposerBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADC0 /* LifeThreadComposerBatch.swift */; };
+		A3100000000000000000ADC3 /* SceneCapabilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADC2 /* SceneCapabilities.swift */; };
+		A3100000000000000000ADC5 /* HabitWidgetTaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADC4 /* HabitWidgetTaps.swift */; };
+		A3100000000000000000ADC7 /* LaterReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADC6 /* LaterReminder.swift */; };
+		A3100000000000000000ADC9 /* NotificationReply.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADC8 /* NotificationReply.swift */; };
+		A3100000000000000000ADCB /* NotificationReplyActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADCA /* NotificationReplyActions.swift */; };
+		A3100000000000000000ADCD /* NotificationReplyCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADCC /* NotificationReplyCenter.swift */; };
+		A3100000000000000000ADCF /* NotificationReplyQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADCE /* NotificationReplyQueue.swift */; };
+		A3100000000000000000ADD1 /* ReminderFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADD0 /* ReminderFacts.swift */; };
+		A3100000000000000000AE4D /* HabitLeadVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE4C /* HabitLeadVersion.swift */; };
+		A3100000000000000000AE4F /* HabitPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE4E /* HabitPause.swift */; };
+		A3100000000000000000AE51 /* HabitTimeOffStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE50 /* HabitTimeOffStore.swift */; };
+		A3100000000000000000AE53 /* HabitDayOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE52 /* HabitDayOption.swift */; };
+		A3100000000000000000AE55 /* HabitDayRefinement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE54 /* HabitDayRefinement.swift */; };
+		A3100000000000000000AE57 /* HabitDetailNumbers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE56 /* HabitDetailNumbers.swift */; };
+		A3100000000000000000AE59 /* HabitMonthPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE58 /* HabitMonthPage.swift */; };
+		A3100000000000000000AE5B /* HabitYearSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE5A /* HabitYearSection.swift */; };
+		A3100000000000000000AE5D /* HabitAllTimeOffRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE5C /* HabitAllTimeOffRows.swift */; };
+		A3100000000000000000AE5F /* HabitPauseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE5E /* HabitPauseSheet.swift */; };
+		A3100000000000000000AE61 /* HabitTimeOffModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE60 /* HabitTimeOffModel.swift */; };
+		A3100000000000000000AE63 /* HabitDetailStatusSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE62 /* HabitDetailStatusSection.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -1096,6 +1262,73 @@
 		A3100000000000000000AC91 /* EvaReturnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC90 /* EvaReturnTests.swift */; };
 		A3100000000000000000AC93 /* EvaWriteClaimDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */; };
 		A3100000000000000000AC95 /* NoteEditorWidthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC94 /* NoteEditorWidthTests.swift */; };
+		A3100000000000000000ADD3 /* CaptureSplitterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADD2 /* CaptureSplitterTests.swift */; };
+		A3100000000000000000ADD5 /* DayCloseHeaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADD4 /* DayCloseHeaderTests.swift */; };
+		A3100000000000000000ADD7 /* DayCloseThirdMoveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADD6 /* DayCloseThirdMoveTests.swift */; };
+		A3100000000000000000ADD9 /* DayOpenOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADD8 /* DayOpenOrderTests.swift */; };
+		A3100000000000000000ADDB /* DictatedCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADDA /* DictatedCaptureTests.swift */; };
+		A3100000000000000000ADDD /* EvaDisclosureCoverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADDC /* EvaDisclosureCoverageTests.swift */; };
+		A3100000000000000000ADDF /* EvaMemoryExpiryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADDE /* EvaMemoryExpiryTests.swift */; };
+		A3100000000000000000ADE1 /* EvaSourceLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADE0 /* EvaSourceLineTests.swift */; };
+		A3100000000000000000ADE3 /* EveningNotificationBodyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADE2 /* EveningNotificationBodyTests.swift */; };
+		A3100000000000000000ADE5 /* FastingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADE4 /* FastingTests.swift */; };
+		A3100000000000000000ADE7 /* FirstHomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADE6 /* FirstHomeTests.swift */; };
+		A3100000000000000000ADE9 /* FocusActivityStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADE8 /* FocusActivityStateTests.swift */; };
+		A3100000000000000000ADEB /* FocusActualDurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADEA /* FocusActualDurationTests.swift */; };
+		A3100000000000000000ADED /* FocusOriginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADEC /* FocusOriginTests.swift */; };
+		A3100000000000000000ADEF /* FocusTimingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADEE /* FocusTimingTests.swift */; };
+		A3100000000000000000ADF1 /* GoalProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADF0 /* GoalProgressTests.swift */; };
+		A3100000000000000000ADF3 /* HabitBoardStableOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADF2 /* HabitBoardStableOrderTests.swift */; };
+		A3100000000000000000ADF5 /* HabitDayAmountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADF4 /* HabitDayAmountTests.swift */; };
+		A3100000000000000000ADF7 /* HabitFrequencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADF6 /* HabitFrequencyTests.swift */; };
+		A3100000000000000000ADF9 /* HabitNotificationActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADF8 /* HabitNotificationActionTests.swift */; };
+		A3100000000000000000ADFB /* HabitWidgetTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADFA /* HabitWidgetTimelineTests.swift */; };
+		A3100000000000000000ADFD /* HealthConnectionStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADFC /* HealthConnectionStateTests.swift */; };
+		A3100000000000000000ADFF /* InboxDateFactsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000ADFE /* InboxDateFactsTests.swift */; };
+		A3100000000000000000AE01 /* JournalLibraryFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE00 /* JournalLibraryFilterTests.swift */; };
+		A3100000000000000000AE03 /* JournalTrashTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE02 /* JournalTrashTests.swift */; };
+		A3100000000000000000AE05 /* JournalVoiceEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE04 /* JournalVoiceEntryTests.swift */; };
+		A3100000000000000000AE07 /* KeepOneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE06 /* KeepOneTests.swift */; };
+		A3100000000000000000AE09 /* LifeWeaveStepOneAndHabitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE08 /* LifeWeaveStepOneAndHabitTests.swift */; };
+		A3100000000000000000AE0B /* MakeItFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE0A /* MakeItFitTests.swift */; };
+		A3100000000000000000AE0D /* MoodStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE0C /* MoodStoreTests.swift */; };
+		A3100000000000000000AE0F /* MoveCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE0E /* MoveCountTests.swift */; };
+		A3100000000000000000AE11 /* NotificationActionTableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE10 /* NotificationActionTableTests.swift */; };
+		A3100000000000000000AE13 /* NutritionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE12 /* NutritionTests.swift */; };
+		A3100000000000000000AE15 /* PlanCanvasScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE14 /* PlanCanvasScaleTests.swift */; };
+		A3100000000000000000AE17 /* PlanDayTimingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE16 /* PlanDayTimingTests.swift */; };
+		A3100000000000000000AE19 /* PlanOpenTimeDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE18 /* PlanOpenTimeDraftTests.swift */; };
+		A3100000000000000000AE1B /* PlanPastFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE1A /* PlanPastFocusTests.swift */; };
+		A3100000000000000000AE1D /* RecordedLogReloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE1C /* RecordedLogReloadTests.swift */; };
+		A3100000000000000000AE1F /* ReminderPauseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE1E /* ReminderPauseTests.swift */; };
+		A3100000000000000000AE21 /* RitualCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE20 /* RitualCountTests.swift */; };
+		A3100000000000000000AE23 /* RitualWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE22 /* RitualWindowTests.swift */; };
+		A3100000000000000000AE25 /* RoutinePlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE24 /* RoutinePlayerTests.swift */; };
+		A3100000000000000000AE27 /* RoutineReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE26 /* RoutineReminderTests.swift */; };
+		A3100000000000000000AE29 /* RoutineShortVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE28 /* RoutineShortVersionTests.swift */; };
+		A3100000000000000000AE2B /* SettingsRowInventoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE2A /* SettingsRowInventoryTests.swift */; };
+		A3100000000000000000AE2D /* SleepNightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE2C /* SleepNightTests.swift */; };
+		A3100000000000000000AE2F /* SlippingDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE2E /* SlippingDayTests.swift */; };
+		A3100000000000000000AE31 /* StarterPackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE30 /* StarterPackTests.swift */; };
+		A3100000000000000000AE33 /* TaskCaptureGrammarWave2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE32 /* TaskCaptureGrammarWave2Tests.swift */; };
+		A3100000000000000000AE35 /* TaskCaptureGrammarWave3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE34 /* TaskCaptureGrammarWave3Tests.swift */; };
+		A3100000000000000000AE37 /* TaskEditorChipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE36 /* TaskEditorChipTests.swift */; };
+		A3100000000000000000AE39 /* TaskEditorFieldParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE38 /* TaskEditorFieldParityTests.swift */; };
+		A3100000000000000000AE3B /* HabitEditorTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE3A /* HabitEditorTestSupport.swift */; };
+		A3100000000000000000AE3D /* RitualTaskFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE3C /* RitualTaskFixture.swift */; };
+		A3100000000000000000AE3F /* WeeklyFlowTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE3E /* WeeklyFlowTestSupport.swift */; };
+		A3100000000000000000AE41 /* TrackerRowLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE40 /* TrackerRowLogTests.swift */; };
+		A3100000000000000000AE43 /* WaterLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE42 /* WaterLogTests.swift */; };
+		A3100000000000000000AE45 /* WeeklyFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE44 /* WeeklyFlowTests.swift */; };
+		A3100000000000000000AE47 /* WeeklyReflectionLinesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE46 /* WeeklyReflectionLinesTests.swift */; };
+		A3100000000000000000AE49 /* WeightLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE48 /* WeightLogTests.swift */; };
+		A3100000000000000000AE4B /* HabitDaysOffDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE4A /* HabitDaysOffDraftTests.swift */; };
+		A3100000000000000000AE65 /* HabitDayMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE64 /* HabitDayMenuTests.swift */; };
+		A3100000000000000000AE67 /* HabitLeadVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE66 /* HabitLeadVersionTests.swift */; };
+		A3100000000000000000AE69 /* HabitMonthPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE68 /* HabitMonthPageTests.swift */; };
+		A3100000000000000000AE6B /* HabitPauseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE6A /* HabitPauseTests.swift */; };
+		A3100000000000000000AE6D /* HabitRunStartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE6C /* HabitRunStartTests.swift */; };
+		A3100000000000000000AE6F /* HabitTimeOffTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AE6E /* HabitTimeOffTestSupport.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -1335,10 +1568,7 @@
 		C2FD7479882454D6E58D05D5 /* LifeBoard/Features/Onboarding/Models/OnboardingPromptTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9FE88AEA020FF9DA3791C7 /* LifeBoard/Features/Onboarding/Models/OnboardingPromptTheme.swift */; };
 		C3AC86F4BE2832B4E90C8467 /* HomeDueTodayAgendaLoadState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F92AEE830976A394F39CC8ED /* HomeDueTodayAgendaLoadState.swift */; };
 		C4D5E6F70891A2B3C4D5E701 /* TaskScheduleEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70891A2B3C4D5E700 /* TaskScheduleEditor.swift */; };
-		C4D5E6F70891A2B3C4D5E702 /* SunriseTaskDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70891A2B3C4D5E703 /* SunriseTaskDetailScreen.swift */; };
-		1F63395EF29366C60B8971E3 /* TaskDetailScreen+Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98ADFAC418C8EA787A4B215D /* TaskDetailScreen+Sheets.swift */; };
 		C4D5E6F70891A2B3C4D5E704 /* SunriseHabitDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70891A2B3C4D5E705 /* SunriseHabitDetailScreen.swift */; };
-		BB1A7A51DEDC52A9B67FBE23 /* HabitDetailScreen+CadenceBindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6975CB6CC2BB72AF9C5EF427 /* HabitDetailScreen+CadenceBindings.swift */; };
 		C4D5E6F70891A2B3C4D5E706 /* SunriseDetailComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70891A2B3C4D5E707 /* SunriseDetailComponents.swift */; };
 		C4D5E6F70891A2B3C4D5E708 /* TimelineAnchorRitualTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70891A2B3C4D5E70C /* TimelineAnchorRitualTheme.swift */; };
 		C4D5E6F70891A2B3C4D5E709 /* TimelineAnchorRitualModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D5E6F70891A2B3C4D5E70D /* TimelineAnchorRitualModel.swift */; };
@@ -1732,6 +1962,8 @@
 		1D1019B77D01322B031EC108 /* InMemoryCacheService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InMemoryCacheService.swift; path = LifeBoard/Persistence/Cache/InMemoryCacheService.swift; sourceTree = SOURCE_ROOT; };
 		AD4A0000000000000000040E /* FocusControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusControl.swift; path = LifeBoardWidgets/FocusControl.swift; sourceTree = SOURCE_ROOT; };
 		AD4A0000000000000000041E /* HabitsTodayWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitsTodayWidget.swift; path = LifeBoardWidgets/HabitsTodayWidget.swift; sourceTree = SOURCE_ROOT; };
+		AD4B00000000000000000002 /* HabitWidgetIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWidgetIntents.swift; path = LifeBoardWidgets/HabitWidgetIntents.swift; sourceTree = SOURCE_ROOT; };
+		AD4B00000000000000000004 /* HabitWidgetMarks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWidgetMarks.swift; path = LifeBoardWidgets/HabitWidgetMarks.swift; sourceTree = SOURCE_ROOT; };
 		1D2099A7314A109F91A5A0B3 /* LifeBoardCaptureControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardCaptureControl.swift; path = LifeBoardWidgets/CaptureControl.swift; sourceTree = SOURCE_ROOT; };
 		1E1D1160B798444BA70D195D /* LifeBoardCardPrimitives.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoardCardPrimitives.swift; sourceTree = "<group>"; };
 		1E37B40A095A4A51A8411D6B /* InsightsInterpretationEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsInterpretationEngine.swift; path = Foundation/Insights/InsightsInterpretationEngine.swift; sourceTree = "<group>"; };
@@ -2016,7 +2248,6 @@
 		75F89F3D2DFC44E6009EDD8F /* ChatsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatsSettingsView.swift; sourceTree = "<group>"; };
 		75F89F3E2DFC44E6009EDD8F /* CreditsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreditsView.swift; sourceTree = "<group>"; };
 		75F89F3F2DFC44E6009EDD8F /* ModelsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsSettingsView.swift; sourceTree = "<group>"; };
-		75F89F432DFC44E6009EDD8F /* ChatHostViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHostViewController.swift; sourceTree = "<group>"; };
 		75F89F752DFC57F1009EDD8F /* LLMSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMSettingsView.swift; sourceTree = "<group>"; };
 		75F89FB72DFC83EF009EDD8F /* PromptMiddleware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptMiddleware.swift; sourceTree = "<group>"; };
 		7606FC61CBCCB93B45FC616D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -2279,7 +2510,6 @@
 		A3100000000000000000A9A2 /* LifeBoardDayCloseMorningViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardDayCloseMorningViews.swift; path = LifeBoard/Features/DailyLoop/UI/LifeBoardDayCloseMorningViews.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9A4 /* LLMStoreContainerViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LLMStoreContainerViews.swift; path = LifeBoard/Features/Eva/LLMStoreContainerViews.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9A6 /* EvaInstallStatusView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaInstallStatusView.swift; path = LifeBoard/Features/Eva/Views/Shared/EvaInstallStatusView.swift; sourceTree = SOURCE_ROOT; };
-		A3100000000000000000A9A8 /* HabitReminderWindowPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitReminderWindowPicker.swift; path = LifeBoard/Features/Habits/UI/HabitReminderWindowPicker.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9AA /* HabitBoardGrouping.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardGrouping.swift; path = LifeBoard/Features/Habits/UI/HabitBoardGrouping.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9AC /* HabitDetailCalendarViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDetailCalendarViews.swift; path = LifeBoard/Features/Habits/UI/HabitDetailCalendarViews.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9AE /* HabitDetailCalendarBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDetailCalendarBuilder.swift; path = LifeBoard/Features/Habits/UI/ViewModels/HabitDetailCalendarBuilder.swift; sourceTree = SOURCE_ROOT; };
@@ -2326,7 +2556,6 @@
 		A3100000000000000000AA16 /* FocusContinueLater.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusContinueLater.swift; path = LifeBoard/Features/Focus/Domain/FocusContinueLater.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA1A /* HomeTaskAgendaProjection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeTaskAgendaProjection.swift; path = LifeBoard/Features/DailyLoop/Data/HomeTaskAgendaProjection.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA1C /* RecomputeHabitStreaksUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RecomputeHabitStreaksUseCase.swift; path = LifeBoard/Features/Habits/Domain/RecomputeHabitStreaksUseCase.swift; sourceTree = SOURCE_ROOT; };
-		A3100000000000000000AA1E /* HabitSmallVersionToggle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitSmallVersionToggle.swift; path = LifeBoard/Features/Habits/UI/HabitSmallVersionToggle.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA20 /* JournalPrivacyPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPrivacyPolicy.swift; path = LifeBoard/Features/Journal/Domain/JournalPrivacyPolicy.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA22 /* TrackHabitsTodaySection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackHabitsTodaySection.swift; path = LifeBoard/Features/Track/UI/TrackHabitsTodaySection.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA24 /* HomeSetAsideActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSetAsideActions.swift; path = LifeBoard/Features/DailyLoop/Data/HomeSetAsideActions.swift; sourceTree = SOURCE_ROOT; };
@@ -2369,7 +2598,6 @@
 		A3100000000000000000AAB8 /* MoveTaskCapability.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskCapability.swift; path = LifeBoard/Features/Tasks/Move/MoveTaskCapability.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AABA /* MoveTaskUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskUseCase.swift; path = LifeBoard/Features/Tasks/Move/MoveTaskUseCase.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAC0 /* PlanReceipt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanReceipt.swift; path = LifeBoard/Features/Plan/Domain/PlanReceipt.swift; sourceTree = SOURCE_ROOT; };
-		A3100000000000000000AAC4 /* InboxCaptureDayRule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InboxCaptureDayRule.swift; path = LifeBoard/Features/Plan/UI/Inbox/InboxCaptureDayRule.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAC6 /* InboxCaptureEditorSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InboxCaptureEditorSheet.swift; path = LifeBoard/Features/Plan/UI/Inbox/InboxCaptureEditorSheet.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AACE /* CaptureDismissal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureDismissal.swift; path = LifeBoard/Features/Tasks/Domain/CaptureDismissal.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAD2 /* PlannedSeriesDates.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlannedSeriesDates.swift; path = LifeBoard/Features/Tasks/Domain/PlannedSeriesDates.swift; sourceTree = SOURCE_ROOT; };
@@ -2503,6 +2731,174 @@
 		A3100000000000000000AC84 /* EvaReturn.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReturn.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaReturn.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaWriteClaimDetector.swift; path = LifeBoard/Features/Eva/Views/Chat/EvaWriteClaimDetector.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC96 /* HabitRingControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitRingControls.swift; path = LifeBoard/DesignSystem/HabitRingControls.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC98 /* DayCloseStoreEvening.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseStoreEvening.swift; path = LifeBoard/Features/DailyLoop/Data/DayCloseStoreEvening.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC9A /* DayCloseStoreMorning.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseStoreMorning.swift; path = LifeBoard/Features/DailyLoop/Data/DayCloseStoreMorning.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC9C /* DayCloseFirstTomorrow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseFirstTomorrow.swift; path = LifeBoard/Features/DailyLoop/Domain/Close/DayCloseFirstTomorrow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC9E /* DayCloseHeader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseHeader.swift; path = LifeBoard/Features/DailyLoop/Domain/Close/DayCloseHeader.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACA0 /* DayOpenOrder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayOpenOrder.swift; path = LifeBoard/Features/DailyLoop/Domain/DayOpenOrder.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACA2 /* RitualWindow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RitualWindow.swift; path = LifeBoard/Features/DailyLoop/Domain/RitualWindow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACA4 /* TodaysOpenTasks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TodaysOpenTasks.swift; path = LifeBoard/Features/DailyLoop/Domain/TodaysOpenTasks.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACA6 /* DayCloseEveningViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseEveningViews.swift; path = LifeBoard/Features/DailyLoop/UI/DayCloseEveningViews.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACA8 /* DayCloseThirdMove.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseThirdMove.swift; path = LifeBoard/Features/DailyLoop/UI/DayCloseThirdMove.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACAA /* ChatContainerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ChatContainerView.swift; path = LifeBoard/Features/Eva/ChatContainerView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACAC /* EvaDisclosure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaDisclosure.swift; path = LifeBoard/Features/Eva/Context/Disclosure/EvaDisclosure.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACAE /* LifeWeaveEvaDataCopy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeWeaveEvaDataCopy.swift; path = LifeBoard/Features/Eva/Context/Disclosure/LifeWeaveEvaDataCopy.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACB0 /* EvaMemoryExpiry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaMemoryExpiry.swift; path = LifeBoard/Features/Eva/Context/Memory/EvaMemoryExpiry.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACB2 /* EvaMemoryRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaMemoryRow.swift; path = LifeBoard/Features/Eva/Context/Memory/EvaMemoryRow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACB4 /* EvaContextReceiptSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaContextReceiptSheet.swift; path = LifeBoard/Features/Eva/Context/Sources/EvaContextReceiptSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACB6 /* EvaSourceItem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaSourceItem.swift; path = LifeBoard/Features/Eva/Context/Sources/EvaSourceItem.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACB8 /* EvaSourceLine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaSourceLine.swift; path = LifeBoard/Features/Eva/Context/Sources/EvaSourceLine.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACBA /* EvaSourceReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaSourceReader.swift; path = LifeBoard/Features/Eva/Context/Sources/EvaSourceReader.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACBC /* FocusTimeRollup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusTimeRollup.swift; path = LifeBoard/Features/Focus/Data/FocusTimeRollup.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACBE /* FocusOrigin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusOrigin.swift; path = LifeBoard/Features/Focus/Domain/Actions/FocusOrigin.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACC0 /* FocusActivityLifecycle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusActivityLifecycle.swift; path = LifeBoard/Features/Focus/Domain/Timing/FocusActivityLifecycle.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACC2 /* FocusPhaseClock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusPhaseClock.swift; path = LifeBoard/Features/Focus/Domain/Timing/FocusPhaseClock.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACC4 /* FocusTimelineBlock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusTimelineBlock.swift; path = LifeBoard/Features/Focus/Domain/Timing/FocusTimelineBlock.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACC6 /* TaskFocusTime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskFocusTime.swift; path = LifeBoard/Features/Focus/Domain/Timing/TaskFocusTime.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACC8 /* HabitEditorDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitEditorDraft.swift; path = LifeBoard/Features/Habits/UI/Editor/HabitEditorDraft.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACCA /* HabitEditorDraftForm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitEditorDraftForm.swift; path = LifeBoard/Features/Habits/UI/Editor/HabitEditorDraftForm.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACCC /* HabitEditorForm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitEditorForm.swift; path = LifeBoard/Features/Habits/UI/Editor/HabitEditorForm.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACCE /* HabitEditorSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitEditorSections.swift; path = LifeBoard/Features/Habits/UI/Editor/HabitEditorSections.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACD0 /* HabitEditorTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitEditorTypes.swift; path = LifeBoard/Features/Habits/UI/Editor/HabitEditorTypes.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACD2 /* HabitNameSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitNameSection.swift; path = LifeBoard/Features/Habits/UI/Editor/HabitNameSection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACD6 /* AddHabitViewModelDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AddHabitViewModelDraft.swift; path = LifeBoard/Features/Habits/UI/ViewModels/AddHabitViewModelDraft.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACD8 /* HabitLibraryViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitLibraryViewModel.swift; path = LifeBoard/Features/Habits/UI/ViewModels/HabitLibraryViewModel.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACDA /* HealthConnectionState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthConnectionState.swift; path = LifeBoard/Features/Health/HealthSync/HealthConnectionState.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACDC /* SleepLastNightCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SleepLastNightCard.swift; path = LifeBoard/Features/Health/UI/SleepLastNightCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACDE /* HomeOverrunRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeOverrunRow.swift; path = LifeBoard/Features/Home/Adaptive/HomeOverrunRow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACE0 /* EasingBack.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EasingBack.swift; path = LifeBoard/Features/Home/Adaptive/WelcomeBack/EasingBack.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACE2 /* ReminderPause.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReminderPause.swift; path = LifeBoard/Features/Home/Adaptive/WelcomeBack/ReminderPause.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACE4 /* WelcomeBackContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WelcomeBackContent.swift; path = LifeBoard/Features/Home/Adaptive/WelcomeBack/WelcomeBackContent.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACE6 /* JournalMonthPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalMonthPicker.swift; path = LifeBoard/Features/Journal/UI/Calendar/JournalMonthPicker.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACE8 /* JournalPastDayWriting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPastDayWriting.swift; path = LifeBoard/Features/Journal/UI/Calendar/JournalPastDayWriting.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACEA /* JournalRecallSheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalRecallSheets.swift; path = LifeBoard/Features/Journal/UI/Calendar/JournalRecallSheets.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACEC /* JournalLibraryFilter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalLibraryFilter.swift; path = LifeBoard/Features/Journal/UI/Library/JournalLibraryFilter.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACEE /* JournalLibraryLens.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalLibraryLens.swift; path = LifeBoard/Features/Journal/UI/Library/JournalLibraryLens.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACF0 /* JournalTrash.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTrash.swift; path = LifeBoard/Features/Journal/UI/Trash/JournalTrash.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACF2 /* JournalTrashView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTrashView.swift; path = LifeBoard/Features/Journal/UI/Trash/JournalTrashView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACF4 /* JournalMediaAdds.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalMediaAdds.swift; path = LifeBoard/Features/Journal/UI/Voice/JournalMediaAdds.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACF6 /* JournalRecorderSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalRecorderSheet.swift; path = LifeBoard/Features/Journal/UI/Voice/JournalRecorderSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACF8 /* NutritionHealthWrites.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionHealthWrites.swift; path = LifeBoard/Features/Nutrition/Data/NutritionHealthWrites.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACFA /* NutritionMacros.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionMacros.swift; path = LifeBoard/Features/Nutrition/Domain/NutritionMacros.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACFC /* NutritionMealDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionMealDraft.swift; path = LifeBoard/Features/Nutrition/Domain/NutritionMealDraft.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ACFE /* NutritionMealComposer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionMealComposer.swift; path = LifeBoard/Features/Nutrition/UI/Meals/NutritionMealComposer.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD00 /* NutritionMealSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionMealSection.swift; path = LifeBoard/Features/Nutrition/UI/Meals/NutritionMealSection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD02 /* NutritionRecentMeals.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionRecentMeals.swift; path = LifeBoard/Features/Nutrition/UI/Meals/NutritionRecentMeals.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD04 /* LifeWeaveStarterHabit.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeWeaveStarterHabit.swift; path = LifeBoard/Features/Onboarding/LifeWeave/Habit/LifeWeaveStarterHabit.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD06 /* LifeWeaveStarterHabitRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeWeaveStarterHabitRow.swift; path = LifeBoard/Features/Onboarding/LifeWeave/Habit/LifeWeaveStarterHabitRow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD08 /* MakeItFitReading.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MakeItFitReading.swift; path = LifeBoard/Features/Plan/Data/MakeItFitReading.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD0A /* FitDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FitDraft.swift; path = LifeBoard/Features/Plan/Domain/Fit/FitDraft.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD0C /* FitPlanUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FitPlanUseCase.swift; path = LifeBoard/Features/Plan/Domain/Fit/FitPlanUseCase.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD0E /* KeepOneScenarioBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeepOneScenarioBuilder.swift; path = LifeBoard/Features/Plan/Domain/Fit/KeepOneScenarioBuilder.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD10 /* MakeItFitCapability.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MakeItFitCapability.swift; path = LifeBoard/Features/Plan/Domain/Fit/MakeItFitCapability.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD12 /* SlippingDay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SlippingDay.swift; path = LifeBoard/Features/Plan/Domain/Fit/SlippingDay.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD14 /* ThirdMove.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ThirdMove.swift; path = LifeBoard/Features/Plan/Domain/Fit/ThirdMove.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD16 /* ThirdMoveQuestion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ThirdMoveQuestion.swift; path = LifeBoard/Features/Plan/Domain/Fit/ThirdMoveQuestion.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD18 /* PlanBacklogGrouping.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanBacklogGrouping.swift; path = LifeBoard/Features/Plan/Domain/PlanBacklogGrouping.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD1A /* PlanStoreFocusHistory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanStoreFocusHistory.swift; path = LifeBoard/Features/Plan/Domain/PlanStoreFocusHistory.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD1C /* PlanAnytimeChips.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanAnytimeChips.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanAnytimeChips.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD1E /* PlanCanvasDrag.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasDrag.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanCanvasDrag.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD20 /* PlanCanvasPastFocus.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasPastFocus.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanCanvasPastFocus.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD22 /* PlanCanvasScale.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasScale.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanCanvasScale.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD24 /* PlanDayTimeCanvasOpenTime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanDayTimeCanvasOpenTime.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanDayTimeCanvasOpenTime.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD26 /* PlanDayTimeCanvasZoom.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanDayTimeCanvasZoom.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanDayTimeCanvasZoom.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD28 /* PlanOpenTimeSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanOpenTimeSheet.swift; path = LifeBoard/Features/Plan/UI/Canvas/PlanOpenTimeSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD2A /* FitBar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FitBar.swift; path = LifeBoard/Features/Plan/UI/Fit/FitBar.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD2C /* FitCopy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FitCopy.swift; path = LifeBoard/Features/Plan/UI/Fit/FitCopy.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD2E /* FitTaskRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FitTaskRow.swift; path = LifeBoard/Features/Plan/UI/Fit/FitTaskRow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD30 /* MakeItFitView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MakeItFitView.swift; path = LifeBoard/Features/Plan/UI/Fit/MakeItFitView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD32 /* ThirdMoveCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ThirdMoveCard.swift; path = LifeBoard/Features/Plan/UI/Fit/ThirdMoveCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD34 /* SettingsFacts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsFacts.swift; path = LifeBoard/Features/Settings/Catalog/SettingsFacts.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD36 /* SettingsRowCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsRowCatalog.swift; path = LifeBoard/Features/Settings/Catalog/SettingsRowCatalog.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD38 /* SettingsAdvancedPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsAdvancedPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsAdvancedPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD3A /* SettingsCalendarPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsCalendarPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsCalendarPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD3C /* SettingsEvaPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsEvaPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsEvaPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD3E /* SettingsHealthPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsHealthPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsHealthPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD40 /* SettingsNotificationsPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsNotificationsPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsNotificationsPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD42 /* SettingsPlanPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsPlanPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsPlanPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD44 /* SettingsPrivacyPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsPrivacyPage.swift; path = LifeBoard/Features/Settings/Pages/SettingsPrivacyPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD46 /* OnboardingFirstActionCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OnboardingFirstActionCard.swift; path = LifeBoard/Features/Settings/SetupCenter/OnboardingFirstActionCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD48 /* CaptureSplitter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureSplitter.swift; path = LifeBoard/Features/Tasks/Domain/Capture/CaptureSplitter.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD4A /* CreateTaskDefinitionBatch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CreateTaskDefinitionBatch.swift; path = LifeBoard/Features/Tasks/Domain/Capture/CreateTaskDefinitionBatch.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD4C /* TaskCaptureDeadline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCaptureDeadline.swift; path = LifeBoard/Features/Tasks/Domain/Capture/TaskCaptureDeadline.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD4E /* TaskCaptureTime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCaptureTime.swift; path = LifeBoard/Features/Tasks/Domain/Capture/TaskCaptureTime.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD50 /* TaskEditorChips.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorChips.swift; path = LifeBoard/Features/Tasks/UI/Editor/TaskEditorChips.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD52 /* TaskEditorMoreSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorMoreSection.swift; path = LifeBoard/Features/Tasks/UI/Editor/TaskEditorMoreSection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD54 /* TaskEditorSchedule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorSchedule.swift; path = LifeBoard/Features/Tasks/UI/Editor/TaskEditorSchedule.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD56 /* TaskEditorStoreRecords.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorStoreRecords.swift; path = LifeBoard/Features/Tasks/UI/Editor/TaskEditorStoreRecords.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD58 /* GoalManualProgress.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalManualProgress.swift; path = LifeBoard/Features/Track/Domain/GoalManualProgress.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD5A /* RoutineReminders.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineReminders.swift; path = LifeBoard/Features/Track/Domain/RoutineReminders.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD5C /* RoutineShortVersion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineShortVersion.swift; path = LifeBoard/Features/Track/Domain/RoutineShortVersion.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD5E /* TrackAreaSheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackAreaSheets.swift; path = LifeBoard/Features/Track/UI/Areas/TrackAreaSheets.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD60 /* TrackMoodCheckIns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackMoodCheckIns.swift; path = LifeBoard/Features/Track/UI/Areas/TrackMoodCheckIns.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD62 /* FastingQuickActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FastingQuickActions.swift; path = LifeBoard/Features/Track/UI/Fasting/FastingQuickActions.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD64 /* GoalCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalCard.swift; path = LifeBoard/Features/Track/UI/Goals/GoalCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD66 /* GoalFact.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalFact.swift; path = LifeBoard/Features/Track/UI/Goals/GoalFact.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD68 /* GoalForm.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalForm.swift; path = LifeBoard/Features/Track/UI/Goals/GoalForm.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD6A /* GoalProgressSheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalProgressSheets.swift; path = LifeBoard/Features/Track/UI/Goals/GoalProgressSheets.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD6C /* GoalReceiptInset.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalReceiptInset.swift; path = LifeBoard/Features/Track/UI/Goals/GoalReceiptInset.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD6E /* TrackFoundationStoreGoalProgress.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackFoundationStoreGoalProgress.swift; path = LifeBoard/Features/Track/UI/Goals/TrackFoundationStoreGoalProgress.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD70 /* LevelChips.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LevelChips.swift; path = LifeBoard/Features/Track/UI/Mood/LevelChips.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD72 /* MoodSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoodSheet.swift; path = LifeBoard/Features/Track/UI/Mood/MoodSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD74 /* MoodStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoodStore.swift; path = LifeBoard/Features/Track/UI/Mood/MoodStore.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD76 /* UndoReceipts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = UndoReceipts.swift; path = LifeBoard/Features/Track/UI/Receipts/UndoReceipts.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD78 /* RoutineComposer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineComposer.swift; path = LifeBoard/Features/Track/UI/Routines/RoutineComposer.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD7A /* RoutineLibraryGroup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineLibraryGroup.swift; path = LifeBoard/Features/Track/UI/Routines/RoutineLibraryGroup.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD7C /* RoutineRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineRow.swift; path = LifeBoard/Features/Track/UI/Routines/RoutineRow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD7E /* RoutineRunner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineRunner.swift; path = LifeBoard/Features/Track/UI/Routines/RoutineRunner.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD80 /* RoutinesDestinationView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutinesDestinationView.swift; path = LifeBoard/Features/Track/UI/Routines/RoutinesDestinationView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD82 /* TrackFoundationStoreRoutines.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackFoundationStoreRoutines.swift; path = LifeBoard/Features/Track/UI/Routines/TrackFoundationStoreRoutines.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD84 /* TrackStoreTrackerRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackStoreTrackerRows.swift; path = LifeBoard/Features/Track/UI/Trackers/TrackStoreTrackerRows.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD86 /* TrackerDay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackerDay.swift; path = LifeBoard/Features/Track/UI/Trackers/TrackerDay.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD88 /* TrackerRowControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackerRowControls.swift; path = LifeBoard/Features/Track/UI/Trackers/TrackerRowControls.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD8A /* TrackFoundationStoreWater.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackFoundationStoreWater.swift; path = LifeBoard/Features/Track/UI/Water/TrackFoundationStoreWater.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD8C /* WaterAmounts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WaterAmounts.swift; path = LifeBoard/Features/Track/UI/Water/WaterAmounts.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD8E /* WaterLogStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WaterLogStore.swift; path = LifeBoard/Features/Track/UI/Water/WaterLogStore.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD90 /* WaterSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WaterSheet.swift; path = LifeBoard/Features/Track/UI/Water/WaterSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD92 /* WaterTargetComposer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WaterTargetComposer.swift; path = LifeBoard/Features/Track/UI/Water/WaterTargetComposer.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD94 /* WeeklyFlowRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlowRepository.swift; path = LifeBoard/Features/Weekly/Data/Flow/WeeklyFlowRepository.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD96 /* WeeklyFlowSources.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlowSources.swift; path = LifeBoard/Features/Weekly/Data/Flow/WeeklyFlowSources.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD98 /* WeeklyFlow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlow.swift; path = LifeBoard/Features/Weekly/Domain/Flow/WeeklyFlow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD9A /* WeeklyReflectionLines.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyReflectionLines.swift; path = LifeBoard/Features/Weekly/Domain/Flow/WeeklyReflectionLines.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD9C /* WeeklyDoorCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyDoorCard.swift; path = LifeBoard/Features/Weekly/UI/Flow/WeeklyDoorCard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AD9E /* WeeklyFlowStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlowStore.swift; path = LifeBoard/Features/Weekly/UI/Flow/WeeklyFlowStore.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADA0 /* WeeklyFlowView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlowView.swift; path = LifeBoard/Features/Weekly/UI/Flow/WeeklyFlowView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADA2 /* WeeklyMoreSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyMoreSection.swift; path = LifeBoard/Features/Weekly/UI/Flow/WeeklyMoreSection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADA4 /* WeeklyReviewSteps.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyReviewSteps.swift; path = LifeBoard/Features/Weekly/UI/Flow/WeeklyReviewSteps.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADA6 /* WeeklyWorkspaceActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceActions.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceActions.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADA8 /* WeeklyWorkspaceChrome.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceChrome.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceChrome.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADAA /* WeeklyWorkspaceDayLane.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceDayLane.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceDayLane.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADAC /* WeeklyWorkspaceHeader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceHeader.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceHeader.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADAE /* WeeklyWorkspaceRibbon.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceRibbon.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceRibbon.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADB0 /* WeeklyWorkspaceTray.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceTray.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceTray.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADB2 /* WeeklyWorkspaceWideBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyWorkspaceWideBoard.swift; path = LifeBoard/Features/Weekly/UI/Workspace/WeeklyWorkspaceWideBoard.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADB4 /* SleepNights.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SleepNights.swift; path = LifeBoard/Features/Wellness/Domain/SleepNights.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADB6 /* BodyMetricCapture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BodyMetricCapture.swift; path = LifeBoard/Features/Wellness/UI/BodyMetricCapture.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADB8 /* RecordedLogChanges.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RecordedLogChanges.swift; path = LifeBoard/Foundation/Insights/Window/RecordedLogChanges.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADBA /* CaptureBatchReview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureBatchReview.swift; path = LifeBoard/Foundation/Navigation/Capture/CaptureBatchReview.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADBC /* CaptureBatchSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureBatchSheet.swift; path = LifeBoard/Foundation/Navigation/Capture/CaptureBatchSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADBE /* ComposerPickerSlot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ComposerPickerSlot.swift; path = LifeBoard/Foundation/Navigation/Capture/ComposerPickerSlot.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADC0 /* LifeThreadComposerBatch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeThreadComposerBatch.swift; path = LifeBoard/Foundation/Navigation/Capture/LifeThreadComposerBatch.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADC2 /* SceneCapabilities.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SceneCapabilities.swift; path = LifeBoard/Foundation/Navigation/SceneCapabilities.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADC4 /* HabitWidgetTaps.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWidgetTaps.swift; path = LifeBoard/Services/Notifications/Actions/HabitWidgetTaps.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADC6 /* LaterReminder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LaterReminder.swift; path = LifeBoard/Services/Notifications/Actions/LaterReminder.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADC8 /* NotificationReply.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationReply.swift; path = LifeBoard/Services/Notifications/Actions/NotificationReply.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADCA /* NotificationReplyActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationReplyActions.swift; path = LifeBoard/Services/Notifications/Actions/NotificationReplyActions.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADCC /* NotificationReplyCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationReplyCenter.swift; path = LifeBoard/Services/Notifications/Actions/NotificationReplyCenter.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADCE /* NotificationReplyQueue.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationReplyQueue.swift; path = LifeBoard/Services/Notifications/Actions/NotificationReplyQueue.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADD0 /* ReminderFacts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReminderFacts.swift; path = LifeBoard/Services/Notifications/Actions/ReminderFacts.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE4C /* HabitLeadVersion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitLeadVersion.swift; path = LifeBoard/Features/Habits/Domain/Pause/HabitLeadVersion.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE4E /* HabitPause.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitPause.swift; path = LifeBoard/Features/Habits/Domain/Pause/HabitPause.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE50 /* HabitTimeOffStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitTimeOffStore.swift; path = LifeBoard/Features/Habits/Domain/Pause/HabitTimeOffStore.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE52 /* HabitDayOption.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDayOption.swift; path = LifeBoard/Features/Habits/UI/Detail/HabitDayOption.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE54 /* HabitDayRefinement.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDayRefinement.swift; path = LifeBoard/Features/Habits/UI/Detail/HabitDayRefinement.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE56 /* HabitDetailNumbers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDetailNumbers.swift; path = LifeBoard/Features/Habits/UI/Detail/HabitDetailNumbers.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE58 /* HabitMonthPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitMonthPage.swift; path = LifeBoard/Features/Habits/UI/Detail/HabitMonthPage.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE5A /* HabitYearSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitYearSection.swift; path = LifeBoard/Features/Habits/UI/Detail/HabitYearSection.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE5C /* HabitAllTimeOffRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitAllTimeOffRows.swift; path = LifeBoard/Features/Habits/UI/Pause/HabitAllTimeOffRows.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE5E /* HabitPauseSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitPauseSheet.swift; path = LifeBoard/Features/Habits/UI/Pause/HabitPauseSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE60 /* HabitTimeOffModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitTimeOffModel.swift; path = LifeBoard/Features/Habits/UI/Pause/HabitTimeOffModel.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE62 /* HabitDetailStatusSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDetailStatusSection.swift; path = LifeBoard/Features/Habits/UI/Detail/HabitDetailStatusSection.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2761,6 +3157,73 @@
 		A3100000000000000000AC90 /* EvaReturnTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReturnTests.swift; path = LifeBoardTests/EvaReturnTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaWriteClaimDetectorTests.swift; path = LifeBoardTests/EvaWriteClaimDetectorTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC94 /* NoteEditorWidthTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NoteEditorWidthTests.swift; path = LifeBoardTests/NoteEditorWidthTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADD2 /* CaptureSplitterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CaptureSplitterTests.swift; path = LifeBoardTests/CaptureSplitterTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADD4 /* DayCloseHeaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseHeaderTests.swift; path = LifeBoardTests/DayCloseHeaderTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADD6 /* DayCloseThirdMoveTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseThirdMoveTests.swift; path = LifeBoardTests/DayCloseThirdMoveTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADD8 /* DayOpenOrderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayOpenOrderTests.swift; path = LifeBoardTests/DayOpenOrderTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADDA /* DictatedCaptureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DictatedCaptureTests.swift; path = LifeBoardTests/DictatedCaptureTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADDC /* EvaDisclosureCoverageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaDisclosureCoverageTests.swift; path = LifeBoardTests/EvaDisclosureCoverageTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADDE /* EvaMemoryExpiryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaMemoryExpiryTests.swift; path = LifeBoardTests/EvaMemoryExpiryTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADE0 /* EvaSourceLineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaSourceLineTests.swift; path = LifeBoardTests/EvaSourceLineTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADE2 /* EveningNotificationBodyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EveningNotificationBodyTests.swift; path = LifeBoardTests/EveningNotificationBodyTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADE4 /* FastingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FastingTests.swift; path = LifeBoardTests/FastingTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADE6 /* FirstHomeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FirstHomeTests.swift; path = LifeBoardTests/FirstHomeTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADE8 /* FocusActivityStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusActivityStateTests.swift; path = LifeBoardTests/FocusActivityStateTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADEA /* FocusActualDurationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusActualDurationTests.swift; path = LifeBoardTests/FocusActualDurationTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADEC /* FocusOriginTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusOriginTests.swift; path = LifeBoardTests/FocusOriginTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADEE /* FocusTimingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusTimingTests.swift; path = LifeBoardTests/FocusTimingTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADF0 /* GoalProgressTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GoalProgressTests.swift; path = LifeBoardTests/GoalProgressTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADF2 /* HabitBoardStableOrderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardStableOrderTests.swift; path = LifeBoardTests/HabitBoardStableOrderTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADF4 /* HabitDayAmountTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDayAmountTests.swift; path = LifeBoardTests/HabitDayAmountTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADF6 /* HabitFrequencyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitFrequencyTests.swift; path = LifeBoardTests/HabitFrequencyTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADF8 /* HabitNotificationActionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitNotificationActionTests.swift; path = LifeBoardTests/HabitNotificationActionTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADFA /* HabitWidgetTimelineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWidgetTimelineTests.swift; path = LifeBoardTests/HabitWidgetTimelineTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADFC /* HealthConnectionStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthConnectionStateTests.swift; path = LifeBoardTests/HealthConnectionStateTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000ADFE /* InboxDateFactsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InboxDateFactsTests.swift; path = LifeBoardTests/InboxDateFactsTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE00 /* JournalLibraryFilterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalLibraryFilterTests.swift; path = LifeBoardTests/JournalLibraryFilterTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE02 /* JournalTrashTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTrashTests.swift; path = LifeBoardTests/JournalTrashTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE04 /* JournalVoiceEntryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalVoiceEntryTests.swift; path = LifeBoardTests/JournalVoiceEntryTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE06 /* KeepOneTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeepOneTests.swift; path = LifeBoardTests/KeepOneTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE08 /* LifeWeaveStepOneAndHabitTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeWeaveStepOneAndHabitTests.swift; path = LifeBoardTests/LifeWeaveStepOneAndHabitTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE0A /* MakeItFitTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MakeItFitTests.swift; path = LifeBoardTests/MakeItFitTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE0C /* MoodStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoodStoreTests.swift; path = LifeBoardTests/MoodStoreTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE0E /* MoveCountTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveCountTests.swift; path = LifeBoardTests/MoveCountTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE10 /* NotificationActionTableTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationActionTableTests.swift; path = LifeBoardTests/NotificationActionTableTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE12 /* NutritionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NutritionTests.swift; path = LifeBoardTests/NutritionTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE14 /* PlanCanvasScaleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasScaleTests.swift; path = LifeBoardTests/PlanCanvasScaleTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE16 /* PlanDayTimingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanDayTimingTests.swift; path = LifeBoardTests/PlanDayTimingTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE18 /* PlanOpenTimeDraftTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanOpenTimeDraftTests.swift; path = LifeBoardTests/PlanOpenTimeDraftTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE1A /* PlanPastFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanPastFocusTests.swift; path = LifeBoardTests/PlanPastFocusTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE1C /* RecordedLogReloadTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RecordedLogReloadTests.swift; path = LifeBoardTests/RecordedLogReloadTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE1E /* ReminderPauseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReminderPauseTests.swift; path = LifeBoardTests/ReminderPauseTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE20 /* RitualCountTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RitualCountTests.swift; path = LifeBoardTests/RitualCountTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE22 /* RitualWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RitualWindowTests.swift; path = LifeBoardTests/RitualWindowTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE24 /* RoutinePlayerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutinePlayerTests.swift; path = LifeBoardTests/RoutinePlayerTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE26 /* RoutineReminderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineReminderTests.swift; path = LifeBoardTests/RoutineReminderTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE28 /* RoutineShortVersionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineShortVersionTests.swift; path = LifeBoardTests/RoutineShortVersionTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE2A /* SettingsRowInventoryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SettingsRowInventoryTests.swift; path = LifeBoardTests/SettingsRowInventoryTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE2C /* SleepNightTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SleepNightTests.swift; path = LifeBoardTests/SleepNightTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE2E /* SlippingDayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SlippingDayTests.swift; path = LifeBoardTests/SlippingDayTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE30 /* StarterPackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StarterPackTests.swift; path = LifeBoardTests/StarterPackTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE32 /* TaskCaptureGrammarWave2Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCaptureGrammarWave2Tests.swift; path = LifeBoardTests/TaskCaptureGrammarWave2Tests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE34 /* TaskCaptureGrammarWave3Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCaptureGrammarWave3Tests.swift; path = LifeBoardTests/TaskCaptureGrammarWave3Tests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE36 /* TaskEditorChipTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorChipTests.swift; path = LifeBoardTests/TaskEditorChipTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE38 /* TaskEditorFieldParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorFieldParityTests.swift; path = LifeBoardTests/TaskEditorFieldParityTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE3A /* HabitEditorTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitEditorTestSupport.swift; path = LifeBoardTests/TestSupport/HabitEditorTestSupport.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE3C /* RitualTaskFixture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RitualTaskFixture.swift; path = LifeBoardTests/TestSupport/RitualTaskFixture.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE3E /* WeeklyFlowTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlowTestSupport.swift; path = LifeBoardTests/TestSupport/WeeklyFlowTestSupport.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE40 /* TrackerRowLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackerRowLogTests.swift; path = LifeBoardTests/TrackerRowLogTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE42 /* WaterLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WaterLogTests.swift; path = LifeBoardTests/WaterLogTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE44 /* WeeklyFlowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyFlowTests.swift; path = LifeBoardTests/WeeklyFlowTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE46 /* WeeklyReflectionLinesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeeklyReflectionLinesTests.swift; path = LifeBoardTests/WeeklyReflectionLinesTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE48 /* WeightLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WeightLogTests.swift; path = LifeBoardTests/WeightLogTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE4A /* HabitDaysOffDraftTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDaysOffDraftTests.swift; path = LifeBoardTests/HabitDaysOffDraftTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE64 /* HabitDayMenuTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitDayMenuTests.swift; path = LifeBoardTests/HabitDayMenuTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE66 /* HabitLeadVersionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitLeadVersionTests.swift; path = LifeBoardTests/HabitLeadVersionTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE68 /* HabitMonthPageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitMonthPageTests.swift; path = LifeBoardTests/HabitMonthPageTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE6A /* HabitPauseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitPauseTests.swift; path = LifeBoardTests/HabitPauseTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE6C /* HabitRunStartTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitRunStartTests.swift; path = LifeBoardTests/HabitRunStartTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AE6E /* HabitTimeOffTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitTimeOffTestSupport.swift; path = LifeBoardTests/TestSupport/HabitTimeOffTestSupport.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -3026,10 +3489,7 @@
 		C39FDE21811FCBE733038318 /* GetHomeFilteredTasksUseCaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GetHomeFilteredTasksUseCaseTests.swift; sourceTree = "<group>"; };
 		C3D8D5167F9519588886C38B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		C4D5E6F70891A2B3C4D5E700 /* TaskScheduleEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskScheduleEditor.swift; path = LifeBoard/Features/Tasks/UI/TaskScheduleEditor.swift; sourceTree = SOURCE_ROOT; };
-		C4D5E6F70891A2B3C4D5E703 /* SunriseTaskDetailScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SunriseTaskDetailScreen.swift; path = LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift; sourceTree = SOURCE_ROOT; };
-		98ADFAC418C8EA787A4B215D /* TaskDetailScreen+Sheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "TaskDetailScreen+Sheets.swift"; path = "LifeBoard/Features/Tasks/UI/TaskDetailScreen+Sheets.swift"; sourceTree = SOURCE_ROOT; };
 		C4D5E6F70891A2B3C4D5E705 /* SunriseHabitDetailScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SunriseHabitDetailScreen.swift; path = LifeBoard/Features/Habits/UI/HabitDetailScreen.swift; sourceTree = SOURCE_ROOT; };
-		6975CB6CC2BB72AF9C5EF427 /* HabitDetailScreen+CadenceBindings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HabitDetailScreen+CadenceBindings.swift"; path = "LifeBoard/Features/Habits/UI/HabitDetailScreen+CadenceBindings.swift"; sourceTree = SOURCE_ROOT; };
 		C4D5E6F70891A2B3C4D5E707 /* SunriseDetailComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SunriseDetailComponents.swift; path = LifeBoard/Shared/UI/SunriseDetailComponents.swift; sourceTree = SOURCE_ROOT; };
 		C4D5E6F70891A2B3C4D5E70C /* TimelineAnchorRitualTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimelineAnchorRitualTheme.swift; path = LifeBoard/Features/Home/UI/TimelineAnchorRitualTheme.swift; sourceTree = SOURCE_ROOT; };
 		C4D5E6F70891A2B3C4D5E70D /* TimelineAnchorRitualModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimelineAnchorRitualModel.swift; path = LifeBoard/Features/Home/UI/TimelineAnchorRitualModel.swift; sourceTree = SOURCE_ROOT; };
@@ -3428,6 +3888,8 @@
 			isa = PBXGroup;
 			children = (
 				AD4A0000000000000000041E /* HabitsTodayWidget.swift */,
+				AD4B00000000000000000002 /* HabitWidgetIntents.swift */,
+				AD4B00000000000000000004 /* HabitWidgetMarks.swift */,
 				AD4A0000000000000000040E /* FocusControl.swift */,
 				C1256A6FF63A60FC9D9E82C2 /* LifeBoardWidgets/LifeBoardWidgetBundle.swift */,
 				C6C100000000000000000001 /* LifeBoardWidgets/LifeBoardDomainWidgets.swift */,
@@ -4558,10 +5020,7 @@
 				52E1464E13744427AAFDF824 /* TaskDetailComponents.swift */,
 				F00D00000000000000001001 /* TaskDetailPresentationContracts.swift */,
 				61752153218E998EE4FCBFD5 /* TaskDetailPresentationContracts+Friction.swift */,
-				C4D5E6F70891A2B3C4D5E703 /* SunriseTaskDetailScreen.swift */,
-				98ADFAC418C8EA787A4B215D /* TaskDetailScreen+Sheets.swift */,
 				C4D5E6F70891A2B3C4D5E705 /* SunriseHabitDetailScreen.swift */,
-				6975CB6CC2BB72AF9C5EF427 /* HabitDetailScreen+CadenceBindings.swift */,
 				C4D5E6F70891A2B3C4D5E707 /* SunriseDetailComponents.swift */,
 				C4D5E6F70891A2B3C4D5E700 /* TaskScheduleEditor.swift */,
 				C4D5E6F70891A2B3C4D5E70C /* TimelineAnchorRitualTheme.swift */,
@@ -4703,6 +5162,174 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AE62 /* HabitDetailStatusSection.swift */,
+				A3100000000000000000AE60 /* HabitTimeOffModel.swift */,
+				A3100000000000000000AE5E /* HabitPauseSheet.swift */,
+				A3100000000000000000AE5C /* HabitAllTimeOffRows.swift */,
+				A3100000000000000000AE5A /* HabitYearSection.swift */,
+				A3100000000000000000AE58 /* HabitMonthPage.swift */,
+				A3100000000000000000AE56 /* HabitDetailNumbers.swift */,
+				A3100000000000000000AE54 /* HabitDayRefinement.swift */,
+				A3100000000000000000AE52 /* HabitDayOption.swift */,
+				A3100000000000000000AE50 /* HabitTimeOffStore.swift */,
+				A3100000000000000000AE4E /* HabitPause.swift */,
+				A3100000000000000000AE4C /* HabitLeadVersion.swift */,
+				A3100000000000000000ADD0 /* ReminderFacts.swift */,
+				A3100000000000000000ADCE /* NotificationReplyQueue.swift */,
+				A3100000000000000000ADCC /* NotificationReplyCenter.swift */,
+				A3100000000000000000ADCA /* NotificationReplyActions.swift */,
+				A3100000000000000000ADC8 /* NotificationReply.swift */,
+				A3100000000000000000ADC6 /* LaterReminder.swift */,
+				A3100000000000000000ADC4 /* HabitWidgetTaps.swift */,
+				A3100000000000000000ADC2 /* SceneCapabilities.swift */,
+				A3100000000000000000ADC0 /* LifeThreadComposerBatch.swift */,
+				A3100000000000000000ADBE /* ComposerPickerSlot.swift */,
+				A3100000000000000000ADBC /* CaptureBatchSheet.swift */,
+				A3100000000000000000ADBA /* CaptureBatchReview.swift */,
+				A3100000000000000000ADB8 /* RecordedLogChanges.swift */,
+				A3100000000000000000ADB6 /* BodyMetricCapture.swift */,
+				A3100000000000000000ADB4 /* SleepNights.swift */,
+				A3100000000000000000ADB2 /* WeeklyWorkspaceWideBoard.swift */,
+				A3100000000000000000ADB0 /* WeeklyWorkspaceTray.swift */,
+				A3100000000000000000ADAE /* WeeklyWorkspaceRibbon.swift */,
+				A3100000000000000000ADAC /* WeeklyWorkspaceHeader.swift */,
+				A3100000000000000000ADAA /* WeeklyWorkspaceDayLane.swift */,
+				A3100000000000000000ADA8 /* WeeklyWorkspaceChrome.swift */,
+				A3100000000000000000ADA6 /* WeeklyWorkspaceActions.swift */,
+				A3100000000000000000ADA4 /* WeeklyReviewSteps.swift */,
+				A3100000000000000000ADA2 /* WeeklyMoreSection.swift */,
+				A3100000000000000000ADA0 /* WeeklyFlowView.swift */,
+				A3100000000000000000AD9E /* WeeklyFlowStore.swift */,
+				A3100000000000000000AD9C /* WeeklyDoorCard.swift */,
+				A3100000000000000000AD9A /* WeeklyReflectionLines.swift */,
+				A3100000000000000000AD98 /* WeeklyFlow.swift */,
+				A3100000000000000000AD96 /* WeeklyFlowSources.swift */,
+				A3100000000000000000AD94 /* WeeklyFlowRepository.swift */,
+				A3100000000000000000AD92 /* WaterTargetComposer.swift */,
+				A3100000000000000000AD90 /* WaterSheet.swift */,
+				A3100000000000000000AD8E /* WaterLogStore.swift */,
+				A3100000000000000000AD8C /* WaterAmounts.swift */,
+				A3100000000000000000AD8A /* TrackFoundationStoreWater.swift */,
+				A3100000000000000000AD88 /* TrackerRowControls.swift */,
+				A3100000000000000000AD86 /* TrackerDay.swift */,
+				A3100000000000000000AD84 /* TrackStoreTrackerRows.swift */,
+				A3100000000000000000AD82 /* TrackFoundationStoreRoutines.swift */,
+				A3100000000000000000AD80 /* RoutinesDestinationView.swift */,
+				A3100000000000000000AD7E /* RoutineRunner.swift */,
+				A3100000000000000000AD7C /* RoutineRow.swift */,
+				A3100000000000000000AD7A /* RoutineLibraryGroup.swift */,
+				A3100000000000000000AD78 /* RoutineComposer.swift */,
+				A3100000000000000000AD76 /* UndoReceipts.swift */,
+				A3100000000000000000AD74 /* MoodStore.swift */,
+				A3100000000000000000AD72 /* MoodSheet.swift */,
+				A3100000000000000000AD70 /* LevelChips.swift */,
+				A3100000000000000000AD6E /* TrackFoundationStoreGoalProgress.swift */,
+				A3100000000000000000AD6C /* GoalReceiptInset.swift */,
+				A3100000000000000000AD6A /* GoalProgressSheets.swift */,
+				A3100000000000000000AD68 /* GoalForm.swift */,
+				A3100000000000000000AD66 /* GoalFact.swift */,
+				A3100000000000000000AD64 /* GoalCard.swift */,
+				A3100000000000000000AD62 /* FastingQuickActions.swift */,
+				A3100000000000000000AD60 /* TrackMoodCheckIns.swift */,
+				A3100000000000000000AD5E /* TrackAreaSheets.swift */,
+				A3100000000000000000AD5C /* RoutineShortVersion.swift */,
+				A3100000000000000000AD5A /* RoutineReminders.swift */,
+				A3100000000000000000AD58 /* GoalManualProgress.swift */,
+				A3100000000000000000AD56 /* TaskEditorStoreRecords.swift */,
+				A3100000000000000000AD54 /* TaskEditorSchedule.swift */,
+				A3100000000000000000AD52 /* TaskEditorMoreSection.swift */,
+				A3100000000000000000AD50 /* TaskEditorChips.swift */,
+				A3100000000000000000AD4E /* TaskCaptureTime.swift */,
+				A3100000000000000000AD4C /* TaskCaptureDeadline.swift */,
+				A3100000000000000000AD4A /* CreateTaskDefinitionBatch.swift */,
+				A3100000000000000000AD48 /* CaptureSplitter.swift */,
+				A3100000000000000000AD46 /* OnboardingFirstActionCard.swift */,
+				A3100000000000000000AD44 /* SettingsPrivacyPage.swift */,
+				A3100000000000000000AD42 /* SettingsPlanPage.swift */,
+				A3100000000000000000AD40 /* SettingsNotificationsPage.swift */,
+				A3100000000000000000AD3E /* SettingsHealthPage.swift */,
+				A3100000000000000000AD3C /* SettingsEvaPage.swift */,
+				A3100000000000000000AD3A /* SettingsCalendarPage.swift */,
+				A3100000000000000000AD38 /* SettingsAdvancedPage.swift */,
+				A3100000000000000000AD36 /* SettingsRowCatalog.swift */,
+				A3100000000000000000AD34 /* SettingsFacts.swift */,
+				A3100000000000000000AD32 /* ThirdMoveCard.swift */,
+				A3100000000000000000AD30 /* MakeItFitView.swift */,
+				A3100000000000000000AD2E /* FitTaskRow.swift */,
+				A3100000000000000000AD2C /* FitCopy.swift */,
+				A3100000000000000000AD2A /* FitBar.swift */,
+				A3100000000000000000AD28 /* PlanOpenTimeSheet.swift */,
+				A3100000000000000000AD26 /* PlanDayTimeCanvasZoom.swift */,
+				A3100000000000000000AD24 /* PlanDayTimeCanvasOpenTime.swift */,
+				A3100000000000000000AD22 /* PlanCanvasScale.swift */,
+				A3100000000000000000AD20 /* PlanCanvasPastFocus.swift */,
+				A3100000000000000000AD1E /* PlanCanvasDrag.swift */,
+				A3100000000000000000AD1C /* PlanAnytimeChips.swift */,
+				A3100000000000000000AD1A /* PlanStoreFocusHistory.swift */,
+				A3100000000000000000AD18 /* PlanBacklogGrouping.swift */,
+				A3100000000000000000AD16 /* ThirdMoveQuestion.swift */,
+				A3100000000000000000AD14 /* ThirdMove.swift */,
+				A3100000000000000000AD12 /* SlippingDay.swift */,
+				A3100000000000000000AD10 /* MakeItFitCapability.swift */,
+				A3100000000000000000AD0E /* KeepOneScenarioBuilder.swift */,
+				A3100000000000000000AD0C /* FitPlanUseCase.swift */,
+				A3100000000000000000AD0A /* FitDraft.swift */,
+				A3100000000000000000AD08 /* MakeItFitReading.swift */,
+				A3100000000000000000AD06 /* LifeWeaveStarterHabitRow.swift */,
+				A3100000000000000000AD04 /* LifeWeaveStarterHabit.swift */,
+				A3100000000000000000AD02 /* NutritionRecentMeals.swift */,
+				A3100000000000000000AD00 /* NutritionMealSection.swift */,
+				A3100000000000000000ACFE /* NutritionMealComposer.swift */,
+				A3100000000000000000ACFC /* NutritionMealDraft.swift */,
+				A3100000000000000000ACFA /* NutritionMacros.swift */,
+				A3100000000000000000ACF8 /* NutritionHealthWrites.swift */,
+				A3100000000000000000ACF6 /* JournalRecorderSheet.swift */,
+				A3100000000000000000ACF4 /* JournalMediaAdds.swift */,
+				A3100000000000000000ACF2 /* JournalTrashView.swift */,
+				A3100000000000000000ACF0 /* JournalTrash.swift */,
+				A3100000000000000000ACEE /* JournalLibraryLens.swift */,
+				A3100000000000000000ACEC /* JournalLibraryFilter.swift */,
+				A3100000000000000000ACEA /* JournalRecallSheets.swift */,
+				A3100000000000000000ACE8 /* JournalPastDayWriting.swift */,
+				A3100000000000000000ACE6 /* JournalMonthPicker.swift */,
+				A3100000000000000000ACE4 /* WelcomeBackContent.swift */,
+				A3100000000000000000ACE2 /* ReminderPause.swift */,
+				A3100000000000000000ACE0 /* EasingBack.swift */,
+				A3100000000000000000ACDE /* HomeOverrunRow.swift */,
+				A3100000000000000000ACDC /* SleepLastNightCard.swift */,
+				A3100000000000000000ACDA /* HealthConnectionState.swift */,
+				A3100000000000000000ACD8 /* HabitLibraryViewModel.swift */,
+				A3100000000000000000ACD6 /* AddHabitViewModelDraft.swift */,
+				A3100000000000000000ACD2 /* HabitNameSection.swift */,
+				A3100000000000000000ACD0 /* HabitEditorTypes.swift */,
+				A3100000000000000000ACCE /* HabitEditorSections.swift */,
+				A3100000000000000000ACCC /* HabitEditorForm.swift */,
+				A3100000000000000000ACCA /* HabitEditorDraftForm.swift */,
+				A3100000000000000000ACC8 /* HabitEditorDraft.swift */,
+				A3100000000000000000ACC6 /* TaskFocusTime.swift */,
+				A3100000000000000000ACC4 /* FocusTimelineBlock.swift */,
+				A3100000000000000000ACC2 /* FocusPhaseClock.swift */,
+				A3100000000000000000ACC0 /* FocusActivityLifecycle.swift */,
+				A3100000000000000000ACBE /* FocusOrigin.swift */,
+				A3100000000000000000ACBC /* FocusTimeRollup.swift */,
+				A3100000000000000000ACBA /* EvaSourceReader.swift */,
+				A3100000000000000000ACB8 /* EvaSourceLine.swift */,
+				A3100000000000000000ACB6 /* EvaSourceItem.swift */,
+				A3100000000000000000ACB4 /* EvaContextReceiptSheet.swift */,
+				A3100000000000000000ACB2 /* EvaMemoryRow.swift */,
+				A3100000000000000000ACB0 /* EvaMemoryExpiry.swift */,
+				A3100000000000000000ACAE /* LifeWeaveEvaDataCopy.swift */,
+				A3100000000000000000ACAC /* EvaDisclosure.swift */,
+				A3100000000000000000ACAA /* ChatContainerView.swift */,
+				A3100000000000000000ACA8 /* DayCloseThirdMove.swift */,
+				A3100000000000000000ACA6 /* DayCloseEveningViews.swift */,
+				A3100000000000000000ACA4 /* TodaysOpenTasks.swift */,
+				A3100000000000000000ACA2 /* RitualWindow.swift */,
+				A3100000000000000000ACA0 /* DayOpenOrder.swift */,
+				A3100000000000000000AC9E /* DayCloseHeader.swift */,
+				A3100000000000000000AC9C /* DayCloseFirstTomorrow.swift */,
+				A3100000000000000000AC9A /* DayCloseStoreMorning.swift */,
+				A3100000000000000000AC98 /* DayCloseStoreEvening.swift */,
 				A3100000000000000000AC96 /* HabitRingControls.swift */,
 				A3100000000000000000AC86 /* EvaWriteClaimDetector.swift */,
 				A3100000000000000000AC84 /* EvaReturn.swift */,
@@ -4836,7 +5463,6 @@
 				A3100000000000000000AAD2 /* PlannedSeriesDates.swift */,
 				A3100000000000000000AACE /* CaptureDismissal.swift */,
 				A3100000000000000000AAC6 /* InboxCaptureEditorSheet.swift */,
-				A3100000000000000000AAC4 /* InboxCaptureDayRule.swift */,
 				A3100000000000000000AAC0 /* PlanReceipt.swift */,
 				A3100000000000000000AABA /* MoveTaskUseCase.swift */,
 				A3100000000000000000AAB8 /* MoveTaskCapability.swift */,
@@ -4879,7 +5505,6 @@
 				A3100000000000000000AA24 /* HomeSetAsideActions.swift */,
 				A3100000000000000000AA22 /* TrackHabitsTodaySection.swift */,
 				A3100000000000000000AA20 /* JournalPrivacyPolicy.swift */,
-				A3100000000000000000AA1E /* HabitSmallVersionToggle.swift */,
 				A3100000000000000000AA1C /* RecomputeHabitStreaksUseCase.swift */,
 				A3100000000000000000AA1A /* HomeTaskAgendaProjection.swift */,
 				A3100000000000000000AA16 /* FocusContinueLater.swift */,
@@ -4926,7 +5551,6 @@
 				A3100000000000000000A9AE /* HabitDetailCalendarBuilder.swift */,
 				A3100000000000000000A9AC /* HabitDetailCalendarViews.swift */,
 				A3100000000000000000A9AA /* HabitBoardGrouping.swift */,
-				A3100000000000000000A9A8 /* HabitReminderWindowPicker.swift */,
 				A3100000000000000000A9A6 /* EvaInstallStatusView.swift */,
 				A3100000000000000000A9A4 /* LLMStoreContainerViews.swift */,
 				A3100000000000000000A9A2 /* LifeBoardDayCloseMorningViews.swift */,
@@ -4975,6 +5599,73 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AE6E /* HabitTimeOffTestSupport.swift */,
+				A3100000000000000000AE6C /* HabitRunStartTests.swift */,
+				A3100000000000000000AE6A /* HabitPauseTests.swift */,
+				A3100000000000000000AE68 /* HabitMonthPageTests.swift */,
+				A3100000000000000000AE66 /* HabitLeadVersionTests.swift */,
+				A3100000000000000000AE64 /* HabitDayMenuTests.swift */,
+				A3100000000000000000AE4A /* HabitDaysOffDraftTests.swift */,
+				A3100000000000000000AE48 /* WeightLogTests.swift */,
+				A3100000000000000000AE46 /* WeeklyReflectionLinesTests.swift */,
+				A3100000000000000000AE44 /* WeeklyFlowTests.swift */,
+				A3100000000000000000AE42 /* WaterLogTests.swift */,
+				A3100000000000000000AE40 /* TrackerRowLogTests.swift */,
+				A3100000000000000000AE3E /* WeeklyFlowTestSupport.swift */,
+				A3100000000000000000AE3C /* RitualTaskFixture.swift */,
+				A3100000000000000000AE3A /* HabitEditorTestSupport.swift */,
+				A3100000000000000000AE38 /* TaskEditorFieldParityTests.swift */,
+				A3100000000000000000AE36 /* TaskEditorChipTests.swift */,
+				A3100000000000000000AE34 /* TaskCaptureGrammarWave3Tests.swift */,
+				A3100000000000000000AE32 /* TaskCaptureGrammarWave2Tests.swift */,
+				A3100000000000000000AE30 /* StarterPackTests.swift */,
+				A3100000000000000000AE2E /* SlippingDayTests.swift */,
+				A3100000000000000000AE2C /* SleepNightTests.swift */,
+				A3100000000000000000AE2A /* SettingsRowInventoryTests.swift */,
+				A3100000000000000000AE28 /* RoutineShortVersionTests.swift */,
+				A3100000000000000000AE26 /* RoutineReminderTests.swift */,
+				A3100000000000000000AE24 /* RoutinePlayerTests.swift */,
+				A3100000000000000000AE22 /* RitualWindowTests.swift */,
+				A3100000000000000000AE20 /* RitualCountTests.swift */,
+				A3100000000000000000AE1E /* ReminderPauseTests.swift */,
+				A3100000000000000000AE1C /* RecordedLogReloadTests.swift */,
+				A3100000000000000000AE1A /* PlanPastFocusTests.swift */,
+				A3100000000000000000AE18 /* PlanOpenTimeDraftTests.swift */,
+				A3100000000000000000AE16 /* PlanDayTimingTests.swift */,
+				A3100000000000000000AE14 /* PlanCanvasScaleTests.swift */,
+				A3100000000000000000AE12 /* NutritionTests.swift */,
+				A3100000000000000000AE10 /* NotificationActionTableTests.swift */,
+				A3100000000000000000AE0E /* MoveCountTests.swift */,
+				A3100000000000000000AE0C /* MoodStoreTests.swift */,
+				A3100000000000000000AE0A /* MakeItFitTests.swift */,
+				A3100000000000000000AE08 /* LifeWeaveStepOneAndHabitTests.swift */,
+				A3100000000000000000AE06 /* KeepOneTests.swift */,
+				A3100000000000000000AE04 /* JournalVoiceEntryTests.swift */,
+				A3100000000000000000AE02 /* JournalTrashTests.swift */,
+				A3100000000000000000AE00 /* JournalLibraryFilterTests.swift */,
+				A3100000000000000000ADFE /* InboxDateFactsTests.swift */,
+				A3100000000000000000ADFC /* HealthConnectionStateTests.swift */,
+				A3100000000000000000ADFA /* HabitWidgetTimelineTests.swift */,
+				A3100000000000000000ADF8 /* HabitNotificationActionTests.swift */,
+				A3100000000000000000ADF6 /* HabitFrequencyTests.swift */,
+				A3100000000000000000ADF4 /* HabitDayAmountTests.swift */,
+				A3100000000000000000ADF2 /* HabitBoardStableOrderTests.swift */,
+				A3100000000000000000ADF0 /* GoalProgressTests.swift */,
+				A3100000000000000000ADEE /* FocusTimingTests.swift */,
+				A3100000000000000000ADEC /* FocusOriginTests.swift */,
+				A3100000000000000000ADEA /* FocusActualDurationTests.swift */,
+				A3100000000000000000ADE8 /* FocusActivityStateTests.swift */,
+				A3100000000000000000ADE6 /* FirstHomeTests.swift */,
+				A3100000000000000000ADE4 /* FastingTests.swift */,
+				A3100000000000000000ADE2 /* EveningNotificationBodyTests.swift */,
+				A3100000000000000000ADE0 /* EvaSourceLineTests.swift */,
+				A3100000000000000000ADDE /* EvaMemoryExpiryTests.swift */,
+				A3100000000000000000ADDC /* EvaDisclosureCoverageTests.swift */,
+				A3100000000000000000ADDA /* DictatedCaptureTests.swift */,
+				A3100000000000000000ADD8 /* DayOpenOrderTests.swift */,
+				A3100000000000000000ADD6 /* DayCloseThirdMoveTests.swift */,
+				A3100000000000000000ADD4 /* DayCloseHeaderTests.swift */,
+				A3100000000000000000ADD2 /* CaptureSplitterTests.swift */,
 				A3100000000000000000AC94 /* NoteEditorWidthTests.swift */,
 				A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */,
 				A3100000000000000000AC90 /* EvaReturnTests.swift */,
@@ -5560,7 +6251,6 @@
 			children = (
 				75F89F312DFC44E6009EDD8F /* Models */,
 				75F89F422DFC44E6009EDD8F /* Views */,
-				75F89F432DFC44E6009EDD8F /* ChatHostViewController.swift */,
 				7529F6F72DFDE9F0000CBE36 /* Extensions */,
 				E0A10000000000000000010C /* EvaLottie00-lite.json */,
 				7529F7032DFDF7E3000CBE36 /* loading-animation.json */,
@@ -6320,6 +7010,8 @@
 				F1A2B3C4D5E6F708192A3B4C /* LifeBoardWidgets/WidgetBrand.swift in Sources */,
 				AD4A0000000000000000040F /* FocusControl.swift in Sources */,
 				AD4A0000000000000000041F /* HabitsTodayWidget.swift in Sources */,
+				AD4B00000000000000000003 /* HabitWidgetIntents.swift in Sources */,
+				AD4B00000000000000000005 /* HabitWidgetMarks.swift in Sources */,
 				42BF53D74D00FCF839E5BB25 /* LifeBoardCaptureControl.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -6488,7 +7180,6 @@
 				75E92A4E2E8C82BD00207270 /* LifeBoard/Features/Insights/Domain/CalculateAnalyticsUseCase.swift in Sources */,
 				75E92A542E8C82BD00207270 /* LifeBoard/Features/Projects/Domain/ManageProjectsUseCase.swift in Sources */,
 				75F89F452DFC44E6009EDD8F /* ModelsSettingsView.swift in Sources */,
-				75F89F462DFC44E6009EDD8F /* ChatHostViewController.swift in Sources */,
 				75F89F472DFC44E6009EDD8F /* OnboardingDownloadingModelProgressView.swift in Sources */,
 				75E9299D2E8C5C2D00207270 /* UIImage+Resize.swift in Sources */,
 				75F89F482DFC44E6009EDD8F /* RequestLLMIntent.swift in Sources */,
@@ -6567,10 +7258,7 @@
 				B77B0891A4A5B4BF8D6162DC /* TaskDetailComponents.swift in Sources */,
 				F00D00000000000000001002 /* TaskDetailPresentationContracts.swift in Sources */,
 				87B0BED19F5A5E8A0B0BC6E2 /* TaskDetailPresentationContracts+Friction.swift in Sources */,
-				C4D5E6F70891A2B3C4D5E702 /* SunriseTaskDetailScreen.swift in Sources */,
-				1F63395EF29366C60B8971E3 /* TaskDetailScreen+Sheets.swift in Sources */,
 				C4D5E6F70891A2B3C4D5E704 /* SunriseHabitDetailScreen.swift in Sources */,
-				BB1A7A51DEDC52A9B67FBE23 /* HabitDetailScreen+CadenceBindings.swift in Sources */,
 				C4D5E6F70891A2B3C4D5E706 /* SunriseDetailComponents.swift in Sources */,
 				C4D5E6F70891A2B3C4D5E701 /* TaskScheduleEditor.swift in Sources */,
 				C4D5E6F70891A2B3C4D5E708 /* TimelineAnchorRitualTheme.swift in Sources */,
@@ -7171,6 +7859,174 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AE63 /* HabitDetailStatusSection.swift in Sources */,
+		A3100000000000000000AE61 /* HabitTimeOffModel.swift in Sources */,
+		A3100000000000000000AE5F /* HabitPauseSheet.swift in Sources */,
+		A3100000000000000000AE5D /* HabitAllTimeOffRows.swift in Sources */,
+		A3100000000000000000AE5B /* HabitYearSection.swift in Sources */,
+		A3100000000000000000AE59 /* HabitMonthPage.swift in Sources */,
+		A3100000000000000000AE57 /* HabitDetailNumbers.swift in Sources */,
+		A3100000000000000000AE55 /* HabitDayRefinement.swift in Sources */,
+		A3100000000000000000AE53 /* HabitDayOption.swift in Sources */,
+		A3100000000000000000AE51 /* HabitTimeOffStore.swift in Sources */,
+		A3100000000000000000AE4F /* HabitPause.swift in Sources */,
+		A3100000000000000000AE4D /* HabitLeadVersion.swift in Sources */,
+		A3100000000000000000ADD1 /* ReminderFacts.swift in Sources */,
+		A3100000000000000000ADCF /* NotificationReplyQueue.swift in Sources */,
+		A3100000000000000000ADCD /* NotificationReplyCenter.swift in Sources */,
+		A3100000000000000000ADCB /* NotificationReplyActions.swift in Sources */,
+		A3100000000000000000ADC9 /* NotificationReply.swift in Sources */,
+		A3100000000000000000ADC7 /* LaterReminder.swift in Sources */,
+		A3100000000000000000ADC5 /* HabitWidgetTaps.swift in Sources */,
+		A3100000000000000000ADC3 /* SceneCapabilities.swift in Sources */,
+		A3100000000000000000ADC1 /* LifeThreadComposerBatch.swift in Sources */,
+		A3100000000000000000ADBF /* ComposerPickerSlot.swift in Sources */,
+		A3100000000000000000ADBD /* CaptureBatchSheet.swift in Sources */,
+		A3100000000000000000ADBB /* CaptureBatchReview.swift in Sources */,
+		A3100000000000000000ADB9 /* RecordedLogChanges.swift in Sources */,
+		A3100000000000000000ADB7 /* BodyMetricCapture.swift in Sources */,
+		A3100000000000000000ADB5 /* SleepNights.swift in Sources */,
+		A3100000000000000000ADB3 /* WeeklyWorkspaceWideBoard.swift in Sources */,
+		A3100000000000000000ADB1 /* WeeklyWorkspaceTray.swift in Sources */,
+		A3100000000000000000ADAF /* WeeklyWorkspaceRibbon.swift in Sources */,
+		A3100000000000000000ADAD /* WeeklyWorkspaceHeader.swift in Sources */,
+		A3100000000000000000ADAB /* WeeklyWorkspaceDayLane.swift in Sources */,
+		A3100000000000000000ADA9 /* WeeklyWorkspaceChrome.swift in Sources */,
+		A3100000000000000000ADA7 /* WeeklyWorkspaceActions.swift in Sources */,
+		A3100000000000000000ADA5 /* WeeklyReviewSteps.swift in Sources */,
+		A3100000000000000000ADA3 /* WeeklyMoreSection.swift in Sources */,
+		A3100000000000000000ADA1 /* WeeklyFlowView.swift in Sources */,
+		A3100000000000000000AD9F /* WeeklyFlowStore.swift in Sources */,
+		A3100000000000000000AD9D /* WeeklyDoorCard.swift in Sources */,
+		A3100000000000000000AD9B /* WeeklyReflectionLines.swift in Sources */,
+		A3100000000000000000AD99 /* WeeklyFlow.swift in Sources */,
+		A3100000000000000000AD97 /* WeeklyFlowSources.swift in Sources */,
+		A3100000000000000000AD95 /* WeeklyFlowRepository.swift in Sources */,
+		A3100000000000000000AD93 /* WaterTargetComposer.swift in Sources */,
+		A3100000000000000000AD91 /* WaterSheet.swift in Sources */,
+		A3100000000000000000AD8F /* WaterLogStore.swift in Sources */,
+		A3100000000000000000AD8D /* WaterAmounts.swift in Sources */,
+		A3100000000000000000AD8B /* TrackFoundationStoreWater.swift in Sources */,
+		A3100000000000000000AD89 /* TrackerRowControls.swift in Sources */,
+		A3100000000000000000AD87 /* TrackerDay.swift in Sources */,
+		A3100000000000000000AD85 /* TrackStoreTrackerRows.swift in Sources */,
+		A3100000000000000000AD83 /* TrackFoundationStoreRoutines.swift in Sources */,
+		A3100000000000000000AD81 /* RoutinesDestinationView.swift in Sources */,
+		A3100000000000000000AD7F /* RoutineRunner.swift in Sources */,
+		A3100000000000000000AD7D /* RoutineRow.swift in Sources */,
+		A3100000000000000000AD7B /* RoutineLibraryGroup.swift in Sources */,
+		A3100000000000000000AD79 /* RoutineComposer.swift in Sources */,
+		A3100000000000000000AD77 /* UndoReceipts.swift in Sources */,
+		A3100000000000000000AD75 /* MoodStore.swift in Sources */,
+		A3100000000000000000AD73 /* MoodSheet.swift in Sources */,
+		A3100000000000000000AD71 /* LevelChips.swift in Sources */,
+		A3100000000000000000AD6F /* TrackFoundationStoreGoalProgress.swift in Sources */,
+		A3100000000000000000AD6D /* GoalReceiptInset.swift in Sources */,
+		A3100000000000000000AD6B /* GoalProgressSheets.swift in Sources */,
+		A3100000000000000000AD69 /* GoalForm.swift in Sources */,
+		A3100000000000000000AD67 /* GoalFact.swift in Sources */,
+		A3100000000000000000AD65 /* GoalCard.swift in Sources */,
+		A3100000000000000000AD63 /* FastingQuickActions.swift in Sources */,
+		A3100000000000000000AD61 /* TrackMoodCheckIns.swift in Sources */,
+		A3100000000000000000AD5F /* TrackAreaSheets.swift in Sources */,
+		A3100000000000000000AD5D /* RoutineShortVersion.swift in Sources */,
+		A3100000000000000000AD5B /* RoutineReminders.swift in Sources */,
+		A3100000000000000000AD59 /* GoalManualProgress.swift in Sources */,
+		A3100000000000000000AD57 /* TaskEditorStoreRecords.swift in Sources */,
+		A3100000000000000000AD55 /* TaskEditorSchedule.swift in Sources */,
+		A3100000000000000000AD53 /* TaskEditorMoreSection.swift in Sources */,
+		A3100000000000000000AD51 /* TaskEditorChips.swift in Sources */,
+		A3100000000000000000AD4F /* TaskCaptureTime.swift in Sources */,
+		A3100000000000000000AD4D /* TaskCaptureDeadline.swift in Sources */,
+		A3100000000000000000AD4B /* CreateTaskDefinitionBatch.swift in Sources */,
+		A3100000000000000000AD49 /* CaptureSplitter.swift in Sources */,
+		A3100000000000000000AD47 /* OnboardingFirstActionCard.swift in Sources */,
+		A3100000000000000000AD45 /* SettingsPrivacyPage.swift in Sources */,
+		A3100000000000000000AD43 /* SettingsPlanPage.swift in Sources */,
+		A3100000000000000000AD41 /* SettingsNotificationsPage.swift in Sources */,
+		A3100000000000000000AD3F /* SettingsHealthPage.swift in Sources */,
+		A3100000000000000000AD3D /* SettingsEvaPage.swift in Sources */,
+		A3100000000000000000AD3B /* SettingsCalendarPage.swift in Sources */,
+		A3100000000000000000AD39 /* SettingsAdvancedPage.swift in Sources */,
+		A3100000000000000000AD37 /* SettingsRowCatalog.swift in Sources */,
+		A3100000000000000000AD35 /* SettingsFacts.swift in Sources */,
+		A3100000000000000000AD33 /* ThirdMoveCard.swift in Sources */,
+		A3100000000000000000AD31 /* MakeItFitView.swift in Sources */,
+		A3100000000000000000AD2F /* FitTaskRow.swift in Sources */,
+		A3100000000000000000AD2D /* FitCopy.swift in Sources */,
+		A3100000000000000000AD2B /* FitBar.swift in Sources */,
+		A3100000000000000000AD29 /* PlanOpenTimeSheet.swift in Sources */,
+		A3100000000000000000AD27 /* PlanDayTimeCanvasZoom.swift in Sources */,
+		A3100000000000000000AD25 /* PlanDayTimeCanvasOpenTime.swift in Sources */,
+		A3100000000000000000AD23 /* PlanCanvasScale.swift in Sources */,
+		A3100000000000000000AD21 /* PlanCanvasPastFocus.swift in Sources */,
+		A3100000000000000000AD1F /* PlanCanvasDrag.swift in Sources */,
+		A3100000000000000000AD1D /* PlanAnytimeChips.swift in Sources */,
+		A3100000000000000000AD1B /* PlanStoreFocusHistory.swift in Sources */,
+		A3100000000000000000AD19 /* PlanBacklogGrouping.swift in Sources */,
+		A3100000000000000000AD17 /* ThirdMoveQuestion.swift in Sources */,
+		A3100000000000000000AD15 /* ThirdMove.swift in Sources */,
+		A3100000000000000000AD13 /* SlippingDay.swift in Sources */,
+		A3100000000000000000AD11 /* MakeItFitCapability.swift in Sources */,
+		A3100000000000000000AD0F /* KeepOneScenarioBuilder.swift in Sources */,
+		A3100000000000000000AD0D /* FitPlanUseCase.swift in Sources */,
+		A3100000000000000000AD0B /* FitDraft.swift in Sources */,
+		A3100000000000000000AD09 /* MakeItFitReading.swift in Sources */,
+		A3100000000000000000AD07 /* LifeWeaveStarterHabitRow.swift in Sources */,
+		A3100000000000000000AD05 /* LifeWeaveStarterHabit.swift in Sources */,
+		A3100000000000000000AD03 /* NutritionRecentMeals.swift in Sources */,
+		A3100000000000000000AD01 /* NutritionMealSection.swift in Sources */,
+		A3100000000000000000ACFF /* NutritionMealComposer.swift in Sources */,
+		A3100000000000000000ACFD /* NutritionMealDraft.swift in Sources */,
+		A3100000000000000000ACFB /* NutritionMacros.swift in Sources */,
+		A3100000000000000000ACF9 /* NutritionHealthWrites.swift in Sources */,
+		A3100000000000000000ACF7 /* JournalRecorderSheet.swift in Sources */,
+		A3100000000000000000ACF5 /* JournalMediaAdds.swift in Sources */,
+		A3100000000000000000ACF3 /* JournalTrashView.swift in Sources */,
+		A3100000000000000000ACF1 /* JournalTrash.swift in Sources */,
+		A3100000000000000000ACEF /* JournalLibraryLens.swift in Sources */,
+		A3100000000000000000ACED /* JournalLibraryFilter.swift in Sources */,
+		A3100000000000000000ACEB /* JournalRecallSheets.swift in Sources */,
+		A3100000000000000000ACE9 /* JournalPastDayWriting.swift in Sources */,
+		A3100000000000000000ACE7 /* JournalMonthPicker.swift in Sources */,
+		A3100000000000000000ACE5 /* WelcomeBackContent.swift in Sources */,
+		A3100000000000000000ACE3 /* ReminderPause.swift in Sources */,
+		A3100000000000000000ACE1 /* EasingBack.swift in Sources */,
+		A3100000000000000000ACDF /* HomeOverrunRow.swift in Sources */,
+		A3100000000000000000ACDD /* SleepLastNightCard.swift in Sources */,
+		A3100000000000000000ACDB /* HealthConnectionState.swift in Sources */,
+		A3100000000000000000ACD9 /* HabitLibraryViewModel.swift in Sources */,
+		A3100000000000000000ACD7 /* AddHabitViewModelDraft.swift in Sources */,
+		A3100000000000000000ACD3 /* HabitNameSection.swift in Sources */,
+		A3100000000000000000ACD1 /* HabitEditorTypes.swift in Sources */,
+		A3100000000000000000ACCF /* HabitEditorSections.swift in Sources */,
+		A3100000000000000000ACCD /* HabitEditorForm.swift in Sources */,
+		A3100000000000000000ACCB /* HabitEditorDraftForm.swift in Sources */,
+		A3100000000000000000ACC9 /* HabitEditorDraft.swift in Sources */,
+		A3100000000000000000ACC7 /* TaskFocusTime.swift in Sources */,
+		A3100000000000000000ACC5 /* FocusTimelineBlock.swift in Sources */,
+		A3100000000000000000ACC3 /* FocusPhaseClock.swift in Sources */,
+		A3100000000000000000ACC1 /* FocusActivityLifecycle.swift in Sources */,
+		A3100000000000000000ACBF /* FocusOrigin.swift in Sources */,
+		A3100000000000000000ACBD /* FocusTimeRollup.swift in Sources */,
+		A3100000000000000000ACBB /* EvaSourceReader.swift in Sources */,
+		A3100000000000000000ACB9 /* EvaSourceLine.swift in Sources */,
+		A3100000000000000000ACB7 /* EvaSourceItem.swift in Sources */,
+		A3100000000000000000ACB5 /* EvaContextReceiptSheet.swift in Sources */,
+		A3100000000000000000ACB3 /* EvaMemoryRow.swift in Sources */,
+		A3100000000000000000ACB1 /* EvaMemoryExpiry.swift in Sources */,
+		A3100000000000000000ACAF /* LifeWeaveEvaDataCopy.swift in Sources */,
+		A3100000000000000000ACAD /* EvaDisclosure.swift in Sources */,
+		A3100000000000000000ACAB /* ChatContainerView.swift in Sources */,
+		A3100000000000000000ACA9 /* DayCloseThirdMove.swift in Sources */,
+		A3100000000000000000ACA7 /* DayCloseEveningViews.swift in Sources */,
+		A3100000000000000000ACA5 /* TodaysOpenTasks.swift in Sources */,
+		A3100000000000000000ACA3 /* RitualWindow.swift in Sources */,
+		A3100000000000000000ACA1 /* DayOpenOrder.swift in Sources */,
+		A3100000000000000000AC9F /* DayCloseHeader.swift in Sources */,
+		A3100000000000000000AC9D /* DayCloseFirstTomorrow.swift in Sources */,
+		A3100000000000000000AC9B /* DayCloseStoreMorning.swift in Sources */,
+		A3100000000000000000AC99 /* DayCloseStoreEvening.swift in Sources */,
 		A3100000000000000000AC97 /* HabitRingControls.swift in Sources */,
 		A3100000000000000000AC87 /* EvaWriteClaimDetector.swift in Sources */,
 		A3100000000000000000AC85 /* EvaReturn.swift in Sources */,
@@ -7304,7 +8160,6 @@
 		A3100000000000000000AAD3 /* PlannedSeriesDates.swift in Sources */,
 		A3100000000000000000AACF /* CaptureDismissal.swift in Sources */,
 		A3100000000000000000AAC7 /* InboxCaptureEditorSheet.swift in Sources */,
-		A3100000000000000000AAC5 /* InboxCaptureDayRule.swift in Sources */,
 		A3100000000000000000AAC1 /* PlanReceipt.swift in Sources */,
 		A3100000000000000000AABB /* MoveTaskUseCase.swift in Sources */,
 		A3100000000000000000AAB9 /* MoveTaskCapability.swift in Sources */,
@@ -7347,7 +8202,6 @@
 		A3100000000000000000AA25 /* HomeSetAsideActions.swift in Sources */,
 		A3100000000000000000AA23 /* TrackHabitsTodaySection.swift in Sources */,
 		A3100000000000000000AA21 /* JournalPrivacyPolicy.swift in Sources */,
-		A3100000000000000000AA1F /* HabitSmallVersionToggle.swift in Sources */,
 		A3100000000000000000AA1D /* RecomputeHabitStreaksUseCase.swift in Sources */,
 		A3100000000000000000AA1B /* HomeTaskAgendaProjection.swift in Sources */,
 		A3100000000000000000AA17 /* FocusContinueLater.swift in Sources */,
@@ -7394,7 +8248,6 @@
 		A3100000000000000000A9AF /* HabitDetailCalendarBuilder.swift in Sources */,
 		A3100000000000000000A9AD /* HabitDetailCalendarViews.swift in Sources */,
 		A3100000000000000000A9AB /* HabitBoardGrouping.swift in Sources */,
-		A3100000000000000000A9A9 /* HabitReminderWindowPicker.swift in Sources */,
 		A3100000000000000000A9A7 /* EvaInstallStatusView.swift in Sources */,
 		A3100000000000000000A9A5 /* LLMStoreContainerViews.swift in Sources */,
 		A3100000000000000000A9A3 /* LifeBoardDayCloseMorningViews.swift in Sources */,
@@ -7652,6 +8505,73 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AE6F /* HabitTimeOffTestSupport.swift in Sources */,
+				A3100000000000000000AE6D /* HabitRunStartTests.swift in Sources */,
+				A3100000000000000000AE6B /* HabitPauseTests.swift in Sources */,
+				A3100000000000000000AE69 /* HabitMonthPageTests.swift in Sources */,
+				A3100000000000000000AE67 /* HabitLeadVersionTests.swift in Sources */,
+				A3100000000000000000AE65 /* HabitDayMenuTests.swift in Sources */,
+				A3100000000000000000AE4B /* HabitDaysOffDraftTests.swift in Sources */,
+				A3100000000000000000AE49 /* WeightLogTests.swift in Sources */,
+				A3100000000000000000AE47 /* WeeklyReflectionLinesTests.swift in Sources */,
+				A3100000000000000000AE45 /* WeeklyFlowTests.swift in Sources */,
+				A3100000000000000000AE43 /* WaterLogTests.swift in Sources */,
+				A3100000000000000000AE41 /* TrackerRowLogTests.swift in Sources */,
+				A3100000000000000000AE3F /* WeeklyFlowTestSupport.swift in Sources */,
+				A3100000000000000000AE3D /* RitualTaskFixture.swift in Sources */,
+				A3100000000000000000AE3B /* HabitEditorTestSupport.swift in Sources */,
+				A3100000000000000000AE39 /* TaskEditorFieldParityTests.swift in Sources */,
+				A3100000000000000000AE37 /* TaskEditorChipTests.swift in Sources */,
+				A3100000000000000000AE35 /* TaskCaptureGrammarWave3Tests.swift in Sources */,
+				A3100000000000000000AE33 /* TaskCaptureGrammarWave2Tests.swift in Sources */,
+				A3100000000000000000AE31 /* StarterPackTests.swift in Sources */,
+				A3100000000000000000AE2F /* SlippingDayTests.swift in Sources */,
+				A3100000000000000000AE2D /* SleepNightTests.swift in Sources */,
+				A3100000000000000000AE2B /* SettingsRowInventoryTests.swift in Sources */,
+				A3100000000000000000AE29 /* RoutineShortVersionTests.swift in Sources */,
+				A3100000000000000000AE27 /* RoutineReminderTests.swift in Sources */,
+				A3100000000000000000AE25 /* RoutinePlayerTests.swift in Sources */,
+				A3100000000000000000AE23 /* RitualWindowTests.swift in Sources */,
+				A3100000000000000000AE21 /* RitualCountTests.swift in Sources */,
+				A3100000000000000000AE1F /* ReminderPauseTests.swift in Sources */,
+				A3100000000000000000AE1D /* RecordedLogReloadTests.swift in Sources */,
+				A3100000000000000000AE1B /* PlanPastFocusTests.swift in Sources */,
+				A3100000000000000000AE19 /* PlanOpenTimeDraftTests.swift in Sources */,
+				A3100000000000000000AE17 /* PlanDayTimingTests.swift in Sources */,
+				A3100000000000000000AE15 /* PlanCanvasScaleTests.swift in Sources */,
+				A3100000000000000000AE13 /* NutritionTests.swift in Sources */,
+				A3100000000000000000AE11 /* NotificationActionTableTests.swift in Sources */,
+				A3100000000000000000AE0F /* MoveCountTests.swift in Sources */,
+				A3100000000000000000AE0D /* MoodStoreTests.swift in Sources */,
+				A3100000000000000000AE0B /* MakeItFitTests.swift in Sources */,
+				A3100000000000000000AE09 /* LifeWeaveStepOneAndHabitTests.swift in Sources */,
+				A3100000000000000000AE07 /* KeepOneTests.swift in Sources */,
+				A3100000000000000000AE05 /* JournalVoiceEntryTests.swift in Sources */,
+				A3100000000000000000AE03 /* JournalTrashTests.swift in Sources */,
+				A3100000000000000000AE01 /* JournalLibraryFilterTests.swift in Sources */,
+				A3100000000000000000ADFF /* InboxDateFactsTests.swift in Sources */,
+				A3100000000000000000ADFD /* HealthConnectionStateTests.swift in Sources */,
+				A3100000000000000000ADFB /* HabitWidgetTimelineTests.swift in Sources */,
+				A3100000000000000000ADF9 /* HabitNotificationActionTests.swift in Sources */,
+				A3100000000000000000ADF7 /* HabitFrequencyTests.swift in Sources */,
+				A3100000000000000000ADF5 /* HabitDayAmountTests.swift in Sources */,
+				A3100000000000000000ADF3 /* HabitBoardStableOrderTests.swift in Sources */,
+				A3100000000000000000ADF1 /* GoalProgressTests.swift in Sources */,
+				A3100000000000000000ADEF /* FocusTimingTests.swift in Sources */,
+				A3100000000000000000ADED /* FocusOriginTests.swift in Sources */,
+				A3100000000000000000ADEB /* FocusActualDurationTests.swift in Sources */,
+				A3100000000000000000ADE9 /* FocusActivityStateTests.swift in Sources */,
+				A3100000000000000000ADE7 /* FirstHomeTests.swift in Sources */,
+				A3100000000000000000ADE5 /* FastingTests.swift in Sources */,
+				A3100000000000000000ADE3 /* EveningNotificationBodyTests.swift in Sources */,
+				A3100000000000000000ADE1 /* EvaSourceLineTests.swift in Sources */,
+				A3100000000000000000ADDF /* EvaMemoryExpiryTests.swift in Sources */,
+				A3100000000000000000ADDD /* EvaDisclosureCoverageTests.swift in Sources */,
+				A3100000000000000000ADDB /* DictatedCaptureTests.swift in Sources */,
+				A3100000000000000000ADD9 /* DayOpenOrderTests.swift in Sources */,
+				A3100000000000000000ADD7 /* DayCloseThirdMoveTests.swift in Sources */,
+				A3100000000000000000ADD5 /* DayCloseHeaderTests.swift in Sources */,
+				A3100000000000000000ADD3 /* CaptureSplitterTests.swift in Sources */,
 				A3100000000000000000AC95 /* NoteEditorWidthTests.swift in Sources */,
 				A3100000000000000000AC93 /* EvaWriteClaimDetectorTests.swift in Sources */,
 				A3100000000000000000AC91 /* EvaReturnTests.swift in Sources */,
