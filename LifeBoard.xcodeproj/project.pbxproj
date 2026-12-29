@@ -830,6 +830,7 @@
 		A3100000000000000000AA77 /* JournalEvaGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA76 /* JournalEvaGateTests.swift */; };
 		A3100000000000000000AA79 /* JournalQuestionDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA78 /* JournalQuestionDetectorTests.swift */; };
 		A3100000000000000000AA7B /* JournalCitationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA7A /* JournalCitationTests.swift */; };
+		A3100000000000000000AA7D /* HabitIntervalAnchorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA7C /* HabitIntervalAnchorTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2231,6 +2232,7 @@
 		A3100000000000000000AA76 /* JournalEvaGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalEvaGateTests.swift; path = LifeBoardTests/JournalEvaGateTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA78 /* JournalQuestionDetectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalQuestionDetectorTests.swift; path = LifeBoardTests/JournalQuestionDetectorTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA7A /* JournalCitationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalCitationTests.swift; path = LifeBoardTests/JournalCitationTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA7C /* HabitIntervalAnchorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitIntervalAnchorTests.swift; path = LifeBoardTests/HabitIntervalAnchorTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4302,6 +4304,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AA7C /* HabitIntervalAnchorTests.swift */,
 				A3100000000000000000AA7A /* JournalCitationTests.swift */,
 				A3100000000000000000AA78 /* JournalQuestionDetectorTests.swift */,
 				A3100000000000000000AA76 /* JournalEvaGateTests.swift */,
@@ -6715,6 +6718,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AA7D /* HabitIntervalAnchorTests.swift in Sources */,
 				A3100000000000000000AA7B /* JournalCitationTests.swift in Sources */,
 				A3100000000000000000AA79 /* JournalQuestionDetectorTests.swift in Sources */,
 				A3100000000000000000AA77 /* JournalEvaGateTests.swift in Sources */,

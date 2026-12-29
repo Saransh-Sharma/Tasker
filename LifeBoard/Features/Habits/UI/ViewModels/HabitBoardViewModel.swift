@@ -298,6 +298,7 @@ public final class HabitBoardViewModel: ObservableObject {
                             dayCount: span,
                             currentStreak: row.currentStreak,
                             periodGoal: HabitPeriodGoal(row.targetConfig),
+                            scheduleAnchor: row.scheduleAnchor,
                             calendar: calendar
                         )
                         let metrics = HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)
@@ -363,6 +364,7 @@ public final class HabitBoardViewModel: ObservableObject {
                 dayCount: max(historySpan, viewportColumnCount),
                 currentStreak: row.currentStreak,
                 periodGoal: HabitPeriodGoal(row.targetConfig),
+                scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
             let metrics = HabitBoardPresentationBuilder.metrics(for: historyCells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)

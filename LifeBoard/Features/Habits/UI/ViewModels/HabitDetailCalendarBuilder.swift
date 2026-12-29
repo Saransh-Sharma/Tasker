@@ -24,7 +24,7 @@ enum HabitDetailCalendarBuilder {
         let days = (0..<totalDays).compactMap { offset -> HabitDetailDayCell? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: startDay) else { return nil }
             let dayStart = calendar.startOfDay(for: day)
-            let scheduled = occurs(on: dayStart, cadence: row.cadence, trackingMode: row.trackingMode, calendar: calendar)
+            let scheduled = occurs(on: dayStart, row: row, calendar: calendar)
             let mark = marksByDay[dayStart]
             let state = resolveState(
                 mark: mark,
@@ -308,24 +308,15 @@ enum HabitDetailCalendarBuilder {
 
     private static func occurs(
         on date: Date,
-        cadence: HabitCadenceDraft,
-        trackingMode: HabitTrackingMode,
+        row: HabitLibraryRow,
         calendar: Calendar
     ) -> Bool {
-        switch cadence {
-        case .daily:
+        if row.trackingMode == .lapseOnly, case .weekly(let daysOfWeek, _, _) = row.cadence, daysOfWeek.isEmpty {
             return true
-        case .weekly(let daysOfWeek, _, _):
-            let weekday = calendar.component(.weekday, from: date)
-            if trackingMode == .lapseOnly && daysOfWeek.isEmpty {
-                return true
-            }
-            return daysOfWeek.contains(weekday)
-        case .interval(let days, _, _):
-            let epoch = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-            let offset = calendar.dateComponents([.day], from: epoch, to: calendar.startOfDay(for: date)).day ?? 0
-            return offset.isMultiple(of: max(1, days))
         }
+        return HabitBoardPresentationBuilder.shouldOccur(
+            on: date, cadence: row.cadence, anchor: row.scheduleAnchor, calendar: calendar
+        )
     }
 
     private static func streakDepthMap(

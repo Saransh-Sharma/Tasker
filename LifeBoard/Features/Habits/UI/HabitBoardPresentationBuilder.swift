@@ -34,6 +34,7 @@ enum HabitBoardPresentationBuilder {
         dayCount: Int,
         currentStreak: Int = 0,
         periodGoal: HabitPeriodGoal? = nil,
+        scheduleAnchor: Date? = nil,
         calendar: Calendar = .current
     ) -> [HabitBoardCell] {
         guard dayCount > 0 else { return [] }
@@ -54,8 +55,8 @@ enum HabitBoardPresentationBuilder {
             if isFuture {
                 state = .future
             } else if let mark = marksByDay[dayStart] {
-                state = boardState(for: mark.state, day: dayStart, cadence: cadence, referenceDay: endDay, calendar: calendar)
-            } else if shouldOccur(on: dayStart, cadence: cadence, calendar: calendar) {
+                state = boardState(for: mark.state, day: dayStart, cadence: cadence, scheduleAnchor: scheduleAnchor, referenceDay: endDay, calendar: calendar)
+            } else if shouldOccur(on: dayStart, cadence: cadence, anchor: scheduleAnchor, calendar: calendar) {
                 state = calendar.isDate(dayStart, inSameDayAs: endDay) ? .todayPending : .missed
             } else {
                 state = .bridge(kind: .single, source: .notScheduled)
@@ -206,6 +207,7 @@ enum HabitBoardPresentationBuilder {
         for markState: HabitDayState,
         day: Date,
         cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?,
         referenceDay: Date,
         calendar: Calendar
     ) -> HabitBoardCellState {
@@ -222,16 +224,19 @@ enum HabitBoardPresentationBuilder {
             if day > referenceDay {
                 return .future
             }
-            if shouldOccur(on: day, cadence: cadence, calendar: calendar) {
+            if shouldOccur(on: day, cadence: cadence, anchor: scheduleAnchor, calendar: calendar) {
                 return calendar.isDate(day, inSameDayAs: referenceDay) ? .todayPending : .missed
             }
             return .bridge(kind: .single, source: .notScheduled)
         }
     }
 
+    /// `anchor` is the day the scheduler counts an interval from. Without it
+    /// an "every 3 days" habit is placed on days it was never due.
     static func shouldOccur(
         on date: Date,
         cadence: HabitCadenceDraft,
+        anchor: Date? = nil,
         calendar: Calendar
     ) -> Bool {
         switch cadence {
@@ -241,8 +246,8 @@ enum HabitBoardPresentationBuilder {
             let weekday = calendar.component(.weekday, from: date)
             return daysOfWeek.contains(weekday)
         case .interval(let days, _, _):
-            let epoch = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-            let offset = calendar.dateComponents([.day], from: epoch, to: calendar.startOfDay(for: date)).day ?? 0
+            let firstDay = calendar.startOfDay(for: anchor ?? Date(timeIntervalSinceReferenceDate: 0))
+            let offset = calendar.dateComponents([.day], from: firstDay, to: calendar.startOfDay(for: date)).day ?? 0
             return offset.isMultiple(of: max(1, days))
         }
     }
