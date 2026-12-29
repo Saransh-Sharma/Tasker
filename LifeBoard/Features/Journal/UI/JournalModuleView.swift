@@ -6,7 +6,6 @@ import LocalAuthentication
 import LifeBoardPersistence
 import Observation
 import PhotosUI
-import LifeBoardDomain
 import Speech
 import SwiftUI
 import LifeBoardTranscription
@@ -36,10 +35,7 @@ struct JournalModuleView: View {
     /// Set while the composer is open on the day's facts.
     @State private var factsText: String?
     @State private var startsNewEntry = false
-    /// One receipt for the whole module, shown under the lens picker so it
-    /// appears on the lens where the change was made. A title edited from
-    /// Library or Calendar used to set a receipt that only Today drew, so it
-    /// surfaced later, out of context.
+    /// Mood and title receipts. Saved and deleted entries use the durable one.
     @State private var receipt: JournalReceipt?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var showsMood = false
@@ -79,6 +75,7 @@ struct JournalModuleView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.lifeBoardRootActivity) private var rootActivity
+    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
 
     private let initialText: String?
 
@@ -110,7 +107,7 @@ struct JournalModuleView: View {
                 },
                 // "New entry" marks the first block so the day reads as two
                 // sittings even when they are minutes apart.
-                onSave: { text in await store.saveEntry(text, promptID: startsNewEntry ? JournalEntryGrouping.breakMarker : currentPrompt.id) { showReceipt($0) } }
+                onSave: { text in await store.saveEntry(text, promptID: startsNewEntry ? JournalEntryGrouping.breakMarker : currentPrompt.id, receipts: .shared) }
             )
         }.sheet(isPresented: $showsMood) {
             JournalMoodDialSheet(selectedMood: $mood) { energy, reasons in
@@ -234,14 +231,9 @@ struct JournalModuleView: View {
         )
     }
 
-    /// Whatever ends a receipt also ends its Undo, so recordings it was
-    /// holding go with it, except when Undo itself is what ends it.
-    private func showReceipt(_ value: JournalReceipt?, keepsAudio: Bool = false) {
-        if let receipt, keepsAudio == false { store.purgeHeldAudio(receipt.heldAudio) }
-        if let value {
-            let spoken = ActionReceiptPresentation.announcement(message: value.presentation.message, canUndo: true)
-            AccessibilityNotification.Announcement(spoken).post()
-        }
+    /// One receipt at a time: a new one here ends the durable one.
+    private func showReceipt(_ value: JournalReceipt?) {
+        if value != nil { store.endDurableReceipt(in: .shared) }
         withAnimation(InteractionMotion.sheetRise(reduceMotion: reduceMotion)) {
             receipt = value
         }
@@ -258,12 +250,12 @@ struct JournalModuleView: View {
                 ReceiptBar(
                     receipt.presentation,
                     undo: {
-                        showReceipt(nil, keepsAudio: true)
+                        showReceipt(nil)
                         Task { _ = await receipt.undo() }
                     },
-                    destination: nil,
                     onDismiss: { showReceipt(nil) }
                 )
+                .id(receipt.presentation.id)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -275,14 +267,20 @@ struct JournalModuleView: View {
                     .padding(.bottom, 8)
             }
 
-            switch store.section {
-            case .today: today(palette: palette)
-            case .library: library(palette: palette)
-            case .calendar: calendarLens(palette: palette)
-            case .gallery: JournalMediaGalleryLens(days: store.allDays, palette: palette)
-            case .insights: insights(palette: palette)
+            ZStack {
+                switch store.section {
+                case .today: today(palette: palette)
+                case .library: library(palette: palette)
+                case .calendar: calendarLens(palette: palette)
+                case .gallery: JournalMediaGalleryLens(days: store.allDays, palette: palette)
+                case .insights: insights(palette: palette)
+                }
             }
+            // The shell's inset stops at the navigation stack; clear its chrome here.
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: shellBottomClearance) }
+            .durableReceipt(source: .journal, store: .shared, edge: .top, onUndo: { await store.undo($0, receipts: .shared) }, onEnd: { store.receiptEnded($0) })
         }
+        .onChange(of: DurableReceiptStore.shared.latest(for: .journal)?.id) { _, id in if id != nil { receipt = nil } }
         // Declared as a container, or the workspace identifier is stamped
         // onto whichever lens scroll view comes first and hides its own
         // identifier (the Gallery lens vanished from XCUITest this way).
@@ -301,6 +299,7 @@ struct JournalModuleView: View {
             router?.journalDidUnlock()
             if router?.takeJournalLibraryRequest() == true { store.section = .library }
             await store.load()
+            store.settleReceipts(in: .shared)
             if store.section == .insights { await store.loadReflections(weekContaining: reflectionWeekDate) }
         }
         .onChange(of: store.section) {
@@ -689,7 +688,7 @@ struct JournalModuleView: View {
 
     private func calendarLens(palette: DaypartPalette) -> some View {
         JournalCalendarLens(days: store.allDays, palette: palette, month: $calendarMonth, selectedDayID: $selectedCalendarDayID) { day in
-            journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day) { showReceipt($0) } } })
+            journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day, receipts: .shared) } })
         }
     }
 
@@ -865,7 +864,7 @@ struct JournalModuleView: View {
                     }
                 } else {
                     ForEach(store.days) { day in
-                        journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day) { showReceipt($0) } } })
+                        journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day, receipts: .shared) } })
                     }
                 }
             }
@@ -903,7 +902,7 @@ struct JournalModuleView: View {
                 Task { await store.moveBlock(dayID: day.id, blockID: blockID, offset: offset) }
             },
             onDeleteBlock: { blockID in
-                Task { await store.deleteEntry(dayID: day.id, blockID: blockID) { showReceipt($0) } }
+                Task { await store.deleteEntry(dayID: day.id, blockID: blockID, receipts: .shared) }
             },
             onEditText: { blockID, text in
                 await store.updateBlockText(dayID: day.id, blockID: blockID, text: text)

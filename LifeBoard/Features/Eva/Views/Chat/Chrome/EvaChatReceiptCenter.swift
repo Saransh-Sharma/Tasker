@@ -38,9 +38,6 @@ final class EvaChatReceiptCenter {
     func show(_ receipt: Receipt) {
         settleCurrent()
         current = receipt
-        AccessibilityNotification.Announcement(
-            ActionReceiptPresentation.announcement(message: receipt.message, canUndo: receipt.undo != nil)
-        ).post()
     }
 
     func dismiss() {
@@ -83,6 +80,7 @@ struct EvaChatReceiptSlot: View {
                     destination: nil,
                     onDismiss: { center.dismiss() }
                 )
+                .id(receipt.id)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .accessibilityIdentifier("eva.chat.receipt")
             }

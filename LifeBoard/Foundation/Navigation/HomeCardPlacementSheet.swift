@@ -273,6 +273,8 @@ struct ComposerReceiptView: View {
             },
             onDismiss: onDismiss
         )
+        // A second capture replaces the bar in place; the id makes it news.
+        .id(receipt.id)
         .accessibilityIdentifier("lifeThread.receipt")
     }
 }

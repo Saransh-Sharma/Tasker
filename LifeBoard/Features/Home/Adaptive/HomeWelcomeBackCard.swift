@@ -6,6 +6,7 @@ struct HomeWelcomeBackCard: View {
     let onOpenTask: (UUID) -> Void
     let onDismiss: () -> Void
     @State private var setAsideCount: Int?
+    @State private var receiptID = UUID()
     @State private var isWorking = false
 
     var body: some View {
@@ -28,7 +29,7 @@ struct HomeWelcomeBackCard: View {
             }
             if let setAsideCount {
                 ReceiptBar(
-                    ActionReceiptPresentation(message: setAsideCount == 1
+                    ActionReceiptPresentation(id: receiptID, message: setAsideCount == 1
                         ? String(localized: "1 task set aside")
                         : String(localized: "\(setAsideCount) tasks set aside")),
                     undo: {
@@ -54,6 +55,7 @@ struct HomeWelcomeBackCard: View {
                             let count = older.count
                             if await lifeOSStore.setAside(older) {
                                 Haptic.commit.play()
+                                receiptID = UUID()
                                 setAsideCount = count
                             }
                             isWorking = false

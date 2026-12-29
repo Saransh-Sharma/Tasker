@@ -376,14 +376,6 @@ public struct FoundationShell: View {
             lifeThreadComposerIsFocused = false
             lifeThreadComposer.closeTools()
         }
-        // Sending ends editing, so the keyboard goes away and nothing moves
-        // VoiceOver to the receipt; say what happened once, when it is made.
-        .onChange(of: lifeBoardActionReceipt?.id) { _, id in
-            guard id != nil, let receipt = lifeBoardActionReceipt else { return }
-            AccessibilityNotification.Announcement(
-                ActionReceiptPresentation.announcement(message: receipt.message, canUndo: receipt.canUndo)
-            ).post()
-        }
         // The comfort gate for Metal effects.
         //
         // `MotionPolicy.allowsCustomShaders` has encoded this rule since it was

@@ -90,7 +90,6 @@ struct ReceiptToast: View {
         )
         .padding(.horizontal, 16)
         .onAppear {
-            UIAccessibility.post(notification: .announcement, argument: data.message)
             autoDismissTask?.cancel()
             // Zero means "stays until dismissed" — see `SnackbarData.init`.
             if data.autoDismissSeconds > 0 {

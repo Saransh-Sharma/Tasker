@@ -1,3 +1,4 @@
+import Accessibility
 import LifeBoardTokens
 import SwiftUI
 
@@ -21,12 +22,24 @@ public struct ActionReceiptPresentation: Identifiable, Equatable, Sendable {
         self.detail = detail
     }
 
-    /// What VoiceOver hears when a receipt is created. A receipt usually lands
+    /// What VoiceOver hears when a receipt appears. A receipt usually lands
     /// after the keyboard or a sheet has taken focus away, so nothing moves
-    /// VoiceOver to it; whoever creates it posts this once. Posting from the bar
-    /// itself would repeat it every time a lazy list rebuilt the row.
+    /// VoiceOver to it. `ReceiptBar` posts this itself, once per receipt id;
+    /// hosts must not post it again.
     public static func announcement(message: String, canUndo: Bool) -> String {
         canUndo ? "\(message). Undo available." : message
+    }
+}
+
+/// Which receipts VoiceOver has already heard. A lazy list rebuilds its rows
+/// and a restored screen shows its receipt again; neither is news.
+@MainActor
+public enum ReceiptAnnouncements {
+    private static var announced: Set<UUID> = []
+
+    /// `true` the first time an id is seen.
+    public static func claim(_ id: UUID) -> Bool {
+        announced.insert(id).inserted
     }
 }
 
@@ -83,6 +96,17 @@ public struct ReceiptBar: View {
             .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("lifeboard.receipt")
+            // Not on a changed id: some hosts build a fresh id on every render.
+            // A host that may swap in a receipt with the same words adds `.id`.
+            .onAppear(perform: announce)
+            .onChange(of: presentation.message) { announce() }
+    }
+
+    private func announce() {
+        guard ReceiptAnnouncements.claim(presentation.id) else { return }
+        AccessibilityNotification.Announcement(
+            ActionReceiptPresentation.announcement(message: presentation.message, canUndo: undo != nil)
+        ).post()
     }
 
     @ViewBuilder
@@ -141,9 +165,9 @@ public struct ReceiptBar: View {
                 destination.action()
                 onDismiss()
             }
-            .font(.subheadline.weight(.semibold))
-            .frame(minHeight: 44)
-            .buttonStyle(.borderedProminent)
+            // Sets its own label colour: a host's ambient ink (Home's daypart
+            // ink) drew the system style's label dark on dark.
+            .buttonStyle(.lifeBoardPrimaryCompact)
             .accessibilityIdentifier("lifeboard.receipt.destination")
         }
 
