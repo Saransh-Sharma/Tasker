@@ -90,7 +90,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                         date: date,
                         last14Days: marks,
                         ownership: names,
-                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily()
+                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily(),
+                        scheduleAnchor: scheduleMetadata[habit.id]?.anchorAt
                     )
                 }
 
@@ -166,7 +167,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                         date: date,
                         last14Days: marks,
                         ownership: names,
-                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily()
+                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily(),
+                        scheduleAnchor: scheduleMetadata[habit.id]?.anchorAt
                     )
                 ))
             } catch {
@@ -271,7 +273,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                         date: self.occurrenceDate(occurrence),
                         last14Days: last14Days,
                         ownership: names,
-                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily()
+                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily(),
+                        scheduleAnchor: scheduleMetadata[habit.id]?.anchorAt
                     )
                 }
 
@@ -623,7 +626,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
         date: Date,
         last14Days: [HabitDayMark],
         ownership: [UUID: (lifeAreaName: String?, projectName: String?)],
-        cadence: HabitCadenceDraft
+        cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?
     ) -> HabitOccurrenceSummary {
         let names = ownership[habit.id]
         return HabitOccurrenceSummary(
@@ -650,7 +654,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                 referenceDate: date,
                 calendar: .current
             ),
-            last14Days: last14Days
+            last14Days: last14Days,
+            scheduleAnchor: scheduleAnchor
         )
     }
 

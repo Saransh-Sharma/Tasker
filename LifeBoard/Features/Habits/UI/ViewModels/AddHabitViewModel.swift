@@ -1077,34 +1077,7 @@ public final class HabitDetailViewModel: ObservableObject {
             self.isLoading = false
             self.isCalendarLoading = false
             if let latestRow {
-                let preservedLast14Days = latestRow.last14Days.isEmpty ? self.row.last14Days : latestRow.last14Days
-                self.row = latestRow
-                if latestRow.last14Days.isEmpty {
-                    self.row = HabitLibraryRow(
-                        habitID: latestRow.habitID,
-                        title: latestRow.title,
-                        kind: latestRow.kind,
-                        trackingMode: latestRow.trackingMode,
-                        cadence: latestRow.cadence,
-                        lifeAreaID: latestRow.lifeAreaID,
-                        lifeAreaName: latestRow.lifeAreaName,
-                        projectID: latestRow.projectID,
-                        projectName: latestRow.projectName,
-                        icon: latestRow.icon,
-                        colorHex: latestRow.colorHex,
-                        isPaused: latestRow.isPaused,
-                        isArchived: latestRow.isArchived,
-                        currentStreak: latestRow.currentStreak,
-                        bestStreak: latestRow.bestStreak,
-                        last14Days: preservedLast14Days,
-                        nextDueAt: latestRow.nextDueAt,
-                        lastCompletedAt: latestRow.lastCompletedAt,
-                        reminderWindowStart: latestRow.reminderWindowStart,
-                        reminderWindowEnd: latestRow.reminderWindowEnd,
-                        notes: latestRow.notes,
-                        targetConfig: latestRow.targetConfig
-                    )
-                }
+                self.row = latestRow.keepingHistory(of: self.row)
                 if self.draftRevision == self.savedDraftRevision {
                     self.draft = HabitEditorDraft(row: self.row)
                 }

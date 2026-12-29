@@ -142,6 +142,7 @@ extension HomeViewModel {
             from: row.boardCellsCompact,
             marks: marks,
             cadence: row.cadence,
+            scheduleAnchor: row.scheduleAnchor,
             referenceDate: referenceDate,
             fallbackDayCount: 7
         )
@@ -149,6 +150,7 @@ extension HomeViewModel {
             from: row.boardCellsExpanded,
             marks: marks,
             cadence: row.cadence,
+            scheduleAnchor: row.scheduleAnchor,
             referenceDate: referenceDate,
             fallbackDayCount: 30
         )
@@ -187,7 +189,8 @@ extension HomeViewModel {
             boardCellsCompact: compactCells,
             boardCellsExpanded: expandedCells,
             riskState: riskState,
-            helperText: row.helperText
+            helperText: row.helperText,
+            scheduleAnchor: row.scheduleAnchor
         )
     }
 
@@ -268,6 +271,7 @@ extension HomeViewModel {
         from existingCells: [HabitBoardCell],
         marks: [HabitDayMark],
         cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?,
         referenceDate: Date,
         fallbackDayCount: Int
     ) -> [HabitBoardCell] {
@@ -279,6 +283,7 @@ extension HomeViewModel {
                 cadence: cadence,
                 referenceDate: referenceDate,
                 dayCount: fallbackDayCount,
+                scheduleAnchor: scheduleAnchor,
                 calendar: calendar
             )
         } else {
@@ -295,6 +300,7 @@ extension HomeViewModel {
                         on: day,
                         marksByDay: marksByDay,
                         cadence: cadence,
+                        scheduleAnchor: scheduleAnchor,
                         referenceDay: referenceDay,
                         calendar: calendar
                     ),
@@ -314,6 +320,7 @@ extension HomeViewModel {
         on day: Date,
         marksByDay: [Date: HabitDayMark],
         cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?,
         referenceDay: Date,
         calendar: Calendar
     ) -> HabitBoardCellState {
@@ -336,28 +343,11 @@ extension HomeViewModel {
             }
         }
 
-        if optimisticHabitShouldOccur(on: day, cadence: cadence, calendar: calendar) {
+        if HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: cadence, anchor: scheduleAnchor, calendar: calendar) {
             return calendar.isDate(day, inSameDayAs: referenceDay) ? .todayPending : .missed
         }
 
         return .bridge(kind: .single, source: .notScheduled)
-    }
-
-    func optimisticHabitShouldOccur(
-        on date: Date,
-        cadence: HabitCadenceDraft,
-        calendar: Calendar
-    ) -> Bool {
-        switch cadence {
-        case .daily:
-            return true
-        case .weekly(let daysOfWeek, _, _):
-            return daysOfWeek.contains(calendar.component(.weekday, from: date))
-        case .interval(let days, _, _):
-            let epoch = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-            let offset = calendar.dateComponents([.day], from: epoch, to: calendar.startOfDay(for: date)).day ?? 0
-            return offset.isMultiple(of: max(1, days))
-        }
     }
 
     func classifyOptimisticBridgeKinds(in cells: [HabitBoardCell]) -> [HabitBoardCell] {

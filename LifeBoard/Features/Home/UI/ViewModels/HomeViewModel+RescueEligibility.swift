@@ -99,6 +99,7 @@ extension HomeViewModel {
                 referenceDate: date,
                 dayCount: 7,
                 currentStreak: row.currentStreak,
+                scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
             let expandedCells = HabitBoardPresentationBuilder.buildCells(
@@ -107,6 +108,7 @@ extension HomeViewModel {
                 referenceDate: date,
                 dayCount: 30,
                 currentStreak: row.currentStreak,
+                scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
 
@@ -131,7 +133,8 @@ extension HomeViewModel {
                 boardCellsCompact: compactCells,
                 boardCellsExpanded: expandedCells,
                 riskState: todayMark?.state == .failure ? .broken : .stable,
-                helperText: HabitBoardPresentationBuilder.cadenceLabel(for: row.cadence, calendar: calendar)
+                helperText: HabitBoardPresentationBuilder.cadenceLabel(for: row.cadence, calendar: calendar),
+                scheduleAnchor: row.scheduleAnchor
             )
         }
     }

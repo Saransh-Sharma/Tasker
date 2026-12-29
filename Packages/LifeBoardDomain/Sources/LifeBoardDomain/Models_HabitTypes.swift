@@ -407,10 +407,9 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
     public var icon: HabitIconMetadata?
     public var colorHex: String?
     public var cadence: HabitCadenceDraft
-    public var dueAt: Date?
+    public var dueAt, scheduleAnchor: Date?
     public var state: OccurrenceState
-    public var currentStreak: Int
-    public var bestStreak: Int
+    public var currentStreak, bestStreak: Int
     public var riskState: HabitRiskState
     public var last14Days: [HabitDayMark]
 
@@ -434,7 +433,7 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
         currentStreak: Int = 0,
         bestStreak: Int = 0,
         riskState: HabitRiskState = .stable,
-        last14Days: [HabitDayMark] = []
+        last14Days: [HabitDayMark] = [], scheduleAnchor: Date? = nil
     ) {
         self.habitID = habitID
         self.occurrenceID = occurrenceID
@@ -454,6 +453,7 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
         self.bestStreak = bestStreak
         self.riskState = riskState
         self.last14Days = last14Days
+        self.scheduleAnchor = scheduleAnchor
     }
 }
 

@@ -40,11 +40,56 @@ final class HabitIntervalAnchorTests: XCTestCase {
         XCTAssertEqual(due, [2, 5, 8])
     }
 
-    private func row(anchor: Date?) -> HabitLibraryRow {
+    /// Home's rows are built by other code than the board; both must agree.
+    func testHomeRowAndBoardAgree() async throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        for daysAgo in 0...2 {
+            let anchor = try XCTUnwrap(calendar.date(byAdding: .day, value: -daysAgo, to: today))
+            let board = HabitBoardPresentationBuilder.buildCells(
+                marks: [], cadence: .interval(days: 3), referenceDate: today, dayCount: 7, scheduleAnchor: anchor
+            )
+
+            let summary = HabitOccurrenceSummary(
+                habitID: UUID(), occurrenceID: nil, title: "Water the plants", kind: .positive, trackingMode: .dailyCheckIn,
+                lifeAreaID: UUID(), lifeAreaName: "Home", cadence: .interval(days: 3), scheduleAnchor: anchor
+            )
+            let useCase = BuildHabitHomeProjectionUseCase(
+                getDueHabitsForDateUseCase: GetDueHabitsForDateUseCase(readRepository: HabitBoardHistoryStub(agenda: [summary]))
+            )
+            let due: [HomeHabitRow] = try await withCheckedThrowingContinuation { continuation in
+                useCase.execute(date: today) { continuation.resume(with: $0) }
+            }
+            XCTAssertEqual(due.first?.boardCellsCompact, board, "Due row, anchored \(daysAgo) days ago")
+            XCTAssertEqual(due.first?.scheduleAnchor, anchor)
+
+            let quiet = HomeViewModel.trackingHomeRows(from: [row(anchor: anchor, trackingMode: .lapseOnly)], on: today)
+            XCTAssertEqual(quiet.first?.boardCellsCompact, board, "Quit row, anchored \(daysAgo) days ago")
+        }
+    }
+
+    /// A refresh that brings no days keeps the old ones and the new schedule.
+    func testEditorKeepsTheAnchor() {
+        let marks = [HabitDayMark(date: day(4), state: .success)]
+        let shown = row(anchor: day(1), last14Days: marks)
+
+        let kept = row(anchor: day(2)).keepingHistory(of: shown)
+        XCTAssertEqual(kept.last14Days, marks)
+        XCTAssertEqual(kept.scheduleAnchor, day(2))
+
+        let fresh = row(anchor: day(2), last14Days: [HabitDayMark(date: day(5), state: .skipped)])
+        XCTAssertEqual(fresh.keepingHistory(of: shown), fresh)
+    }
+
+    private func row(
+        anchor: Date?,
+        trackingMode: HabitTrackingMode = .dailyCheckIn,
+        last14Days: [HabitDayMark] = []
+    ) -> HabitLibraryRow {
         HabitLibraryRow(
-            habitID: UUID(), title: "Water the plants", kind: .positive, trackingMode: .dailyCheckIn,
+            habitID: UUID(), title: "Water the plants", kind: .positive, trackingMode: trackingMode,
             cadence: .interval(days: 3), lifeAreaID: UUID(), lifeAreaName: "Home", isPaused: false, isArchived: false,
-            currentStreak: 0, bestStreak: 0, scheduleAnchor: anchor
+            currentStreak: 0, bestStreak: 0, last14Days: last14Days, scheduleAnchor: anchor
         )
     }
 

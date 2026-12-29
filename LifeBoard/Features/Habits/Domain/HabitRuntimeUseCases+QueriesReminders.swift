@@ -140,13 +140,15 @@ public final class BuildHabitHomeProjectionUseCase: @unchecked Sendable {
             marks: summary.last14Days,
             cadence: summary.cadence,
             referenceDate: date,
-            dayCount: 7
+            dayCount: 7,
+            scheduleAnchor: summary.scheduleAnchor
         )
         let expandedCells = HabitBoardPresentationBuilder.buildCells(
             marks: summary.last14Days,
             cadence: summary.cadence,
             referenceDate: date,
-            dayCount: 30
+            dayCount: 30,
+            scheduleAnchor: summary.scheduleAnchor
         )
         let rowState = HabitRuntimeSupport.homeState(for: summary, on: date)
         let calendar = Calendar.current
@@ -176,7 +178,8 @@ public final class BuildHabitHomeProjectionUseCase: @unchecked Sendable {
             boardCellsCompact: compactCells,
             boardCellsExpanded: expandedCells,
             riskState: riskState,
-            helperText: nil
+            helperText: nil,
+            scheduleAnchor: summary.scheduleAnchor
         )
     }
 }

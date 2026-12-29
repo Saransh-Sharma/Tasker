@@ -395,6 +395,7 @@ private struct HabitLibraryCard: View {
             HabitHistoryStripView(
                 marks: row.last14Days,
                 cadence: row.cadence,
+                scheduleAnchor: row.scheduleAnchor,
                 family: HabitColorFamily.family(
                     for: row.colorHex,
                     fallback: row.kind == .positive ? .green : .coral

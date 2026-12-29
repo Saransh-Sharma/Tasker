@@ -7,10 +7,12 @@ import XCTest
 final class HabitBoardHistoryStub: HabitRuntimeReadRepositoryProtocol {
     private let rows: [HabitLibraryRow]
     private let marks: [UUID: [HabitDayMark]]
+    private let agenda: [HabitOccurrenceSummary]
 
-    init(rows: [HabitLibraryRow], marks: [UUID: [HabitDayMark]]) {
+    init(rows: [HabitLibraryRow] = [], marks: [UUID: [HabitDayMark]] = [:], agenda: [HabitOccurrenceSummary] = []) {
         self.rows = rows
         self.marks = marks
+        self.agenda = agenda
     }
 
     @MainActor
@@ -23,7 +25,7 @@ final class HabitBoardHistoryStub: HabitRuntimeReadRepositoryProtocol {
     }
 
     func fetchAgendaHabits(for date: Date, completion: @escaping @Sendable (Result<[HabitOccurrenceSummary], Error>) -> Void) {
-        completion(.success([]))
+        completion(.success(agenda))
     }
 
     func fetchHistory(
