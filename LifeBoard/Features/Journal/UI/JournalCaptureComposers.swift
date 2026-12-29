@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Journal's two capture surfaces.
 //
@@ -58,7 +59,8 @@ struct JournalTextComposer: View {
         .task(id: text) {
             do {
                 try await Task.sleep(for: .milliseconds(250))
-                guard committed == false else { return }
+                // Not during a save: a late draft would outlive the entry.
+                guard committed == false, isCommitting == false else { return }
                 onDraftChanged(text, text.count)
             } catch {
                 return
@@ -70,10 +72,19 @@ struct JournalTextComposer: View {
         }
     }
 
+    private var isCommitting: Bool {
+        if case .running = commitPhase { return true }
+        return false
+    }
+
     private func commit() {
         guard case .running = commitPhase else {
             commitPhase = .running(progress: nil)
+            // Leaving the field hands over a word still being composed; the
+            // words are read after that.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             Task {
+                try? await Task.sleep(for: JournalPageWriter.inputSettle)
                 if await onSave(text) {
                     // Only now. Setting `committed` before the await would
                     // discard the draft on a failed save and lose the entry.

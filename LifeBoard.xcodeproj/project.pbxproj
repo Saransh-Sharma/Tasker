@@ -811,6 +811,15 @@
 		A3100000000000000000AC3B /* InsightWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC3A /* InsightWindow.swift */; };
 		A3100000000000000000AC3D /* InsightsRecordHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC3C /* InsightsRecordHistory.swift */; };
 		A3100000000000000000AC3F /* InsightsOverviewHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC3E /* InsightsOverviewHero.swift */; };
+		A3100000000000000000AC49 /* JournalDayCardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC48 /* JournalDayCardState.swift */; };
+		A3100000000000000000AC4B /* JournalDayEntries.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC4A /* JournalDayEntries.swift */; };
+		A3100000000000000000AC4D /* JournalDayMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC4C /* JournalDayMenu.swift */; };
+		A3100000000000000000AC4F /* JournalLensBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC4E /* JournalLensBar.swift */; };
+		A3100000000000000000AC51 /* JournalPageWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC50 /* JournalPageWriter.swift */; };
+		A3100000000000000000AC53 /* JournalPromptsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC52 /* JournalPromptsSheet.swift */; };
+		A3100000000000000000AC55 /* JournalQuickMood.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC54 /* JournalQuickMood.swift */; };
+		A3100000000000000000AC57 /* JournalStoreCheckIns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC56 /* JournalStoreCheckIns.swift */; };
+		A3100000000000000000AC59 /* JournalTodayLens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC58 /* JournalTodayLens.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -1056,6 +1065,12 @@
 		A3100000000000000000AC43 /* InsightsWhyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC42 /* InsightsWhyTests.swift */; };
 		A3100000000000000000AC45 /* InsightsWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC44 /* InsightsWindowTests.swift */; };
 		A3100000000000000000AC47 /* InsightsTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC46 /* InsightsTestSupport.swift */; };
+		A3100000000000000000AC5B /* JournalDayCardStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC5A /* JournalDayCardStateTests.swift */; };
+		A3100000000000000000AC5D /* JournalDayMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC5C /* JournalDayMenuTests.swift */; };
+		A3100000000000000000AC5F /* JournalPageWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC5E /* JournalPageWriterTests.swift */; };
+		A3100000000000000000AC61 /* JournalPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC60 /* JournalPromptTests.swift */; };
+		A3100000000000000000AC63 /* JournalQuickMoodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC62 /* JournalQuickMoodTests.swift */; };
+		A3100000000000000000AC65 /* JournalTestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC64 /* JournalTestStore.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2436,6 +2451,15 @@
 		A3100000000000000000AC3A /* InsightWindow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightWindow.swift; path = LifeBoard/Foundation/Insights/Window/InsightWindow.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC3C /* InsightsRecordHistory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsRecordHistory.swift; path = LifeBoard/Foundation/Insights/Window/InsightsRecordHistory.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC3E /* InsightsOverviewHero.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsOverviewHero.swift; path = LifeBoard/Foundation/Navigation/InsightsOverviewHero.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC48 /* JournalDayCardState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDayCardState.swift; path = LifeBoard/Features/Journal/UI/JournalDayCardState.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC4A /* JournalDayEntries.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDayEntries.swift; path = LifeBoard/Features/Journal/UI/JournalDayEntries.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC4C /* JournalDayMenu.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDayMenu.swift; path = LifeBoard/Features/Journal/UI/JournalDayMenu.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC4E /* JournalLensBar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalLensBar.swift; path = LifeBoard/Features/Journal/UI/JournalLensBar.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC50 /* JournalPageWriter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPageWriter.swift; path = LifeBoard/Features/Journal/UI/JournalPageWriter.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC52 /* JournalPromptsSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPromptsSheet.swift; path = LifeBoard/Features/Journal/UI/JournalPromptsSheet.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC54 /* JournalQuickMood.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalQuickMood.swift; path = LifeBoard/Features/Journal/UI/JournalQuickMood.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC56 /* JournalStoreCheckIns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalStoreCheckIns.swift; path = LifeBoard/Features/Journal/UI/JournalStoreCheckIns.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC58 /* JournalTodayLens.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTodayLens.swift; path = LifeBoard/Features/Journal/UI/JournalTodayLens.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2681,6 +2705,12 @@
 		A3100000000000000000AC42 /* InsightsWhyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsWhyTests.swift; path = LifeBoardTests/InsightsWhyTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC44 /* InsightsWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsWindowTests.swift; path = LifeBoardTests/InsightsWindowTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC46 /* InsightsTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsTestSupport.swift; path = LifeBoardTests/TestSupport/InsightsTestSupport.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC5A /* JournalDayCardStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDayCardStateTests.swift; path = LifeBoardTests/JournalDayCardStateTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC5C /* JournalDayMenuTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDayMenuTests.swift; path = LifeBoardTests/JournalDayMenuTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC5E /* JournalPageWriterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPageWriterTests.swift; path = LifeBoardTests/JournalPageWriterTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC60 /* JournalPromptTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalPromptTests.swift; path = LifeBoardTests/JournalPromptTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC62 /* JournalQuickMoodTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalQuickMoodTests.swift; path = LifeBoardTests/JournalQuickMoodTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC64 /* JournalTestStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalTestStore.swift; path = LifeBoardTests/TestSupport/JournalTestStore.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4623,6 +4653,15 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AC58 /* JournalTodayLens.swift */,
+				A3100000000000000000AC56 /* JournalStoreCheckIns.swift */,
+				A3100000000000000000AC54 /* JournalQuickMood.swift */,
+				A3100000000000000000AC52 /* JournalPromptsSheet.swift */,
+				A3100000000000000000AC50 /* JournalPageWriter.swift */,
+				A3100000000000000000AC4E /* JournalLensBar.swift */,
+				A3100000000000000000AC4C /* JournalDayMenu.swift */,
+				A3100000000000000000AC4A /* JournalDayEntries.swift */,
+				A3100000000000000000AC48 /* JournalDayCardState.swift */,
 				A3100000000000000000AC3E /* InsightsOverviewHero.swift */,
 				A3100000000000000000AC3C /* InsightsRecordHistory.swift */,
 				A3100000000000000000AC3A /* InsightWindow.swift */,
@@ -4868,6 +4907,12 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AC64 /* JournalTestStore.swift */,
+				A3100000000000000000AC62 /* JournalQuickMoodTests.swift */,
+				A3100000000000000000AC60 /* JournalPromptTests.swift */,
+				A3100000000000000000AC5E /* JournalPageWriterTests.swift */,
+				A3100000000000000000AC5C /* JournalDayMenuTests.swift */,
+				A3100000000000000000AC5A /* JournalDayCardStateTests.swift */,
 				A3100000000000000000AC46 /* InsightsTestSupport.swift */,
 				A3100000000000000000AC44 /* InsightsWindowTests.swift */,
 				A3100000000000000000AC42 /* InsightsWhyTests.swift */,
@@ -7051,6 +7096,15 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AC59 /* JournalTodayLens.swift in Sources */,
+		A3100000000000000000AC57 /* JournalStoreCheckIns.swift in Sources */,
+		A3100000000000000000AC55 /* JournalQuickMood.swift in Sources */,
+		A3100000000000000000AC53 /* JournalPromptsSheet.swift in Sources */,
+		A3100000000000000000AC51 /* JournalPageWriter.swift in Sources */,
+		A3100000000000000000AC4F /* JournalLensBar.swift in Sources */,
+		A3100000000000000000AC4D /* JournalDayMenu.swift in Sources */,
+		A3100000000000000000AC4B /* JournalDayEntries.swift in Sources */,
+		A3100000000000000000AC49 /* JournalDayCardState.swift in Sources */,
 		A3100000000000000000AC3F /* InsightsOverviewHero.swift in Sources */,
 		A3100000000000000000AC3D /* InsightsRecordHistory.swift in Sources */,
 		A3100000000000000000AC3B /* InsightWindow.swift in Sources */,
@@ -7505,6 +7559,12 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AC65 /* JournalTestStore.swift in Sources */,
+				A3100000000000000000AC63 /* JournalQuickMoodTests.swift in Sources */,
+				A3100000000000000000AC61 /* JournalPromptTests.swift in Sources */,
+				A3100000000000000000AC5F /* JournalPageWriterTests.swift in Sources */,
+				A3100000000000000000AC5D /* JournalDayMenuTests.swift in Sources */,
+				A3100000000000000000AC5B /* JournalDayCardStateTests.swift in Sources */,
 				A3100000000000000000AC47 /* InsightsTestSupport.swift in Sources */,
 				A3100000000000000000AC45 /* InsightsWindowTests.swift in Sources */,
 				A3100000000000000000AC43 /* InsightsWhyTests.swift in Sources */,

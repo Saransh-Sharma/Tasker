@@ -32,22 +32,15 @@ struct JournalModuleView: View {
     let router: AppRouter?
     let reflectionWeekDate: Date
     @State private var showsTextComposer = false
-    /// Set while the composer is open on the day's facts.
-    @State private var factsText: String?
-    @State private var startsNewEntry = false
     /// Mood and title receipts. Saved and deleted entries use the durable one.
     @State private var receipt: JournalReceipt?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @State private var showsMood = false
-    @State private var mood: JournalMood = .none
     @State private var calendarMonth = Date()
     @State private var selectedCalendarDayID: UUID?
-    @State private var showsPrompts = false
-    /// Set when a prompt is chosen; the composer opens once the prompt sheet
-    /// has actually finished dismissing, not after a guessed delay.
-    @State private var opensComposerAfterPrompts = false
-    @State private var chosenPrompt: JournalPrompt?
     @State private var photoSelection: [PhotosPickerItem] = []
+    @State private var showsPhotoPicker = false
+    /// The day a photo or recording is for; `nil` means today.
+    @State private var mediaDayID: UUID?
     @State private var showsRecorder = false
     @State private var showsVoiceSearch = false
     @State var showsPrivacy = false
@@ -98,41 +91,18 @@ struct JournalModuleView: View {
     var body: some View {
         let palette = DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme)
         let surface = AnyView(journalSurface(palette: palette))
-        let captureSheets = AnyView(surface.sheet(isPresented: $showsTextComposer, onDismiss: { startsNewEntry = false; chosenPrompt = nil; factsText = nil }) {
+        let captureSheets = AnyView(surface.sheet(isPresented: $showsTextComposer) {
             JournalTextComposer(
                 prompt: currentPrompt,
-                initialText: initialText ?? factsText ?? store.draft?.text ?? "",
+                initialText: initialText ?? store.draft?.text ?? "",
                 onDraftChanged: { text, editPosition in
                     Task { await store.saveDraftText(text, promptID: currentPrompt.id, editPosition: editPosition) }
                 },
-                // "New entry" marks the first block so the day reads as two
-                // sittings even when they are minutes apart.
-                onSave: { text in await store.saveEntry(text, promptID: startsNewEntry ? JournalEntryGrouping.breakMarker : currentPrompt.id, receipts: .shared) }
+                onSave: { text in await store.saveEntry(text, promptID: currentPrompt.id, receipts: .shared) }
             )
-        }.sheet(isPresented: $showsMood) {
-            JournalMoodDialSheet(selectedMood: $mood) { energy, reasons in
-                Task {
-                    // Persistence first: the haptic and the receipt wait
-                    // for the check-in to reach disk.
-                    guard let entry = await store.appendMood(mood, energy: energy, reasons: reasons) else {
-                        Haptic.fail.play()
-                        return
-                    }
-                    Haptic.commit.play()
-                    showReceipt(JournalReceipt(message: ReceiptCopy.moodSaved) {
-                        await store.undoMood(entry)
-                    })
-                }
-            }
-        }.sheet(isPresented: $showsPrompts, onDismiss: {
-            guard opensComposerAfterPrompts else { return }
-            opensComposerAfterPrompts = false
-            showsTextComposer = true
-        }) {
-            promptsSheet
         }.sheet(isPresented: $showsRecorder) {
             JournalAudioCapture { path, duration, transcription in
-                await store.appendAudio(relativePath: path, duration: duration, transcription: transcription)
+                await store.addAudio(relativePath: path, duration: duration, transcription: transcription, to: mediaDayID)
             } onTranscription: { path, transcription in
                 await store.updateAudioTranscription(relativePath: path, text: transcription)
             } onDiscard: { path in
@@ -147,7 +117,7 @@ struct JournalModuleView: View {
                 }
                 return true
             }
-        })
+        }.photosPicker(isPresented: $showsPhotoPicker, selection: $photoSelection, maxSelectionCount: 5, matching: .images))
         let auxiliarySheets = AnyView(captureSheets.sheet(isPresented: $showsPrivacy) {
             JournalPrivacySettingsView(
                 controller: privacy,
@@ -220,17 +190,6 @@ struct JournalModuleView: View {
         } message: { Text(store.errorMessage ?? "") }
     }
 
-    private var sectionPicker: some View {
-        LensPicker(
-            "Journal section",
-            selection: $store.section,
-            values: JournalStore.Section.allCases,
-            identifierPrefix: "journal.section",
-            title: \.title,
-            identifier: \.rawValue
-        )
-    }
-
     /// One receipt at a time: a new one here ends the durable one.
     private func showReceipt(_ value: JournalReceipt?) {
         if value != nil { store.endDurableReceipt(in: .shared) }
@@ -241,10 +200,9 @@ struct JournalModuleView: View {
 
     private func journalSurface(palette: DaypartPalette) -> some View {
         VStack(spacing: 0) {
-            sectionPicker
+            JournalLensBar(selection: $store.section)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .featureHeaderArtwork(.journal, enabled: privacy.state == .unlocked)
 
             if let receipt {
                 ReceiptBar(
@@ -336,16 +294,18 @@ struct JournalModuleView: View {
             router?.journalDidLock()
         }
         .onChange(of: photoSelection) { _, items in
+            guard items.isEmpty == false else { return }
+            let dayID = mediaDayID
             Task {
                 var payloads: [Data] = []
                 do {
                     for item in items {
                         if let data = try await item.loadTransferable(type: Data.self) { payloads.append(data) }
                     }
-                    await store.appendPhotos(payloads)
+                    await store.addPhotos(payloads, to: dayID)
                 } catch {
                     store.reportProblem(String(localized: "Couldn’t add photo. It may still be downloading from iCloud.")) {
-                        await store.appendPhotos(payloads)
+                        await store.addPhotos(payloads, to: dayID)
                     }
                 }
                 photoSelection = []
@@ -650,151 +610,44 @@ struct JournalModuleView: View {
     }
 
     private var currentPrompt: JournalPrompt {
-        chosenPrompt ?? .contextual(daypart: preferences.resolvedDaypart(), hasEntry: store.today?.blocks.isEmpty == false)
-    }
-
-    /// The prompt library, by intent. Choosing one opens the composer with it;
-    /// the block keeps the prompt's id.
-    private var promptsSheet: some View {
-        NavigationStack {
-            List {
-                ForEach(JournalPromptLibrary.sets) { set in
-                    Section {
-                        ForEach(set.prompts) { prompt in
-                            Button {
-                                chosenPrompt = prompt
-                                opensComposerAfterPrompts = true
-                                showsPrompts = false
-                            } label: {
-                                Text(prompt.title).font(.body)
-                                    .frame(minHeight: 44, alignment: .leading)
-                            }
-                            .accessibilityIdentifier("journal.prompts.\(prompt.id)")
-                        }
-                    } header: {
-                        Label(set.title, systemImage: set.systemImage)
-                    }
-                }
-            }
-            .navigationTitle("Prompts")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { showsPrompts = false }.keyboardShortcut(.cancelAction) }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .accessibilityIdentifier("journal.prompts.sheet")
+        .contextual(daypart: preferences.resolvedDaypart(), hasEntry: store.today?.blocks.isEmpty == false)
     }
 
     private func calendarLens(palette: DaypartPalette) -> some View {
         JournalCalendarLens(days: store.allDays, palette: palette, month: $calendarMonth, selectedDayID: $selectedCalendarDayID) { day in
-            journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day, receipts: .shared) } })
+            JournalDayCard(day: day, palette: palette, actions: dayActions(day))
         }
     }
 
     private func today(palette: DaypartPalette) -> some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                journalHero(palette: palette)
-                captureActions(palette: palette)
-                if store.draft == nil, store.today?.blocks.isEmpty != false {
-                    JournalDayFactsSection { factsText = $0; showsTextComposer = true }
+        JournalTodayLens(
+            store: store,
+            palette: palette,
+            dailyPrompt: .contextual(daypart: preferences.resolvedDaypart(), hasEntry: false),
+            actions: dayActions,
+            onAddPhoto: { addPhoto(to: nil) },
+            onAddRecording: { addRecording(to: nil) },
+            onOpenDay: { day in
+                // Travels to the day rather than cutting to another lens.
+                Haptic.pick.play()
+                withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
+                    calendarMonth = day.day
+                    selectedCalendarDayID = day.id
+                    store.section = .calendar
                 }
-                JournalOnThisDayRow(matches: JournalOnThisDay.matches(in: store.allDays), palette: palette) { day in
-                    // Travels to the day rather than cutting to another lens.
-                    Haptic.pick.play()
-                    withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                        calendarMonth = day.day
-                        selectedCalendarDayID = day.id
-                        store.section = .calendar
-                    }
-                }
-                if let today = store.today, !today.blocks.isEmpty {
-                    journalDayCard(today, palette: palette, onDelete: nil)
-                } else {
-                    Text("No entry today")
-                        .font(.subheadline)
-                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
-                        .padding(.top, 8)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 30)
-        }
-        .scrollDismissesKeyboard(.interactively)
+            },
+            showReceipt: showReceipt
+        )
     }
 
-    private func journalHero(palette: DaypartPalette) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(palette.color(for: .foregroundSecondary))
-                    Text(currentPrompt.title)
-                        .font(.title2.weight(.semibold))
-                }
-                Spacer()
-                if let mood = store.today?.latestMood, mood != .none {
-                    Image(mood.largeAssetName).resizable().scaledToFit().frame(width: 72, height: 72)
-                        .accessibilityLabel("\(mood.displayName) mood")
-                }
-            }
-            Button { showsTextComposer = true } label: {
-                Text(store.draft == nil ? (store.today == nil ? "Start writing" : "Add more") : "Continue draft")
-                    .foregroundStyle(Color(SemanticColorTokens.foundationSurfaceSolid))
-            }
-                .buttonStyle(.lifeBoardPrimaryCompact)
-                .tint(palette.color(for: .foreground))
-        }
-        .padding(20)
-        .lifeBoardPaperCard()
+    private func addPhoto(to dayID: UUID?) {
+        mediaDayID = dayID
+        showsPhotoPicker = true
     }
 
-    /// One row when the chips fit at their natural width; otherwise a
-    /// wrapping grid, so no chip truncates on a narrow iPhone or at large
-    /// text sizes.
-    private func captureActions(palette: DaypartPalette) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                captureActionItems(palette: palette)
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 12)], spacing: 12) {
-                captureActionItems(palette: palette)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func captureActionItems(palette: DaypartPalette) -> some View {
-        captureAction("Mood", symbol: "face.smiling") { showsMood = true }
-        captureAction("Prompts", symbol: "text.quote") { showsPrompts = true }
-            .accessibilityIdentifier("journal.prompts.open")
-        if store.today?.blocks.isEmpty == false {
-            captureAction("New entry", symbol: "text.append") {
-                startsNewEntry = true
-                showsTextComposer = true
-            }
-            .accessibilityIdentifier("journal.day.newEntry")
-        }
-        captureAction("Voice", symbol: "waveform") { showsRecorder = true }
-        PhotosPicker(selection: $photoSelection, maxSelectionCount: 5, matching: .images) {
-            Label("Photo", systemImage: "photo")
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.lifeBoardChip)
-        .tint(palette.color(for: .foreground))
-    }
-
-    private func captureAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-            .buttonStyle(.lifeBoardChip)
+    private func addRecording(to dayID: UUID?) {
+        mediaDayID = dayID
+        showsRecorder = true
     }
 
     private func library(palette: DaypartPalette) -> some View {
@@ -864,7 +717,7 @@ struct JournalModuleView: View {
                     }
                 } else {
                     ForEach(store.days) { day in
-                        journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day, receipts: .shared) } })
+                        JournalDayCard(day: day, palette: palette, actions: dayActions(day))
                     }
                 }
             }
@@ -884,57 +737,54 @@ struct JournalModuleView: View {
         store.hasActiveFilters ? String(localized: "On") + ". " + filterSummary : String(localized: "Off")
     }
 
-    private func journalDayCard(
-        _ day: JournalDayValue,
-        palette: DaypartPalette,
-        onDelete: (() -> Void)?
-    ) -> some View {
-        JournalDayCard(
-            day: day,
-            palette: palette,
-            onStar: { Task { await store.toggleStar(day) } },
-            onDelete: onDelete,
-            onEditPhoto: { media in
+    private func dayActions(_ day: JournalDayValue) -> JournalDayActions {
+        JournalDayActions(
+            star: { Task { await store.toggleStar(day) } },
+            delete: { Task { await store.deleteDay(day, receipts: .shared) } },
+            addPhoto: { addPhoto(to: day.id) },
+            addRecording: { addRecording(to: day.id) },
+            editPhoto: { media in
                 guard let payload = media.payload else { return }
                 photoEditRequest = .init(dayID: day.id, mediaID: media.id, payload: payload)
             },
-            onMoveBlock: { blockID, offset in
+            moveBlock: { blockID, offset in
                 Task { await store.moveBlock(dayID: day.id, blockID: blockID, offset: offset) }
             },
-            onDeleteBlock: { blockID in
+            deleteBlock: { blockID in
                 Task { await store.deleteEntry(dayID: day.id, blockID: blockID, receipts: .shared) }
             },
-            onEditText: { blockID, text in
+            editText: { blockID, text in
                 await store.updateBlockText(dayID: day.id, blockID: blockID, text: text)
             },
-            onSetAIExclusion: V2FeatureFlags.journalParityV1Enabled
+            editTitle: { title in await saveTitle(title, for: day) },
+            setAIExclusion: V2FeatureFlags.journalParityV1Enabled
                 ? { exclusion in Task { await store.setAIExclusion(exclusion, for: day) } }
                 : nil,
-            onAskEva: router.map { router in
+            askEva: router.map { router in
                 {
                     router.presentEva(
                         context: EvaLaunchContext(kind: .journalDay, recordIDs: [day.id], date: day.day, summary: day.summary),
                         prompt: nil
                     )
                 }
-            },
-            onEditTitle: { title in
-                let previous = day.summary ?? ""
-                let dayID = day.id
-                let saved = await store.setTitle(title, for: day)
-                if saved {
-                    Haptic.commit.play()
-                    showReceipt(JournalReceipt(message: ReceiptCopy.journalTitle(cleared: title.isEmpty)) {
-                        // Today's record may not be in `allDays` yet on the
-                        // first save of the day; `today` is the freshest copy.
-                        let current = store.today?.id == dayID ? store.today : store.allDays.first(where: { $0.id == dayID })
-                        guard let current else { return false }
-                        return await store.setTitle(previous, for: current)
-                    })
-                }
-                return saved
             }
         )
+    }
+
+    private func saveTitle(_ title: String, for day: JournalDayValue) async -> Bool {
+        let previous = day.summary ?? ""
+        guard await store.setTitle(title, for: currentDay(day.id) ?? day) else { return false }
+        Haptic.commit.play()
+        showReceipt(JournalReceipt(message: ReceiptCopy.journalTitle(cleared: title.isEmpty)) {
+            guard let current = currentDay(day.id) else { return false }
+            return await store.setTitle(previous, for: current)
+        })
+        return true
+    }
+
+    /// Today's record may not be in `allDays` yet on the first save of the day.
+    private func currentDay(_ id: UUID) -> JournalDayValue? {
+        store.today?.id == id ? store.today : store.allDays.first(where: { $0.id == id })
     }
 
     @ViewBuilder

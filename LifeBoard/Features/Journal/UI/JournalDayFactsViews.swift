@@ -10,47 +10,48 @@ extension EnvironmentValues {
     @Entry var journalDayFacts: JournalDayFactsCapability? = nil
 }
 
-/// The day's facts, loaded where they are shown. Empty until there are some.
-struct JournalDayFactsSection: View {
-    let onWrite: (String) -> Void
-    @State private var facts = JournalDayFacts()
-    @Environment(\.journalDayFacts) private var source
-    @Environment(\.lifeBoardRootActivity) private var rootActivity
+/// The day's facts, beside the writing rather than replaced by it. Tapping one
+/// puts it on the page; a faint chip marks it as used.
+struct JournalDayFactsBlock: View {
+    let display: JournalDayCardState.FactsDisplay
+    let used: Set<JournalDayFactKind>
+    let onAdd: (JournalDayFact) -> Void
 
     var body: some View {
-        // Loads again when the tab comes back: the day has moved on.
-        VStack(spacing: 0) {
-            if facts.isEmpty == false {
-                JournalDayFactsCard(facts: facts) { onWrite(facts.entryText) }
+        switch display {
+        case .hidden:
+            EmptyView()
+        case .open(let facts):
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Today")
+                    .lifeboardFont(.meta)
+                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    .accessibilityAddTraits(.isHeader)
+                OptionFlow(spacing: 8) {
+                    ForEach(facts) { fact in
+                        chip(fact, isUsed: used.contains(fact.kind))
+                    }
+                }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("journal.dayFacts")
+        case .folded(let counts):
+            Text(counts)
+                .lifeboardFont(.support)
+                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("journal.dayFacts.folded")
         }
-        .task(id: rootActivity) { facts = await source?.load() ?? JournalDayFacts() }
     }
-}
 
-struct JournalDayFactsCard: View {
-    let facts: JournalDayFacts
-    let onWrite: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Today so far").lifeboardFont(.bodyStrong)
-            ForEach(facts.lines) { line in
-                Label(line.text, systemImage: line.symbol)
-                    .lifeboardFont(.support)
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Button("Start with this", action: onWrite)
-                .buttonStyle(.lifeBoardChip)
-                .frame(minHeight: 44)
-                .accessibilityHint("Opens the editor with these lines ready to edit")
-                .accessibilityIdentifier("journal.dayFacts.write")
+    private func chip(_ fact: JournalDayFact, isUsed: Bool) -> some View {
+        Button { onAdd(fact) } label: {
+            Label(fact.count, systemImage: fact.symbol)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lifeBoardPaperCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("journal.dayFacts")
+        .buttonStyle(.lifeBoardChip)
+        .disabled(isUsed)
+        .accessibilityValue(isUsed ? String(localized: "Added") : "")
+        .accessibilityHint(isUsed ? "" : String(localized: "Adds it to your entry"))
+        .accessibilityIdentifier("journal.dayFacts.\(fact.kind.rawValue)")
     }
 }

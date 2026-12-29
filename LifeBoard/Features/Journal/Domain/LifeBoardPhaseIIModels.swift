@@ -785,13 +785,13 @@ public struct JournalPrompt: Identifiable, Codable, Hashable, Sendable {
         }
         switch daypart {
         case .morning:
-            return Self(id: "morning", title: String(localized: "What matters most today?"), supportiveCopy: String(localized: "One thing."))
+            return Self(id: "morning", title: String(localized: "What has to happen today?"), supportiveCopy: String(localized: "One, not the list."))
         case .afternoon:
-            return Self(id: "afternoon", title: String(localized: "What’s on your mind?"), supportiveCopy: String(localized: "Name it."))
+            return Self(id: "afternoon", title: String(localized: "Who did you talk to?"), supportiveCopy: String(localized: "A name is enough."))
         case .evening:
-            return Self(id: "evening", title: String(localized: "What stayed with you today?"), supportiveCopy: String(localized: "What stood out."))
+            return Self(id: "evening", title: String(localized: "What do you want to remember about today?"), supportiveCopy: String(localized: "What stood out.")) // copy:allow(length) approved prompt
         case .night:
-            return Self(id: "night", title: String(localized: "What can wait until tomorrow?"), supportiveCopy: String(localized: "It can wait."))
+            return Self(id: "night", title: String(localized: "What’s one thing for tomorrow?"), supportiveCopy: String(localized: "A sentence, not a plan."))
         }
     }
 }

@@ -115,11 +115,16 @@ enum JournalBlockTextEdit {
         return updated
     }
 
+    /// A new entry reads the clock twice, so its two dates differ by a hair.
+    static func isEdited(_ block: JournalBlockValue) -> Bool {
+        block.kind == .text && block.updatedAt.timeIntervalSince(block.createdAt) > 0.5
+    }
+
     /// "9:41 AM", or "9:41 AM · edited" once the words changed after writing —
     /// a journal should not quietly rewrite its own history.
     static func timestampLabel(for block: JournalBlockValue) -> String {
         let time = block.createdAt.formatted(date: .omitted, time: .shortened)
-        return block.updatedAt > block.createdAt && block.kind == .text
+        return isEdited(block)
             ? "\(time) · edited"
             : time
     }

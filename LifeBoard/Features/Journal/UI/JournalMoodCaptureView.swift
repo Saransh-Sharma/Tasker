@@ -144,7 +144,7 @@ struct JournalMoodCaptureView: View {
         let palette = DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme)
 
         ComposerScaffold(
-            title: stage == .mood ? String(localized: "How are you?") : String(localized: "Energy"),
+            title: stage == .mood ? String(localized: "Mood") : String(localized: "Energy"),
             titleDisplayMode: .inline,
             identifier: "journalParity.moodCapture",
             contentFit: .filling,
