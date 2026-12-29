@@ -399,6 +399,9 @@ struct HabitBoardScreen: View {
             viewModel.configureViewport(columnCount: layoutMetrics.visibleColumns, historySpan: layoutMetrics.historySpan)
             viewModel.loadIfNeeded()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .homeHabitMutation)) { _ in
+            if viewModel.hasLoadedOnce { viewModel.refresh() }
+        }
         .onChange(of: mode) { _, newValue in
             if newValue == .graph { viewModel.loadGraphIfNeeded() }
         }
@@ -569,7 +572,9 @@ struct HabitBoardScreen: View {
         .accessibilityIdentifier(accessibilityIdentifier)
         .accessibilityLabel(accessibilityLabel)
     }
+}
 
+extension HabitBoardScreen {
     private var boardHeader: some View {
         HStack(alignment: .center, spacing: spacing.s12) {
             boardPagerButton(
@@ -609,9 +614,7 @@ struct HabitBoardScreen: View {
         .padding(.horizontal, spacing.s16)
         .padding(.vertical, spacing.s12)
     }
-}
 
-extension HabitBoardScreen {
     private var boardMatrix: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {

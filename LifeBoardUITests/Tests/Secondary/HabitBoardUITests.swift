@@ -53,17 +53,19 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertLessThan(abs(firstPinnedTitle.frame.minX - pinnedHeader.frame.minX), 40, "Pinned title should align under the pinned HABITS rail")
 
         let visibleRange = rangeTitle.label
-        nextButton.tap()
-        XCTAssertNotEqual(rangeTitle.label, visibleRange, "Paging forward should update the visible date range")
-        let advancedHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: initialHeaderDateStamps)
-        XCTAssertEqual(advancedHeaderDateStamps.count, 7, "Paging forward should still render seven day headers")
-        XCTAssertEqual(dayDistance(from: initialHeaderDateStamps[0], to: advancedHeaderDateStamps[0]), 7, "Paging should advance the matrix by seven days")
-
+        XCTAssertFalse(nextButton.isEnabled, "The board opens on today, so there is no later window")
         previousButton.tap()
-        XCTAssertEqual(rangeTitle.label, visibleRange, "Paging backward should restore the prior date range")
+        XCTAssertNotEqual(rangeTitle.label, visibleRange, "Paging back should update the visible date range")
+        let earlierHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: initialHeaderDateStamps)
+        XCTAssertEqual(earlierHeaderDateStamps.count, 7, "Paging back should still render seven day headers")
+        XCTAssertEqual(dayDistance(from: earlierHeaderDateStamps[0], to: initialHeaderDateStamps[0]), 7, "Paging should move the matrix by seven days")
+
+        XCTAssertTrue(nextButton.isEnabled, "An earlier window can page forward")
+        nextButton.tap()
+        XCTAssertEqual(rangeTitle.label, visibleRange, "Paging forward should restore the window that ends today")
         XCTAssertEqual(firstPinnedTitle.label, initialPinnedTitle, "Paging the matrix should not replace the pinned habit label rail")
-        let restoredHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: advancedHeaderDateStamps)
-        XCTAssertEqual(restoredHeaderDateStamps, initialHeaderDateStamps, "Paging backward should restore the original seven-day window")
+        let restoredHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: earlierHeaderDateStamps)
+        XCTAssertEqual(restoredHeaderDateStamps, initialHeaderDateStamps, "Paging forward should restore the original seven-day window")
 
         let lastDateStamp = initialHeaderDateStamps[0]
 

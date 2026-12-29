@@ -199,7 +199,7 @@ struct HomeHabitsTodaySection: View {
             withAnimation(MotionProfile.localState.animation(reduceMotion: reduceMotion)) { showsNotDue.toggle() }
         } label: {
             HStack(spacing: 6) {
-                Text("\(count) not due today")
+                Text("\(count) not due")
                     .lifeboardFont(.meta)
                 Image(systemName: "chevron.down")
                     .lifeboardFont(.meta)

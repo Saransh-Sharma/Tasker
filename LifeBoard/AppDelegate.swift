@@ -1388,6 +1388,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
            ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
            let habitReadRepository = root.habitRuntimeReadRepository {
             Task { await HabitReminderCoordinator.shared.install(readRepository: habitReadRepository) }
+            let recompute = root.useCaseCoordinator.recomputeHabitStreaks
+            Task { await HabitWeekStartRecounter.shared.install(recompute: recompute) }
         }
         return graph
     }

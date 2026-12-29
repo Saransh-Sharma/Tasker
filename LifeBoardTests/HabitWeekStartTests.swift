@@ -27,6 +27,33 @@ final class HabitWeekStartTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testChangingWeekStartRecomputes() async throws {
+        let suiteName = "HabitWeekStartTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = WorkspacePreferencesStore(defaults: defaults)
+        store.save(WorkspacePreferences(weekStartsOn: .monday))
+        let spy = HabitStreakRecountSpy()
+        let recounter = HabitWeekStartRecounter(store: store)
+        await recounter.install(recompute: spy)
+        let settings = SettingsViewModel(
+            notificationPreferencesStore: NotificationPreferencesStore(defaults: defaults),
+            workspacePreferencesStore: store,
+            calendarIntegrationService: CalendarIntegrationService(provider: nil, workspacePreferencesStore: store)
+        )
+        let reload = expectation(forNotification: .homeHabitMutation, object: nil)
+
+        settings.updateWeekStartsOn(.sunday)
+        await fulfillment(of: [reload], timeout: 2)
+        XCTAssertEqual(spy.calls, 1)
+
+        // Another preference leaves streaks alone.
+        store.update { $0.timelineWindDownHour = 21 }
+        await recounter.recountIfNeeded()
+        XCTAssertEqual(spy.calls, 1)
+    }
+
     private var base: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Kolkata")!
@@ -34,4 +61,18 @@ final class HabitWeekStartTests: XCTestCase {
     }()
 
     private func day(_ number: Int) -> Date { base.date(from: DateComponents(year: 2026, month: 8, day: number))! }
+}
+
+private final class HabitStreakRecountSpy: HabitStreakRecounting {
+    private let count = LockedTestState(0)
+    var calls: Int { count.read() }
+
+    func execute(
+        habitIDs: [UUID]?,
+        referenceDate: Date,
+        completion: @escaping @Sendable (Result<[HabitDefinitionRecord], Error>) -> Void
+    ) {
+        count.withValue { $0 += 1 }
+        completion(.success([]))
+    }
 }
