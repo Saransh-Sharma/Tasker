@@ -59,7 +59,8 @@ final class JournalQuickMoodTests: XCTestCase {
         try await repository.saveJournalDay(day)
         await store.load()
 
-        await store.addPhotos([Data([1])], to: day.id)
+        let receipts = DurableReceiptStore(directory: scratch?.appendingPathComponent("Receipts", isDirectory: true))
+        await store.addPhotos([Data([1])], to: day.id, receipts: receipts)
 
         XCTAssertNil(store.today)
         XCTAssertEqual(store.allDays.first(where: { $0.id == day.id })?.blocks.map(\.kind), [.text, .photo])

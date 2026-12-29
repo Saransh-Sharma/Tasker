@@ -50,42 +50,8 @@ extension JournalStore {
         return true
     }
 
-    /// Photos for the day whose menu asked; `nil` or today is the usual path.
-    func addPhotos(_ payloads: [Data], to dayID: UUID?) async {
-        guard let dayID, dayID != today?.id else {
-            await appendPhotos(payloads)
-            return
-        }
-        guard payloads.isEmpty == false else { return }
-        guard var day = journalDay(id: dayID) else {
-            reportProblem(String(localized: "Couldn’t find this day."))
-            return
-        }
-        for payload in payloads {
-            let media = JournalMediaValue(dayID: day.id, kind: .photo, payload: payload, syncPolicy: .privateCloud)
-            day.media.append(media)
-            day.blocks.append(.init(dayID: day.id, kind: .photo, mediaID: media.id, ordinal: day.blocks.count))
-        }
-        day.updatedAt = Date()
-        await save(day)
-    }
-
-    func addAudio(relativePath: String, duration: TimeInterval, transcription: String?, to dayID: UUID?) async -> Bool {
-        guard let dayID, dayID != today?.id else {
-            return await appendAudio(relativePath: relativePath, duration: duration, transcription: transcription)
-        }
-        guard var day = journalDay(id: dayID) else { return false }
-        let media = JournalMediaValue(
-            dayID: day.id, kind: .audio, relativePath: relativePath, duration: duration, syncPolicy: .protectedLocalOnly
-        )
-        day.media.append(media)
-        day.blocks.append(.init(dayID: day.id, kind: .audio, text: transcription, mediaID: media.id, ordinal: day.blocks.count))
-        day.updatedAt = Date()
-        return await save(day)
-    }
-
     /// Today's record may not be in `allDays` yet on the first save of the day.
-    private func journalDay(id: UUID) -> JournalDayValue? {
+    func journalDay(id: UUID) -> JournalDayValue? {
         today?.id == id ? today : allDays.first(where: { $0.id == id })
     }
 }

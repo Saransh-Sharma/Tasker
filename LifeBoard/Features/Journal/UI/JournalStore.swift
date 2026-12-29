@@ -6,7 +6,6 @@ import LocalAuthentication
 import LifeBoardPersistence
 import Observation
 import PhotosUI
-import LifeBoardDomain
 import Speech
 import SwiftUI
 import LifeBoardTranscription
@@ -54,6 +53,7 @@ final class JournalStore {
     var searchText = ""
     var starredOnly = false
     var moodFilter: JournalMood?
+    var whenFilter: JournalWhenFilter = .anyTime
     var errorMessage: String?
     /// What "Try again" on the error alert does; nil when retrying cannot help.
     var errorRetry: (@MainActor () async -> Void)?
@@ -62,11 +62,12 @@ final class JournalStore {
     private(set) var reflectionPreview: WeeklyReflectionReport?
     var reflectionPreviewWeek = Date()
 
-    var hasActiveFilters: Bool { starredOnly || moodFilter != nil }
+    var hasActiveFilters: Bool { starredOnly || moodFilter != nil || whenFilter != .anyTime }
 
     func clearFilters() {
         starredOnly = false
         moodFilter = nil
+        whenFilter = .anyTime
         applyVisibleDays()
     }
 
@@ -77,6 +78,8 @@ final class JournalStore {
     }
 
     let repository: any PhaseIIRepository
+    @ObservationIgnored var trash: JournalTrash = .shared
+    @ObservationIgnored var dayDrafts = JournalDayDrafts()
     private let derivedIndex: (any JournalDerivedIndexRepository)?
     private let derivedPipeline: JournalDerivedPipelineCoordinator?
     let reflectionRepository: (any WeeklyReflectionHistoryRepository)?
@@ -202,7 +205,7 @@ final class JournalStore {
             let retainedAudioPaths = Set(
                 repairedDays.flatMap(\.media).compactMap { $0.kind == .audio ? $0.relativePath : nil }
                 + (fetchedDraft?.audioRelativePaths ?? [])
-            ).union(JournalHeldAudio.paths)
+            ).union(trash.audioPaths)
             // File cleanup enumerates the protected audio directory; it never
             // needs the main actor.
             let audioToRemove = removedAudioPaths
@@ -445,6 +448,7 @@ final class JournalStore {
     func applyVisibleDays() {
         var filtered = allDays.filter { day in
             (!starredOnly || day.isStarred) && (moodFilter == nil || day.latestMood == moodFilter)
+                && whenFilter.contains(day.day)
         }
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
@@ -610,38 +614,6 @@ final class JournalStore {
         return true
     }
 
-    func appendPhoto(_ data: Data) async {
-        await appendPhotos([data])
-    }
-
-    func appendPhotos(_ payloads: [Data]) async {
-        guard !payloads.isEmpty else { return }
-        var day = today ?? JournalDayValue(day: Date())
-        for payload in payloads {
-            let media = JournalMediaValue(dayID: day.id, kind: .photo, payload: payload, syncPolicy: .privateCloud)
-            day.media.append(media)
-            day.blocks.append(.init(dayID: day.id, kind: .photo, mediaID: media.id, ordinal: day.blocks.count))
-        }
-        day.updatedAt = Date()
-        await save(day)
-    }
-
-    @discardableResult
-    func appendAudio(relativePath: String, duration: TimeInterval, transcription: String?) async -> Bool {
-        var day = today ?? JournalDayValue(day: Date())
-        let media = JournalMediaValue(
-            dayID: day.id,
-            kind: .audio,
-            relativePath: relativePath,
-            duration: duration,
-            syncPolicy: .protectedLocalOnly
-        )
-        day.media.append(media)
-        day.blocks.append(.init(dayID: day.id, kind: .audio, text: transcription, mediaID: media.id, ordinal: day.blocks.count))
-        day.updatedAt = Date()
-        return await save(day)
-    }
-
     func updateAudioTranscription(relativePath: String, text: String?) async {
         guard var day = allDays.first(where: { day in
             day.media.contains(where: { $0.kind == .audio && $0.relativePath == relativePath })
@@ -736,54 +708,50 @@ final class JournalStore {
         await save(day)
     }
 
-    /// Returns what was removed, for `restoreDay`. The recordings stay on disk
-    /// until the receipt ends (`JournalStoreUndo.swift`).
-    @discardableResult
-    func delete(_ day: JournalDayValue) async -> JournalDayValue? {
-        // Held before anything reloads: `load()` sweeps unreferenced audio.
-        JournalHeldAudio.hold(day.audioRelativePaths)
+    /// Removes the day's record and nothing else. A person's delete goes
+    /// through `trashDay`, which keeps the day in Recently deleted first.
+    func delete(_ day: JournalDayValue) async -> Bool {
         do {
             try await repository.deleteJournalDay(id: day.id)
         } catch {
-            reportProblem(String(localized: "Couldn’t delete this day.")) { [weak self] in
-                await self?.delete(day)
-            }
-            return nil
+            reportProblem(String(localized: "Couldn’t delete this day."))
+            return false
         }
         do {
-            try await JournalIndexingService(
-                repository: repository,
-                derivedIndex: derivedIndex,
-                derivedPipeline: derivedPipeline
-            ).remove(dayID: day.id)
+            try await indexingService.remove(dayID: day.id)
         } catch {
-            // The day is gone and can still be undone; `load()` rebuilds the index.
+            // The day is gone from the journal; `load()` rebuilds the index.
             hasBuiltDerivedIndex = false
         }
         await load()
-        return day
+        return true
     }
 
     @discardableResult
     func save(_ day: JournalDayValue) async -> Bool {
         do {
             try await repository.saveJournalDay(day)
-            try await JournalIndexingService(
-                repository: repository,
-                derivedIndex: derivedIndex,
-                derivedPipeline: derivedPipeline
-            ).upsert(day)
-            await load()
-            return true
         } catch {
             reportProblem(String(localized: "Couldn’t save that change.")) { [weak self] in
                 await self?.save(day)
             }
             return false
         }
+        do {
+            try await indexingService.upsert(day)
+        } catch {
+            // The words are on disk, so this is a save; `load()` rebuilds the index.
+            hasBuiltDerivedIndex = false
+        }
+        await load()
+        return true
+    }
+
+    private var indexingService: JournalIndexingService {
+        JournalIndexingService(repository: repository, derivedIndex: derivedIndex, derivedPipeline: derivedPipeline)
     }
 
     var insights: JournalInsightSnapshot {
-        JournalInsightService.makeSnapshot(days: days)
+        JournalInsightService.makeSnapshot(days: allDays)
     }
 }

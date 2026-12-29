@@ -14,22 +14,27 @@ final class JournalDeleteUndoTests: XCTestCase {
         scratch = nil
     }
 
+    // M23: a deleted recording moves to Recently deleted at once, so it is no
+    // longer in the live folder while its receipt is up, and stays in Recently
+    // deleted after the receipt ends.
+
     func testUndoBringsBackTheDayAndItsAudio() async throws {
         let repository = try await makeRepository()
         let store = try makeStore(repository)
         let audio = try makeAudioFile()
         let day = try await seedDay(audio: audio, in: repository)
         await store.load()
+        let receipts = makeReceipts()
 
-        let deleted = await store.delete(day)
-        let removed = try XCTUnwrap(deleted)
+        await store.deleteDay(day, receipts: receipts)
         let whileDeleted = try await repository.fetchJournalDay(containing: day.day)
         XCTAssertNil(whileDeleted)
-        try await waitForAudioSweep(store)
-        XCTAssertTrue(exists(audio), "The recording waits for the receipt to end")
+        XCTAssertFalse(exists(audio))
+        let receipt = try XCTUnwrap(receipts.latest(for: .journal))
+        XCTAssertEqual(receipt.message, "Day deleted")
 
-        let restored = await store.restoreDay(removed)
-        XCTAssertTrue(restored)
+        let outcome = await store.undo(receipt, receipts: receipts)
+        XCTAssertEqual(outcome, .undone)
         try await waitForAudioSweep(store)
         let fetched = try await repository.fetchJournalDay(containing: day.day)
         let stored = try XCTUnwrap(fetched)
@@ -37,25 +42,24 @@ final class JournalDeleteUndoTests: XCTestCase {
         XCTAssertEqual(stored.blocks.map(\.id), day.blocks.map(\.id))
         XCTAssertEqual(stored.media.first?.relativePath, audio.lastPathComponent)
         XCTAssertTrue(exists(audio))
+        XCTAssertTrue(store.trash.items.isEmpty)
     }
 
-    func testFilesArePurgedWhenTheReceiptEnds() async throws {
+    func testTheItemStaysWhenTheReceiptEnds() async throws {
         let repository = try await makeRepository()
         let store = try makeStore(repository)
         let audio = try makeAudioFile()
         let day = try await seedDay(audio: audio, in: repository)
         await store.load()
+        let receipts = makeReceipts()
+        await store.deleteDay(day, receipts: receipts)
 
-        let receipt = ReceiptBox()
-        await store.deleteDay(day) { receipt.value = $0 }
-        let shown = try XCTUnwrap(receipt.value)
-        XCTAssertEqual(shown.presentation.message, "Day deleted")
-        XCTAssertEqual(shown.heldAudio, [audio.lastPathComponent])
+        store.endDurableReceipt(in: receipts)
+        try await waitForAudioSweep(store)
+        let item = try XCTUnwrap(store.trash.items.first)
+        let restored = await store.restore(item)
+        XCTAssertTrue(restored)
         XCTAssertTrue(exists(audio))
-
-        store.purgeHeldAudio(shown.heldAudio)
-        XCTAssertFalse(exists(audio))
-        XCTAssertFalse(JournalHeldAudio.paths.contains(audio.lastPathComponent))
     }
 
     func testUndoOfADeletedEntryKeepsWhatWasWrittenSince() async throws {
@@ -65,21 +69,21 @@ final class JournalDeleteUndoTests: XCTestCase {
         let day = try await seedDay(audio: audio, in: repository)
         await store.load()
         let recording = try XCTUnwrap(day.blocks.first(where: { $0.kind == .audio }))
+        let receipts = makeReceipts()
 
-        let receipt = ReceiptBox()
-        await store.deleteEntry(dayID: day.id, blockID: recording.id) { receipt.value = $0 }
-        let shown = try XCTUnwrap(receipt.value)
-        XCTAssertEqual(shown.presentation.message, "Entry deleted")
+        await store.deleteEntry(dayID: day.id, blockID: recording.id, receipts: receipts)
+        let receipt = try XCTUnwrap(receipts.latest(for: .journal))
+        XCTAssertEqual(receipt.message, "Entry deleted")
         await store.appendText("Written since")
-        try await waitForAudioSweep(store)
-        XCTAssertTrue(exists(audio))
 
-        let undone = await shown.undo()
-        XCTAssertTrue(undone)
+        let outcome = await store.undo(receipt, receipts: receipts)
+        XCTAssertEqual(outcome, .undone)
         let fetched = try await repository.fetchJournalDay(containing: day.day)
         let stored = try XCTUnwrap(fetched)
         XCTAssertEqual(stored.blocks.map(\.text), ["Before", nil, "Written since"])
         XCTAssertEqual(stored.media.first?.relativePath, audio.lastPathComponent)
+        try await waitForAudioSweep(store)
+        XCTAssertTrue(exists(audio))
     }
 
     func testUndoOfADeletedDayJoinsTheRecordWrittenSince() async throws {
@@ -89,10 +93,10 @@ final class JournalDeleteUndoTests: XCTestCase {
         let day = try await seedDay(audio: audio, in: repository)
         await store.load()
 
-        let deleted = await store.delete(day)
-        let removed = try XCTUnwrap(deleted)
+        let deleted = await store.trashDay(day)
+        let item = try XCTUnwrap(deleted)
         await store.appendText("Written since")
-        let restored = await store.restoreDay(removed)
+        let restored = await store.restore(item)
         XCTAssertTrue(restored)
 
         let days = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
@@ -107,13 +111,14 @@ final class JournalDeleteUndoTests: XCTestCase {
         let audio = try makeAudioFile()
         let day = try await seedDay(audio: audio, in: base)
         await store.load()
+        let receipts = makeReceipts()
 
-        let receipt = ReceiptBox()
-        await store.deleteDay(day) { receipt.value = $0 }
-        XCTAssertNil(receipt.value)
+        await store.deleteDay(day, receipts: receipts)
+        XCTAssertNil(receipts.latest(for: .journal))
         XCTAssertNotNil(store.errorMessage)
         XCTAssertNotNil(store.errorRetry)
         XCTAssertTrue(exists(audio))
+        XCTAssertTrue(store.trash.items.isEmpty, "What is still in the journal is not in Recently deleted")
         let stored = try await base.fetchJournalDay(containing: day.day)
         XCTAssertEqual(stored?.id, day.id)
     }
@@ -123,19 +128,20 @@ final class JournalDeleteUndoTests: XCTestCase {
         let store = try makeStore(repository)
         await store.load()
         await store.saveDraftText("A quiet morning", promptID: nil)
+        let receipts = makeReceipts()
 
-        let receipt = ReceiptBox()
-        let saved = await store.saveEntry("A quiet morning", promptID: nil) { receipt.value = $0 }
+        let saved = await store.saveEntry("A quiet morning", promptID: nil, receipts: receipts)
         XCTAssertTrue(saved)
-        let shown = try XCTUnwrap(receipt.value)
-        XCTAssertEqual(shown.presentation.message, "Entry saved")
+        let receipt = try XCTUnwrap(receipts.latest(for: .journal))
+        XCTAssertEqual(receipt.message, "Entry saved")
         XCTAssertNil(store.draft)
         XCTAssertEqual(store.today?.blocks.map(\.text), ["A quiet morning"])
 
-        let undone = await shown.undo()
-        XCTAssertTrue(undone)
+        let outcome = await store.undo(receipt, receipts: receipts)
+        XCTAssertEqual(outcome, .undone)
         XCTAssertEqual(store.draft?.text, "A quiet morning")
         XCTAssertNil(store.today, "Undoing the day's first entry leaves no empty day")
+        XCTAssertTrue(store.trash.items.isEmpty, "Words back in the draft are not deleted words")
     }
 
     // MARK: Fixtures
@@ -200,12 +206,11 @@ final class JournalDeleteUndoTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("JournalDeleteUndoTests-\(UUID().uuidString)", isDirectory: true)
         scratch = root
-        return JournalStore(
-            repository: repository,
-            derivedIndex: EmptyJournalIndex(),
-            reflectionRepository: try LocalWeeklyReflectionHistoryRepository(rootURL: root),
-            proactiveRepository: try LocalProactiveReflectionRepository(rootURL: root)
-        )
+        return try JournalTestStore.make(repository, scratch: root)
+    }
+
+    private func makeReceipts() -> DurableReceiptStore {
+        DurableReceiptStore(directory: scratch?.appendingPathComponent("Receipts", isDirectory: true))
     }
 
     private func makeRepository() async throws -> CoreDataLifeBoardPhaseIIRepository {
@@ -229,19 +234,6 @@ final class JournalDeleteUndoTests: XCTestCase {
         if let loadError { throw loadError }
         return CoreDataLifeBoardPhaseIIRepository(container: container)
     }
-}
-
-@MainActor
-private final class ReceiptBox {
-    var value: JournalReceipt?
-}
-
-private actor EmptyJournalIndex: JournalDerivedIndexRepository {
-    func rebuild(entries: [JournalEntrySnapshot]) async throws {}
-    func upsert(entry: JournalEntrySnapshot) async throws {}
-    func remove(entryID: UUID) async throws {}
-    func search(query: String, limit: Int) async throws -> [JournalEvidenceReference] { [] }
-    func invalidate() async throws {}
 }
 
 /// Delegates everything except deleting a day, which always fails.

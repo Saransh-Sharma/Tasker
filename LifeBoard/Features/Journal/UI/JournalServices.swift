@@ -104,11 +104,21 @@ enum JournalSpotlightIndexer {
 
 /// Rules for correcting a saved journal text block.
 enum JournalBlockTextEdit {
+    /// Written words and transcripts. A mood's text holds its reasons, and a
+    /// day's close belongs to its note.
+    static func isEditable(_ block: JournalBlockValue) -> Bool {
+        switch block.kind {
+        case .text: true
+        case .audio, .voice: block.text?.isEmpty == false
+        case .mood, .photo, .prompt, .dayClose: false
+        }
+    }
+
     /// The block with new text, or nil when there is nothing to save (empty, or
     /// unchanged apart from surrounding whitespace).
     static func apply(_ text: String, to block: JournalBlockValue, now: Date = Date()) -> JournalBlockValue? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard block.kind == .text, trimmed.isEmpty == false, trimmed != block.text else { return nil }
+        guard isEditable(block), trimmed.isEmpty == false, trimmed != block.text else { return nil }
         var updated = block
         updated.text = trimmed
         updated.updatedAt = now

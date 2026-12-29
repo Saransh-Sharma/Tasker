@@ -12,14 +12,12 @@ final class DurableReceiptStoreTests: XCTestCase {
     override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("DurableReceiptStoreTests-\(UUID().uuidString)", isDirectory: true)
-        JournalRemovedContent.items = [:]
     }
 
     override func tearDown() async throws {
         try? FileManager.default.removeItem(at: directory)
         for url in createdFiles { try? FileManager.default.removeItem(at: url) }
         createdFiles = []
-        JournalRemovedContent.items = [:]
     }
 
     // MARK: Store
@@ -154,38 +152,38 @@ final class DurableReceiptStoreTests: XCTestCase {
         XCTAssertEqual(relaunched.today?.blocks.map(\.text), ["Second"])
     }
 
-    func testADeleteIsFinalAfterRelaunch() async throws {
+    /// M23: a delete used to be final after a relaunch, because deleted words
+    /// were held in memory only. They are now in Recently deleted on disk.
+    func testADeleteCanBeUndoneAfterRelaunch() async throws {
         let repository = try makeRepository()
         let journal = try makeJournal(repository)
         let (day, audio) = try await seedRecording(in: repository, journal: journal)
         await journal.deleteDay(day, receipts: makeReceiptStore())
-        XCTAssertTrue(exists(audio), "The recording waits for the receipt")
+        XCTAssertFalse(exists(audio), "The recording went with its day")
 
-        JournalRemovedContent.items = [:]
         let receipts = makeReceiptStore()
-        XCTAssertNotNil(receipts.latest(for: .journal))
         let relaunched = try makeJournal(repository)
         await relaunched.load()
         relaunched.settleReceipts(in: receipts)
-        XCTAssertNil(receipts.latest(for: .journal), "No Undo is offered that cannot work")
-        XCTAssertFalse(exists(audio))
+        let receipt = try XCTUnwrap(receipts.latest(for: .journal))
+        let outcome = await relaunched.undo(receipt, receipts: receipts)
+        XCTAssertEqual(outcome, .undone)
+        XCTAssertEqual(relaunched.today?.id, day.id)
+        XCTAssertTrue(exists(audio))
     }
 
-    func testExpiryWhileTheJournalIsClosedPurgesItsRecording() async throws {
+    func testExpiryWhileTheJournalIsClosedLeavesTheDayInRecentlyDeleted() async throws {
         let repository = try makeRepository()
         let receipts = makeReceiptStore()
         let journal = try makeJournal(repository)
-        let (day, audio) = try await seedRecording(in: repository, journal: journal)
+        let (day, _) = try await seedRecording(in: repository, journal: journal)
         await journal.deleteDay(day, receipts: receipts)
 
         now += DurableReceipt.defaultLifetime
-        // Another caller may notice first; the journal still cleans up.
-        receipts.purgeExpired()
-        XCTAssertTrue(exists(audio))
         await journal.load()
         journal.settleReceipts(in: receipts)
-        XCTAssertFalse(exists(audio))
-        XCTAssertTrue(JournalRemovedContent.items.isEmpty)
+        XCTAssertNil(receipts.latest(for: .journal))
+        XCTAssertEqual(journal.trash.items.map(\.day.id), [day.id])
     }
 
     // MARK: Helpers
@@ -232,12 +230,7 @@ final class DurableReceiptStoreTests: XCTestCase {
     }
 
     private func makeJournal(_ repository: CoreDataLifeBoardPhaseIIRepository) throws -> JournalStore {
-        JournalStore(
-            repository: repository,
-            derivedIndex: NoJournalIndex(),
-            reflectionRepository: try LocalWeeklyReflectionHistoryRepository(rootURL: directory),
-            proactiveRepository: try LocalProactiveReflectionRepository(rootURL: directory)
-        )
+        try JournalTestStore.make(repository, scratch: directory)
     }
 
     private func makeRepository() throws -> CoreDataLifeBoardPhaseIIRepository {
@@ -261,12 +254,4 @@ final class DurableReceiptStoreTests: XCTestCase {
         if let loadError { throw loadError }
         return CoreDataLifeBoardPhaseIIRepository(container: container)
     }
-}
-
-private actor NoJournalIndex: JournalDerivedIndexRepository {
-    func rebuild(entries: [JournalEntrySnapshot]) async throws {}
-    func upsert(entry: JournalEntrySnapshot) async throws {}
-    func remove(entryID: UUID) async throws {}
-    func search(query: String, limit: Int) async throws -> [JournalEvidenceReference] { [] }
-    func invalidate() async throws {}
 }

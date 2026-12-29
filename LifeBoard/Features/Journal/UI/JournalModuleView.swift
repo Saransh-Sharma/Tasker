@@ -37,6 +37,7 @@ struct JournalModuleView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var calendarMonth = Date()
     @State private var selectedCalendarDayID: UUID?
+    @State private var writeDay: JournalWriteDay?
     @State private var photoSelection: [PhotosPickerItem] = []
     @State private var showsPhotoPicker = false
     /// The day a photo or recording is for; `nil` means today.
@@ -101,13 +102,7 @@ struct JournalModuleView: View {
                 onSave: { text in await store.saveEntry(text, promptID: currentPrompt.id, receipts: .shared) }
             )
         }.sheet(isPresented: $showsRecorder) {
-            JournalAudioCapture { path, duration, transcription in
-                await store.addAudio(relativePath: path, duration: duration, transcription: transcription, to: mediaDayID)
-            } onTranscription: { path, transcription in
-                await store.updateAudioTranscription(relativePath: path, text: transcription)
-            } onDiscard: { path in
-                await store.discardAudio(relativePath: path)
-            }
+            JournalRecorderSheet(store: store, dayID: mediaDayID)
         }.sheet(isPresented: $showsVoiceSearch) {
             JournalAudioCapture(purpose: .search) { path, _, transcription in
                 defer { try? JournalAudioFiles.delete(relativePath: path) }
@@ -117,7 +112,11 @@ struct JournalModuleView: View {
                 }
                 return true
             }
-        }.photosPicker(isPresented: $showsPhotoPicker, selection: $photoSelection, maxSelectionCount: 5, matching: .images))
+        }.photosPicker(isPresented: $showsPhotoPicker, selection: $photoSelection, maxSelectionCount: 5, matching: .images)
+        .modifier(JournalRecallSheets(store: store, isUnlocked: privacy.state == .unlocked, writeDay: $writeDay) { written in
+            calendarMonth = written.day
+            selectedCalendarDayID = written.id
+        }))
         let auxiliarySheets = AnyView(captureSheets.sheet(isPresented: $showsPrivacy) {
             JournalPrivacySettingsView(
                 controller: privacy,
@@ -172,8 +171,14 @@ struct JournalModuleView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: openPrivacy) { Image(systemName: "lock.shield") }
-                    .accessibilityLabel("Journal privacy")
+                Menu {
+                    JournalRecentlyDeletedMenuItem()
+                    Button("Journal privacy", systemImage: "lock.shield", action: openPrivacy)
+                } label: {
+                    Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("More")
+                .accessibilityIdentifier("journal.more")
             }
         }
         .alert("Something went wrong", isPresented: Binding(
@@ -236,7 +241,9 @@ struct JournalModuleView: View {
             }
             // The shell's inset stops at the navigation stack; clear its chrome here.
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: shellBottomClearance) }
-            .durableReceipt(source: .journal, store: .shared, edge: .top, onUndo: { await store.undo($0, receipts: .shared) }, onEnd: { store.receiptEnded($0) })
+            .durableReceipt(source: .journal, store: .shared, edge: .top, onUndo: { await store.undo($0, receipts: .shared) })
+            // The gate covers this for the eye; VoiceOver must not reach under it.
+            .accessibilityHidden(privacy.state != .unlocked)
         }
         .onChange(of: DurableReceiptStore.shared.latest(for: .journal)?.id) { _, id in if id != nil { receipt = nil } }
         // Declared as a container, or the workspace identifier is stamped
@@ -257,6 +264,7 @@ struct JournalModuleView: View {
             router?.journalDidUnlock()
             if router?.takeJournalLibraryRequest() == true { store.section = .library }
             await store.load()
+            store.settleTrash()
             store.settleReceipts(in: .shared)
             if store.section == .insights { await store.loadReflections(weekContaining: reflectionWeekDate) }
         }
@@ -279,8 +287,6 @@ struct JournalModuleView: View {
                 return
             }
         }
-        .onChange(of: store.starredOnly) { _, _ in store.applyVisibleDays() }
-        .onChange(of: store.moodFilter) { _, _ in store.applyVisibleDays() }
         .onChange(of: privacy.state) { _, state in
             if state == .unlocked {
                 router?.journalDidUnlock()
@@ -302,10 +308,10 @@ struct JournalModuleView: View {
                     for item in items {
                         if let data = try await item.loadTransferable(type: Data.self) { payloads.append(data) }
                     }
-                    await store.addPhotos(payloads, to: dayID)
+                    await store.addPhotos(payloads, to: dayID, receipts: .shared)
                 } catch {
                     store.reportProblem(String(localized: "Couldn’t add photo. It may still be downloading from iCloud.")) {
-                        await store.addPhotos(payloads, to: dayID)
+                        await store.addPhotos(payloads, to: dayID, receipts: .shared)
                     }
                 }
                 photoSelection = []
@@ -614,7 +620,7 @@ struct JournalModuleView: View {
     }
 
     private func calendarLens(palette: DaypartPalette) -> some View {
-        JournalCalendarLens(days: store.allDays, palette: palette, month: $calendarMonth, selectedDayID: $selectedCalendarDayID) { day in
+        JournalCalendarLens(days: store.allDays, palette: palette, month: $calendarMonth, selectedDayID: $selectedCalendarDayID, onWrite: write(for:)) { day in
             JournalDayCard(day: day, palette: palette, actions: dayActions(day))
         }
     }
@@ -640,6 +646,11 @@ struct JournalModuleView: View {
         )
     }
 
+    /// Today is written on its own page; an earlier day in the composer.
+    private func write(for date: Date) {
+        if Calendar.current.isDateInToday(date) { store.section = .today } else { writeDay = .init(date: date) }
+    }
+
     private func addPhoto(to dayID: UUID?) {
         mediaDayID = dayID
         showsPhotoPicker = true
@@ -651,90 +662,12 @@ struct JournalModuleView: View {
     }
 
     private func library(palette: DaypartPalette) -> some View {
-        ScrollView {
-            LazyVStack(spacing: 12) {
-                HStack {
-                    TextField("Search journal", text: $store.searchText, prompt: Text("Search journal").foregroundColor(Color(SemanticColorTokens.inkSecondary)))
-                        .textFieldStyle(.plain)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("Search journal")
-                    Button { showsVoiceSearch = true } label: {
-                        Image(systemName: "mic.circle").frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Voice search")
-                    Menu {
-                        Toggle("Starred only", isOn: $store.starredOnly)
-                        Button("All moods") { store.moodFilter = nil }
-                        ForEach(JournalMood.allCases.filter { $0 != .none }) { mood in
-                            Button(mood.displayName) { store.moodFilter = mood }
-                        }
-                        if store.hasActiveFilters {
-                            Divider()
-                            Button("Clear filters", systemImage: "xmark.circle") { store.clearFilters() }
-                        }
-                    } label: {
-                        // Filled while a filter is on, so a narrowed library
-                        // never looks like the whole journal.
-                        Image(systemName: store.hasActiveFilters
-                            ? "line.3.horizontal.decrease.circle.fill"
-                            : "line.3.horizontal.decrease.circle")
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Journal filters")
-                    .accessibilityValue(filterAccessibilityValue)
-                }
-                .tint(palette.color(for: .foreground))
-                .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
-                searchStatus(palette: palette)
-                if store.days.isEmpty {
-                    // "Try another search" is wrong advice when nothing was
-                    // searched for. `DESIGN.md`: a successful-empty state offers
-                    // one relevant next step, and no-record is its own state.
-                    // Filtered-to-nothing is a third state: the journal is not
-                    // empty, the filters are.
-                    if store.hasActiveFilters && store.allDays.isEmpty == false {
-                        StatusSurface(
-                            state: .empty,
-                            title: String(localized: "No matching entries"),
-                            message: filterSummary,
-                            actionTitle: String(localized: "Clear filters"),
-                            action: { store.clearFilters() }
-                        )
-                        .padding(.top, 40)
-                    } else if store.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        StatusSurface(
-                            state: .noRecord,
-                            title: String(localized: "No entries yet"),
-                            message: "",
-                            actionTitle: String(localized: "New entry"),
-                            action: { showsTextComposer = true }
-                        )
-                        .padding(.top, 40)
-                    } else {
-                        StatusSurface(state: .empty, title: String(localized: "No results"), message: String(localized: "Try another search."))
-                            .padding(.top, 40)
-                    }
-                } else {
-                    ForEach(store.days) { day in
-                        JournalDayCard(day: day, palette: palette, actions: dayActions(day))
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 30)
+        JournalLibraryLens(
+            store: store, palette: palette,
+            onVoiceSearch: { showsVoiceSearch = true }, onNewEntry: { showsTextComposer = true }
+        ) { day in
+            JournalDayCard(day: day, palette: palette, actions: dayActions(day))
         }
-    }
-
-    private var filterSummary: String {
-        var parts: [String] = []
-        if store.starredOnly { parts.append(String(localized: "Starred")) }
-        if let mood = store.moodFilter { parts.append(String(localized: "\(mood.displayName) mood")) }
-        return parts.joined(separator: " · ")
-    }
-
-    private var filterAccessibilityValue: String {
-        store.hasActiveFilters ? String(localized: "On") + ". " + filterSummary : String(localized: "Off")
     }
 
     private func dayActions(_ day: JournalDayValue) -> JournalDayActions {
@@ -758,7 +691,7 @@ struct JournalModuleView: View {
             },
             editTitle: { title in await saveTitle(title, for: day) },
             setAIExclusion: V2FeatureFlags.journalParityV1Enabled
-                ? { exclusion in Task { await store.setAIExclusion(exclusion, for: day) } }
+                ? { exclusion in Task { await store.changeEvaAccess(exclusion, for: day, showReceipt: showReceipt) } }
                 : nil,
             askEva: router.map { router in
                 {
@@ -767,64 +700,20 @@ struct JournalModuleView: View {
                         prompt: nil
                     )
                 }
-            }
+            },
+            openPrivacy: openPrivacy
         )
     }
 
     private func saveTitle(_ title: String, for day: JournalDayValue) async -> Bool {
         let previous = day.summary ?? ""
-        guard await store.setTitle(title, for: currentDay(day.id) ?? day) else { return false }
+        guard await store.setTitle(title, for: store.journalDay(id: day.id) ?? day) else { return false }
         Haptic.commit.play()
         showReceipt(JournalReceipt(message: ReceiptCopy.journalTitle(cleared: title.isEmpty)) {
-            guard let current = currentDay(day.id) else { return false }
+            guard let current = store.journalDay(id: day.id) else { return false }
             return await store.setTitle(previous, for: current)
         })
         return true
-    }
-
-    /// Today's record may not be in `allDays` yet on the first save of the day.
-    private func currentDay(_ id: UUID) -> JournalDayValue? {
-        store.today?.id == id ? store.today : store.allDays.first(where: { $0.id == id })
-    }
-
-    @ViewBuilder
-    private func searchStatus(palette: DaypartPalette) -> some View {
-        switch store.searchState {
-        case .idle:
-            EmptyView()
-        case .searching:
-            HStack(spacing: 12) {
-                ProgressView().controlSize(.small)
-                Text("Searching…")
-            }
-            .font(.caption)
-            .foregroundStyle(palette.color(for: .foregroundSecondary))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-        case .building(let progress, let message):
-            HStack(spacing: 12) {
-                JournalWorkIndicator(isActive: true, progress: progress)
-                VStack(alignment: .leading, spacing: 8) {
-                    ProgressView(value: progress)
-                    Text(message)
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(palette.color(for: .foregroundSecondary))
-            .frame(maxWidth: .infinity, alignment: .leading)
-        case .ready(let references):
-            if !store.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(references.isEmpty ? "No results" : (references.count == 1 ? "1 result" : "\(references.count) results"))
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(palette.color(for: .foregroundSecondary))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        case .unavailable(let reason), .failed(let reason):
-            Label(reason, systemImage: "lock.shield")
-                .font(.caption)
-                .foregroundStyle(palette.color(for: .foregroundSecondary))
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
 
     private func insights(palette: DaypartPalette) -> some View {

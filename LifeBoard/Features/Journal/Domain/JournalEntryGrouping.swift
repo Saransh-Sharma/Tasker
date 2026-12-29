@@ -17,6 +17,9 @@ enum JournalEntryGrouping {
     static let defaultGap: TimeInterval = 3 * 60 * 60
     /// `promptID` value that forces a boundary before the block carrying it.
     static let breakMarker = "entry.break"
+    /// `promptID` value that keeps a block in the entry before it, however
+    /// much later it was added ("Add to entry").
+    static let joinMarker = "entry.join"
 
     static func entries(for blocks: [JournalBlockValue], gap: TimeInterval = defaultGap) -> [JournalEntryGroup] {
         let ordered = blocks.sorted { lhs, rhs in
@@ -28,7 +31,7 @@ enum JournalEntryGrouping {
         var previous: Date?
         for block in ordered {
             let forcedBreak = block.promptID == breakMarker
-            let timeBreak = previous.map { block.createdAt.timeIntervalSince($0) >= gap } ?? false
+            let timeBreak = block.promptID != joinMarker && previous.map { block.createdAt.timeIntervalSince($0) >= gap } ?? false
             if current.isEmpty == false, forcedBreak || timeBreak {
                 groups.append(JournalEntryGroup(id: current[0].id, startedAt: current[0].createdAt, blocks: current))
                 current = []

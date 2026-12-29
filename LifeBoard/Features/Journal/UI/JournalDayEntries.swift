@@ -213,7 +213,7 @@ struct JournalDayEntries: View {
             Button("View full screen", systemImage: "arrow.up.left.and.arrow.down.right") { inspectedPhoto = media }
             Button("Edit photo", systemImage: "crop.rotate") { actions.editPhoto(media) }
         }
-        if block.kind == .text {
+        if JournalBlockTextEdit.isEditable(block) {
             Button("Edit text", systemImage: "pencil") { editingBlock = block }
         }
         if day.blocks.first?.id != block.id {

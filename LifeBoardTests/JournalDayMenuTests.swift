@@ -2,26 +2,43 @@ import XCTest
 @testable import LifeBoard
 
 final class JournalDayMenuTests: XCTestCase {
-    private let named: [JournalDayMenu.Item] = [.edit, .addPhoto, .addRecording, .keepFromEva, .delete]
-
     func testMenuOrder() {
+        XCTAssertEqual(
+            items(.included, evaCanRead: true),
+            [.edit, .addPhoto, .addRecording, .keepFromEva, .star, .askEva, .delete]
+        )
+    }
+
+    func testAClosedJournalHasOneRowAboutAccess() {
+        XCTAssertEqual(
+            items(.included, evaCanRead: false),
+            [.edit, .addPhoto, .addRecording, .evaCannotRead, .star, .askEva, .delete]
+        )
         for exclusion in JournalAIExclusion.allCases {
-            let items = JournalDayMenu.items(exclusion: exclusion, canSetExclusion: true, canAskEva: true)
-            XCTAssertEqual(items.filter(named.contains), named)
-            XCTAssertEqual(Array(items.prefix(4)), Array(named.prefix(4)))
-            XCTAssertEqual(items.last, .delete)
-            XCTAssertTrue(items.contains(.star))
+            for canRead in [true, false] {
+                let rows = items(exclusion, evaCanRead: canRead).filter { [.keepFromEva, .evaCannotRead].contains($0) }
+                XCTAssertEqual(rows, [canRead ? .keepFromEva : .evaCannotRead])
+            }
         }
     }
 
     func testAskEvaIsNotOfferedOnAKeptDay() {
-        let kept = JournalDayMenu.items(exclusion: .excludedFromAI, canSetExclusion: true, canAskEva: true)
-        XCTAssertFalse(kept.contains(.askEva))
-        XCTAssertTrue(kept.contains(.hideFromSummaries))
+        XCTAssertEqual(
+            items(.excludedFromAI, evaCanRead: true),
+            [.edit, .addPhoto, .addRecording, .keepFromEva, .hideFromSummaries, .star, .delete]
+        )
+    }
 
-        let open = JournalDayMenu.items(exclusion: .included, canSetExclusion: true, canAskEva: true)
-        XCTAssertTrue(open.contains(.askEva))
-        XCTAssertFalse(open.contains(.hideFromSummaries))
+    func testTheReceiptNamesTheChange() {
+        XCTAssertEqual(JournalDayMenu.receipt(from: .included, to: .excludedFromAI), "Kept from Eva")
+        XCTAssertEqual(JournalDayMenu.receipt(from: .excludedFromAI, to: .included), "Visible to Eva")
+        XCTAssertEqual(
+            JournalDayMenu.receipt(from: .excludedFromAIAndReflection, to: .excludedFromAI), "Shown in summaries"
+        )
+    }
+
+    private func items(_ exclusion: JournalAIExclusion, evaCanRead: Bool) -> [JournalDayMenu.Item] {
+        JournalDayMenu.items(exclusion: exclusion, evaCanRead: evaCanRead, canSetExclusion: true, canAskEva: true)
     }
 
     func testKeepFromEvaTurnsOnAndOff() {

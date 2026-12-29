@@ -9,8 +9,11 @@ struct JournalCalendarLens<DayCard: View>: View {
     let palette: DaypartPalette
     @Binding var month: Date
     @Binding var selectedDayID: UUID?
+    /// Starts an entry for today or an earlier day.
+    let onWrite: (Date) -> Void
     @ViewBuilder let dayCard: (JournalDayValue) -> DayCard
 
+    @State private var picksMonth = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let calendar = Calendar.current
 
@@ -35,9 +38,7 @@ struct JournalCalendarLens<DayCard: View>: View {
                     .accessibilityIdentifier("journal.calendar.previousMonth")
                     Spacer()
                     VStack(spacing: 2) {
-                        Text(month.formatted(.dateTime.month(.wide).year()))
-                            .font(.headline)
-                            .contentTransition(.numericText())
+                        monthTitle
                         if isCurrentMonth == false {
                             // A way back without stepping month by month.
                             Button("Today") { jumpToToday() }
@@ -81,6 +82,9 @@ struct JournalCalendarLens<DayCard: View>: View {
                 if let selectedDay {
                     dayCard(selectedDay)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    Button("New entry", systemImage: "square.and.pencil") { onWrite(selectedDay.day) }
+                        .buttonStyle(.lifeBoardChip)
+                        .accessibilityIdentifier("journal.calendar.newEntry")
                 } else {
                     Text(marks.isEmpty
                         ? "No entries in \(month.formatted(.dateTime.month(.wide)))"
@@ -94,6 +98,28 @@ struct JournalCalendarLens<DayCard: View>: View {
             .padding(.bottom, 30)
         }
         .lifeBoardMotion(.contentInsertion, value: selectedDayID)
+        .sheet(isPresented: $picksMonth) {
+            JournalMonthPicker(days: days, month: month, onPick: { jump(to: $0) })
+        }
+    }
+
+    private var monthTitle: some View {
+        Button { picksMonth = true } label: {
+            HStack(spacing: 4) {
+                Text(month.formatted(.dateTime.month(.wide).year()))
+                    .font(.headline)
+                    .contentTransition(.numericText())
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(palette.color(for: .foreground))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens months")
+        .accessibilityIdentifier("journal.calendar.month")
     }
 
     private var isCurrentMonth: Bool {
@@ -111,9 +137,24 @@ struct JournalCalendarLens<DayCard: View>: View {
 
     private func jumpToToday() {
         Haptic.pick.play()
+        jump(to: Date())
+    }
+
+    private func jump(to date: Date) {
         withAnimation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion)) {
-            month = Date()
+            month = date
             selectedDayID = nil
+        }
+    }
+
+    private func open(_ date: Date, mark: JournalCalendarMarks.Mark?) {
+        if let mark {
+            withAnimation(MotionProfile.selection.animation(reduceMotion: reduceMotion)) {
+                selectedDayID = selectedDayID == mark.dayID ? nil : mark.dayID
+            }
+        } else if JournalWritableDay.contains(date) {
+            Haptic.pick.play()
+            onWrite(date)
         }
     }
 
@@ -123,11 +164,9 @@ struct JournalCalendarLens<DayCard: View>: View {
         let isSelected = mark?.dayID == selectedDayID && selectedDayID != nil
         let isToday = calendar.isDateInToday(date)
         let dayNumber = calendar.component(.day, from: date)
+        let isWritable = JournalWritableDay.contains(date)
         return Button {
-            guard let mark else { return }
-            withAnimation(MotionProfile.selection.animation(reduceMotion: reduceMotion)) {
-                selectedDayID = selectedDayID == mark.dayID ? nil : mark.dayID
-            }
+            open(date, mark: mark)
         } label: {
             VStack(spacing: 3) {
                 Text("\(dayNumber)")
@@ -172,8 +211,10 @@ struct JournalCalendarLens<DayCard: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // Not `.disabled`: VoiceOver read empty days as dimmed controls. They
-        // stay reachable and say "Nothing written"; the tap simply does nothing.
+        // An empty day opens a new entry for it. A day still to come cannot be
+        // written, so it is a dimmed control and nothing else.
+        .disabled(mark == nil && isWritable == false)
+        .accessibilityHint(mark == nil && isWritable ? "Opens a new entry" : "")
         .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
         .accessibilityValue(isToday ? "Today, " + (mark?.accessibilityValue ?? "Nothing written") : (mark?.accessibilityValue ?? "Nothing written"))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
