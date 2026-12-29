@@ -5,10 +5,7 @@ extension InboxView {
     /// showing the raw text next to a date chip would misrepresent what filing
     /// this capture actually produces.
     func proposalTitle(for item: InboxItem) -> String {
-        guard let parsed = store.proposal(for: item), parsed.cleanTitle.isEmpty == false else {
-            return item.title
-        }
-        return parsed.cleanTitle
+        store.reviewDraft(for: item)?.title ?? item.title
     }
 
     /// Shown, never applied.

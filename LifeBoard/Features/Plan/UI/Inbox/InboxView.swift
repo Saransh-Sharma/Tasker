@@ -46,17 +46,16 @@ private enum InboxSkipLedger {
 
 struct InboxView: View {
     @Bindable var store: InboxStore
-    /// Opens the normal task editor seeded with the capture's raw text.
-    ///
-    /// Reuses the app's real capture flow rather than committing from here, so
-    /// filing an unreviewed capture goes through the same editor — and the same
-    /// chance to disagree with the parser — as anything typed by hand.
-    var onReviewCapture: ((InboxItem) -> Void)?
+    /// Makes the task editor behind Edit. The Inbox presents it itself, so it
+    /// knows which capture a save files; the shell's capture sheet could not
+    /// say, and every edit left a second copy.
+    var makeTaskEditor: (@MainActor () -> AddTaskViewModel)?
     @State private var selection: Set<UUID> = []
     @State private var pickingDayTaskIDs: [UUID] = []
     @State private var pickedDay = Date()
     @State private var showsDayPicker = false
     @State private var filingItem: InboxItem?
+    @State private var editingItem: InboxItem?
     /// How many times each capture has been passed over.
     ///
     /// Presentation only — skipping is explicitly not a mutation, so a capture is
@@ -174,6 +173,11 @@ struct InboxView: View {
         .sheet(item: $filingItem) { item in
             InboxCaptureReviewSheet(item: item, store: store) {
                 filingItem = nil
+            }
+        }
+        .sheet(item: $editingItem) { item in
+            if let makeTaskEditor {
+                InboxCaptureEditorSheet(item: item, store: store, makeTaskEditor: makeTaskEditor)
             }
         }
         .accessibilityIdentifier("plan.inbox")
@@ -397,9 +401,9 @@ extension InboxView {
                 .disabled(store.isMutating)
                 .accessibilityIdentifier("plan.inbox.file.\(item.id.uuidString)")
 
-            if let onReviewCapture {
+            if makeTaskEditor != nil {
                 Button {
-                    onReviewCapture(item)
+                    editingItem = item
                 } label: {
                     Image(systemName: "square.and.pencil")
                         .frame(width: 44, height: 44)
@@ -619,13 +623,14 @@ extension InboxView {
     /// reachable rather than on a timer.
     private func undoRow(_ summary: String) -> some View {
         ReceiptBar(
-            ActionReceiptPresentation(message: summary),
+            ActionReceiptPresentation(id: store.lastSummaryID, message: summary),
             undo: { Task { await store.undoLast() } },
             onDismiss: { store.clearLastSummary() }
         )
+        .id(store.lastSummaryID)
         .accessibilityIdentifier("plan.inbox.undo")
         .transition(.opacity)
-        .lifeBoardMotion(.contentInsertion, value: summary)
+        .lifeBoardMotion(.contentInsertion, value: store.lastSummaryID)
     }
 
     private func triage(_ item: InboxItem, to disposition: UnscheduledDisposition) {

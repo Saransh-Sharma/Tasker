@@ -41,20 +41,12 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         }
         let tagIDs = try await resolveTagIDs(named: tagNames)
 
-        var create = CreateTaskDefinitionRequest(
-            title: request.title,
-            details: nil,
+        let create = Self.createRequest(
+            for: request,
             projectID: projectID,
-            dueDate: request.dueDate,
-            createdAt: Date()
+            tagIDs: tagIDs,
+            context: resolvedContext
         )
-        create.isAllDay = request.isAllDay
-        create.estimatedDuration = request.estimatedDuration
-        create.repeatPattern = request.repeatPattern
-        create.alertReminderTime = request.reminderTime
-        create.tagIDs = tagIDs
-        if let priority = request.priority { create.priority = priority }
-        if let resolvedContext { create.context = resolvedContext }
 
         let created: TaskDefinition = try await withCheckedThrowingContinuation { continuation in
             tasks.create(request: create) { continuation.resume(with: $0) }
@@ -71,8 +63,49 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         return created.id
     }
 
+    /// The stored shape of a filed capture, the same one the composer writes: a
+    /// day is the planned day, a time on it is the scheduled start, and
+    /// `dueDate` holds only a deadline the person named.
+    static func createRequest(
+        for request: InboxCaptureCommitRequest,
+        projectID: UUID,
+        tagIDs: [UUID],
+        context: TaskContext?
+    ) -> CreateTaskDefinitionRequest {
+        let slot = scheduledSlot(for: request)
+        var create = CreateTaskDefinitionRequest(
+            title: request.title,
+            details: nil,
+            projectID: projectID,
+            plannedDate: request.plannedDate,
+            dueDate: request.dueDate,
+            scheduledStartAt: slot?.start,
+            scheduledEndAt: slot?.end,
+            isAllDay: request.isAllDay,
+            createdAt: Date()
+        )
+        create.estimatedDuration = request.estimatedDuration
+        create.repeatPattern = request.repeatPattern
+        create.alertReminderTime = request.reminderTime
+        create.tagIDs = tagIDs
+        if let priority = request.priority { create.priority = priority }
+        if let context { create.context = context }
+        return create
+    }
+
+    /// Nil for a plan without a time.
+    private static func scheduledSlot(for request: InboxCaptureCommitRequest) -> (start: Date, end: Date?)? {
+        guard request.isAllDay == false, let planned = request.plannedDate else { return nil }
+        let start = Calendar.current.dateInterval(of: .minute, for: planned)?.start ?? planned
+        let end = request.estimatedDuration.flatMap { $0 > 0 ? start.addingTimeInterval($0) : nil }
+        return (start, end)
+    }
+
     public func deleteTask(id: UUID) async throws {
         let current = try await task(id: id)
+        if let seriesID = current?.recurrenceSeriesID {
+            try await deleteOccurrences(of: seriesID, exceptRoot: id)
+        }
         try await replaceTagLinks(taskID: id, tagIDs: [])
         do {
             try await withCheckedThrowingContinuation {
@@ -84,6 +117,21 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
                 try? await replaceTagLinks(taskID: current.id, tagIDs: current.tagIDs)
             }
             throw error
+        }
+    }
+
+    /// A repeating task saved from the editor has already made its next
+    /// occurrences; undoing the filing takes them with it.
+    private func deleteOccurrences(of seriesID: UUID, exceptRoot rootID: UUID) async throws {
+        let all: [TaskDefinition] = try await withCheckedThrowingContinuation { continuation in
+            tasks.fetchAll { continuation.resume(with: $0) }
+        }
+        for occurrence in all where occurrence.recurrenceSeriesID == seriesID && occurrence.id != rootID {
+            try await replaceTagLinks(taskID: occurrence.id, tagIDs: [])
+            try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<Void, Error>) in
+                tasks.delete(id: occurrence.id) { continuation.resume(with: $0) }
+            }
         }
     }
 
@@ -123,6 +171,7 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         }
         return InboxMergeDestinationSnapshot(
             title: task.title,
+            plannedDate: task.scheduledStartAt,
             dueDate: task.dueDate,
             isAllDay: task.isAllDay,
             estimatedDuration: task.estimatedDuration,
@@ -161,6 +210,15 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         if let dueDate = request.dueDate {
             update.dueDate = dueDate
             update.isAllDay = request.isAllDay
+        }
+        if let plannedDate = request.plannedDate, plannedDate != existing.scheduledStartAt {
+            let slot = Self.scheduledSlot(for: request)
+            update.plannedDate = plannedDate
+            update.isAllDay = request.isAllDay
+            update.scheduledStartAt = slot?.start
+            update.clearScheduledStartAt = slot == nil
+            update.scheduledEndAt = slot?.end
+            update.clearScheduledEndAt = slot?.end == nil
         }
         if let estimatedDuration = request.estimatedDuration {
             update.estimatedDuration = estimatedDuration

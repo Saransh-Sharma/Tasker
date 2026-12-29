@@ -708,6 +708,8 @@
 		A3100000000000000000AAB9 /* MoveTaskCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAB8 /* MoveTaskCapability.swift */; };
 		A3100000000000000000AABB /* MoveTaskUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABA /* MoveTaskUseCase.swift */; };
 		A3100000000000000000AAC1 /* PlanReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC0 /* PlanReceipt.swift */; };
+		A3100000000000000000AAC5 /* InboxCaptureDayRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC4 /* InboxCaptureDayRule.swift */; };
+		A3100000000000000000AAC7 /* InboxCaptureEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC6 /* InboxCaptureEditorSheet.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -866,6 +868,7 @@
 		A3100000000000000000AABD /* MoveOptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABC /* MoveOptionsTests.swift */; };
 		A3100000000000000000AABF /* MoveTaskUseCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AABE /* MoveTaskUseCaseTests.swift */; };
 		A3100000000000000000AAC3 /* PlanReceiptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC2 /* PlanReceiptTests.swift */; };
+		A3100000000000000000AAC9 /* InboxEditCommitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAC8 /* InboxEditCommitTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2145,6 +2148,8 @@
 		A3100000000000000000AAB8 /* MoveTaskCapability.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskCapability.swift; path = LifeBoard/Features/Tasks/Move/MoveTaskCapability.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AABA /* MoveTaskUseCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskUseCase.swift; path = LifeBoard/Features/Tasks/Move/MoveTaskUseCase.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAC0 /* PlanReceipt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanReceipt.swift; path = LifeBoard/Features/Plan/Domain/PlanReceipt.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAC4 /* InboxCaptureDayRule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InboxCaptureDayRule.swift; path = LifeBoard/Features/Plan/UI/Inbox/InboxCaptureDayRule.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAC6 /* InboxCaptureEditorSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InboxCaptureEditorSheet.swift; path = LifeBoard/Features/Plan/UI/Inbox/InboxCaptureEditorSheet.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2303,6 +2308,7 @@
 		A3100000000000000000AABC /* MoveOptionsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveOptionsTests.swift; path = LifeBoardTests/MoveOptionsTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AABE /* MoveTaskUseCaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTaskUseCaseTests.swift; path = LifeBoardTests/MoveTaskUseCaseTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAC2 /* PlanReceiptTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanReceiptTests.swift; path = LifeBoardTests/PlanReceiptTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAC8 /* InboxEditCommitTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InboxEditCommitTests.swift; path = LifeBoardTests/InboxEditCommitTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4255,6 +4261,8 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AAC6 /* InboxCaptureEditorSheet.swift */,
+				A3100000000000000000AAC4 /* InboxCaptureDayRule.swift */,
 				A3100000000000000000AAC0 /* PlanReceipt.swift */,
 				A3100000000000000000AABA /* MoveTaskUseCase.swift */,
 				A3100000000000000000AAB8 /* MoveTaskCapability.swift */,
@@ -4393,6 +4401,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AAC8 /* InboxEditCommitTests.swift */,
 				A3100000000000000000AAC2 /* PlanReceiptTests.swift */,
 				A3100000000000000000AABE /* MoveTaskUseCaseTests.swift */,
 				A3100000000000000000AABC /* MoveOptionsTests.swift */,
@@ -6495,6 +6504,8 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AAC7 /* InboxCaptureEditorSheet.swift in Sources */,
+		A3100000000000000000AAC5 /* InboxCaptureDayRule.swift in Sources */,
 		A3100000000000000000AAC1 /* PlanReceipt.swift in Sources */,
 		A3100000000000000000AABB /* MoveTaskUseCase.swift in Sources */,
 		A3100000000000000000AAB9 /* MoveTaskCapability.swift in Sources */,
@@ -6842,6 +6853,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AAC9 /* InboxEditCommitTests.swift in Sources */,
 				A3100000000000000000AAC3 /* PlanReceiptTests.swift in Sources */,
 				A3100000000000000000AABF /* MoveTaskUseCaseTests.swift in Sources */,
 				A3100000000000000000AABD /* MoveOptionsTests.swift in Sources */,

@@ -180,18 +180,18 @@ struct InboxCaptureReviewSheet: View {
                 .accessibilityIdentifier("plan.inbox.review.reminder")
             }
             Toggle("Include date", isOn: Binding(
-                get: { draft.dueDate != nil },
+                get: { draft.reviewedDate != nil },
                 set: { includesDate in
-                    draft.dueDate = includesDate ? (draft.dueDate ?? item.capturedAt) : nil
+                    draft.reviewedDate = includesDate ? (draft.reviewedDate ?? item.capturedAt) : nil
                     if includesDate == false { draft.isAllDay = false }
                 }
             ))
-            if draft.dueDate != nil {
+            if draft.reviewedDate != nil {
                 DatePicker(
-                    "Date",
+                    draft.dueDate == nil ? "Date" : "Due",
                     selection: Binding(
-                        get: { draft.dueDate ?? item.capturedAt },
-                        set: { draft.dueDate = $0 }
+                        get: { draft.reviewedDate ?? item.capturedAt },
+                        set: { draft.reviewedDate = $0 }
                     ),
                     displayedComponents: draft.isAllDay ? .date : [.date, .hourAndMinute]
                 )
@@ -262,8 +262,8 @@ struct InboxCaptureReviewSheet: View {
             if let destination = mergeDestination, let selectedDuplicate {
                 comparisonRow(
                     "Date",
-                    existing: Self.dateDescription(destination.dueDate, isAllDay: destination.isAllDay),
-                    reviewed: Self.dateDescription(draft.dueDate, isAllDay: draft.isAllDay)
+                    existing: Self.dateDescription(destination.dueDate ?? destination.plannedDate, isAllDay: destination.isAllDay),
+                    reviewed: Self.dateDescription(draft.reviewedDate, isAllDay: draft.isAllDay)
                 )
                 comparisonRow(
                     "Project",

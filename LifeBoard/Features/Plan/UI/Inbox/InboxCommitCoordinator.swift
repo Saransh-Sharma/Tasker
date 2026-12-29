@@ -24,6 +24,9 @@ import Foundation
 public struct InboxCaptureReviewDraft: Equatable, Sendable {
     public let captureID: UUID
     public var title: String
+    /// The day to do it. What a date means unless the person said "by" or "due".
+    public var plannedDate: Date?
+    /// The deadline.
     public var dueDate: Date?
     public var isAllDay: Bool
     public var estimatedDuration: TimeInterval?
@@ -38,6 +41,7 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
     public init(
         captureID: UUID,
         title: String,
+        plannedDate: Date? = nil,
         dueDate: Date? = nil,
         isAllDay: Bool = false,
         estimatedDuration: TimeInterval? = nil,
@@ -50,6 +54,7 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
     ) {
         self.captureID = captureID
         self.title = title
+        self.plannedDate = plannedDate
         self.dueDate = dueDate
         self.isAllDay = isAllDay
         self.estimatedDuration = estimatedDuration
@@ -62,11 +67,15 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
     }
 
     public init(captureID: UUID, parsed: ParsedCapture, fallbackTitle: String) {
-        let parsedTitle = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        // `fallbackTitle` is the raw capture, the only place "by" and "due" survive.
+        let isDeadline = parsed.dueDate != nil && InboxCaptureDayRule.saysDeadline(fallbackTitle)
+        let cleanTitle = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parsedTitle = isDeadline ? InboxCaptureDayRule.withoutDeadlineWord(cleanTitle) : cleanTitle
         self.init(
             captureID: captureID,
             title: parsedTitle.isEmpty ? fallbackTitle : parsedTitle,
-            dueDate: parsed.dueDate,
+            plannedDate: isDeadline ? nil : parsed.dueDate,
+            dueDate: isDeadline ? parsed.dueDate : nil,
             isAllDay: parsed.isAllDay,
             estimatedDuration: parsed.duration,
             repeatPattern: parsed.repeatPattern,
@@ -78,12 +87,22 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
         )
     }
 
+    /// The one date the review shows and edits: the deadline when the person
+    /// named one, else the planned day.
+    public var reviewedDate: Date? {
+        get { dueDate ?? plannedDate }
+        set {
+            if dueDate != nil { dueDate = newValue } else { plannedDate = newValue }
+        }
+    }
+
     public var commitRequest: InboxCaptureCommitRequest {
         InboxCaptureCommitRequest(
             captureID: captureID,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            plannedDate: plannedDate,
             dueDate: dueDate,
-            isAllDay: dueDate == nil ? false : isAllDay,
+            isAllDay: reviewedDate == nil ? false : isAllDay,
             estimatedDuration: estimatedDuration,
             repeatPattern: repeatPattern,
             priority: priority,
@@ -119,6 +138,7 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
 public struct InboxCaptureCommitRequest: Equatable, Sendable {
     public let captureID: UUID
     public let title: String
+    public let plannedDate: Date?
     public let dueDate: Date?
     public let isAllDay: Bool
     public let estimatedDuration: TimeInterval?
@@ -132,6 +152,7 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
     public init(
         captureID: UUID,
         title: String,
+        plannedDate: Date? = nil,
         dueDate: Date? = nil,
         isAllDay: Bool = false,
         estimatedDuration: TimeInterval? = nil,
@@ -144,6 +165,7 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
     ) {
         self.captureID = captureID
         self.title = title
+        self.plannedDate = plannedDate
         self.dueDate = dueDate
         self.isAllDay = isAllDay
         self.estimatedDuration = estimatedDuration
@@ -177,8 +199,11 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
 
 public struct InboxMergeDestinationSnapshot: Equatable, Sendable {
     public let title: String
+    /// Settable because a day planned in Plan lives in the planning metadata,
+    /// which the task repository behind this snapshot cannot read.
+    public var plannedDate: Date?
     public let dueDate: Date?
-    public let isAllDay: Bool
+    public var isAllDay: Bool
     public let estimatedDuration: TimeInterval?
     public let repeatPattern: TaskRepeatPattern?
     public let priority: TaskPriorityConfig.Priority?
@@ -188,6 +213,7 @@ public struct InboxMergeDestinationSnapshot: Equatable, Sendable {
 
     public init(
         title: String,
+        plannedDate: Date? = nil,
         dueDate: Date? = nil,
         isAllDay: Bool = false,
         estimatedDuration: TimeInterval? = nil,
@@ -198,6 +224,7 @@ public struct InboxMergeDestinationSnapshot: Equatable, Sendable {
         contextName: String? = nil
     ) {
         self.title = title
+        self.plannedDate = plannedDate
         self.dueDate = dueDate
         self.isAllDay = isAllDay
         self.estimatedDuration = estimatedDuration
@@ -248,10 +275,15 @@ public struct DuplicateMergeResolution: Equatable, Sendable {
         destination: InboxMergeDestinationSnapshot
     ) -> Set<Field> {
         var result = Set<Field>()
-        if let destinationDate = destination.dueDate,
-           let reviewedDate = reviewed.dueDate,
-           destinationDate != reviewedDate || destination.isAllDay != reviewed.isAllDay {
-            result.insert(.date)
+        // A plan and a deadline do not contradict each other; two of a kind do.
+        for (existing, incoming) in [
+            (destination.plannedDate, reviewed.plannedDate),
+            (destination.dueDate, reviewed.dueDate)
+        ] {
+            if let existing, let incoming,
+               existing != incoming || destination.isAllDay != reviewed.isAllDay {
+                result.insert(.date)
+            }
         }
         if let destinationProject = normalized(destination.projectName),
            let reviewedProject = normalized(reviewed.projectName),
@@ -295,10 +327,18 @@ public struct DuplicateMergeResolution: Equatable, Sendable {
         let priorityChoice = choices[.priority] ?? .destination
         let recurrenceChoice = choices[.recurrence] ?? .destination
 
-        let dueDate = destination.dueDate == nil || dateChoice == .reviewed
-            ? reviewed.dueDate
-            : destination.dueDate
-        let isAllDay = destination.dueDate == nil || dateChoice == .reviewed
+        let prefersReviewedDate = dateChoice == .reviewed
+        let plannedDate = prefersReviewedDate
+            ? reviewed.plannedDate ?? destination.plannedDate
+            : destination.plannedDate ?? reviewed.plannedDate
+        let dueDate = prefersReviewedDate
+            ? reviewed.dueDate ?? destination.dueDate
+            : destination.dueDate ?? reviewed.dueDate
+        // "All day" describes the plan when there is one, else the deadline, and
+        // comes from whichever side supplied that date.
+        let reviewedHasDate = plannedDate == nil ? reviewed.dueDate != nil : reviewed.plannedDate != nil
+        let destinationHasDate = plannedDate == nil ? destination.dueDate != nil : destination.plannedDate != nil
+        let isAllDay = reviewedHasDate && (prefersReviewedDate || destinationHasDate == false)
             ? reviewed.isAllDay
             : destination.isAllDay
         let projectName = destination.projectName == nil || projectChoice == .reviewed
@@ -315,6 +355,7 @@ public struct DuplicateMergeResolution: Equatable, Sendable {
         return InboxCaptureReviewDraft(
             captureID: reviewed.captureID,
             title: finalTitle,
+            plannedDate: plannedDate,
             dueDate: dueDate,
             isAllDay: isAllDay,
             estimatedDuration: destination.estimatedDuration ?? reviewed.estimatedDuration,
@@ -360,6 +401,7 @@ public extension InboxTaskWriting {
         guard let task = try await task(id: id) else { return nil }
         return InboxMergeDestinationSnapshot(
             title: task.title,
+            plannedDate: task.scheduledStartAt,
             dueDate: task.dueDate,
             isAllDay: task.isAllDay,
             estimatedDuration: task.estimatedDuration,
@@ -470,6 +512,18 @@ public struct InboxCommitCoordinator: Sendable {
         return .commitCapture(captureID: request.captureID, createdTaskID: taskID)
     }
 
+    /// Clears a capture whose task the editor has already saved.
+    ///
+    /// Unlike `commit`, a queue failure here leaves the task alone: it holds
+    /// edits the capture does not, and the capture stays visible in the Inbox.
+    public func consume(captureID: UUID, intoTask taskID: UUID) throws -> InboxTriageMutation {
+        guard queue.read().contains(where: { $0.id == captureID }) else {
+            throw InboxCommitFailure.captureNotFound(captureID)
+        }
+        try queue.remove([captureID])
+        return .commitCapture(captureID: captureID, createdTaskID: taskID)
+    }
+
     /// Unwinds a commit: deletes the created task and puts the capture back.
     ///
     /// The restored capture keeps its original id, text, timestamp and source.
@@ -573,6 +627,7 @@ public struct InboxCommitCoordinator: Sendable {
             let request = draft.commitRequest
             return InboxMergeDestinationSnapshot(
                 title: request.title,
+                plannedDate: request.plannedDate,
                 dueDate: request.dueDate,
                 isAllDay: request.isAllDay,
                 estimatedDuration: request.estimatedDuration,

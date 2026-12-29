@@ -737,7 +737,7 @@ private actor BatchPlanningRepository: PlanningRepository, PlanningMutationRepos
             metadataByTaskID[after.taskID] = after
         case let .batch(mutations):
             for mutation in mutations { applyForward(mutation) }
-        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             break
         }
     }
@@ -748,7 +748,7 @@ private actor BatchPlanningRepository: PlanningRepository, PlanningMutationRepos
             metadataByTaskID[before.taskID] = before
         case let .batch(mutations):
             for mutation in mutations.reversed() { applyUndo(mutation) }
-        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             break
         }
     }
@@ -1059,7 +1059,9 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         XCTAssertEqual(request.tagNames, ["writing"])
         XCTAssertEqual(request.contextName, "desk")
         XCTAssertEqual(request.priority, .high)
-        XCTAssertEqual(request.dueDate, parsed.dueDate)
+        // "tomorrow 2pm" names the day to do it. Only "by" or "due" sets a deadline.
+        XCTAssertEqual(request.plannedDate, parsed.dueDate)
+        XCTAssertNil(request.dueDate)
     }
 
     func testReviewedRequestFallsBackWhenTheParsedTitleIsEmpty() {
@@ -1094,11 +1096,13 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         draft.tagNames = ["Writing", " writing ", "Deep work"]
         draft.contextName = "  home "
 
+        XCTAssertEqual(draft.plannedDate, parsed.dueDate, "The parsed day stays the planned day")
         XCTAssertEqual(
             draft.commitRequest,
             InboxCaptureCommitRequest(
                 captureID: captureID,
                 title: "Final reviewed title",
+                plannedDate: draft.plannedDate,
                 dueDate: reviewedDate,
                 isAllDay: false,
                 estimatedDuration: 35 * 60,

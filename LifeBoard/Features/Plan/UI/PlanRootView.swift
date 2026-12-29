@@ -7,7 +7,7 @@ struct PlanRootView: View {
     private let onOpenWeeklyPlanner: () -> Void
     private let onOpenWeeklyReview: () -> Void
     private let onOpenOverdueRescue: (OverdueRescueLaunchContext) -> Void
-    private let onReviewCapture: (InboxItem) -> Void
+    private let makeInboxTaskEditor: @MainActor () -> AddTaskViewModel
     private let onOpenTask: (UUID) -> Void
     private let onOpenProject: (UUID) -> Void
     private let taskBatchCoordinator: TaskBatchMutationCoordinator
@@ -61,6 +61,9 @@ struct PlanRootView: View {
         onOpenWeeklyPlanner: @escaping () -> Void = {},
         onOpenWeeklyReview: @escaping () -> Void = {},
         onOpenOverdueRescue: @escaping (OverdueRescueLaunchContext) -> Void = { _ in },
+        makeInboxTaskEditor: (@MainActor () -> AddTaskViewModel)? = nil,
+        // Unused: the Inbox presents its own editor. Kept until the shell stops
+        // passing it.
         onReviewCapture: @escaping (InboxItem) -> Void = { _ in },
         onOpenTask: @escaping (UUID) -> Void = { _ in },
         onOpenProject: @escaping (UUID) -> Void = { _ in }
@@ -96,7 +99,7 @@ struct PlanRootView: View {
         self.onOpenWeeklyPlanner = onOpenWeeklyPlanner
         self.onOpenWeeklyReview = onOpenWeeklyReview
         self.onOpenOverdueRescue = onOpenOverdueRescue
-        self.onReviewCapture = onReviewCapture
+        self.makeInboxTaskEditor = makeInboxTaskEditor ?? { dependencies.makeInboxTaskEditor() }
         self.onOpenTask = onOpenTask
         self.onOpenProject = onOpenProject
         taskBatchCoordinator = dependencies.taskBatchMutationCoordinator
@@ -380,6 +383,7 @@ extension PlanRootView {
     ) -> some View {
         ReceiptBar(
             ActionReceiptPresentation(
+                id: receipt.createdProject.id,
                 message: "Project created",
                 detail: receipt.createdProject.name
             ),
@@ -404,7 +408,7 @@ extension PlanRootView {
     }
 
     private var inboxContent: some View {
-        InboxView(store: inboxStore, onReviewCapture: onReviewCapture)
+        InboxView(store: inboxStore, makeTaskEditor: makeInboxTaskEditor)
     }
 }
 
