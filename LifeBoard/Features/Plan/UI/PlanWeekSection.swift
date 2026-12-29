@@ -51,7 +51,7 @@ struct PlanWeekSection: View {
                     action: { Task { await store.load() } }
                 )
             } else if let snapshot = store.weekSnapshot {
-                operatingLayerActions
+                WeeklyDoorCard(onReview: onOpenWeeklyReview, onPlan: onOpenWeeklyPlanner)
                 PlanReceiptRow(store: store, identifier: "plan.week.receipt")
                 if usesSevenDayBoard {
                     // Seven stable day columns that share the width they are
@@ -158,22 +158,6 @@ struct PlanWeekSection: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens Backlog")
         .accessibilityIdentifier("plan.week.openBacklog")
-    }
-
-    /// Two chips, not a card: the card's title repeated its first button and
-    /// pushed the first day down.
-    private var operatingLayerActions: some View {
-        OptionFlow(spacing: 8) {
-            Button("Plan week", systemImage: "arrow.right.circle.fill", action: onOpenWeeklyPlanner)
-                .buttonStyle(.lifeBoardPrimaryCompact)
-                .lifeBoardTransitionSource("route.weekly.week")
-                .accessibilityIdentifier("plan.week.openWorkspace")
-            Button("Review week", systemImage: "checklist", action: onOpenWeeklyReview)
-                .buttonStyle(.lifeBoardChip)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("plan.week.operatingLayer")
     }
 
     private func dayCard(_ day: PlanWeekDaySummary) -> some View {

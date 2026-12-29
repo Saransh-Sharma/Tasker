@@ -547,11 +547,6 @@ public struct WeeklyMeetingDecisionReceipt: Equatable, Sendable {
     }
 }
 
-public enum WeeklyWorkspaceUndoToken: Equatable, Sendable {
-    case planMutation
-    case meeting(WeeklyMeetingDecisionReceipt)
-}
-
 /// Semantic events keep choreography attached to meaning instead of a growing
 /// pile of unrelated view booleans.
 public enum WeeklyWorkspaceMotionEvent: Equatable, Sendable {
@@ -845,12 +840,12 @@ public enum WeeklyWorkspaceCopy {
     }
 
     public static func closingSummary(
-        placed: Int,
+        tasks: Int,
         tasksReleased: Int,
         meetingsReleased: Int,
         freeMinutes: Int
     ) -> String {
-        var parts = [placed == 1 ? String(localized: "1 task placed") : String(localized: "\(placed) tasks placed")]
+        var parts = [tasks == 1 ? String(localized: "1 task") : String(localized: "\(tasks) tasks")]
         if meetingsReleased > 0 {
             parts.append(
                 meetingsReleased == 1
