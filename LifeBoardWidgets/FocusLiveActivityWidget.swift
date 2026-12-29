@@ -97,7 +97,7 @@ struct FocusLiveActivityWidget: Widget {
     @ViewBuilder
     private func focusTime(_ state: FocusActivityAttributes.ContentState) -> some View {
         if state.phase == "ended" {
-            Text("Done · \(Int(((state.focusedDuration ?? 0) / 60).rounded())) min")
+            Text("Focus done · \(Int(((state.focusedDuration ?? 0) / 60).rounded())) min")
                 .font(.subheadline.monospacedDigit())
         } else if state.phase == "paused" {
             Text("Paused \(durationLabel(state.remainingDuration))")

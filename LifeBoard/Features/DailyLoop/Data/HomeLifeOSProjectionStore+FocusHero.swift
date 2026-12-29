@@ -91,12 +91,11 @@ extension HomeLifeOSProjectionStore {
 
     func rebuildHero(now: Date = HomeReferenceClock.now) {
         if let session = activeFocusSession, session.state == .running || session.state == .paused {
-            publishHero(.init(
-                id: "active-focus:\(session.id.uuidString)", priority: .activeFocus,
-                title: session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress"),
-                primaryActionTitle: session.state == .paused ? "Resume" : "Open focus",
-                secondaryActionTitles: ["End"], sourceID: session.id, generatedAt: now
-            ))
+            if session.isTimeUp {
+                publishSpentFocus(session, now: now)
+            } else {
+                publishHero(Self.focusHero(for: session, now: now))
+            }
             return
         }
         if let event = trackSnapshot?.unresolvedMedicationEvents.first(where: { $0.status == .unresolved }) {
@@ -159,6 +158,52 @@ extension HomeLifeOSProjectionStore {
             title: String(localized: "Pick what’s next"),
             primaryActionTitle: "Choose a focus", generatedAt: now
         ))
+    }
+
+    /// A session past its target is done, unless it is a Pomodoro between
+    /// phases, and only the companion can tell. The card keeps what it shows
+    /// for this session until the companion is read.
+    private func publishSpentFocus(_ session: FocusSessionV2, now: Date) {
+        let paused = Self.focusHero(for: session, now: now)
+        if heroSnapshot?.id != paused.id { publishHero(paused) }
+        Task { [weak self] in
+            let companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id)
+            guard let self, activeFocusSession == session else { return }
+            guard session.isTimeUp(companion: companion) else {
+                publishHero(paused)
+                return
+            }
+            publishHero(Self.spentFocusHero(
+                for: session,
+                companion: companion,
+                taskTitle: planningTasks.first { $0.id == session.taskID }?.title,
+                now: now
+            ))
+        }
+    }
+
+    nonisolated static func focusHero(for session: FocusSessionV2, now: Date) -> AdaptiveHeroSnapshot {
+        .init(
+            id: "active-focus:\(session.id.uuidString)", priority: .activeFocus,
+            title: session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress"),
+            primaryActionTitle: session.state == .paused ? "Resume" : "Open focus",
+            secondaryActionTitles: ["End"], sourceID: session.id, generatedAt: now
+        )
+    }
+
+    nonisolated static func spentFocusHero(
+        for session: FocusSessionV2,
+        companion: FocusSessionCompanion?,
+        taskTitle: String?,
+        now: Date
+    ) -> AdaptiveHeroSnapshot {
+        let intention = companion?.intention.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return .init(
+            id: "active-focus:\(session.id.uuidString)", priority: .activeFocus,
+            title: session.timeUpSummary,
+            detail: taskTitle ?? (intention.isEmpty ? String(localized: "Focus session") : intention),
+            primaryActionTitle: "Open focus", sourceID: session.id, generatedAt: now
+        )
     }
 
     private func publishHero(_ next: AdaptiveHeroSnapshot) {

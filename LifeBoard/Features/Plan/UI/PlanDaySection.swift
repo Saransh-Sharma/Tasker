@@ -279,9 +279,11 @@ extension PlanDaySection {
         switch kind {
         case .activeFocus:
             if let session = store.activeFocusSession {
+                let isTimeUp = session.isTimeUp(companion: store.focusCompanion)
+                let activeTitle = session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress")
                 PlanDecisionLine(
-                    title: (session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress")) + focusSuffix(session),
-                    systemImage: session.state == .paused ? "pause.circle.fill" : "timer",
+                    title: (isTimeUp ? session.timeUpSummary : activeTitle) + focusSuffix(session),
+                    systemImage: isTimeUp ? "checkmark.circle.fill" : session.state == .paused ? "pause.circle.fill" : "timer",
                     actionTitle: "Controls"
                 ) {
                     PlanActiveFocusCard(store: store, session: session, pendingFocusEndOutcome: $pendingFocusEndOutcome)

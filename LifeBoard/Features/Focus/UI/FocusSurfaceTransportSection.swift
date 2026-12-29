@@ -46,14 +46,40 @@ struct FocusSurfaceTransportSection: View {
 }
 
 /// Focus's single primary action, lifted out of the transport so the hero can
-/// hold it.
+/// hold it. Once the planned time is up there is nothing to pause or resume,
+/// so the same slot finishes the session; more time is the quiet alternative.
 struct FocusPauseResumeButton: View {
     let store: PlanStore
     let session: FocusSessionV2
+    let isTimeUp: Bool
+    @Binding var pendingOutcome: FocusCompletionOutcome?
 
     private var isPaused: Bool { session.state == .paused }
 
     var body: some View {
+        if isTimeUp {
+            finishButton
+        } else {
+            pauseResumeButton
+        }
+    }
+
+    /// No Space shortcut: the key that resumes a session must not end one.
+    private var finishButton: some View {
+        Button {
+            pendingOutcome = .completed
+        } label: {
+            Label("Finish", systemImage: "checkmark")
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 52)
+        }
+        .buttonStyle(.lifeBoardPrimary)
+        .lifeBoardPressResponse(.hero, haptic: nil)
+        .disabled(pendingOutcome != nil)
+        .accessibilityIdentifier("focus.surface.pauseResume")
+    }
+
+    private var pauseResumeButton: some View {
         Button {
             Task {
                 // `DESIGN.md`: "Persistence precedes success motion and haptics."

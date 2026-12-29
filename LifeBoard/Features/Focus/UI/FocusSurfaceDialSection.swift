@@ -26,6 +26,16 @@ struct FocusSurfaceDialSection: View {
     var settledAt: Date? = nil
     @Environment(\.lifeboardLayoutClass) private var layoutClass
 
+    /// The planned time ran out. The dial then shows what was done, not a
+    /// clock standing at zero.
+    private var isTimeUp: Bool { session.isTimeUp(companion: store.focusCompanion) }
+
+    private var stateLabel: String {
+        if settledAt != nil { return String(localized: "Saved") }
+        if isTimeUp { return String(localized: "Focus done") }
+        return session.state == .paused ? String(localized: "Paused") : String(localized: "In focus")
+    }
+
     private var isStill: Bool { settledAt != nil || session.state == .paused }
 
     var body: some View {
@@ -39,13 +49,13 @@ struct FocusSurfaceDialSection: View {
             FocusDial(
                 // Persisted ending: the arc sweeps closed — the session is
                 // over — and the reflection below takes it from there.
-                progress: settledAt != nil ? 1 : FocusClock.progress(
+                progress: settledAt != nil || isTimeUp ? 1 : FocusClock.progress(
                     session: session,
                     companion: store.focusCompanion,
                     at: date
                 ),
                 isPaused: isStill,
-                accessibilityValue: display.label
+                accessibilityValue: isTimeUp ? session.timeUpSummary : display.label
             ) {
                 dialCentre(display)
             }
@@ -66,7 +76,12 @@ struct FocusSurfaceDialSection: View {
     @ViewBuilder
     private func dialCentre(_ display: FocusClockDisplay) -> some View {
         VStack(spacing: 8) {
-            if display.showsClock {
+            if isTimeUp {
+                Text(session.focusedTimeText)
+                    .font(Typography.hero())
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            } else if display.showsClock {
                 // A timer reads in minutes and seconds. "25m" stood still for
                 // a whole minute, so a running session looked frozen.
                 Text(FocusClock.clockText(display.value))
@@ -88,7 +103,7 @@ struct FocusSurfaceDialSection: View {
                     .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             }
 
-            Text(settledAt != nil ? "Saved" : session.state == .paused ? "Paused" : "In focus")
+            Text(stateLabel)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
         }

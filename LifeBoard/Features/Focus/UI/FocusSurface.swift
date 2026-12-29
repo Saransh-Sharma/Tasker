@@ -45,6 +45,22 @@ struct FocusSurface: View {
         return active
     }
 
+    private var isTimeUp: Bool {
+        settledAt == nil && liveSession.isTimeUp(companion: store.focusCompanion)
+    }
+
+    /// Resuming a spent session is asking for more time, so the button says
+    /// how much. It leaves while an ending is being saved.
+    private var moreTime: DecisionAlternative? {
+        guard isTimeUp, pendingOutcome == nil,
+              liveSession.canAddTime(companion: store.focusCompanion) else { return nil }
+        return DecisionAlternative(title: FocusSessionV2.moreTimeTitle) {
+            Task {
+                if await store.resumeFocus() { Haptic.lift.play() }
+            }
+        }
+    }
+
     var body: some View {
         ScreenScaffold(mode: .focused, bottomClearance: 12) {
             ScrollView {
@@ -71,6 +87,7 @@ struct FocusSurface: View {
                             session: liveSession,
                             companion: store.focusCompanion
                         ),
+                        alternative: moreTime,
                         accessibilityID: "focus.hero",
                         progressControl: {
                             FocusSurfaceDialSection(
@@ -82,7 +99,12 @@ struct FocusSurface: View {
                         },
                         primary: {
                             if settledAt == nil {
-                                FocusPauseResumeButton(store: store, session: liveSession)
+                                FocusPauseResumeButton(
+                                    store: store,
+                                    session: liveSession,
+                                    isTimeUp: isTimeUp,
+                                    pendingOutcome: $pendingOutcome
+                                )
                             } else {
                                 Button("Back to Plan", systemImage: "arrow.uturn.backward", action: onClose)
                                     .font(.body.weight(.semibold))
@@ -154,6 +176,13 @@ struct FocusSurface: View {
         .onChange(of: liveSession.state) { _, _ in updateIdleTimer() }
         .onChange(of: settledAt) { _, _ in updateIdleTimer() }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        // Maintenance stops the session at its planned end, and the Lock Screen
+        // can pause or resume it. This screen has its own store, so without a
+        // reload it stood at 0:00 "In focus".
+        .onReceive(NotificationCenter.default.publisher(for: .foundationDomainMaintenanceCommitted)) { _ in
+            guard settledAt == nil, pendingOutcome == nil else { return }
+            Task { await store.load() }
+        }
         // Pomodoro phases used to wait for someone to press "Next phase", so a
         // rest could silently run an hour. The phase now turns over at its end
         // while the surface is open; the store ends the session after the last.
@@ -273,7 +302,7 @@ enum FocusSurfaceCommitmentSection {
                 parts.append("Pomodoro")
             }
         }
-        if session.state == .paused {
+        if session.state == .paused, session.isTimeUp(companion: companion) == false {
             parts.append("paused")
         }
         return parts.joined(separator: " · ")

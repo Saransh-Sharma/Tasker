@@ -13,7 +13,7 @@ enum HomeSectionCopy {
 
     static func heroLabel(for priority: AdaptiveHeroPriority?) -> String {
         switch priority {
-        case .activeFocus: String(localized: "Focus in progress")
+        case .activeFocus: String(localized: "Focus")
         case .safetySensitiveCare: String(localized: "Medication due")
         case .fixedCommitment: String(localized: "Happening now")
         case .urgentPlannedWork: String(localized: "Must do")

@@ -11,14 +11,18 @@ enum FocusNotificationFallbackDecision: Equatable {
 
 /// Every running countdown gets an end alert. A Live Activity shows the time
 /// left but makes no sound, so relying on it let sessions end unnoticed.
+/// A Pomodoro announces its own phases, including the last, so it gets this
+/// one only when no phase is left to announce.
 enum FocusEndAlertPolicy {
     static func decision(
         for session: FocusSessionV2,
         now: Date,
-        notificationsAuthorized: Bool
+        notificationsAuthorized: Bool,
+        phaseAlerts: [FocusPomodoroNotificationPlan.Alert] = []
     ) -> FocusNotificationFallbackDecision {
         guard notificationsAuthorized,
-              session.state == .running else { return .cancel }
+              session.state == .running,
+              phaseAlerts.isEmpty else { return .cancel }
         let remaining = session.targetDuration - session.focusedDuration(at: now)
         return remaining > 0 ? .schedule(after: remaining) : .cancel
     }
@@ -35,6 +39,19 @@ enum FocusPomodoroNotificationPlan {
         let fireDate: Date
         let title: String
         let body: String
+    }
+
+    /// The alerts still to come for a session; none unless it is a Pomodoro.
+    static func alerts(for companion: FocusSessionCompanion?, now: Date) -> [Alert] {
+        guard let companion,
+              case let .pomodoro(focus, breakDuration, rounds) = companion.mode,
+              let phase = companion.pomodoroPhase else { return [] }
+        return alerts(from: phase, focus: focus, breakDuration: breakDuration, rounds: rounds, now: now)
+    }
+
+    /// When the whole Pomodoro is over; nil for any other session.
+    static func lastPhaseEnd(for companion: FocusSessionCompanion?) -> Date? {
+        alerts(for: companion, now: .distantPast).last?.fireDate
     }
 
     static func alerts(
@@ -90,16 +107,19 @@ extension FocusSessionV2 {
     /// Resuming a finished countdown asks for more time. Without any, the
     /// session was stopped again the moment it started.
     mutating func addTimeIfSpent() {
-        let focused = focusedDuration()
-        if pausedAt != nil, targetDuration > 0, focused >= targetDuration { targetDuration = focused + Self.extraTime }
+        if isTargetSpent { targetDuration = focusedDuration() + Self.extraTime }
     }
 }
 
 enum FocusStartupRepairPolicy {
-    static func commandKind(for session: FocusSessionV2, now: Date) -> FocusSessionCommandKind? {
+    static func commandKind(
+        for session: FocusSessionV2,
+        companion: FocusSessionCompanion? = nil,
+        now: Date
+    ) -> FocusSessionCommandKind? {
         guard session.state == .running,
               session.targetDuration > 0,
-              session.focusedDuration(at: now) >= session.targetDuration else { return nil }
+              now >= plannedEnd(for: session, companion: companion) else { return nil }
         // Reaching zero is a prompt, never an inferred completion. Pausing
         // preserves the exact focused duration and asks the user to Finish,
         // Continue Later, or Abandon when LifeBoard becomes active again.
@@ -108,8 +128,11 @@ enum FocusStartupRepairPolicy {
 
     /// Pausing "now" counted every hour after the timer ended as focus. The
     /// session stops where it was planned to; Resume adds any extra time.
-    static func plannedEnd(for session: FocusSessionV2) -> Date {
-        session.startedAt.addingTimeInterval(session.accumulatedPauseDuration + session.targetDuration)
+    ///
+    /// A Pomodoro's target is one phase, so it runs on to its last phase end.
+    static func plannedEnd(for session: FocusSessionV2, companion: FocusSessionCompanion? = nil) -> Date {
+        let targetEnd = session.startedAt.addingTimeInterval(session.accumulatedPauseDuration + session.targetDuration)
+        return max(targetEnd, FocusPomodoroNotificationPlan.lastPhaseEnd(for: companion) ?? targetEnd)
     }
 }
 
@@ -141,14 +164,18 @@ actor FocusNotificationFallbackCoordinator {
         // Pomodoro phase ends are announced whether or not a Live Activity is
         // showing: the activity counts down, it does not alert. Paused or
         // ended sessions get none — the removal above cancelled them.
+        var phaseAlerts: [FocusPomodoroNotificationPlan.Alert] = []
         if authorized, session.state == .running {
-            await schedulePomodoroPhases(for: session, prefix: phasePrefix, now: now)
+            let companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now)
+            phaseAlerts = FocusPomodoroNotificationPlan.alerts(for: companion, now: now)
+            await schedule(phaseAlerts, for: session, prefix: phasePrefix, now: now)
         }
 
         guard case let .schedule(delay) = FocusEndAlertPolicy.decision(
             for: session,
             now: now,
-            notificationsAuthorized: authorized
+            notificationsAuthorized: authorized,
+            phaseAlerts: phaseAlerts
         ) else { return }
 
         let content = UNMutableNotificationContent()
@@ -173,17 +200,12 @@ actor FocusNotificationFallbackCoordinator {
         return String(localized: "\(length) on ‘\(name)’")
     }
 
-    private func schedulePomodoroPhases(for session: FocusSessionV2, prefix: String, now: Date) async {
-        guard let companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now),
-              case let .pomodoro(focus, breakDuration, rounds) = companion.mode,
-              let phase = companion.pomodoroPhase else { return }
-        let alerts = FocusPomodoroNotificationPlan.alerts(
-            from: phase,
-            focus: focus,
-            breakDuration: breakDuration,
-            rounds: rounds,
-            now: now
-        )
+    private func schedule(
+        _ alerts: [FocusPomodoroNotificationPlan.Alert],
+        for session: FocusSessionV2,
+        prefix: String,
+        now: Date
+    ) async {
         for (index, alert) in alerts.enumerated() {
             let content = UNMutableNotificationContent()
             content.title = alert.title
@@ -241,14 +263,20 @@ actor FocusLiveActivityCoordinator {
     @discardableResult
     func synchronize(session: FocusSessionV2, title: String = "Focus session", now: Date = Date()) async -> Bool {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
-        let state = contentState(for: session, now: now)
+        // Only a spent session's phase depends on its companion, so only it pays
+        // for the lookup.
+        var companion: FocusSessionCompanion?
+        if session.isTimeUp {
+            companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now)
+        }
+        let state = contentState(for: session, companion: companion, now: now)
         let content = ActivityContent(state: state, staleDate: state.expectedEndAt)
         let existing = Activity<FocusActivityAttributes>.activities.first {
             $0.attributes.sessionID == session.id
         }
 
         if session.state == .ended {
-            // "Done · 25 min" stays on the Lock Screen for a minute, so ending
+            // "Focus done · 25 min" stays on the Lock Screen for a minute, so ending
             // from the island reads as finished rather than as vanished.
             if let existing {
                 await existing.end(content, dismissalPolicy: .after(now.addingTimeInterval(60)))
@@ -281,11 +309,15 @@ actor FocusLiveActivityCoordinator {
         }
     }
 
-    private func contentState(for session: FocusSessionV2, now: Date) -> FocusActivityAttributes.ContentState {
+    private func contentState(
+        for session: FocusSessionV2,
+        companion: FocusSessionCompanion?,
+        now: Date
+    ) -> FocusActivityAttributes.ContentState {
         let focused = session.focusedDuration(at: now)
         let remaining = max(0, session.targetDuration - focused)
         return .init(
-            phase: session.state.rawValue,
+            phase: session.activityPhase(companion: companion),
             remainingDuration: remaining,
             expectedEndAt: session.state == .running ? now.addingTimeInterval(remaining) : nil,
             updatedAt: now,
