@@ -222,7 +222,7 @@ public enum DayCloseRibbonBuilder {
         blocks: [InternalTimeBlock],
         commitments: [PlanningFixedCommitment],
         sessions: [FocusExecutionReceipt],
-        completions: [DayCloseCompletionMark],
+        completions: [DayCloseCompletionMark]?,
         unfinishedCount: Int,
         windowStart: Date,
         windowEnd: Date,
@@ -290,15 +290,15 @@ public enum DayCloseRibbonBuilder {
             return Int((total / 60).rounded())
         }()
 
+        let marks = completions?.filter { window.contains($0.completedAt) }
+
         return DayCloseRibbon(
             segments: segments,
-            completionMarks: completions
-                .filter { window.contains($0.completedAt) }
-                .sorted { $0.completedAt < $1.completedAt },
+            completionMarks: (marks ?? []).sorted { $0.completedAt < $1.completedAt },
             summary: DayCloseRingSummary(
                 plannedMinutes: plannedMinutes,
                 focusedMinutes: focusedMinutes,
-                completedCount: completions.filter { window.contains($0.completedAt) }.count,
+                completedCount: marks?.count,
                 unfinishedCount: unfinishedCount
             ),
             windowStart: window.start,

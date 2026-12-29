@@ -88,11 +88,15 @@ struct DayCloseRibbonStrip: View {
         func count(_ value: Int, _ singular: String, _ plural: String) -> String {
             "\(value) \(value == 1 ? singular : plural)"
         }
-        return [
-            count(planned, "planned block", "planned blocks"),
-            count(focused, "focus session", "focus sessions"),
-            count(ribbon.completionMarks.count, "finished task", "finished tasks")
-        ].joined(separator: ", ") + "."
+        let events = ribbon.segments.count { $0.kind == .commitment }
+        var parts = [count(planned, "planned block", "planned blocks")]
+        if events > 0 { parts.append(count(events, "calendar event", "calendar events")) }
+        parts.append(count(focused, "focus session", "focus sessions"))
+        // Left out when unknown, never read as "0 finished tasks".
+        if let done = ribbon.summary.completedCount {
+            parts.append(count(done, "finished task", "finished tasks"))
+        }
+        return parts.joined(separator: ", ") + "."
     }
 
     private func segmentView(_ segment: DayCloseRibbonSegment) -> some View {

@@ -11,12 +11,19 @@ extension DayCloseRoute {
             sectionHeader("Today")
 
             if store.alreadyCommitted {
-                Label("Day started", systemImage: "checkmark.seal")
-                    .font(Typography.sectionTitle())
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                Button("Undo") { Task { await store.undoOpen() } }
-                    .buttonStyle(.lifeBoardChip)
-                    .accessibilityIdentifier("dayOpen.undo")
+                Label(
+                    store.startedAutomatically
+                        ? String(localized: "Day started automatically")
+                        : String(localized: "Day started"),
+                    systemImage: "checkmark.seal"
+                )
+                .font(Typography.sectionTitle())
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                if store.openReceipt != nil {
+                    Button("Undo") { Task { await store.undoOpen() } }
+                        .buttonStyle(.lifeBoardChip)
+                        .accessibilityIdentifier("dayOpen.undo")
+                }
             } else if store.openProposal.isEmpty {
                 Text("Nothing planned yet")
                     .font(Typography.body())

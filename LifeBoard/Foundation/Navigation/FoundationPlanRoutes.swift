@@ -86,7 +86,8 @@ struct DayCloseRouteView: View {
         DayCloseRoute(
             store: DayCloseStore(
                 reader: dependencies.planningRepository,
-                completions: nil,
+                completions: TaskCompletionDayReader(tasks: dependencies.taskDefinitionRepository),
+                calendarContext: dependencies.planningRepository,
                 scenarios: DefaultPlanningScenarioCoordinator(
                     planning: dependencies.planningRepository,
                     mutations: dependencies.planningRepository

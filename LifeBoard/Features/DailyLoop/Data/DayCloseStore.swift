@@ -66,6 +66,7 @@ public final class DayCloseStore {
 
     private let reader: any DayCloseReading
     private let completions: (any DayCloseCompletionReading)?
+    private let calendarContext: (any PlanningCalendarContextRepository)?
     private let scenarios: any PlanningScenarioCoordinating
     private let day: PlanningDay
     /// The day being *reported on*, which is not always the day being acted on.
@@ -82,6 +83,8 @@ public final class DayCloseStore {
     private let closureLog: DayLoopClosureLog
     private let proposalSignalStore: any DayOpenProposalSignalStoring
     private let morningPolicyResolver: MorningCommitPolicyResolver
+    /// Internal so `startedAutomatically` can live beside the log it reads.
+    let automaticStarts: DayOpenAutoStartLog
     /// Where tonight's undecided-until-close choices are kept, so a ritual cut
     /// short (the app killed, the phone locked for the night) reopens where it
     /// was left. `nil` keeps nothing — the default under XCTest, so one test's
@@ -94,6 +97,7 @@ public final class DayCloseStore {
     public init(
         reader: any DayCloseReading,
         completions: (any DayCloseCompletionReading)? = nil,
+        calendarContext: (any PlanningCalendarContextRepository)? = nil,
         scenarios: any PlanningScenarioCoordinating,
         day: PlanningDay,
         retrospectiveDay: PlanningDay? = nil,
@@ -101,11 +105,13 @@ public final class DayCloseStore {
         closureLog: DayLoopClosureLog = DayLoopClosureLog(),
         proposalSignalStore: any DayOpenProposalSignalStoring = DayOpenProposalSignalStore.shared,
         morningPolicyResolver: MorningCommitPolicyResolver = MorningCommitPolicyResolver(),
+        automaticStarts: DayOpenAutoStartLog = DayOpenAutoStartLog(),
         draftDefaults: UserDefaults? = DayCloseStore.defaultDraftDefaults
     ) {
         self.draftDefaults = draftDefaults
         self.reader = reader
         self.completions = completions
+        self.calendarContext = calendarContext
         self.scenarios = scenarios
         self.day = day
         self.retrospectiveDay = retrospectiveDay ?? day
@@ -113,6 +119,7 @@ public final class DayCloseStore {
         self.closureLog = closureLog
         self.proposalSignalStore = proposalSignalStore
         self.morningPolicyResolver = morningPolicyResolver
+        self.automaticStarts = automaticStarts
     }
 
     public var receiptSource: String {
@@ -133,6 +140,10 @@ public final class DayCloseStore {
             // Checked first: re-entering a closed day must show the receipt and
             // an Undo, never a second silent close.
             alreadyClosed = try await reader.hasAppliedReceipt(source: receiptSource)
+            if alreadyClosed, let record = await reader.newestAppliedRecord(source: receiptSource, since: reportStart) {
+                appliedReceipt = record.receipt
+                closedAt = record.effectiveAt
+            }
             await loadCarry(reportStart: reportStart)
 
             let tasks = try await reader.fetchOpenPlanningTasks()
@@ -151,23 +162,25 @@ public final class DayCloseStore {
                 }
 
             // A failed completion lookup must not fail the whole ritual — the
-            // ticks are the least load-bearing part of the ribbon.
-            let marks = await (try? completions?.completions(
-                on: DateInterval(start: reportStart, end: reportEnd)
-            )) ?? []
+            // ticks are the least load-bearing part of the ribbon. `nil` marks
+            // the count as unknown, so no "0 done" is claimed for it.
+            var marks: [DayCloseCompletionMark]? = []
+            if let completions {
+                marks = try? await completions.completions(on: DateInterval(start: reportStart, end: reportEnd))
+            }
+            let calendarLane = await DayCloseCalendarLane.read(
+                from: calendarContext, start: reportStart, end: reportEnd
+            )
 
             ribbon = DayCloseRibbonBuilder.make(
                 blocks: blocks,
-                commitments: [],
+                commitments: calendarLane.commitments,
                 sessions: sessions.compactMap(Self.receipt(from:)),
                 completions: marks,
                 unfinishedCount: unfinished.count,
                 windowStart: reportStart,
                 windowEnd: reportEnd,
-                // The calendar is not read here. Saying "unavailable" is honest;
-                // showing an empty external lane would claim the day had no
-                // meetings, which we do not know.
-                externalCalendarUnavailable: true
+                externalCalendarUnavailable: calendarLane.isUnavailable
             )
 
             // Only meaningful in `.open` mode, where the retrospective day is
@@ -176,9 +189,11 @@ public final class DayCloseStore {
                 if openReceipt != nil {
                     alreadyCommitted = true
                 } else {
-                    alreadyCommitted = try await reader.hasAppliedReceipt(
-                        source: DayOpenScenarioBuilder.receiptSource(for: day)
-                    )
+                    let openSource = DayOpenScenarioBuilder.receiptSource(for: day)
+                    alreadyCommitted = try await reader.hasAppliedReceipt(source: openSource)
+                    if alreadyCommitted {
+                        openReceipt = await reader.newestAppliedRecord(source: openSource, since: reportStart)?.receipt
+                    }
                 }
                 openProposal = DayOpenScenarioBuilder.proposal(
                     tasks: unfinished,
@@ -201,7 +216,8 @@ public final class DayCloseStore {
                 : .ready
             if retrospectiveDay != day,
                alreadyCommitted == false,
-               morningCommitPolicy == .zeroInteractionConfirmation {
+               morningCommitPolicy == .zeroInteractionConfirmation,
+               automaticStarts.isSuppressed(day) == false {
                 // After the dogfood threshold, a morning that is consistently
                 // being skipped confirms itself without moving any task. The
                 // empty receipt records the deliberate day; omitting the
@@ -295,6 +311,7 @@ public final class DayCloseStore {
         )
         do {
             let receipt = try await scenarios.apply(scenario)
+            if recordsProposalSignal == false { automaticStarts.markAutomatic(receiptID: receipt.id) }
             openReceipt = receipt
             alreadyCommitted = true
             openCommitPhase = .success(receipt: receipt)
@@ -331,6 +348,8 @@ public final class DayCloseStore {
         guard let receipt = openReceipt else { return }
         do {
             try await reader.undo(receiptID: receipt.id)
+            // Before the reload, which would otherwise start the day again.
+            automaticStarts.suppress(day)
             openReceipt = nil
             alreadyCommitted = false
             openCommitPhase = .idle
@@ -340,34 +359,6 @@ public final class DayCloseStore {
                 AsyncActionFailure(message: error.localizedDescription, recovery: .retry)
             )
         }
-    }
-
-    /// Focus sessions become receipt-shaped so the ribbon builder has one input
-    /// type regardless of how a session ended.
-    ///
-    /// Focused time is wall-clock minus pauses, not the target. Reporting the
-    /// target would credit a person for a 50-minute block they abandoned after
-    /// six, which is exactly the kind of flattering lie this screen exists not to
-    /// tell. Sessions still running are skipped — a session with no end has no
-    /// measured duration yet.
-    private static func receipt(from session: FocusSessionV2) -> FocusExecutionReceipt? {
-        guard let endedAt = session.endedAt else { return nil }
-        let elapsed = endedAt.timeIntervalSince(session.startedAt)
-        let focused = max(0, elapsed - session.accumulatedPauseDuration)
-        return FocusExecutionReceipt(
-            id: session.id,
-            sessionID: session.id,
-            taskID: session.taskID,
-            timeBlockID: session.timeBlockID,
-            targetDuration: session.targetDuration,
-            actualFocusedDuration: focused,
-            interruptionCount: session.interruptionCount,
-            outcome: session.outcome ?? .stopped,
-            energyAfter: session.energyAfter,
-            reflection: session.reflection,
-            startedAt: session.startedAt,
-            endedAt: endedAt
-        )
     }
 
     // MARK: - Same-day draft

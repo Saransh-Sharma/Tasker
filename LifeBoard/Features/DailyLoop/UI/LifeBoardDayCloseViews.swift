@@ -186,7 +186,9 @@ struct DayCloseRoute: View {
                         settledLevel: store.reconciliationProgress
                     )
                     VStack(alignment: .leading, spacing: 8) {
-                        factLine(String(localized: "\(ribbon.summary.completedCount) done"))
+                        if let done = ribbon.summary.completedCount {
+                            factLine(String(localized: "\(done) done"))
+                        }
                         factLine(String(localized: "\(ribbon.summary.unfinishedCount) open"))
                         if ribbon.externalCalendarUnavailable {
                             // Absent data is never reported as a confident
@@ -521,29 +523,12 @@ struct DayCloseRoute: View {
 
     private var closeAct: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if store.alreadyClosed, let closedAt = store.closedAt {
-                Text("Day closed at \(closedAt.formatted(date: .omitted, time: .shortened))")
-                    .font(Typography.body())
-                Button("Undo") {
-                    Task {
-                        await store.undoClose()
-                        // The release dissolve is a one-shot that ran on close.
-                        // Without this reset it stays fully eroded, so reopening
-                        // the day shows an empty summary block where the
-                        // decisions should be — they are still pending, just
-                        // invisible.
-                        releaseDissolve = 0
-                    }
-                }
-                .buttonStyle(.lifeBoardChip)
-                .accessibilityIdentifier("dayClose.undo")
-                // Stated plainly, because the two writes really are separate and
-                // pretending otherwise would be the lie.
-                Text("Undo puts your tasks back. Your note stays.")
-                    .font(Typography.metadata())
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                Button("Done") { onFinished() }
-                    .buttonStyle(.lifeBoardPrimary)
+            if store.alreadyClosed {
+                // The release dissolve is a one-shot that ran on close. Without
+                // this reset it stays fully eroded, so reopening the day shows
+                // an empty summary block where the decisions should be — they
+                // are still pending, just invisible.
+                DayClosedReceiptView(store: store, onUndone: { releaseDissolve = 0 }, onDone: onFinished)
             } else {
                 ForEach(store.summary) { line in
                     Text(line.text)

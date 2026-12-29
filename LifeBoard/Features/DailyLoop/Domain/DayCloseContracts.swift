@@ -156,18 +156,19 @@ public struct DayCloseCompletionMark: Codable, Hashable, Identifiable, Sendable 
 public struct DayCloseRingSummary: Codable, Hashable, Sendable {
     public var plannedMinutes: Int?
     public var focusedMinutes: Int?
-    public var completedCount: Int
+    /// `nil` when the completions could not be read, which is not zero.
+    public var completedCount: Int?
     public var unfinishedCount: Int
 
     public init(
         plannedMinutes: Int? = nil,
         focusedMinutes: Int? = nil,
-        completedCount: Int = 0,
+        completedCount: Int? = 0,
         unfinishedCount: Int = 0
     ) {
         self.plannedMinutes = plannedMinutes.map { max(0, $0) }
         self.focusedMinutes = focusedMinutes.map { max(0, $0) }
-        self.completedCount = max(0, completedCount)
+        self.completedCount = completedCount.map { max(0, $0) }
         self.unfinishedCount = max(0, unfinishedCount)
     }
 
