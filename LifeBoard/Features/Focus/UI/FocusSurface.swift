@@ -1,3 +1,4 @@
+import LifeBoardDomain
 import SwiftUI
 import UIKit
 
@@ -25,6 +26,8 @@ struct FocusSurface: View {
     let onClose: () -> Void
     /// Opens focus history from the settled receipt; nil hides the link.
     var onOpenHistory: (() -> Void)? = nil
+    /// Leaves for the root the session was started from; nil closes to Plan.
+    var onReturn: ((Destination) -> Void)? = nil
 
     @State private var pendingOutcome: FocusCompletionOutcome?
     @State private var receipt: ActionReceiptPresentation?
@@ -40,8 +43,19 @@ struct FocusSurface: View {
     @State private var finish: FocusFinishModel?
     /// Kept at the ending, because a completed task leaves the store.
     @State private var settledTaskTitle: String?
+    /// The session as it was saved, because the store lets go of it.
+    @State private var settledSession: FocusSessionV2?
     @State private var steps: [FocusStep] = []
     @Environment(\.focusTasks) private var focusTasks
+    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
+
+    private var origin: Destination {
+        onReturn == nil ? .plan : FocusOrigin.origin(of: session.id)
+    }
+
+    private func leave() {
+        if let onReturn { onReturn(origin) } else { onClose() }
+    }
 
     private var taskTitle: String? {
         settledTaskTitle ?? liveSession.taskID.flatMap { store.task(for: $0)?.title }
@@ -51,6 +65,7 @@ struct FocusSurface: View {
     /// dial and the pause button saying "In focus" after a pause succeeded. The
     /// store's copy is the live one whenever it describes the same session.
     private var liveSession: FocusSessionV2 {
+        if let settledSession { return settledSession }
         guard let active = store.activeFocusSession, active.id == session.id else { return session }
         return active
     }
@@ -71,7 +86,7 @@ struct FocusSurface: View {
         }
     }
 
-    var body: some View {
+    private var scaffold: some View {
         ScreenScaffold(mode: .focused, bottomClearance: 12) {
             ScrollView {
                 VStack(spacing: 28) {
@@ -116,7 +131,7 @@ struct FocusSurface: View {
                                     pendingOutcome: $pendingOutcome
                                 )
                             } else {
-                                Button("Back to Plan", systemImage: "arrow.uturn.backward", action: onClose)
+                                Button(FocusOrigin.returnTitle(origin), systemImage: "arrow.uturn.backward", action: leave)
                                     .font(.body.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 52)
                                     .buttonStyle(.lifeBoardPrimary)
@@ -172,6 +187,13 @@ struct FocusSurface: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    /// The receipt's inset, then the dock's outside it: that lifts both the
+    /// receipt and the last card clear, as the shell's own inset stops at the
+    /// navigation stack.
+    private var receiptedScaffold: some View {
+        scaffold
         .lifeBoardMotion(.contentInsertion, value: pendingOutcome)
         .lifeBoardMotion(.contentInsertion, value: settledAt)
         .lifeBoardMotion(.contentInsertion, value: reflectionFinished)
@@ -183,6 +205,15 @@ struct FocusSurface: View {
                 ? onOpenHistory.map { open in ReceiptBar.Destination(title: "History", action: open) }
                 : nil
         )
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear
+                .frame(height: shellBottomClearance)
+                .allowsHitTesting(false)
+        }
+    }
+
+    var body: some View {
+        receiptedScaffold
         .task(id: liveSession.taskID) {
             guard let taskID = liveSession.taskID, let focusTasks else { return }
             steps = await focusTasks.steps(of: taskID)
@@ -191,7 +222,7 @@ struct FocusSurface: View {
             ToolbarItem(placement: .topBarLeading) {
                 // A pushed screen, so not the sheet-dismiss chevron; Esc closes
                 // it from a hardware keyboard and the Mac.
-                Button("Close", systemImage: "xmark", action: onClose)
+                Button("Close", systemImage: "xmark", action: leave)
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("focus.surface.close")
             }
@@ -286,6 +317,9 @@ struct FocusSurface: View {
     /// leaves when they are ready.
     private func handleCommitted(_ outcome: FocusCompletionOutcome) {
         settledTaskTitle = taskTitle
+        settledSession = store.pendingFocusReflection.flatMap { receipt in
+            receipt.sessionID == session.id ? session.settled(with: receipt) : nil
+        }
         settledAt = Date()
         completionTrigger &+= 1
         Haptic.commit.play()

@@ -155,7 +155,7 @@ enum FocusClock {
             guard duration > 0 else { return 1 }
             return FocusDialMetrics.elapsedFraction(
                 totalDuration: duration,
-                remainingDuration: phase.phaseEndsAt.timeIntervalSince(date)
+                remainingDuration: phase.remaining(in: session, at: date)
             )
         case .stopwatch, .openEnded, .none:
             // An unbounded session has no fraction. Returning nil draws the
@@ -180,8 +180,7 @@ enum FocusClock {
                 showsClock: true
             )
         case .pomodoro:
-            let endsAt = companion?.pomodoroPhase?.phaseEndsAt ?? date
-            let value = max(0, endsAt.timeIntervalSince(date))
+            let value = companion?.pomodoroPhase?.remaining(in: session, at: date) ?? 0
             return FocusClockDisplay(
                 value: value,
                 label: value == 0

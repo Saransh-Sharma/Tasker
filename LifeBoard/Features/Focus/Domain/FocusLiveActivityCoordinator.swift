@@ -188,8 +188,9 @@ actor FocusNotificationFallbackCoordinator {
         ) else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Focus done")
-        content.body = Self.completionBody(title: title, duration: session.targetDuration)
+        content.title = FocusEndFacts.title(title)
+        content.body = FocusEndFacts.body(duration: session.targetDuration)
+        content.categoryIdentifier = NotificationReplyCategory.focusEnd.identifier
         content.sound = .default
         content.userInfo = Self.userInfo(for: session)
         let request = UNNotificationRequest(
@@ -198,15 +199,6 @@ actor FocusNotificationFallbackCoordinator {
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
         )
         await NotificationGate.shared.replace(owner: .focus, ids: [identifier], with: [.init(request)])
-    }
-
-    /// "25 min on ‘Write spec’", or just the length when the session has no
-    /// name of its own (the generic "Focus session" title).
-    static func completionBody(title: String, duration: TimeInterval) -> String {
-        let length = LifeBoardDuration.text(seconds: duration)
-        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard name.isEmpty == false, name != "Focus session" else { return length }
-        return String(localized: "\(length) on ‘\(name)’")
     }
 
     private func schedule(
@@ -278,20 +270,24 @@ actor FocusLiveActivityCoordinator {
             companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now)
         }
         let state = Self.contentState(for: session, companion: companion, now: now)
-        // Going stale is how the widget learns the time ran out while the app
-        // was closed. A Pomodoro goes on after its phase, so it never does.
-        let content = ActivityContent(state: state, staleDate: companion?.pomodoroPhase == nil ? state.expectedEndAt : nil)
+        let step = FocusActivityLifecycle.step(for: session, companion: companion, now: now)
+        // One that has ended ignores updates, so "+10 min" needs a new one.
         let existing = Activity<FocusActivityAttributes>.activities.first {
-            $0.attributes.sessionID == session.id
+            $0.attributes.sessionID == session.id && $0.activityState != .ended && $0.activityState != .dismissed
         }
 
-        if session.state == .ended {
-            // "Done · 25 min" stays on the Lock Screen for 15 minutes.
-            if let existing {
-                await existing.end(content, dismissalPolicy: .after(now.addingTimeInterval(15 * 60)))
-            }
+        let staleDate: Date?
+        switch step {
+        case .end(let leavesAt):
+            let policy: ActivityUIDismissalPolicy = leavesAt.map { .after($0) } ?? .default
+            await existing?.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: policy)
             return true
+        case .show(let date):
+            staleDate = date
         }
+        // Going stale is how the widget learns the time ran out while the app
+        // was closed.
+        let content = ActivityContent(state: state, staleDate: staleDate)
 
         if let existing {
             await existing.update(content)
@@ -328,7 +324,7 @@ actor FocusLiveActivityCoordinator {
         // A stopwatch has no end, so it must not be given one at zero.
         let isTimed = session.targetDuration > 0
         return .init(
-            phase: session.activityPhase(companion: companion),
+            phase: FocusActivityLifecycle.phase(for: session, companion: companion, now: now),
             remainingDuration: remaining,
             expectedEndAt: session.state == .running && isTimed ? now.addingTimeInterval(remaining) : nil,
             updatedAt: now,
@@ -375,7 +371,11 @@ enum FocusLiveActivityDeepLink {
 /// activity and notification fallback in line with the result.
 enum FocusLiveActivityCommandRunner {
     static func run(_ command: FocusSessionCommand, repository: CoreDataPlanningRepository) async throws {
+        let before = try await repository.session(id: command.sessionID)
         let session = try await repository.handle(command)
+        // The companion's file can't be read while the device is locked; the
+        // resume itself is saved and must still reach the activity.
+        _ = try? await FocusSessionCompanionStore.shared.resumePhase(from: before, to: session, at: command.occurredAt)
         _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session)
         await FocusNotificationFallbackCoordinator.shared.synchronize(
             session: session,

@@ -9,6 +9,7 @@ struct FocusFinishSection: View {
     let onMarkedDone: () -> Void
 
     @State private var note = ""
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isSaving: Bool { model.phase == .saving }
 
@@ -32,7 +33,7 @@ struct FocusFinishSection: View {
                         onMarkedDone()
                     }
                 } label: {
-                    Label("Mark done", systemImage: "checkmark")
+                    oneLine(Label("Mark done", systemImage: "checkmark"))
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
@@ -44,7 +45,7 @@ struct FocusFinishSection: View {
                         if await model.keepOpen(note: note) { Haptic.settle.play() } else { Haptic.fail.play() }
                     }
                 } label: {
-                    Text("Keep it open")
+                    oneLine(Text("Keep it open"))
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 48)
                 }
@@ -72,5 +73,14 @@ struct FocusFinishSection: View {
         .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("focus.finish")
+    }
+
+    /// Holds a label at its own width, so the row stacks before a word wraps.
+    /// The largest sizes are stacked already and may need a second line.
+    private func oneLine(_ label: some View) -> some View {
+        let fits = dynamicTypeSize.isAccessibilitySize == false
+        return label
+            .lineLimit(fits ? 1 : nil)
+            .fixedSize(horizontal: fits, vertical: false)
     }
 }

@@ -65,7 +65,7 @@ struct FocusLiveActivityWidget: Widget {
                         .foregroundStyle(Color(SemanticColorTokens.foundationOnCelestialAccent))
                         .background(WidgetPalette.completionGround, in: Circle())
                         .accessibilityLabel("Focus done")
-                } else {
+                } else if context.shown.phase != "stillFocusing" {
                     FocusActivityControls(context: context)
                 }
             }
@@ -75,10 +75,14 @@ struct FocusLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FocusProgressRing(state: context.shown, diameter: 44)
+                    if context.shown.targetDuration == nil {
+                        focusCompactMark(context.shown).frame(width: 44, height: 44)
+                    } else {
+                        FocusProgressRing(state: context.shown, diameter: 44)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if context.shown.phase != "ended" {
+                    if context.shown.phase != "ended", context.shown.phase != "stillFocusing" {
                         FocusActivityControls(context: context)
                     }
                 }
@@ -107,6 +111,9 @@ struct FocusLiveActivityWidget: Widget {
         Group {
             if state.phase == "ended" {
                 Text("Done · \(state.focusedText)")
+            } else if state.phase == "stillFocusing" {
+                Text("Still focusing · open LifeBoard")
+                    .lineLimit(1)
             } else if state.phase == "paused" {
                 Text("Paused \(durationLabel(state.pausedClock))")
                     .foregroundStyle(.secondary)
@@ -167,10 +174,16 @@ struct FocusLiveActivityWidget: Widget {
 
 private extension ActivityViewContext where Attributes == FocusActivityAttributes {
     /// What to draw. The app may not run at the planned end, so the system
-    /// marks the activity stale then and the widget shows it as done.
+    /// marks the activity stale then and the widget shows it as done. An
+    /// untimed session goes stale when the system stops the activity, eight
+    /// hours in, and is still going.
     var shown: FocusActivityAttributes.ContentState {
-        guard isStale, state.phase == "running", let target = state.targetDuration else { return state }
+        guard isStale, state.phase == "running" else { return state }
         var done = state
+        guard let target = state.targetDuration else {
+            done.phase = "stillFocusing"
+            return done
+        }
         done.phase = "ended"
         done.focusedDuration = target
         done.expectedEndAt = nil
@@ -357,7 +370,7 @@ struct RoutineLiveActivityWidget: Widget {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(context.attributes.title).font(.headline).lineLimit(1)
                     Text(context.state.stepTitle).font(.caption).lineLimit(1)
-                    Text("\(context.state.completedStepCount) of \(context.state.totalStepCount)")
+                    routineProgress(context)
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -413,6 +426,13 @@ struct RoutineLiveActivityWidget: Widget {
             }
             .keylineTint(WidgetPalette.sun)
         }
+    }
+
+    /// "1 of 3 · Ends 7:42". The end is left out once the step's timer runs out.
+    private func routineProgress(_ context: ActivityViewContext<RoutineActivityAttributes>) -> Text {
+        let place = "\(context.state.completedStepCount) of \(context.state.totalStepCount)"
+        guard let endsAt = context.state.endsAt, context.isStale == false else { return Text(place) }
+        return Text("\(place) · Ends \(endsAt.formatted(date: .omitted, time: .shortened))")
     }
 
     private func primaryIntent(

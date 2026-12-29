@@ -1,0 +1,43 @@
+import LifeBoardDomain
+import XCTest
+@testable import LifeBoard
+
+/// Leaving a session goes back to where it was started.
+final class FocusOriginTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "FocusOriginTests"
+
+    override func setUpWithError() throws {
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testTheButtonNamesTheOrigin() {
+        let id = UUID()
+        FocusOrigin.remember(.home, for: id, defaults: defaults)
+        XCTAssertEqual(FocusOrigin.returnTitle(FocusOrigin.origin(of: id, defaults: defaults)), "Back to Home")
+    }
+
+    func testAnUnknownSessionGoesBackToPlan() {
+        FocusOrigin.remember(.home, for: UUID(), defaults: defaults)
+        XCTAssertEqual(FocusOrigin.returnTitle(FocusOrigin.origin(of: UUID(), defaults: defaults)), "Back to Plan")
+    }
+
+    func testQuickStartRecordsTheOriginOnlyWhenItStarts() async throws {
+        let fixture = FocusCommandsFixture()
+        defer { fixture.removeFiles() }
+        let quickStart = FocusQuickStart(commands: fixture.commands)
+        let first = await quickStart.start(taskID: UUID(), estimate: nil, origin: .home)
+        let sessionID = try XCTUnwrap(first.sessionID)
+        XCTAssertEqual(FocusOrigin.origin(of: sessionID), .home)
+
+        // Opening the running session from Plan leaves its origin alone.
+        let second = await quickStart.start(taskID: UUID(), estimate: nil, origin: .plan)
+        XCTAssertEqual(second, .alreadyRunning(sessionID))
+        XCTAssertEqual(FocusOrigin.origin(of: sessionID), .home)
+    }
+}

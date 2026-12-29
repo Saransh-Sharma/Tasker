@@ -1,4 +1,5 @@
 import Foundation
+import LifeBoardDomain
 
 /// Starts a focus session on a task with no setup. The one implementation
 /// behind every "Start focus": Home, Plan and task detail.
@@ -32,18 +33,25 @@ struct FocusQuickStart: Sendable {
         return estimate
     }
 
-    func start(taskID: UUID, estimate: TimeInterval?, timeBlockID: UUID? = nil) async -> Outcome {
+    /// `origin` is the root the person started from, and returns to.
+    func start(
+        taskID: UUID,
+        estimate: TimeInterval?,
+        timeBlockID: UUID? = nil,
+        origin: Destination = .plan
+    ) async -> Outcome {
         await start(.init(
             taskID: taskID,
             timeBlockID: timeBlockID,
             mode: .countdown(duration: Self.duration(for: estimate))
-        ))
+        ), origin: origin)
     }
 
     /// For the options sheet, which chooses the mode and goal itself.
-    func start(_ request: FocusSessionStartRequest) async -> Outcome {
+    func start(_ request: FocusSessionStartRequest, origin: Destination = .plan) async -> Outcome {
         do {
             let recovery = try await commands.start(request)
+            FocusOrigin.remember(origin, for: recovery.session.id)
             // The same action taken by voice donates itself.
             IntentDonations.focusSessionStarted()
             return .started(recovery.session.id)
