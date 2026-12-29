@@ -17,11 +17,12 @@ struct PlanScheduleSection: View {
         // Restated from the root's `LazyVStack(spacing: 16)`, which no longer
         // reaches these children now that they live behind a struct boundary.
         LazyVStack(spacing: 16) {
-            if snapshot.freeWindows.isEmpty == false {
+            let openWindows = snapshot.freeWindows.upcoming(now: Date(), minimum: 15 * 60)
+            if openWindows.isEmpty == false {
                 PlanSectionHeader("Free time", systemImage: "clock.badge.checkmark")
                 ScrollView(.horizontal) {
                     HStack(spacing: 12) {
-                        ForEach(snapshot.freeWindows) { window in freeWindowButton(window) }
+                        ForEach(openWindows) { window in freeWindowButton(window) }
                     }
                 }
                 .scrollIndicators(.hidden)
@@ -153,10 +154,15 @@ struct PlanScheduleSection: View {
     private func freeWindowButton(_ window: FreeWindow) -> some View {
         Button {
             Task {
+                // Clipped again: the row may have been on screen a while.
+                guard let open = window.upcoming(now: Date(), minimum: 15 * 60) else {
+                    await store.load()
+                    return
+                }
                 await store.createBlock(
                     title: String(localized: "Focus"),
-                    start: window.startAt,
-                    duration: min(window.duration, 60 * 60)
+                    start: open.startAt,
+                    duration: min(open.duration, 60 * 60)
                 )
             }
         } label: {
@@ -174,12 +180,13 @@ struct PlanScheduleSection: View {
         .accessibilityHint("Adds a time block")
         .dropDestination(for: String.self) { values, _ in
             guard let taskID = values.lazy.compactMap({ UUID(uuidString: $0) }).first,
-                  let task = store.task(for: taskID), task.dependenciesReady else { return false }
+                  let task = store.task(for: taskID), task.dependenciesReady,
+                  let open = window.upcoming(now: Date(), minimum: 15 * 60) else { return false }
             Task {
                 await store.createBlock(
                     title: task.title,
-                    start: window.startAt,
-                    duration: min(window.duration, task.estimatedDuration ?? 60 * 60),
+                    start: open.startAt,
+                    duration: min(open.duration, task.estimatedDuration ?? 60 * 60),
                     taskID: task.id
                 )
             }
@@ -198,7 +205,7 @@ struct PlanScheduleSection: View {
                             Task {
                                 await store.createBlock(
                                     title: candidate.taskTitle,
-                                    start: candidate.window.startAt,
+                                    start: candidate.startAt(notBefore: Date()),
                                     duration: candidate.estimate,
                                     taskID: candidate.taskID
                                 )
@@ -245,7 +252,7 @@ struct PlanScheduleSection: View {
                 .font(.title3).frame(width: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(commitment.title).font(.headline)
-                Text("\(PlanSectionCopy.time(commitment.startAt))–\(PlanSectionCopy.time(commitment.endAt)) · from Calendar")
+                Text(commitment.timeLine)
                     .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
             Spacer()

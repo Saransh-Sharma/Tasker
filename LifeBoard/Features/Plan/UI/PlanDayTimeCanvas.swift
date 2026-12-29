@@ -28,7 +28,7 @@ struct PlanDayTimeCanvas: View {
         let linked = Set(snapshot.blocks.compactMap(\.taskID))
         return snapshot.commitments + snapshot.plannedTasks.compactMap { task in
             guard !linked.contains(task.id), let start = task.scheduledStartAt else { return nil }
-            return PlanningFixedCommitment(id: "task:" + task.id.uuidString, title: task.title,
+            return PlanningFixedCommitment(id: PlanningFixedCommitment.taskIDPrefix + task.id.uuidString, title: task.title,
                 startAt: start, endAt: task.scheduledEndAt ?? start.addingTimeInterval(task.estimatedDuration ?? 30 * 60), source: .internalBlock)
         }
     }
@@ -71,7 +71,7 @@ struct PlanDayTimeCanvas: View {
                         // A ghost shaped like the block it will become, gliding
                         // between quarter hours, so the landing is previewed
                         // rather than guessed.
-                        let date = PlanCanvasDropResolver.start(forY: landingY, timelineStart: timelineStart, hourHeight: hourHeight)
+                        let date = dropStart(forY: landingY)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(timeLabel(date)) – \(timeLabel(date.addingTimeInterval(30 * 60)))")
                                 .lifeboardFont(.caption1)
@@ -116,7 +116,7 @@ struct PlanDayTimeCanvas: View {
                         landingY = y
                         // One tick per quarter hour crossed, not per point moved.
                         let minute = y.map {
-                            Int(PlanCanvasDropResolver.start(forY: $0, timelineStart: timelineStart, hourHeight: hourHeight)
+                            Int(dropStart(forY: $0)
                                 .timeIntervalSince(timelineStart) / 60)
                         }
                         if let minute, minute != lastSnappedLandingMinute { Haptic.pick.play() }
@@ -124,7 +124,7 @@ struct PlanDayTimeCanvas: View {
                     },
                     perform: { id, y in
                         guard let task = taskForID(id), task.dependenciesReady else { return }
-                        let start = PlanCanvasDropResolver.start(forY: y, timelineStart: timelineStart, hourHeight: hourHeight)
+                        let start = dropStart(forY: y)
                         createBlock(task.title, start, task.estimatedDuration ?? 30 * 60, id)
                         landingCenter = UnitPoint(x: 0.6, y: min(1, max(0, yPosition(start) / max(1, timelineHeight))))
                         landingTrigger &+= 1
@@ -253,9 +253,11 @@ struct PlanDayTimeCanvas: View {
     }
 
     private func freeWindowLayer(width: CGFloat) -> some View {
-        ForEach(snapshot.freeWindows) { window in
+        ForEach(snapshot.freeWindows.upcoming(now: Date(), minimum: 15 * 60)) { window in
             Button {
-                createBlock(String(localized: "Focus"), window.startAt, min(window.duration, 60 * 60), nil)
+                // Clipped again: the canvas may have been on screen a while.
+                guard let open = window.upcoming(now: Date(), minimum: 15 * 60) else { return }
+                createBlock(String(localized: "Focus"), open.startAt, min(open.duration, 60 * 60), nil)
             } label: {
                 // Open time stays quiet: short gaps carry no words at all.
                 VStack(alignment: .leading, spacing: 4) {
@@ -288,6 +290,14 @@ struct PlanDayTimeCanvas: View {
     private var timelineStart: Date {
         let base = snapshot.day.startDate() ?? Calendar.current.startOfDay(for: Date())
         return Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: base) ?? base
+    }
+
+    /// Where a drop at `y` lands; the ghost shows the same time.
+    private func dropStart(forY y: CGFloat) -> Date {
+        PlanCanvasDropResolver.notBeforeNow(
+            PlanCanvasDropResolver.start(forY: y, timelineStart: timelineStart, hourHeight: hourHeight),
+            now: Date()
+        )
     }
 
     private var isToday: Bool {
@@ -441,6 +451,8 @@ struct PlanCanvasBlock: View {
     let split: () -> Void
     let delete: () -> Void
     let focus: () -> Void
+    /// Opens the block's task; `nil` for a block that has none.
+    let openTask: (() -> Void)?
 
     /// The snapped candidate, in minutes from the block's current start. Held as
     /// gesture state so an interrupted drag cannot strand the block off-grid.
@@ -452,17 +464,18 @@ struct PlanCanvasBlock: View {
     @State private var lastDetent: Int = 0
 
     private func snapped(_ translation: CGFloat) -> Int {
-        PlanBlockSnapResolver.snappedMinutes(
+        let minutes = PlanBlockSnapResolver.snappedMinutes(
             translation: translation,
             hourHeight: hourHeight,
             bounds: minuteBounds
         )
+        return PlanCanvasDropResolver.minutesNotBeforeNow(minutes, from: block.startAt, now: Date())
     }
 
     /// A lane is this narrow as soon as anything overlaps, since two lanes split
     /// the canvas. At that width the chrome costs more than it says: the accent
-    /// bar, the inline conflict triangle and a full-size menu button together
-    /// squeeze the title down to "Foc…". Conflict still reads from the card's
+    /// bar and the inline conflict triangle squeeze the title down to "Foc…"
+    /// beside a menu button that keeps its full width. Conflict still reads from the card's
     /// tint and border and from the count in the canvas header, so the
     /// decoration goes and the name stays.
     private var isCompact: Bool { width < 140 }
@@ -504,14 +517,15 @@ struct PlanCanvasBlock: View {
                 Button("Remove", systemImage: "trash", role: .destructive, action: delete)
             } label: {
                 Image(systemName: "ellipsis")
-                    .frame(width: isCompact ? 22 : 30, height: 30)
+                    // As tall as the block allows: past its edge the target
+                    // would cover the block below.
+                    .frame(width: 44, height: min(44, max(30, height)))
                     .contentShape(Rectangle())
             }
             .hoverEffect(.highlight)
         }
         .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
         .padding(.leading, isCompact ? 5 : 7)
-        .padding(.trailing, isCompact ? 2 : 5)
         .frame(
             width: width,
             height: max(
@@ -548,11 +562,7 @@ struct PlanCanvasBlock: View {
                 .sequenced(before: DragGesture(minimumDistance: 0))
                 .updating($draggedMinutes) { value, state, _ in
                     guard case .second(true, let drag?) = value else { return }
-                    state = PlanBlockSnapResolver.snappedMinutes(
-                        translation: drag.translation.height,
-                        hourHeight: hourHeight,
-                        bounds: minuteBounds
-                    )
+                    state = snapped(drag.translation.height)
                 }
                 .onChanged { value in
                     switch value {
@@ -583,6 +593,9 @@ struct PlanCanvasBlock: View {
                         Haptic.settle.play()
                     }
                 }
+                // A tap only wins once the hold has not registered, so opening
+                // the task can never start a move, nor a move open the task.
+                .exclusively(before: TapGesture().onEnded { openTask?() })
         )
         .overlay(alignment: .top) {
             resizeHandle(
@@ -605,7 +618,7 @@ struct PlanCanvasBlock: View {
                                 bounds: -1_440...max(0, Int(block.duration / 60) - 15),
                                 movingEdgeAt: block.startAt
                             )
-                            guard delta != 0 else { return }
+                            guard delta != 0 else { return openIfTapped(value) }
                             Haptic.settle.play()
                             resizeEdges(delta, 0)
                         }
@@ -632,7 +645,7 @@ struct PlanCanvasBlock: View {
                                 bounds: min(0, 15 - Int(block.duration / 60))...1_440,
                                 movingEdgeAt: block.endAt
                             )
-                            guard delta != 0 else { return }
+                            guard delta != 0 else { return openIfTapped(value) }
                             Haptic.settle.play()
                             resizeEdges(0, delta)
                         }
@@ -646,7 +659,17 @@ struct PlanCanvasBlock: View {
         .accessibilityAction(named: "Add 15 min") { resize(15) }
         .accessibilityAction(named: "Remove 15 min") { resize(-15) }
         .accessibilityAction(named: "Start focus", focus)
+        .accessibilityActions {
+            if let openTask { Button("Open task", action: openTask) }
+        }
         .accessibilityIdentifier("plan.canvas.block.\(block.id.uuidString)")
+    }
+
+    /// The grips cover most of a short block, so a touch that never moved on
+    /// one is a tap on the block.
+    private func openIfTapped(_ value: DragGesture.Value) {
+        guard hypot(value.translation.width, value.translation.height) < 8 else { return }
+        openTask?()
     }
 
     private var isDragging: Bool {

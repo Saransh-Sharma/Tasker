@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// A read-only calendar commitment drawn on the day canvas.
+/// A calendar event, fixed block or timed task drawn on the day canvas. A card
+/// that stands for a task opens it; the others are read-only.
 ///
 /// Conflict detection and vertical sizing stay with the canvas, which is the
 /// only thing that can see the whole day; this receives the answers.
@@ -10,15 +11,30 @@ struct PlanCanvasCommitmentCard: View {
     let width: CGFloat
     let height: CGFloat
     let conflict: Bool
+    var onOpenTask: (UUID) -> Void = { _ in }
 
     var body: some View {
+        if let taskID = commitment.taskID {
+            Button { onOpenTask(taskID) } label: {
+                card.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .accessibilityHint("Opens the task")
+            .accessibilityIdentifier("plan.canvas.task.\(taskID.uuidString)")
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         // Same reasoning as the block card: once lanes split the canvas the
         // icons eat the title, and the tint already says "conflict".
         let compact = width < 140
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 if compact == false {
-                    Image(systemName: commitment.source == .externalCalendar ? "calendar" : "lock.fill")
+                    Image(systemName: commitment.symbolName)
                 }
                 Text(commitment.title).lineLimit(1)
                 if conflict, compact == false { Image(systemName: "exclamationmark.triangle.fill") }
@@ -27,7 +43,7 @@ struct PlanCanvasCommitmentCard: View {
             Text(
                 compact
                     ? PlanSectionCopy.time(commitment.startAt)
-                    : "\(PlanSectionCopy.time(commitment.startAt))–\(PlanSectionCopy.time(commitment.endAt)) · from Calendar"
+                    : commitment.timeLine
             )
             .font(.caption2).lineLimit(1)
         }

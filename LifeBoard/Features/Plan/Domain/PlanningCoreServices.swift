@@ -88,12 +88,12 @@ public enum MinimumViableDayScenarioBuilder {
             after.updatedAt = now
             return .saveTaskMetadata(before: task.metadata, after: after)
         }
-        let eligibleRestWindows = snapshot.freeWindows
-            .filter { $0.endAt > now && $0.duration >= 15 * 60 }
-            .sorted { $0.startAt < $1.startAt }
-        let restWindow = selection.restWindowID
-            .flatMap { id in eligibleRestWindows.first { $0.id == id } }
-            ?? eligibleRestWindows.first
+        let chosenRestWindow = selection.restWindowID
+            .flatMap { id in snapshot.freeWindows.first { $0.id == id } }
+        let restWindow = chosenRestWindow?.upcoming(now: now, minimum: 15 * 60)
+            ?? snapshot.freeWindows
+                .upcoming(now: now, minimum: 15 * 60)
+                .min { $0.startAt < $1.startAt }
         let restMutation: PlanMutation? = restWindow.map { window in
                 .saveTimeBlock(
                     before: nil,

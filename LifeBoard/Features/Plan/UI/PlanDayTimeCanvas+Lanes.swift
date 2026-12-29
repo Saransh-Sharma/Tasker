@@ -74,7 +74,8 @@ extension PlanDayTimeCanvas {
                         end: entry.commitment.endAt,
                         excludingCommitmentID: entry.commitment.id,
                         excludingBlockID: UUID(uuidString: entry.commitment.id)
-                    )
+                    ),
+                    onOpenTask: onOpenTask
                 )
                     .offset(
                         x: CGFloat(entry.lane) * (laneWidth + laneSpacing),
@@ -125,7 +126,8 @@ extension PlanDayTimeCanvas {
                 resizeEdges: { resizeBlockEdges(block, $0, $1) },
                 split: { splitBlock(block) },
                 delete: { deleteBlock(block) },
-                focus: { startFocus(block) }
+                focus: { startFocus(block) },
+                openTask: block.taskID.map { taskID in { onOpenTask(taskID) } }
         )
     }
 

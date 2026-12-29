@@ -144,7 +144,7 @@ struct PlanDaySection: View {
                                 Task {
                                     await store.createBlock(
                                         title: candidate.taskTitle,
-                                        start: candidate.window.startAt,
+                                        start: candidate.startAt(notBefore: Date()),
                                         duration: candidate.estimate,
                                         taskID: candidate.taskID,
                                         showsReceipt: true
@@ -238,7 +238,7 @@ extension PlanDaySection {
             PlanMinimumViableDayCard(store: store)
         } else if store.repairProposals.isEmpty == false {
             VStack(spacing: 12) {
-                PlanRepairDeck(proposals: store.repairProposals) { action, proposal in
+                PlanRepairDeck(proposals: store.repairProposals, snapshot: snapshot) { action, proposal in
                     Haptic.pick.play()
                     if action == .askEva {
                         onAskEva()
@@ -312,7 +312,7 @@ extension PlanDaySection {
                 actionTitle: "Review"
             ) {
                 VStack(spacing: 12) {
-                    PlanRepairDeck(proposals: store.repairProposals) { action, proposal in
+                    PlanRepairDeck(proposals: store.repairProposals, snapshot: snapshot) { action, proposal in
                         Haptic.pick.play()
                         if action == .askEva {
                             onAskEva()

@@ -675,6 +675,9 @@
 		A3100000000000000000AA35 /* EvaCalendarSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA34 /* EvaCalendarSelection.swift */; };
 		A3100000000000000000AA39 /* HabitBoardWeekScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA38 /* HabitBoardWeekScore.swift */; };
 		A3100000000000000000AA3D /* HomeNowAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA3C /* HomeNowAction.swift */; };
+		A3100000000000000000AA41 /* FreeWindowClipping.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA40 /* FreeWindowClipping.swift */; };
+		A3100000000000000000AA43 /* PlanCommitmentPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA42 /* PlanCommitmentPresentation.swift */; };
+		A3100000000000000000AA45 /* PlanRepairDeckActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA44 /* PlanRepairDeckActions.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -800,6 +803,9 @@
 		A3100000000000000000AA37 /* EvaCalendarSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */; };
 		A3100000000000000000AA3B /* HabitBoardWeekScoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA3A /* HabitBoardWeekScoreTests.swift */; };
 		A3100000000000000000AA3F /* HomeNowActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA3E /* HomeNowActionTests.swift */; };
+		A3100000000000000000AA47 /* FreeWindowClippingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA46 /* FreeWindowClippingTests.swift */; };
+		A3100000000000000000AA49 /* PlanCanvasCommitmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA48 /* PlanCanvasCommitmentTests.swift */; };
+		A3100000000000000000AA4B /* PlanRepairDeckActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA4A /* PlanRepairDeckActionsTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2046,6 +2052,9 @@
 		A3100000000000000000AA34 /* EvaCalendarSelection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaCalendarSelection.swift; path = LifeBoard/Features/Eva/Context/EvaCalendarSelection.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA38 /* HabitBoardWeekScore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardWeekScore.swift; path = LifeBoard/Features/Habits/UI/HabitBoardWeekScore.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA3C /* HomeNowAction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowAction.swift; path = LifeBoard/Features/Home/Adaptive/HomeNowAction.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA40 /* FreeWindowClipping.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FreeWindowClipping.swift; path = LifeBoard/Features/Plan/Domain/FreeWindowClipping.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA42 /* PlanCommitmentPresentation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCommitmentPresentation.swift; path = LifeBoard/Features/Plan/UI/PlanCommitmentPresentation.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA44 /* PlanRepairDeckActions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanRepairDeckActions.swift; path = LifeBoard/Features/Plan/UI/PlanRepairDeckActions.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2171,6 +2180,9 @@
 		A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaCalendarSelectionTests.swift; path = LifeBoardTests/EvaCalendarSelectionTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA3A /* HabitBoardWeekScoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardWeekScoreTests.swift; path = LifeBoardTests/HabitBoardWeekScoreTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA3E /* HomeNowActionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowActionTests.swift; path = LifeBoardTests/HomeNowActionTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA46 /* FreeWindowClippingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FreeWindowClippingTests.swift; path = LifeBoardTests/FreeWindowClippingTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA48 /* PlanCanvasCommitmentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasCommitmentTests.swift; path = LifeBoardTests/PlanCanvasCommitmentTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA4A /* PlanRepairDeckActionsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanRepairDeckActionsTests.swift; path = LifeBoardTests/PlanRepairDeckActionsTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4123,6 +4135,9 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AA44 /* PlanRepairDeckActions.swift */,
+				A3100000000000000000AA42 /* PlanCommitmentPresentation.swift */,
+				A3100000000000000000AA40 /* FreeWindowClipping.swift */,
 				A3100000000000000000AA3C /* HomeNowAction.swift */,
 				A3100000000000000000AA38 /* HabitBoardWeekScore.swift */,
 				A3100000000000000000AA34 /* EvaCalendarSelection.swift */,
@@ -4228,6 +4243,9 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AA4A /* PlanRepairDeckActionsTests.swift */,
+				A3100000000000000000AA48 /* PlanCanvasCommitmentTests.swift */,
+				A3100000000000000000AA46 /* FreeWindowClippingTests.swift */,
 				A3100000000000000000AA3E /* HomeNowActionTests.swift */,
 				A3100000000000000000AA3A /* HabitBoardWeekScoreTests.swift */,
 				A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */,
@@ -6297,6 +6315,9 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AA45 /* PlanRepairDeckActions.swift in Sources */,
+		A3100000000000000000AA43 /* PlanCommitmentPresentation.swift in Sources */,
+		A3100000000000000000AA41 /* FreeWindowClipping.swift in Sources */,
 		A3100000000000000000AA3D /* HomeNowAction.swift in Sources */,
 		A3100000000000000000AA39 /* HabitBoardWeekScore.swift in Sources */,
 		A3100000000000000000AA35 /* EvaCalendarSelection.swift in Sources */,
@@ -6611,6 +6632,9 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AA4B /* PlanRepairDeckActionsTests.swift in Sources */,
+				A3100000000000000000AA49 /* PlanCanvasCommitmentTests.swift in Sources */,
+				A3100000000000000000AA47 /* FreeWindowClippingTests.swift in Sources */,
 				A3100000000000000000AA3F /* HomeNowActionTests.swift in Sources */,
 				A3100000000000000000AA3B /* HabitBoardWeekScoreTests.swift in Sources */,
 				A3100000000000000000AA37 /* EvaCalendarSelectionTests.swift in Sources */,

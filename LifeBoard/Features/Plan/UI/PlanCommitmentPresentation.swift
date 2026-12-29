@@ -1,0 +1,38 @@
+import Foundation
+
+/// What a commitment on the day canvas is, read from its id and source.
+///
+/// Three things share `PlanningFixedCommitment`: calendar events, fixed time
+/// blocks (id is the block's UUID), and timed tasks with no block of their own,
+/// which the canvas adds with a `task:` id.
+extension PlanningFixedCommitment {
+    static let taskIDPrefix = "task:"
+
+    /// The task this card opens, or `nil` when it does not stand for one.
+    var taskID: UUID? {
+        guard source == .internalBlock, id.hasPrefix(Self.taskIDPrefix) else { return nil }
+        return UUID(uuidString: String(id.dropFirst(Self.taskIDPrefix.count)))
+    }
+
+    /// Where it came from, said only for events the person's calendar owns.
+    var detail: String? {
+        switch source {
+        case .externalCalendar: String(localized: "from Calendar")
+        case .internalBlock: nil
+        }
+    }
+
+    /// "9:00 AM–10:00 AM", then the origin when there is one.
+    @MainActor var timeLine: String {
+        let time = "\(PlanSectionCopy.time(startAt))–\(PlanSectionCopy.time(endAt))"
+        return [time, detail].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    var symbolName: String {
+        switch source {
+        case .externalCalendar: "calendar"
+        // A lock says "cannot be changed", which is not true of a task.
+        case .internalBlock: taskID == nil ? "lock.fill" : "circle"
+        }
+    }
+}

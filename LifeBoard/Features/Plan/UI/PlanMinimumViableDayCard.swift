@@ -164,11 +164,15 @@ struct PlanMinimumViableDayCard: View {
                 .buttonStyle(.lifeBoardChip)
             }
             Menu {
-                ForEach(snapshot.freeWindows.filter { $0.duration >= 15 * 60 }) { window in
-                    Button("\(PlanSectionCopy.time(window.startAt))–\(PlanSectionCopy.time(window.endAt))") {
-                        var next = selected
-                        next.restWindowID = window.id
-                        store.previewMinimumViableDay(selection: next)
+                ForEach(snapshot.freeWindows) { window in
+                    // Shows what is left of the window; stores the original's
+                    // id, because a clipped window has a different one.
+                    if let open = window.upcoming(now: Date(), minimum: 15 * 60) {
+                        Button("\(PlanSectionCopy.time(open.startAt))–\(PlanSectionCopy.time(open.endAt))") {
+                            var next = selected
+                            next.restWindowID = window.id
+                            store.previewMinimumViableDay(selection: next)
+                        }
                     }
                 }
             } label: {

@@ -127,13 +127,10 @@ struct HomeSpineRepairBody: View {
 
                 PlanRepairDeck(
                     proposals: lifeOSStore.repairProposals,
+                    snapshot: lifeOSStore.planSnapshot,
                     // The spine already says "Worth a look"; a second header here
                     // would title the same thing twice.
-                    header: nil,
-                    // The service's own wording — "this planned block has passed
-                    // without a completion receipt" — is a sentence about our data
-                    // model, not about the person's day.
-                    explanationOverride: String(localized: "Didn’t start as planned")
+                    header: nil
                 ) { action, proposal in
                     choose(action, proposal: proposal)
                 }

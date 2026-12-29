@@ -1323,11 +1323,10 @@ extension PlanStore {
         let targetBlock = proposal.timeBlockID.flatMap { id in
             allBlocks.first { $0.id == id }
         } ?? snapshot.blocks.max(by: { $0.duration < $1.duration })
-        let mutation = repairMutation(
-            action: action,
-            targetTask: targetTask,
-            targetBlock: targetBlock
-        )
+        // No room left today: stage nothing, so nothing can be applied.
+        if action == .moveLaterToday, let targetBlock,
+           PlanLaterToday.start(for: targetBlock, windows: snapshot.freeWindows, now: Date(), calendar: calendar) == nil { return nil }
+        let mutation = repairMutation(action: action, targetTask: targetTask, targetBlock: targetBlock)
         var preview = snapshot
         applyPreview(mutation, to: &preview)
         var touched: [PlanningTouchedRecord] = []
@@ -1380,9 +1379,9 @@ extension PlanStore {
         case .resume, .leaveUnchanged, .askEva:
             return .batch([])
         case .moveLaterToday:
-            guard let block = targetBlock else { return .batch([]) }
-            let start = daySnapshot?.freeWindows.first(where: { $0.endAt > Date() })?.startAt
-                ?? max(Date(), block.endAt).addingTimeInterval(15 * 60)
+            guard let block = targetBlock, let start = PlanLaterToday.start(
+                for: block, windows: daySnapshot?.freeWindows ?? [], now: Date(), calendar: calendar
+            ) else { return .batch([]) }
             var moved = block
             moved.startAt = start
             moved.endAt = start.addingTimeInterval(block.duration)

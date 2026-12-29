@@ -62,7 +62,8 @@ struct PlanDayProjectionInputs: Sendable {
             freeWindows: freeWindows,
             fitsNextCandidates: FitsNextService.candidates(
                 tasks: unscheduled,
-                windows: freeWindows
+                windows: freeWindows.upcoming(now: now, minimum: 15 * 60),
+                now: now
             ),
             blocks: blocks,
             plannedTasks: planned,
