@@ -44,7 +44,9 @@ public enum HybridMemorySearchService {
         let fused = fuse(semantic: semantic, lexicalHits: lexicalHits, chunks: chunks)
 
         guard let minimumSimilarity else { return Array(fused.prefix(limit)) }
-        return Array(fused.filter { $0.lexicalRank != nil || $0.semanticScore >= minimumSimilarity }.prefix(limit))
+        // A lexical rank can come from one shared word, so only a match on the
+        // whole query skips the floor.
+        return Array(fused.filter { $0.reason == .exact || $0.semanticScore >= minimumSimilarity }.prefix(limit))
     }
 
     public static func lexicalHits(query: String, chunks: [MemoryChunk], textByChunkID: [String: String], rankedChunkIDs: [String]) -> [LexicalHit] {

@@ -793,6 +793,7 @@
 		A3100000000000000000AA19 /* FocusContinueLaterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA18 /* FocusContinueLaterTests.swift */; };
 		A3100000000000000000AA2B /* JournalLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA2A /* JournalLockTests.swift */; };
 		A3100000000000000000AA2D /* TaskPlannedDayStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA2C /* TaskPlannedDayStorageTests.swift */; };
+		A3100000000000000000AA33 /* JournalSearchFloorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA32 /* JournalSearchFloorTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2157,6 +2158,7 @@
 		A3100000000000000000AA18 /* FocusContinueLaterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FocusContinueLaterTests.swift; path = LifeBoardTests/FocusContinueLaterTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA2A /* JournalLockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalLockTests.swift; path = LifeBoardTests/JournalLockTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA2C /* TaskPlannedDayStorageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskPlannedDayStorageTests.swift; path = LifeBoardTests/TaskPlannedDayStorageTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA32 /* JournalSearchFloorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalSearchFloorTests.swift; path = LifeBoardTests/JournalSearchFloorTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4211,6 +4213,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AA32 /* JournalSearchFloorTests.swift */,
 				A3100000000000000000AA2C /* TaskPlannedDayStorageTests.swift */,
 				A3100000000000000000AA2A /* JournalLockTests.swift */,
 				A3100000000000000000AA18 /* FocusContinueLaterTests.swift */,
@@ -6587,6 +6590,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AA33 /* JournalSearchFloorTests.swift in Sources */,
 				A3100000000000000000AA2D /* TaskPlannedDayStorageTests.swift in Sources */,
 				A3100000000000000000AA2B /* JournalLockTests.swift in Sources */,
 				A3100000000000000000AA19 /* FocusContinueLaterTests.swift in Sources */,

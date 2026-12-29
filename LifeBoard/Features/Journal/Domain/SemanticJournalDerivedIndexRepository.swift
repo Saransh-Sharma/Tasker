@@ -82,8 +82,8 @@ public final class SemanticJournalDerivedIndexRepository: JournalDerivedIndexRep
         try await search(query: query, limit: limit, minimumSimilarity: nil)
     }
 
-    /// - Parameter minimumSimilarity: when set, drops entries that share no
-    ///   word with the query and score below this.
+    /// - Parameter minimumSimilarity: when set, drops entries that score
+    ///   below this, unless they contain the whole query.
     public func search(query: String, limit: Int, minimumSimilarity: Double?) async throws -> [JournalEvidenceReference] {
         _ = try? await worker.load()
         let snapshots = try await snapshotProvider()
