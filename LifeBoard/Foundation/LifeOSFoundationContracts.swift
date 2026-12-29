@@ -1350,8 +1350,8 @@ public struct LifeThreadAttachmentDraft: Hashable, Identifiable, Sendable {
 public final class LifeThreadComposerCoordinator {
     public private(set) var state: LifeThreadComposerState = .resting
     public private(set) var destination: Destination
-    public var draftText = "" { didSet { dropStaleDismissals() } }
-    var captureDismissals: [CaptureDismissal] = []
+    public var draftText = "" { didSet { dropStaleEdits(since: oldValue) } }
+    var captureEdits = CaptureEdits()
     public private(set) var attachments: [LifeThreadAttachmentDraft] = []
     public private(set) var workingLabel: String?
     public private(set) var preview: TransactionPreview?

@@ -14,8 +14,8 @@ extension LifeThreadComposerHost {
         let action: Action
     }
 
-    /// Most-used first: the things people write, then the things they log,
-    /// then the tools that start something else. "Metric" with a heart icon
+    /// What is available. `ComposerToolOrder` decides which come first and
+    /// which wait behind More. "Metric" with a heart icon
     /// opened water logging; it now says so. Its id stays "metric" because UI
     /// tests address tools by identifier.
     var composerTools: [ComposerToolDescriptor] {
@@ -79,12 +79,7 @@ extension LifeThreadComposerHost {
             )
             Haptic.pick.play()
         } label: {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(Color(SemanticColorTokens.foundationSurfaceSolid), in: Capsule())
-                .overlay { Capsule().stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1) }
+            ComposerToolLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -96,12 +91,7 @@ extension LifeThreadComposerHost {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(Color(SemanticColorTokens.foundationSurfaceSolid), in: Capsule())
-                .overlay { Capsule().stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1) }
+            ComposerToolLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

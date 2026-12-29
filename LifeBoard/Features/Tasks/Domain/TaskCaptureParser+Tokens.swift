@@ -64,9 +64,20 @@ extension ParsedCapture {
     /// neither, or a time already gone, it is an hour from now, on the hour.
     public func reminderDate(now: Date = Date(), calendar: Calendar = .current) -> Date? {
         guard wantsReminder == true else { return nil }
-        if let dueDate {
-            let time = isAllDay ? calendar.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) : dueDate
-            if let time, time > now { return time }
+        return Self.reminderDate(for: dueDate, isAllDay: isAllDay, lead: reminderLead ?? 0, now: now, calendar: calendar)
+    }
+
+    static func reminderDate(
+        for due: Date?,
+        isAllDay: Bool,
+        lead: TimeInterval,
+        now: Date,
+        calendar: Calendar
+    ) -> Date {
+        let time = isAllDay ? due.flatMap { calendar.date(bySettingHour: 9, minute: 0, second: 0, of: $0) } : due
+        if let time, time > now {
+            let early = time.addingTimeInterval(-lead)
+            return early > now ? early : time
         }
         let inAnHour = now.addingTimeInterval(60 * 60)
         guard let hour = calendar.dateInterval(of: .hour, for: inAnHour) else { return inAnHour }
@@ -75,10 +86,11 @@ extension ParsedCapture {
 }
 
 extension TaskCaptureParser {
-    /// "Remind me to…" at the start, or "…remind me" at the end.
+    /// "Remind me to…" at the start, or "…remind me" at the end. Tags and other
+    /// tokens may still follow: "Call mom 3pm remind me #family".
     static func reminderRange(in text: String) -> Range<String.Index>? {
         let match = regexMatch(#"^(?:please\s+)?remind\s+me(?:\s+(?:to|about|that))?\s+(?=\S)"#, in: text)
-            ?? regexMatch(#"\s+(?:and\s+)?remind\s+me[.!]?$"#, in: text)
+            ?? regexMatch(#"\s+(?:and\s+)?remind\s+me[.!]?(?=(?:\s+(?:[#+@][A-Za-z][\w-]*|![A-Za-z]+|p[0-4]))*$)"#, in: text)
         return match?.range
     }
 

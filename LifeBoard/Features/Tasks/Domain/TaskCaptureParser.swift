@@ -42,6 +42,8 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
     public let priority: TaskPriorityConfig.Priority?
     /// From "remind me to…". Optional so parses stored before it still decode.
     public let wantsReminder: Bool?
+    /// Seconds before the task’s time the reminder goes off. Nil is at the time.
+    public var reminderLead: TimeInterval?
     /// Values the person removed. Their words are still in `cleanTitle`.
     public var dismissals: [CaptureDismissal]?
 

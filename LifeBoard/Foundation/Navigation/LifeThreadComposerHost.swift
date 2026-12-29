@@ -190,10 +190,9 @@ extension LifeThreadComposerHost {
                         composer.dismissInterpretation()
                         handleLifeThreadResolution(resolution, router: router)
                     },
-                    onRemoveChip: { chip in
-                        composer.dismiss(chip)
-                        Haptic.pick.play()
-                    },
+                    edits: composer.captureEdits,
+                    onClear: { composer.clear($0) },
+                    onPick: { composer.choose($0) },
                     onDismiss: { composer.dismissInterpretation() }
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -231,17 +230,10 @@ extension LifeThreadComposerHost {
             }
 
             if composer.state == .tools {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(composerTools.enumerated()), id: \.element.id) { index, tool in
-                            composerToolChip(tool, router: router)
-                                .modifier(ComposerToolStagger(index: index, reduceMotion: reduceMotion))
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
+                let tools = composerTools
+                ComposerToolTray(toolIDs: tools.map(\.id), reduceMotion: reduceMotion) { id in
+                    if let tool = tools.first(where: { $0.id == id }) { composerToolChip(tool, router: router) }
                 }
-                .scrollIndicators(.hidden)
                 .transition(.opacity)
                 .accessibilityIdentifier("lifeThread.composer.tools")
             }
@@ -310,37 +302,25 @@ extension LifeThreadComposerHost {
                 .accessibilityLabel(composer.state == .tools ? "Close tools" : "Open tools")
                 .accessibilityIdentifier("lifeThread.composer.toolsToggle")
 
-                Group {
-                    if V2FeatureFlags.captureHighlightingV1Enabled {
-                        // Prototype path: the same draft binding, same submit,
-                        // with recognized tokens tinted in place. Off by default;
-                        // see `V2FeatureFlags.captureHighlightingV1Enabled`.
-                        HighlightingTextView(
-                            text: $composer.draftText,
-                            highlights: CaptureHighlightMapper.highlights(for: composer.draftText, dismissing: composer.captureDismissals),
-                            placeholder: visibleComposerHint,
-                            palette: CaptureHighlightMapper.palette,
-                            isEditable: composerFieldIsEnabled,
-                            identifier: "home.lifeThread.composer",
-                            isFocused: Binding(
-                                get: { lifeThreadComposerIsFocused },
-                                set: { lifeThreadComposerIsFocused = $0 }
-                            ),
-                            onSubmit: { submitLifeThreadComposer(router: router) }
-                        )
-                    } else {
-                        TextField(text: $composer.draftText, axis: .vertical) {
-                            Text(visibleComposerHint)
-                                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                        }
-                            .lineLimit(1...4)
-                            .focused($lifeThreadComposerIsFocused)
-                            // UIKit reads the Return label once on focus.
-                            // Keep Send stable as the draft changes.
-                            .submitLabel(.send)
-                            .onSubmit { submitLifeThreadComposer(router: router) }
-                    }
+                TextField(text: $composer.draftText, axis: .vertical) {
+                    Text(visibleComposerHint)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }
+                    .lineLimit(1...4)
+                    .focused($lifeThreadComposerIsFocused)
+                    // UIKit reads the Return label once on focus.
+                    // Keep Send stable as the draft changes.
+                    .submitLabel(.send)
+                    .onSubmit { submitLifeThreadComposer(router: router) }
+                    .background {
+                        if V2FeatureFlags.captureHighlightingV1Enabled {
+                            CaptureHighlightTint(
+                                text: composer.draftText,
+                                highlights: CaptureHighlightMapper.highlights(for: composer.draftText, dismissing: composer.captureDismissals),
+                                palette: CaptureHighlightMapper.palette
+                            )
+                        }
+                    }
                     .accessibilityLabel(Text(composerPlaceholder(for: composer.destination)))
                     .disabled(composerFieldIsEnabled == false)
                     .keyboardBar(

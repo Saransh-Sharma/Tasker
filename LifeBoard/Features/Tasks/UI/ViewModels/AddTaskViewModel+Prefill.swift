@@ -272,3 +272,53 @@ extension AddTaskViewModel {
         captureDismissals.contains { $0.covers(.tag, token) }
     }
 }
+
+extension AddTaskViewModel {
+    /// Sets or clears the reminder, counted from the task’s time. It follows
+    /// that time when the schedule changes, or when a typed title changes it.
+    func setReminder(_ choice: CaptureReminderChoice) {
+        reminderLead = choice.lead
+        hasReminder = choice.lead != nil
+        moveReminderWithSchedule()
+    }
+
+    func moveReminderWithSchedule() {
+        guard hasReminder, let reminderLead else { return }
+        reminderTime = ParsedCapture.reminderDate(
+            for: scheduledStartAt ?? plannedDate,
+            isAllDay: scheduledStartAt == nil,
+            lead: reminderLead,
+            now: nowProvider(),
+            calendar: .current
+        )
+    }
+
+    /// Seconds before the task’s time, or nil without a reminder.
+    var selectedReminderLead: TimeInterval? {
+        guard hasReminder else { return nil }
+        return reminderLead ?? scheduledStartAt?.timeIntervalSince(reminderTime) ?? 0
+    }
+
+    func clearDeadlineAndReminder() {
+        dueDate = nil
+        setReminder(.off)
+    }
+
+    /// "Due Fri", or nil without a deadline.
+    var deadlineLabel: String? {
+        dueDate.map { day in
+            let name = InterpretationChip.whenLabel(day, isAllDay: true, now: nowProvider(), calendar: .current)
+            return String(localized: "Due \(name)")
+        }
+    }
+
+    /// "Reminder 2:45 PM"; the day is named only when it is not the task’s own.
+    var reminderLabel: String? {
+        guard hasReminder else { return nil }
+        let taskDay = scheduledStartAt ?? plannedDate ?? nowProvider()
+        let when = Calendar.current.isDate(reminderTime, inSameDayAs: taskDay)
+            ? reminderTime.formatted(date: .omitted, time: .shortened)
+            : InterpretationChip.whenLabel(reminderTime, isAllDay: false, now: nowProvider(), calendar: .current)
+        return String(localized: "Reminder \(when)")
+    }
+}

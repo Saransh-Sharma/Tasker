@@ -22,6 +22,13 @@ public enum ValidationError: LocalizedError {
     }
 }
 
+extension ValidationError {
+    /// The error to put on screen. An empty title is only one once a save was tried.
+    static func shown(from errors: [ValidationError], didAttemptSave: Bool) -> ValidationError? {
+        errors.first { $0 != .emptyTaskName || didAttemptSave }
+    }
+}
+
 /// State structure for the add task view
 public struct AddTaskViewState {
     public let isLoading: Bool

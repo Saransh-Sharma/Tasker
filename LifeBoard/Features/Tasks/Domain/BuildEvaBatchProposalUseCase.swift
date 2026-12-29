@@ -16,6 +16,10 @@ public final class BuildEvaBatchProposalUseCase: @unchecked Sendable {
 
         for mutation in mutations {
             guard var task = tasksByID[mutation.taskID] else { continue }
+            if source == .rescue, let move = Self.move(for: mutation) {
+                commands.append(move)
+                continue
+            }
             if let projectID = mutation.projectID {
                 task.projectID = projectID
                 if projectID == ProjectConstants.inboxProjectID {
@@ -23,11 +27,14 @@ public final class BuildEvaBatchProposalUseCase: @unchecked Sendable {
                 }
             }
             if mutation.clearDueDate {
-                task.dueDate = nil
                 if source == .rescue {
+                    // Clears a deadline that has arrived, keeps one still ahead.
+                    if TaskMoveRule(now: now, calendar: .current).hasArrived(task.dueDate) { task.dueDate = nil }
                     task.scheduledStartAt = nil
                     task.scheduledEndAt = nil
                     task.isAllDay = false
+                } else {
+                    task.dueDate = nil
                 }
             } else if let dueDate = mutation.dueDate {
                 if source == .rescue {
@@ -36,7 +43,9 @@ public final class BuildEvaBatchProposalUseCase: @unchecked Sendable {
                         scheduleTask.estimatedDuration = estimatedDuration
                     }
                     let schedule = TaskRescueScheduleShifter.shift(task: scheduleTask, to: dueDate)
-                    task.dueDate = schedule.dueDate
+                    task.dueDate = schedule.dueDate.map {
+                        TaskScheduleNormalizer.deadline(task.dueDate, afterMovingTo: $0, now: now) ?? $0
+                    }
                     task.scheduledStartAt = schedule.scheduledStartAt
                     task.scheduledEndAt = schedule.scheduledEndAt
                     task.isAllDay = schedule.isAllDay
@@ -66,6 +75,20 @@ public final class BuildEvaBatchProposalUseCase: @unchecked Sendable {
         )
         let threadID = "eva_\(source.rawValue)_\(Int(now.timeIntervalSince1970))"
         return (threadID, envelope)
+    }
+
+    /// A rescue that only changes the day is a move, so the pipeline runs it as
+    /// one: the plan, the deadline and the time blocks go together.
+    private static func move(for mutation: EvaBatchMutationInstruction) -> AssistantCommand? {
+        guard mutation.estimatedDuration == nil,
+              mutation.clearEstimatedDuration == false,
+              mutation.isComplete == nil else { return nil }
+        if mutation.clearDueDate {
+            guard mutation.projectID == ProjectConstants.inboxProjectID else { return nil }
+            return .dropTaskFromToday(taskID: mutation.taskID, destination: .inbox, reason: "")
+        }
+        guard mutation.projectID == nil, let day = mutation.dueDate else { return nil }
+        return .deferTask(taskID: mutation.taskID, targetDate: day, reason: .needsReview)
     }
 
     static func rationaleTitle(source: EvaBatchSource, taskCount: Int) -> String {

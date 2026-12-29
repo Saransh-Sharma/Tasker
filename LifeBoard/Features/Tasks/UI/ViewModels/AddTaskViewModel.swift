@@ -52,12 +52,13 @@ public final class AddTaskViewModel: ObservableObject {
     @Published public var selectedType: TaskType = .morning
     @Published public var selectedProject: String = "Inbox"
     @Published public var selectedProjectID: UUID = ProjectConstants.inboxProjectID
-    @Published public var plannedDate: Date?
+    @Published public var plannedDate: Date? { didSet { moveReminderWithSchedule() } }
     private var creationRequestID = UUID()
     @Published public var dueDate: Date?
-    @Published public var scheduledStartAt: Date?
+    @Published public var scheduledStartAt: Date? { didSet { moveReminderWithSchedule() } }
     @Published public var hasReminder: Bool = false
     @Published public var reminderTime: Date = Date()
+    var reminderLead: TimeInterval?
 
     // Form state — Organize
     @Published public var selectedLifeAreaID: UUID?
@@ -106,7 +107,7 @@ public final class AddTaskViewModel: ObservableObject {
         || selectedType != .morning
         || selectedProjectID != ProjectConstants.inboxProjectID
         || areDatesDifferent(scheduledStartAt, pristineScheduledStartAt)
-        || hasReminder
+        || hasReminder || dueDate != nil
         || selectedLifeAreaID != nil
         || selectedTagIDs.isEmpty == false
         || selectedParentTaskID != nil
@@ -816,7 +817,7 @@ public final class AddTaskViewModel: ObservableObject {
         selectedPlanningBucket = .thisWeek
         selectedWeeklyOutcomeID = nil
         applyDefaultScheduleAsPristine()
-        hasReminder = false
+        clearDeadlineAndReminder()
         reminderTime = nowProvider()
         expandedSections = []
         isCoreDetailsExpanded = false

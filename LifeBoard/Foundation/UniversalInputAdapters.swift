@@ -187,9 +187,10 @@ public enum QuickCaptureSavePolicy {
         return trimmed.split(whereSeparator: \.isWhitespace).count <= 4
     }
 
-    /// Structure without a verb is enough to call it a task.
+    /// Structure without a verb is enough to call it a task, and so is a repeat
+    /// or reminder that was asked for but not read: its chip says it is not set.
     public static func isTaskShapedWithoutMarker(_ text: String, parsed: ParsedCapture) -> Bool {
-        hasStructure(parsed)
+        (hasStructure(parsed) || CaptureGap.gaps(in: text, parsed: parsed).isEmpty == false)
             && parsed.cleanTitle.isEmpty == false
             && looksLikeQuestion(text) == false
             && looksLikeProse(text) == false
@@ -204,20 +205,24 @@ public enum QuickCaptureSavePolicy {
         guard looksLikeQuestion(seed.rawText) == false, looksLikeProse(seed.rawText) == false else { return false }
         // A dismissed date is still the reason this text read as a task.
         return hasStructure(parsed)
+            || parsed.wantsReminder == true
             || parsed.dismissals?.isEmpty == false
             || TaskCaptureIntentAdapter.hasExplicitMarker(seed.rawText)
     }
 
-    /// Receipt copy: the title, then when, then the reminder when one was set.
+    /// Receipt copy: the title, then when, then the repeat and the reminder
+    /// when they were set.
     public static func receiptMessage(
         title: String,
         scheduledStartAt: Date?,
         dueDate: Date?,
+        repeats: TaskRepeatPattern? = nil,
         reminderAt: Date? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> String {
         let added = addedPhrase(title: title, scheduledStartAt: scheduledStartAt, dueDate: dueDate, now: now, calendar: calendar)
+            + (repeats.map { " · \($0.receiptName)" } ?? "")
         guard let reminderAt else { return added }
         // The day is named only when the receipt has not already said it.
         let sameDay = calendar.isDate(reminderAt, inSameDayAs: scheduledStartAt ?? dueDate ?? now)

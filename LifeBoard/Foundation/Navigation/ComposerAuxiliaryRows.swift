@@ -64,11 +64,14 @@ struct ComposerClarificationRow: View {
 ///
 /// The label names what Send will do ("Add task" saves in place). Each
 /// recognized piece is its own chip, and the chips wrap so every value that will
-/// be saved is on screen. Removing one clears the value and keeps the words.
+/// be saved is on screen. Tapping one opens its choices; ✕ clears the value and
+/// keeps the words.
 struct ComposerInterpretationRow: View {
     let interpretation: ComposerInterpretation
     let onAccept: () -> Void
-    var onRemoveChip: (InterpretationChip) -> Void = { _ in }
+    let edits: CaptureEdits
+    let onClear: (ComposerChipItem) -> Void
+    let onPick: (CaptureValueChange) -> Void
     let onDismiss: () -> Void
 
     var body: some View {
@@ -101,10 +104,17 @@ struct ComposerInterpretationRow: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(interpretation.label)
                 }
+                // On the accept line only: a wheel turning below is not a press.
+                .lifeBoardPressResponse(.card, haptic: nil)
 
-                if interpretation.chips.isEmpty == false {
-                    ComposerInterpretationChips(chips: interpretation.chips, onRemove: onRemoveChip)
-                        .padding(.bottom, 4)
+                if ComposerChipItem.items(for: interpretation, edits: edits).isEmpty == false {
+                    ComposerInterpretationChips(
+                        interpretation: interpretation,
+                        edits: edits,
+                        onClear: onClear,
+                        onPick: onPick
+                    )
+                    .padding(.bottom, 8)
                 }
             }
             .padding(.horizontal, 12)
@@ -114,7 +124,6 @@ struct ComposerInterpretationRow: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
             }
-            .lifeBoardPressResponse(.card, haptic: nil)
 
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
@@ -132,65 +141,6 @@ struct ComposerInterpretationRow: View {
         .padding(.horizontal, 4)
     }
 }
-
-/// Every chip, on as many lines as it takes. At accessibility sizes one label
-/// can fill the row, so each chip gets its own line and may wrap.
-private struct ComposerInterpretationChips: View {
-    let chips: [InterpretationChip]
-    let onRemove: (InterpretationChip) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(OptionFlow(spacing: 8))
-        layout {
-            ForEach(chips) { chip in
-                ComposerInterpretationChip(chip: chip) { onRemove(chip) }
-            }
-        }
-    }
-}
-
-private struct ComposerInterpretationChip: View {
-    let chip: InterpretationChip
-    let onRemove: () -> Void
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if let systemImage = chip.systemImage {
-                Image(systemName: systemImage)
-                    .accessibilityHidden(true)
-            }
-            Text(chip.label)
-            if chip.isRemovable {
-                Button(action: onRemove) {
-                    Image(systemName: "xmark")
-                        .fontWeight(.bold)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Remove \(chip.label)")
-                .accessibilityHint("Keeps the words")
-            }
-        }
-        .lifeboardFont(.caption2)
-        .fontWeight(.medium)
-        .padding(.leading, 12)
-        .padding(.trailing, chip.isRemovable ? 0 : 12)
-        .frame(minHeight: 44)
-        // The capsule is drawn inside the 44 pt target.
-        .background {
-            Capsule()
-                .fill(Color(SemanticColorTokens.foundationSurfaceSolid))
-                .padding(.vertical, 4)
-        }
-        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 
 /// Names the composer can complete: existing tags, projects, and contexts.
 ///
@@ -362,8 +312,6 @@ enum CaptureHighlightMapper {
     static var palette: HighlightingTextPalette {
         HighlightingTextPalette(
             text: SemanticColorTokens.inkPrimary,
-            placeholder: SemanticColorTokens.inkSecondary,
-            caret: SemanticColorTokens.foundationApricotInk,
             dateInk: SemanticColorTokens.foundationApricotInk,
             tokenInk: SemanticColorTokens.inkSecondary,
             tokenBackground: SemanticColorTokens.foundationSurfaceSelected

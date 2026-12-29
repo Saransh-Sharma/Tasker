@@ -87,11 +87,41 @@ final class ComposerChipDismissalTests: XCTestCase {
         )
     }
 
-    private func receipt(start: Date?, day: Date?, reminder: Date?) -> String {
+    func testReceiptNamesTheRepeatBeforeTheReminder() throws {
+        let nine = try XCTUnwrap(calendar.date(bySettingHour: 21, minute: 0, second: 0, of: now))
+        let time = nine.formatted(date: .omitted, time: .shortened)
+        XCTAssertEqual(
+            receipt(start: nil, day: now, repeats: .weekly(.monday), reminder: nil),
+            "Added “Call mom” · Today · Weekly"
+        )
+        XCTAssertEqual(
+            receipt(start: nil, day: now, repeats: .daily, reminder: nine),
+            "Added “Call mom” · Today · Daily · Reminder \(time)"
+        )
+    }
+
+    func testRemovingTheDateReportsTheChangedReminder() throws {
+        let composer = previewing("Call mom tomorrow 3pm remind me #family")
+        let before = try XCTUnwrap(composer.interpretation?.chips)
+        composer.dismiss(try chip(0, of: composer))
+        let after = try XCTUnwrap(composer.interpretation?.chips)
+
+        let changed = InterpretationChip.changed(from: before, to: after)
+
+        XCTAssertEqual(changed.map(\.systemImage), ["bell"], "The tag did not change")
+        XCTAssertTrue(InterpretationChip.changed(from: after, to: after).isEmpty)
+        XCTAssertEqual(
+            InterpretationChip(label: "Today 8:00 PM", systemImage: "bell").spokenValue,
+            "Reminder today 8:00 PM"
+        )
+    }
+
+    private func receipt(start: Date?, day: Date?, repeats: TaskRepeatPattern? = nil, reminder: Date?) -> String {
         QuickCaptureSavePolicy.receiptMessage(
             title: "Call mom",
             scheduledStartAt: start,
             dueDate: day,
+            repeats: repeats,
             reminderAt: reminder,
             now: now,
             calendar: calendar

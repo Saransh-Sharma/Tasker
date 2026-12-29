@@ -55,7 +55,7 @@ extension LifeThreadComposerHost {
                 overdueTaskCount: homeViewModel.evaRescueTasksByID.count
             )
             let resolution = await universalInputCoordinator.resolvePreview(input)
-                .honouring(composer.captureDismissals)
+                .honouring(composer.captureEdits)
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 guard composer.state != .working else { return }
@@ -104,7 +104,7 @@ extension LifeThreadComposerHost {
                 try EvaChatLaunchRequestStore.shared.submit(.init(prompt: text))
                 composer.dismissDraft()
                 lifeThreadComposerIsFocused = false
-                router.activateRoot(.eva)
+                router.openEva()
                 Haptic.pick.play()
             } catch {
                 composer.returnToEditing()
@@ -132,7 +132,7 @@ extension LifeThreadComposerHost {
         composer.beginWorking(String(localized: "Thinking…"))
         Task {
             let resolution = await universalInputCoordinator.resolve(input)
-                .honouring(composer.captureDismissals)
+                .honouring(composer.captureEdits)
             await MainActor.run {
                 handleLifeThreadResolution(resolution, router: router)
             }
@@ -156,7 +156,7 @@ extension LifeThreadComposerHost {
                 try EvaChatLaunchRequestStore.shared.submit(.init(prompt: request.prompt))
                 composer.dismissDraft()
                 lifeThreadComposerIsFocused = false
-                router.activateRoot(.eva)
+                router.openEva()
                 Haptic.pick.play()
             } catch {
                 composer.returnToEditing()
@@ -311,6 +311,7 @@ extension LifeThreadComposerHost {
                 title: title,
                 scheduledStartAt: viewModel.scheduledStartAt,
                 dueDate: viewModel.plannedDate,
+                repeats: viewModel.repeatPattern,
                 reminderAt: viewModel.hasReminder ? viewModel.reminderTime : nil
             )
             let preview = TransactionPreview(

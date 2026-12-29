@@ -70,52 +70,36 @@ public struct CaptureDismissal: Codable, Hashable, Sendable {
     }
 }
 
-extension LifeThreadCaptureDraft {
-    /// The same draft with its values read again, minus the dismissed ones.
-    func honouring(_ dismissals: [CaptureDismissal]) -> LifeThreadCaptureDraft {
-        guard dismissals.isEmpty == false, let seed, seed.parsedCapture != nil else { return self }
-        return LifeThreadCaptureDraft(
-            id: id,
-            kind: kind,
-            text: text,
-            attachments: attachments,
-            destination: destination,
-            seed: CaptureSeed(
-                rawText: seed.rawText,
-                parsedCapture: TaskCaptureParser.parse(text, dismissing: dismissals),
-                inputSource: seed.inputSource
-            )
-        )
-    }
-}
-
 extension LifeThreadIntentResolution {
     func honouring(_ dismissals: [CaptureDismissal]) -> LifeThreadIntentResolution {
-        guard dismissals.isEmpty == false else { return self }
-        switch self {
-        case .captureDraft(let draft):
-            return .captureDraft(draft.honouring(dismissals))
-        case .clarification(let request):
-            return .clarification(ClarificationRequest(
-                question: request.question,
-                options: request.options.map { option in
-                    ClarificationOption(
-                        id: option.id,
-                        label: option.label,
-                        systemImage: option.systemImage,
-                        resolution: option.resolution.honouring(dismissals)
-                    )
-                },
-                originalText: request.originalText
-            ))
-        case .answer, .transactionPreview, .navigation, .surfaceAction:
-            return self
-        }
+        honouring(CaptureEdits(dismissals: dismissals))
     }
 }
 
 extension InterpretationChip {
     public var isRemovable: Bool { sourceTexts.isEmpty == false }
+
+    /// Chips still shown for the same words, now with another value. Taking the
+    /// date away moves a "remind me" to later today.
+    static func changed(from old: [InterpretationChip], to new: [InterpretationChip]) -> [InterpretationChip] {
+        new.filter { chip in
+            chip.isRemovable && old.contains { $0.sourceTexts == chip.sourceTexts && $0.label != chip.label }
+        }
+    }
+
+    /// The value with its name, for VoiceOver: "Reminder today 8:00 PM".
+    var spokenValue: String {
+        switch systemImage {
+        case "bell":
+            let day = [String(localized: "Today"), String(localized: "Tomorrow")].first { label.hasPrefix($0) }
+            let value = day.map { $0.lowercased() + label.dropFirst($0.count) } ?? label
+            return String(localized: "Reminder \(value)")
+        case "repeat":
+            return String(localized: "Repeat \(label)")
+        default:
+            return label
+        }
+    }
 }
 
 extension LifeThreadComposerCoordinator {
@@ -124,12 +108,11 @@ extension LifeThreadComposerCoordinator {
         guard case .captureDraft(let draft)? = interpretation?.resolution,
               let dismissal = CaptureDismissal(chip: chip, in: draft.text) else { return }
         captureDismissals.append(dismissal)
-        showInterpretation(for: draft.honouring(captureDismissals))
+        showInterpretation(for: draft.reading(captureEdits))
     }
 
-    /// Editing the words of a dismissed value lets the parser read them again.
-    func dropStaleDismissals() {
-        guard captureDismissals.isEmpty == false else { return }
-        captureDismissals = CaptureDismissal.active(captureDismissals, in: draftText)
+    /// Editing the words of a removed or picked value lets the parser read them again.
+    func dropStaleEdits(since oldText: String) {
+        captureEdits.keepCurrent(from: oldText, to: draftText)
     }
 }

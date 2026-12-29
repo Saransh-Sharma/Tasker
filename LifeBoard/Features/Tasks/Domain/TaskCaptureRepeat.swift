@@ -84,6 +84,17 @@ extension TaskRepeatPattern.DaysOfWeek {
 }
 
 extension TaskRepeatPattern {
+    /// The repeat in a receipt, which already names the first day.
+    var receiptName: String {
+        switch self {
+        case .weekly: String(localized: "Weekly")
+        case .biweekly: String(localized: "Every 2 weeks")
+        case .monthly: String(localized: "Monthly")
+        case .yearly: String(localized: "Yearly")
+        case .daily, .weekdays, .custom: displayName
+        }
+    }
+
     /// Fills in the weekday of a weekly rule that named none.
     func repeating(on day: Date, calendar: Calendar) -> TaskRepeatPattern {
         guard case .weekly(let days) = self, days.isEmpty else { return self }
