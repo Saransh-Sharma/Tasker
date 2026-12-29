@@ -2,7 +2,8 @@
 
 # Word lists for DESIGN.md "Voice and copy", shared by the launch-contract
 # ratchet (check_launch_contracts.rb) and the copy inventory
-# (copy_inventory.rb). Change the lists here and in DESIGN.md together.
+# (copy_inventory.rb), and the per-string ratchet (check_copy_voice.rb).
+# Change the lists here and in DESIGN.md together.
 module CopyVoiceRules
   VOICE_SMELL = [
     'gentle', 'gently', 'calm', 'calmer', 'quiet', 'quietly', 'honest', 'softly', 'breathe',
@@ -26,6 +27,37 @@ module CopyVoiceRules
     'chief of staff', 'behavior loop', 'behavior loops'
   ].freeze
 
+  # Rules ratcheted string by string in check_copy_voice.rb. Straight and curly
+  # apostrophes match alike. Keep the lists short and literal: a phrase belongs
+  # here only if it is wrong wherever it appears.
+  RATCHETED = {
+    # Tells the person how to feel.
+    'reassurance' => [
+      "don't worry", 'no worries', 'not to worry', "you've got this", 'you got this', 'no pressure',
+      "it's okay", "it's ok", "that's okay", "that's ok", 'take your time', 'be kind to yourself',
+      'go easy on yourself', "you're not alone", "you're doing great", 'no rush', 'no judgment'
+    ],
+    # Advice with no fact in it.
+    'aphorism' => [
+      'small steps', 'progress, not perfection', 'progress over perfection', 'every day is a fresh start',
+      'one step at a time', 'one day at a time', 'every step counts', 'every little bit counts',
+      'tomorrow is a new day', 'done is better than perfect', 'less is more', 'rest is productive'
+    ],
+    # A chatbot talking about itself.
+    'assistant-speak' => [
+      'I can help', "I'm here to", "I'm here with you", "I'm here for you", 'let me', 'happy to', 'feel free', 'as an AI'
+    ],
+    # Says a fact as if unsure of it.
+    'hedging' => ['it seems', 'it looks like', 'might want to', 'may want to', 'perhaps', 'maybe try'],
+    # Explains the gesture instead of labelling the control.
+    'gesture' => [
+      'tap to', 'tap here', 'double tap to', 'swipe to', 'swipe left to', 'swipe right to', 'swipe up to',
+      'swipe down to', 'press and hold to', 'touch and hold to', 'long-press to', 'long press to', 'pull down to'
+    ],
+    # Glossary words that must not reach the screen.
+    'banned-word' => ['overdue', 'set aside']
+  }.freeze
+
   # Files that hold instructions for a language model rather than text a
   # person reads. Their wording is governed by the Eva prompt contracts.
   PROMPT_FILES = %r{
@@ -35,7 +67,6 @@ module CopyVoiceRules
     | Features/Eva/Views/Chat/(EvaChatPromptSnapshotFactory|EvaChatRetryPromptFactory)\.swift
     | EvaTurnContextAssembler\.swift
     | Features/Eva/Models/Data\.swift
-    | Features/Journal/Domain/JournalEvidenceService\.swift
     | Features/Onboarding/LifeMap/LifeMapEvaHandoff\.swift
   }x.freeze
 
@@ -70,13 +101,13 @@ module CopyVoiceRules
   NAMED_LITERALS = %w[Calm calm].freeze
 
   # Lines whose literals never reach a person.
-  NON_UI_LINE = /\b(Logger|logger|os_log|NSLog|print|debugPrint|fatalError|assert|assertionFailure|precondition|preconditionFailure|forKey|UserDefaults|accessibilityIdentifier|identifier:|entityName|forEntityName|NSSortDescriptor|NSPredicate|forHTTPHeaderField|field:|value\(forKey)\b|#Preview\(/.freeze
+  NON_UI_LINE = /\b(\w*SystemPromptTemplate|Logger|logger|os_log|NSLog|print|debugPrint|fatalError|assert|assertionFailure|precondition|preconditionFailure|forKey|UserDefaults|accessibilityIdentifier|identifier:|entityName|forEntityName|NSSortDescriptor|NSPredicate|forHTTPHeaderField|field:|value\(forKey)\b|#Preview\(/.freeze
 
   STRING_LITERAL = /"((?:[^"\\\n]|\\.)*)"/.freeze
 
   def self.phrase_pattern(list)
     alternatives = list.map do |phrase|
-      escaped = Regexp.escape(phrase).gsub('\\ ', '\\s+')
+      escaped = Regexp.escape(phrase).gsub('\\ ', '\\s+').gsub("'", "['’]")
       "(?<![\\p{L}\\p{N}])#{escaped}(?![\\p{L}\\p{N}])"
     end
     Regexp.new(alternatives.join('|'), Regexp::IGNORECASE)
@@ -85,6 +116,8 @@ module CopyVoiceRules
   VOICE_SMELL_PATTERN = phrase_pattern(VOICE_SMELL)
   DISCLAIMER_PATTERN = phrase_pattern(DISCLAIMER)
   UI_JARGON_PATTERN = phrase_pattern(UI_JARGON)
+  # `/overdue` is a slash command, not the word.
+  RATCHETED_PATTERNS = RATCHETED.transform_values { |list| /(?<!\/)(?:#{phrase_pattern(list)})/ }.freeze
   ASCII_ELLIPSIS_PATTERN = /\.\.\./.freeze
 
   # A key, identifier, symbol name, or URL rather than prose.
@@ -129,7 +162,7 @@ module CopyVoiceRules
   end
 
   # `\(value.formatted(…0...1…))` is code inside the literal, not copy.
-  def self.without_interpolations(text)
+  def self.without_interpolations(text, fill = ' ')
     output = +''
     depth = 0
     index = 0
@@ -142,7 +175,7 @@ module CopyVoiceRules
       if depth.positive?
         depth += 1 if text[index] == '('
         depth -= 1 if text[index] == ')'
-        output << ' ' if depth.zero?
+        output << fill if depth.zero?
       else
         output << text[index]
       end
