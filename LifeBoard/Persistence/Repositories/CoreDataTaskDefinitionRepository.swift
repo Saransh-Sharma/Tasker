@@ -451,7 +451,7 @@ enum TaskDefinitionMutationApplier {
 
 public final class CoreDataTaskDefinitionRepository: TaskDefinitionRepositoryProtocol, @unchecked Sendable {
     private let viewContext: NSManagedObjectContext
-    private let backgroundContext: NSManagedObjectContext
+    let backgroundContext: NSManagedObjectContext
 
     /// Initializes a new instance.
     public init(container: NSPersistentContainer) {

@@ -151,3 +151,30 @@ extension TaskDefinitionMutationApplier {
         setAttribute("planningDayTimeZoneIdentifier", value: date == nil ? nil : calendar.timeZone.identifier, on: entity)
     }
 }
+
+extension CoreDataTaskDefinitionRepository: TaskPlannedDayReading {
+    /// The planned day of each task that has one, for anchoring a repeat.
+    public func plannedDays(
+        taskIDs: Set<UUID>,
+        completion: @escaping @Sendable (Result<[UUID: Date], Error>) -> Void
+    ) {
+        backgroundContext.perform {
+            let request = NSFetchRequest<NSManagedObject>(entityName: "TaskDefinition")
+            request.predicate = NSPredicate(format: "taskID IN %@", Array(taskIDs))
+            completion(Result {
+                var days: [UUID: Date] = [:]
+                for task in try self.backgroundContext.fetch(request) {
+                    guard task.entity.attributesByName["planningDayYear"] != nil,
+                          let id = task.value(forKey: "taskID") as? UUID,
+                          let year = (task.value(forKey: "planningDayYear") as? NSNumber)?.intValue,
+                          let month = (task.value(forKey: "planningDayMonth") as? NSNumber)?.intValue,
+                          let day = (task.value(forKey: "planningDayDay") as? NSNumber)?.intValue,
+                          let date = Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
+                    else { continue }
+                    days[id] = date
+                }
+                return days
+            })
+        }
+    }
+}
