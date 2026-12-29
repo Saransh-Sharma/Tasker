@@ -141,11 +141,7 @@ struct PlanTaskCard: View {
         if isPlannedForTomorrow == false {
             Button(DecisionDestination.tomorrow.title, systemImage: DecisionDestination.tomorrow.systemImage) {
                 Task {
-                    await store.updateTask(
-                        task,
-                        planningDay: tomorrow,
-                        receiptMessage: "Moved \u{2018}\(task.title)\u{2019} to tomorrow"
-                    )
+                    await store.updateTask(task, planningDay: tomorrow)
                 }
             }
         }

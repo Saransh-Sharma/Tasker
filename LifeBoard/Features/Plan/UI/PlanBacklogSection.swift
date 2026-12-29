@@ -24,10 +24,6 @@ struct PlanBacklogSection: View {
     @Binding var showsBacklogDeletionConfirmation: Bool
     @Binding var pendingFocusSetup: FocusSetupContext?
     let onOpenTask: (UUID) -> Void
-    /// What the last bulk action did, with Undo. Bulk moves used to land in
-    /// silence, and Archive took rows away with no way back from this screen.
-    /// Keyed to the mutation it names, so Undo never reverses a later change.
-    @State private var bulkReceipt: (receipt: PlanReceipt, mutationID: UUID)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -40,8 +36,10 @@ struct PlanBacklogSection: View {
                 backlogControls
                 if let undoState = store.backlogDeletionUndoState {
                     deletionUndoBanner(undoState)
-                } else if let bulkReceipt, store.lastMutationReceiptID == bulkReceipt.mutationID {
-                    bulkReceiptBar(bulkReceipt.receipt)
+                } else if let receipt = store.receipt {
+                    // What the last change here did, with Undo. Bulk moves used
+                    // to land in silence, and Archive had no way back.
+                    changeReceiptBar(receipt)
                 }
                 if !selectedTaskIDs.isEmpty { bulkActionBar }
                 let filtered = snapshot.groups.mapValues { filteredBacklogTasks($0) }
@@ -87,6 +85,7 @@ struct PlanBacklogSection: View {
                 PlanBacklogSkeleton()
             }
         }
+        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
     }
 
     private func clearFilters() {
@@ -178,16 +177,16 @@ struct PlanBacklogSection: View {
                         selectedTaskIDs.removeAll()
                     }
                     Button(DecisionDestination.someday.title, systemImage: DecisionDestination.someday.systemImage) {
-                        runBulk("moved to Someday") { await store.bulkUpdate($0, disposition: .someday) }
+                        runBulk { await store.bulkUpdate($0, disposition: .someday) }
                     }
                     Button("Waiting", systemImage: "hourglass") {
-                        runBulk("marked waiting") { await store.bulkUpdate($0, availability: .waiting) }
+                        runBulk { await store.bulkUpdate($0, availability: .waiting) }
                     }
                     Button("Paused", systemImage: "pause.circle") {
-                        runBulk("paused") { await store.bulkUpdate($0, availability: .paused) }
+                        runBulk { await store.bulkUpdate($0, availability: .paused) }
                     }
                     Button("Archive", systemImage: "archivebox") {
-                        runBulk("archived") { await store.bulkUpdate($0, disposition: .archived) }
+                        runBulk { await store.bulkUpdate($0, disposition: .archived) }
                     }
                     Button("Delete", systemImage: "trash", role: .destructive) {
                         pendingBacklogDeletionTaskIDs = selectedTaskIDs
@@ -196,7 +195,7 @@ struct PlanBacklogSection: View {
                     Menu("Context", systemImage: "person.2") {
                         ForEach(PlanningContext.allCases, id: \.self) { context in
                             Button(context.displayName) {
-                                runBulk("set to \(context.displayName)") { await store.bulkUpdate($0, context: context) }
+                                runBulk { await store.bulkUpdate($0, context: context) }
                             }
                         }
                     }
@@ -213,13 +212,12 @@ struct PlanBacklogSection: View {
     private func deletionUndoBanner(_ state: BacklogDeletionUndoState) -> some View {
         ReceiptBar(
             ActionReceiptPresentation(
-                message: state.deletedCount == 1
-                    ? String(localized: "Deleted 1 task")
-                    : String(localized: "Deleted \(state.deletedCount) tasks")
+                id: state.receiptID,
+                message: PlanReceipt.Copy.tasksDeleted(state.deletedCount).message
             ),
             undo: {
                 Task {
-                    if await store.undoLastMutation() == false { Haptic.fail.play() }
+                    if await store.undo(receiptID: state.receiptID) == false { Haptic.fail.play() }
                 }
             },
             onDismiss: {
@@ -232,42 +230,35 @@ struct PlanBacklogSection: View {
         .accessibilityIdentifier("plan.backlog.deletionUndo")
     }
 
-    private func bulkReceiptBar(_ receipt: PlanReceipt) -> some View {
+    private func changeReceiptBar(_ receipt: PlanReceipt) -> some View {
         ReceiptBar(
             ActionReceiptPresentation(id: receipt.id, message: receipt.message, detail: receipt.detail),
             undo: {
                 Task {
-                    if await store.undoLastMutation() == false { Haptic.fail.play() }
+                    if await store.undo(receipt) == false { Haptic.fail.play() }
                 }
             },
             onDismiss: {
                 withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                    bulkReceipt = nil
+                    store.clearReceipt()
                 }
             }
         )
+        .id(receipt.id)
         .transition(.move(edge: .top).combined(with: .opacity))
         .accessibilityIdentifier("plan.backlog.bulkReceipt")
     }
 
-    /// Commits a bulk change, then names it with Undo. The receipt appears only
-    /// once the store has a reversible receipt for it: a failed write already
-    /// raises Plan's error alert.
-    private func runBulk(_ verb: String, _ apply: @escaping (Set<UUID>) async -> Void) {
+    /// Commits a bulk change; the store names it. A failed write already raises
+    /// Plan's error alert, so here it only plays the haptic.
+    private func runBulk(_ apply: @escaping (Set<UUID>) async -> Void) {
         let ids = selectedTaskIDs
         let before = store.lastMutationReceiptID
         selectedTaskIDs.removeAll()
         Task {
             await apply(ids)
-            guard let after = store.lastMutationReceiptID, after != before else {
-                Haptic.fail.play()
-                return
-            }
-            Haptic.commit.play()
-            let noun = ids.count == 1 ? "1 task" : "\(ids.count) tasks"
-            withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                bulkReceipt = (PlanReceipt(message: "\(noun) \(verb)"), after)
-            }
+            let didCommit = store.lastMutationReceiptID != nil && store.lastMutationReceiptID != before
+            (didCommit ? Haptic.commit : Haptic.fail).play()
         }
     }
 

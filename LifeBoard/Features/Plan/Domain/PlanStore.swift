@@ -48,8 +48,8 @@ final class PlanStore {
     private(set) var focusReflectionCommitPhase: AsyncActionPhase<FocusExecutionReceipt> = .idle
     private(set) var normalizedEvents: [NormalizedLifeEvent] = []
     private(set) var lastMutationReceiptID: UUID?
-    /// What the day lens says after a change it made in place: an applied
-    /// preview, or a block added on the canvas. Undo is `undoLastMutation`.
+    /// What the latest change says about itself, or nil when it has no words.
+    /// Only ever describes `lastMutationReceiptID`: `record` sets both.
     private(set) var receipt: PlanReceipt?
     /// True while a staged preview is being applied, so Apply cannot be
     /// tapped twice.
@@ -184,8 +184,7 @@ final class PlanStore {
         do {
             let repairSelection = pendingRepairSelection
             let receipt = try await scenarioCoordinator.apply(pendingScenario)
-            lastMutationReceiptID = receipt.id
-            self.receipt = PlanReceipt.applied(pendingScenario)
+            record(receipt.id, .applied(pendingScenario))
             self.pendingScenario = nil
             scenarioRefreshResult = nil
             pendingRepairSelection = nil
@@ -353,8 +352,7 @@ final class PlanStore {
         preserveDay: Bool = false,
         commitment: TaskCommitmentLevel? = nil,
         availability: TaskAvailability? = nil,
-        context: PlanningContext? = nil,
-        receiptMessage: String? = nil
+        context: PlanningContext? = nil
     ) async {
         var metadata = task.metadata
         metadata.planningDay = preserveDay ? metadata.planningDay : planningDay
@@ -366,12 +364,10 @@ final class PlanStore {
             try await commit(
                 .saveTaskMetadata(before: task.metadata, after: metadata),
                 source: "plan.task",
-                summary: "Updated \(task.title)"
+                summary: "Updated \(task.title)",
+                says: PlanReceipt.Copy.taskUpdate(task.title, before: task.metadata, after: metadata)
             )
-            if let receiptMessage {
-                Haptic.commit.play()
-                receipt = PlanReceipt(message: receiptMessage)
-            }
+            Haptic.commit.play()
             await load()
         } catch {
             Haptic.fail.play()
@@ -397,7 +393,8 @@ final class PlanStore {
             _ = try await commit(
                 .setTaskCompletion(taskID: task.id, before: !isComplete, after: isComplete),
                 source: "plan.task.completion",
-                summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)"
+                summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)",
+                says: .taskCompletion(task.title, isComplete: isComplete)
             )
             await load()
             return true
@@ -487,7 +484,9 @@ final class PlanStore {
         }
         guard !mutations.isEmpty else { return }
         do {
-            try await commit(.batch(mutations), source: "plan.bulk", summary: "Updated \(mutations.count) tasks")
+            try await commit(.batch(mutations), source: "plan.bulk", summary: "Updated \(mutations.count) tasks", says: PlanReceipt.Copy.bulkUpdate(
+                mutations.count, movesDay: !preserveDay, day: planningDay,
+                context: context, availability: availability, disposition: disposition))
             await load()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -508,7 +507,8 @@ final class PlanStore {
             let receiptID = try await commit(
                 .batch(mutations),
                 source: "plan.backlog.delete",
-                summary: mutations.count == 1 ? String(localized: "Deleted 1 task") : String(localized: "Deleted \(mutations.count) tasks")
+                summary: mutations.count == 1 ? String(localized: "Deleted 1 task") : String(localized: "Deleted \(mutations.count) tasks"),
+                says: .tasksDeleted(mutations.count)
             )
             backlogDeletionUndoState = BacklogDeletionUndoState(
                 receiptID: receiptID,
@@ -598,13 +598,7 @@ final class PlanStore {
             taskID: taskID
         )
         do {
-            try await commit(.saveTimeBlock(before: nil, after: value), source: "plan.block", summary: "Created \(value.title)")
-            if showsReceipt {
-                receipt = PlanReceipt(
-                    message: "Added ‘\(value.title)’",
-                    detail: (value.startAt..<value.endAt).formatted(.interval.hour().minute())
-                )
-            }
+            try await commit(.saveTimeBlock(before: nil, after: value), source: "plan.block", summary: "Created \(value.title)", says: showsReceipt ? .blockAdded(value) : nil)
             await load()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -626,15 +620,11 @@ final class PlanStore {
         value.endAt = proposedEnd
         value.updatedAt = Date()
         do {
-            try await commit(.saveTimeBlock(before: block, after: value), source: "plan.block", summary: "Resized \(block.title)")
+            try await commit(.saveTimeBlock(before: block, after: value), source: "plan.block", summary: "Resized \(block.title)", says: .blockResized(value))
             // `DESIGN.md`: persistence precedes success motion and haptics. The
             // canvas plays `settle` when the finger lifts; the commit belongs
             // here, where the write is known to have landed.
             Haptic.commit.play()
-            receipt = PlanReceipt(
-                message: "Resized ‘\(block.title)’",
-                detail: PlanReceipt.window(value.startAt, value.endAt)
-            )
             await load()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -646,14 +636,8 @@ final class PlanStore {
         value.endAt = block.endAt.addingTimeInterval(delta)
         value.updatedAt = Date()
         do {
-            try await commit(.saveTimeBlock(before: block, after: value), source: "plan.block", summary: "Moved \(block.title)")
+            try await commit(.saveTimeBlock(before: block, after: value), source: "plan.block", summary: "Moved \(block.title)", says: .blockMoved(value))
             Haptic.commit.play()
-            // A drag lands silently otherwise, and the only way back was the
-            // unlabeled ↺ in the header.
-            receipt = PlanReceipt(
-                message: "Moved ‘\(block.title)’ to \(value.startAt.formatted(date: .omitted, time: .shortened))",
-                detail: PlanReceipt.window(value.startAt, value.endAt)
-            )
             await load()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -679,18 +663,17 @@ final class PlanStore {
                     .saveTimeBlock(before: nil, after: second)
                 ]),
                 source: "plan.block",
-                summary: "Split \(block.title)"
+                summary: "Split \(block.title)",
+                says: .blockSplit(block)
             )
-            receipt = PlanReceipt(message: "Split ‘\(block.title)’ in two")
             await load()
         } catch { errorMessage = error.localizedDescription }
     }
 
     func deleteBlock(_ block: InternalTimeBlock) async {
         do {
-            try await commit(.deleteTimeBlock(block), source: "plan.block", summary: "Removed \(block.title)")
+            try await commit(.deleteTimeBlock(block), source: "plan.block", summary: "Removed \(block.title)", says: .blockRemoved(block))
             Haptic.commit.play()
-            receipt = PlanReceipt(message: "Removed ‘\(block.title)’")
             await load()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -787,9 +770,15 @@ final class PlanStore {
         }
     }
 
+    /// Reverses one named change. A receipt that outlived its change reverses
+    /// nothing; it is only cleared.
     @discardableResult
-    func undoLastMutation() async -> Bool {
-        guard let receiptID = lastMutationReceiptID else { return false }
+    func undo(receiptID: UUID) async -> Bool {
+        guard receiptID == lastMutationReceiptID else {
+            if receipt?.id == receiptID { receipt = nil }
+            if backlogDeletionUndoState?.receiptID == receiptID { backlogDeletionUndoState = nil }
+            return false
+        }
         do {
             try await planningRepository.undo(receiptID: receiptID)
             normalizedEvents = normalizedEvents.map { event in
@@ -798,9 +787,8 @@ final class PlanStore {
                 reversed.reversal = .reversed(receiptID: receiptID)
                 return reversed
             }
-            lastMutationReceiptID = nil
-            backlogDeletionUndoState = nil
-            receipt = nil
+            // A change committed while this ran keeps its own receipt.
+            if lastMutationReceiptID == receiptID { record(nil, nil) }
             await load()
             return true
         } catch {
@@ -816,7 +804,7 @@ final class PlanStore {
             guard let receipt = receipts.first(where: {
                 $0.id == id && $0.state == .applied
             }) else { return false }
-            lastMutationReceiptID = receipt.id
+            record(receipt.id, nil)
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -1361,7 +1349,7 @@ extension PlanStore {
                 PlanningScenarioDiff(
                     title: PlanRepairCopy.title(action),
                     before: targetBlock.map(Self.repairWindow),
-                    after: repairSummary(action, task: targetTask, block: targetBlock),
+                    after: PlanRepairCopy.laterTodayLanding(action, mutation: mutation, workTitle: targetTask?.title ?? targetBlock?.title) ?? repairSummary(action, task: targetTask, block: targetBlock),
                     receipt: PlanRepairCopy.receipt(action, workTitle: targetTask?.title ?? targetBlock?.title)
                 )
             ],
@@ -1474,7 +1462,7 @@ extension PlanStore {
             snapshot.blocks.removeAll { $0.id == block.id }
         case let .batch(values):
             for value in values { applyPreview(value, to: &snapshot) }
-        case .setTaskCompletion:
+        case .setTaskCompletion, .setTaskMoveState:
             break
         }
     }
@@ -1483,7 +1471,7 @@ extension PlanStore {
         switch mutation {
         case .batch(let values):
             values.contains(where: mutationHasEffect)
-        case .saveTaskMetadata, .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTaskMetadata, .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             true
         }
     }
@@ -1557,11 +1545,12 @@ extension PlanStore {
     }
 
     @discardableResult
-    private func commit(_ mutation: PlanMutation, source: String, summary: String) async throws -> UUID {
+    private func commit(
+        _ mutation: PlanMutation, source: String, summary: String, says copy: PlanReceipt.Copy? = nil
+    ) async throws -> UUID {
         let receipt = try await planningRepository.prepare(mutation, source: source, summary: summary)
         try await planningRepository.apply(receiptID: receipt.id)
-        lastMutationReceiptID = receipt.id
-        backlogDeletionUndoState = nil
+        record(receipt.id, copy)
         normalizedEvents.append(NormalizedLifeEventProjector().event(
             sourceID: sourceID(for: mutation),
             domain: "plan",
@@ -1575,12 +1564,19 @@ extension PlanStore {
         return receipt.id
     }
 
+    /// The one place the latest change and the words for it are set.
+    private func record(_ id: UUID?, _ copy: PlanReceipt.Copy?) {
+        lastMutationReceiptID = id
+        receipt = id.flatMap { id in copy.map { PlanReceipt(id: id, copy: $0) } }
+        backlogDeletionUndoState = nil
+    }
+
     private func sourceID(for mutation: PlanMutation) -> UUID {
         switch mutation {
         case .saveTaskMetadata(_, let after): after.taskID
         case .saveTimeBlock(_, let after): after.id
         case .deleteTimeBlock(let value): value.id
-        case .setTaskCompletion(let taskID, _, _): taskID
+        case .setTaskCompletion(let taskID, _, _), .setTaskMoveState(let taskID, _, _): taskID
         case .batch(let values): values.first.map(sourceID(for:)) ?? UUID()
         }
     }
@@ -1604,39 +1600,5 @@ extension PlanStore {
         if let taskID = session.taskID, let title = task(for: taskID)?.title { return title }
         if let blockID = session.timeBlockID, let title = allBlocks.first(where: { $0.id == blockID })?.title { return title }
         return "Focus session"
-    }
-}
-
-/// The day lens's receipt: what changed, in the person's words.
-struct PlanReceipt: Equatable, Identifiable {
-    let id = UUID()
-    let message: String
-    let detail: String?
-
-    init(message: String, detail: String? = nil) {
-        self.message = message
-        self.detail = detail
-    }
-
-    /// "9:00 – 9:45 AM", in the person's 12- or 24-hour setting.
-    static func window(_ start: Date, _ end: Date) -> String? {
-        guard end > start else { return nil }
-        return (start..<end).formatted(.interval.hour().minute())
-    }
-
-    /// One change names itself ("Moved ‘Draft the brief’ to later today");
-    /// several are counted.
-    static func applied(_ scenario: PlanningScenario) -> PlanReceipt {
-        if scenario.diff.count == 1, let change = scenario.diff.first {
-            return PlanReceipt(
-                message: change.receipt ?? "Plan updated",
-                detail: change.receipt == nil ? nil : PlanRepairCopy.previousWindowDetail(change.before)
-            )
-        }
-        return PlanReceipt(
-            message: scenario.diff.isEmpty
-                ? String(localized: "Plan updated")
-                : scenario.diff.count == 1 ? String(localized: "Applied 1 change") : String(localized: "Applied \(scenario.diff.count) changes")
-        )
     }
 }

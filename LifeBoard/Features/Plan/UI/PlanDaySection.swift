@@ -694,7 +694,7 @@ enum PlanRescuePool {
     }
 }
 
-/// The day lens's receipt, with Undo through the store's last mutation.
+/// The day lens's receipt, with Undo for the change it names.
 private struct PlanDayReceipt: View {
     let store: PlanStore
 
@@ -704,12 +704,13 @@ private struct PlanDayReceipt: View {
                 ActionReceiptPresentation(id: receipt.id, message: receipt.message, detail: receipt.detail),
                 undo: {
                     Task {
-                        if await store.undoLastMutation() == false { Haptic.fail.play() }
+                        if await store.undo(receipt) == false { Haptic.fail.play() }
                     }
                 },
                 destination: nil,
                 onDismiss: { store.clearReceipt() }
             )
+            .id(receipt.id)
             .transition(.move(edge: .top).combined(with: .opacity))
             .accessibilityIdentifier("plan.day.receipt")
         }
