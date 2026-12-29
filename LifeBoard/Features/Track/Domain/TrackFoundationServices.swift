@@ -156,7 +156,7 @@ public final class CanonicalHabitRecoveryMutationApplier: HabitRecoveryMutationA
             resetHabit.execute(
                 habitID: receipt.habitID,
                 occurrenceID: receipt.occurrenceID,
-                on: date
+                on: date, keepsAmount: true
             ) { continuation.resume(with: $0) }
         }
 

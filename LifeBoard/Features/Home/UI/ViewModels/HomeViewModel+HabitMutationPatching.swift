@@ -141,16 +141,14 @@ extension HomeViewModel {
         let compactCells = optimisticallyPatchedBoardCells(
             from: row.boardCellsCompact,
             marks: marks,
-            cadence: row.cadence,
-            scheduleAnchor: row.scheduleAnchor,
+            row: row,
             referenceDate: referenceDate,
             fallbackDayCount: 7
         )
         let expandedCells = optimisticallyPatchedBoardCells(
             from: row.boardCellsExpanded,
             marks: marks,
-            cadence: row.cadence,
-            scheduleAnchor: row.scheduleAnchor,
+            row: row,
             referenceDate: referenceDate,
             fallbackDayCount: 30
         )
@@ -190,7 +188,9 @@ extension HomeViewModel {
             boardCellsExpanded: expandedCells,
             riskState: riskState,
             helperText: row.helperText,
-            scheduleAnchor: row.scheduleAnchor
+            scheduleAnchor: row.scheduleAnchor,
+            periodGoal: row.periodGoal,
+            createdAt: row.createdAt
         )
     }
 
@@ -270,8 +270,7 @@ extension HomeViewModel {
     func optimisticallyPatchedBoardCells(
         from existingCells: [HabitBoardCell],
         marks: [HabitDayMark],
-        cadence: HabitCadenceDraft,
-        scheduleAnchor: Date?,
+        row: HomeHabitRow,
         referenceDate: Date,
         fallbackDayCount: Int
     ) -> [HabitBoardCell] {
@@ -280,10 +279,12 @@ extension HomeViewModel {
         if existingCells.isEmpty {
             resolvedCells = HabitBoardPresentationBuilder.buildCells(
                 marks: marks,
-                cadence: cadence,
+                cadence: row.cadence,
                 referenceDate: referenceDate,
                 dayCount: fallbackDayCount,
-                scheduleAnchor: scheduleAnchor,
+                periodGoal: row.periodGoal,
+                scheduleAnchor: row.scheduleAnchor,
+                createdAt: row.createdAt,
                 calendar: calendar
             )
         } else {
@@ -293,14 +294,15 @@ extension HomeViewModel {
             let referenceDay = calendar.startOfDay(for: referenceDate)
             let patched = existingCells.map { cell in
                 let day = calendar.startOfDay(for: cell.date)
-                if day != referenceDay, case .bridge(_, .covered) = cell.state { return cell }
+                // Logging one day says nothing new about the others.
+                if day != referenceDay { return cell }
                 return HabitBoardCell(
                     date: day,
                     state: optimisticBoardCellState(
                         on: day,
                         marksByDay: marksByDay,
-                        cadence: cadence,
-                        scheduleAnchor: scheduleAnchor,
+                        cadence: row.cadence,
+                        scheduleAnchor: row.scheduleAnchor,
                         referenceDay: referenceDay,
                         calendar: calendar
                     ),

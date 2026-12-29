@@ -52,7 +52,9 @@ struct QuietTrackingRailCardPresentation: Equatable, Identifiable {
             referenceDate: referenceDate,
             dayCount: 30,
             currentStreak: row.currentStreak,
-            scheduleAnchor: row.scheduleAnchor
+            periodGoal: row.periodGoal,
+            scheduleAnchor: row.scheduleAnchor,
+            createdAt: row.createdAt
         )
     }
 }

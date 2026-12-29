@@ -8,6 +8,8 @@ struct HabitLoggingFixture {
     let resolve: ResolveHabitOccurrenceUseCase
     let reset: ResetHabitOccurrenceUseCase
     let logAmount: LogHabitAmountUseCase
+    let recompute: RecomputeHabitStreaksUseCase
+    let resolveOther: ResolveOccurrenceUseCase
 
     init(habits: [HabitDefinitionRecord], occurrences: [OccurrenceDefinition]) {
         let habitStore = HabitMemoryStore(habits)
@@ -24,6 +26,8 @@ struct HabitLoggingFixture {
             habitRepository: habitStore, occurrenceRepository: occurrenceStore,
             recomputeHabitStreaksUseCase: recompute, gamificationEngine: xp
         )
+        self.recompute = recompute
+        resolveOther = ResolveOccurrenceUseCase(engine: OccurrenceMemoryEngine(store: occurrenceStore))
         self.habits = habitStore
         self.occurrences = occurrenceStore
         self.resolve = resolve

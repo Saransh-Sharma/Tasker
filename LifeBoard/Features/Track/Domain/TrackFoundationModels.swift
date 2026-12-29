@@ -485,7 +485,7 @@ public struct HabitResiliencePolicy: Codable, Hashable, Identifiable, Sendable {
     }
 
     public func isIntentionalOffDay(_ day: PlanningDay) -> Bool {
-        offDays.contains(day) || vacationRanges.contains { $0.contains(day) }
+        isDayOff(day)
     }
 
     private enum CodingKeys: String, CodingKey {

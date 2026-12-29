@@ -52,7 +52,9 @@ struct QuietTrackingComposerEntry: Equatable, Identifiable, Sendable {
             referenceDate: referenceDate,
             dayCount: max(row.last14Days.count, 14),
             currentStreak: row.currentStreak,
-            scheduleAnchor: row.scheduleAnchor
+            periodGoal: row.periodGoal,
+            scheduleAnchor: row.scheduleAnchor,
+            createdAt: row.createdAt
         )
     }
 }

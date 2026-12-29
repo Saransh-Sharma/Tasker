@@ -441,7 +441,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             // `layoutClass.isPad` branch and readable-width cap below stayed at
             // the environment's `.phone` default on iPad and Mac.
             root: AnyView(
-                foundationRoot.environment(\.ambientActivityClock, ambientClock).lifeboardLiveLayoutEnvironment(
+                foundationRoot.environment(\.ambientActivityClock, ambientClock)
+                    .environment(\.moveTasks, MoveTaskCapability(container: persistentContainer, planning: planningRepository))
+                    .lifeboardLiveLayoutEnvironment(
                     initial: LayoutResolver.classify(windowScene: window?.windowScene)
                 )
             ),

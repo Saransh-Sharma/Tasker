@@ -381,23 +381,16 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
 
     private func processPendingBehaviorOccurrenceActionCommand() {
         guard let command = BehaviorOccurrenceActionCommand.loadPending() else { return }
-        guard command.expiresAt > Date() else {
+        guard command.isWorthApplying(given: TaskListWidgetSnapshot.load().behaviorOccurrences) else {
             BehaviorOccurrenceActionCommand.clearPending()
             return
         }
-        if let occurrence = TaskListWidgetSnapshot.load().behaviorOccurrences.first(where: {
-            $0.occurrenceID == command.occurrenceID
-        }), occurrence.result == .completed || occurrence.result == .skipped {
-            BehaviorOccurrenceActionCommand.clearPending()
-            return
-        }
-        let resolution: OccurrenceResolutionType = command.action == .complete ? .completed : .skipped
-        homeViewModel.useCaseCoordinator.resolveOccurrence.execute(
-            id: command.occurrenceID,
-            resolution: resolution,
-            actor: .user
-        ) { result in
-            guard case .success = result else { return }
+        let coordinator = homeViewModel.useCaseCoordinator
+        coordinator.resolveHabitOccurrence.apply(
+            widgetCommand: command,
+            otherBehavior: coordinator.resolveOccurrence
+        ) { isSettled in
+            guard isSettled else { return }
             BehaviorOccurrenceActionCommand.clearPending()
             TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "behavior_widget_resolution")
         }
