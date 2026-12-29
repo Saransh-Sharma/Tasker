@@ -83,12 +83,10 @@ public struct TrackerDefinitionService: Sendable {
 
     public func export(
         trackerIDs: Set<UUID>,
-        format: TrackerExportFormat,
-        authorizedSensitiveIDs: Set<UUID> = []
+        format: TrackerExportFormat
     ) async throws -> Data {
         let definitions = try await repository.fetchTrackers().filter {
-            trackerIDs.contains($0.id)
-                && ($0.effectivePrivacyClass != .sensitive || authorizedSensitiveIDs.contains($0.id))
+            trackerIDs.contains($0.id) && $0.effectivePrivacyClass != .sensitive
         }
         let allowed = Set(definitions.map(\.id))
         let entries = try await repository.fetchTrackerEntries(trackerID: nil)
@@ -339,7 +337,7 @@ public struct MedicationScheduleService: Sendable {
         var updated = medication
         updated.refillRemaining = remaining
         updated.lastRefilledAt = refilledAt ?? medication.lastRefilledAt
-        updated.updatedAt = Date()
+        if refilledAt != nil { updated.updatedAt = Date() }
         try await saveDefinition(updated)
         return updated
     }
@@ -406,11 +404,7 @@ actor TrackerReminderCoordinator {
         let settings = await center.notificationSettings()
         guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
         for value in TrackerReminderPolicy.requests(for: tracker) {
-            let content = UNMutableNotificationContent()
-            content.title = tracker.title
-            content.body = String(localized: "Add today’s log.")
-            content.sound = .default
-            content.userInfo = ["trackerID": tracker.id.uuidString]
+            let content = TrackReminderContent.tracker(tracker)
             var components = DateComponents()
             components.hour = value.hour
             components.minute = value.minute
@@ -463,11 +457,7 @@ actor MedicationReminderCoordinator {
         let settings = await center.notificationSettings()
         guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
         for value in MedicationReminderPolicy.requests(medication: medication, schedule: schedule) {
-            let content = UNMutableNotificationContent()
-            content.title = medication.name
-            content.body = medication.dosageText ?? String(localized: "Scheduled now")
-            content.sound = .default
-            content.userInfo = ["medicationID": medication.id.uuidString]
+            let content = TrackReminderContent.medication(value, medicationID: medication.id)
             var components = DateComponents()
             components.hour = value.hour
             components.minute = value.minute

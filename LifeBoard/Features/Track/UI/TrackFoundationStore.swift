@@ -28,6 +28,7 @@ final class TrackFoundationStore {
     /// The receipt for the last quick water log, with the log it can undo.
     private(set) var hydrationReceipt: ActionReceiptPresentation?
     private var undoableHydrationLog: HydrationLog?
+    private var undoableDeletion: TrackDeletionReceipt?
     /// Which control wrote the last quick water log, so its receipt appears
     /// under that control rather than somewhere else on the screen.
     private(set) var hydrationReceiptAnchor: TrackHydrationReceiptAnchor = .quickLog
@@ -67,7 +68,6 @@ final class TrackFoundationStore {
     let repository: any TrackFoundationRepository
     let phaseIIRepository: any PhaseIIRepository
     private let trackerService: TrackerDefinitionService
-    private let medicationService: MedicationScheduleService
     private let routineService: any RoutineExecutionService
     private let routineValidator: RoutineValidator
     private let goalService: any GoalProgressService
@@ -96,7 +96,6 @@ final class TrackFoundationStore {
         self.repository = repository
         self.phaseIIRepository = phaseIIRepository
         trackerService = TrackerDefinitionService(repository: phaseIIRepository)
-        medicationService = MedicationScheduleService(repository: phaseIIRepository)
         self.routineService = routineService
         routineValidator = RoutineValidator()
         self.goalService = goalService
@@ -123,6 +122,7 @@ final class TrackFoundationStore {
 
     private func performLoadPass() async {
         let revision = refreshDrain.revision
+        await MedicationDoseLog(repository: phaseIIRepository).bringUpToDate()
         do {
             let bounds = Self.todayBounds()
             async let goalsValue = repository.fetchGoals()
@@ -161,7 +161,7 @@ final class TrackFoundationStore {
             )
             let correctionReceipts = try await correctionValues
 
-            let unresolved = medicationEvents.filter { $0.status == .unresolved || $0.status == .scheduled }
+            let unresolved = medicationEvents.filter(MedicationDoseSchedule.isOpen)
             let goalSamples = try await goalSampleProvider?.samples(for: links, asOf: Date()) ?? []
             let progress = definitions.map { goal in
                 goalService.progress(
@@ -308,15 +308,17 @@ final class TrackFoundationStore {
         } catch { errorMessage = Self.readableFailure(error) }
     }
 
+    /// Hides the receipt. `ReceiptBar` dismisses before its Undo task runs, so
+    /// the log stays until Undo takes it or the next log replaces it.
     func clearHydrationReceipt() {
         hydrationReceipt = nil
-        undoableHydrationLog = nil
     }
 
     /// Removes the log the receipt is about. A quick log is one tap, so undoing
     /// it must be one tap too.
     func undoLastHydration() async {
         guard let log = undoableHydrationLog else { return }
+        undoableHydrationLog = nil
         clearHydrationReceipt()
         await deleteHydration(log)
         Haptic.decline.play()
@@ -344,9 +346,12 @@ final class TrackFoundationStore {
         restore: @escaping @MainActor () async throws -> Void
     ) {
         Haptic.commit.play()
-        deletionReceipt = TrackDeletionReceipt(domain: domain, message: message, restore: restore)
+        let receipt = TrackDeletionReceipt(domain: domain, message: message, restore: restore)
+        undoableDeletion = receipt
+        deletionReceipt = receipt
     }
 
+    /// Hides the receipt; Undo keeps its restore, as with water above.
     func clearDeletionReceipt() {
         deletionReceipt = nil
     }
@@ -354,14 +359,17 @@ final class TrackFoundationStore {
     /// Puts back the record the receipt is about. A failure keeps the receipt
     /// so the person can try again, and says what happened.
     func undoDeletion() async {
-        guard let receipt = deletionReceipt else { return }
+        guard let receipt = undoableDeletion else { return }
+        undoableDeletion = nil
+        deletionReceipt = nil
         do {
             try await receipt.restore()
-            deletionReceipt = nil
             Haptic.pick.play()
             await load()
         } catch {
             Haptic.fail.play()
+            undoableDeletion = receipt
+            deletionReceipt = receipt
             errorMessage = String(localized: "Couldn’t restore entry. Try Undo again.")
         }
     }
@@ -409,43 +417,20 @@ final class TrackFoundationStore {
     }
 
     func resolveMedication(event: MedicationEventValue, status: MedicationEventStatus) async {
+        let updated = MedicationDoseSchedule.resolved(event, as: status)
         do {
-            guard let medication = medications.first(where: { $0.id == event.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            let value = try await medicationService.resolve(
-                medication: medication,
-                event: event,
-                as: status
-            )
-            try await applyCorrection(previous: .medication(event), corrected: .medication(value))
+            try await applyCorrection(previous: .medication(event), corrected: .medication(updated))
             await load()
+            guard let until = MedicationDoseSchedule.snoozedUntil(updated) else { return }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow) + 1))
+                await self?.load()
+            }
         } catch { errorMessage = Self.readableFailure(error) }
     }
 
-    func snoozeMedication(event: MedicationEventValue, by interval: TimeInterval = 15 * 60) async {
-        var original = event
-        original.status = .snoozed
-        original.resolvedAt = Date()
-        let replacement = MedicationEventValue(
-            medicationID: event.medicationID,
-            scheduledAt: Date().addingTimeInterval(max(60, interval)),
-            status: .scheduled,
-            note: "Rescheduled from \(event.id.uuidString)"
-        )
-        do {
-            guard let medication = medications.first(where: { $0.id == event.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            try await medicationService.saveEvent(medication: medication, event: original)
-            do {
-                try await medicationService.saveEvent(medication: medication, event: replacement)
-            } catch {
-                try? await medicationService.saveEvent(medication: medication, event: event)
-                throw error
-            }
-            await load()
-        } catch { errorMessage = Self.readableFailure(error) }
+    func snoozeMedication(event: MedicationEventValue) async {
+        await resolveMedication(event: event, status: .snoozed)
     }
 
     func medicationName(id: UUID) -> String { medications.first(where: { $0.id == id })?.name ?? String(localized: "Medication") }
@@ -892,13 +877,13 @@ extension TrackFoundationStore {
             guard activeCorrection(domain: receipt.domain, sourceID: receipt.sourceID)?.id == receipt.id else {
                 throw TrackCorrectionReceiptFailure.staleReceipt
             }
-            try await saveCorrectionPayload(receipt.previous)
+            try await saveCorrectionPayload(receipt.previous, replacing: receipt.corrected)
             var reversed = receipt
             reversed.reversedAt = Date()
             do {
                 try await correctionReceiptRepository.saveTrackCorrectionReceipt(reversed)
             } catch {
-                try? await saveCorrectionPayload(receipt.corrected)
+                try? await saveCorrectionPayload(receipt.corrected, replacing: receipt.previous)
                 throw error
             }
             await load()
@@ -908,25 +893,23 @@ extension TrackFoundationStore {
     private func applyCorrection(previous: TrackCorrectionPayload, corrected: TrackCorrectionPayload) async throws {
         guard previous != corrected else { return }
         let receipt = try TrackCorrectionReceipt.deterministic(previous: previous, corrected: corrected)
-        try await saveCorrectionPayload(corrected)
+        try await saveCorrectionPayload(corrected, replacing: previous)
         do {
             try await correctionReceiptRepository.saveTrackCorrectionReceipt(receipt)
         } catch {
-            try? await saveCorrectionPayload(previous)
+            try? await saveCorrectionPayload(previous, replacing: corrected)
             throw error
         }
     }
 
-    private func saveCorrectionPayload(_ payload: TrackCorrectionPayload) async throws {
+    private func saveCorrectionPayload(_ payload: TrackCorrectionPayload, replacing old: TrackCorrectionPayload) async throws {
         switch payload {
         case .hydration(let value): try await repository.saveHydrationLog(value)
         case .sleep(let value): try await repository.saveSleepContextRecord(value)
         case .mood(let value): try await phaseIIRepository.saveMoodCheckIn(value)
         case .medication(let value):
-            guard let medication = medications.first(where: { $0.id == value.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            try await medicationService.saveEvent(medication: medication, event: value)
+            guard case .medication(let oldValue) = old else { throw TrackCorrectionReceiptFailure.mismatchedPayload }
+            try await MedicationDoseLog(repository: phaseIIRepository).save(value, replacing: oldValue)
         case .tracker(let value):
             try await trackerService.saveEntry(value)
         case .fasting(let value): try await phaseIIRepository.saveFastingSession(value)

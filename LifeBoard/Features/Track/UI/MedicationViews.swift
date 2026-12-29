@@ -387,7 +387,8 @@ private struct MedicationCorrectionView: View {
         self.onSave = onSave
         _status = State(initialValue: event.status)
         _scheduledAt = State(initialValue: event.scheduledAt)
-        _resolvedAt = State(initialValue: event.resolvedAt ?? Date())
+        // A snoozed dose keeps its return time here, not a logged time.
+        _resolvedAt = State(initialValue: event.status == .snoozed ? Date() : event.resolvedAt ?? Date())
         _note = State(initialValue: event.note ?? "")
     }
 
@@ -415,7 +416,7 @@ private struct MedicationCorrectionView: View {
             }
             ComposerSection(String(localized: "Times")) {
                 DateCapsuleRow(String(localized: "Scheduled"), selection: $scheduledAt)
-                if status != .scheduled && status != .unresolved {
+                if status != .scheduled && status != .unresolved && status != .snoozed {
                     DateCapsuleRow(String(localized: "Logged"), selection: $resolvedAt)
                 }
             }

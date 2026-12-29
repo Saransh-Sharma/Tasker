@@ -27,12 +27,14 @@ final class TrackStore {
     private(set) var trackerExportURLs: [UUID: URL] = [:]
     private(set) var medicationExportURLs: [UUID: URL] = [:]
     private(set) var isLoading = false
+    /// The last dose logged here, with the Undo its card offers.
+    var doseReceipt: MedicationDoseReceipt?
     var errorMessage: String?
 
     let healthStore: HealthStore
     let repository: any PhaseIIRepository
     private let trackerService: TrackerDefinitionService
-    private let medicationService: MedicationScheduleService
+    let medicationService: MedicationScheduleService
     private let fastingTimerStore: FastingTimerStore
     private let correctionReceiptRepository: any TrackCorrectionReceiptRepository
 
@@ -59,6 +61,7 @@ final class TrackStore {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
+        await MedicationDoseLog(repository: repository).bringUpToDate()
         do {
             let calendar = Calendar.current
             let start = calendar.startOfDay(for: Date())
@@ -194,12 +197,15 @@ final class TrackStore {
         _ tracker: TrackerDefinitionValue,
         format: TrackerExportFormat
     ) async {
+        guard tracker.effectivePrivacyClass != .sensitive else {
+            trackerExportURLs[tracker.id] = nil
+            errorMessage = String(localized: "Sensitive trackers can’t be exported.")
+            return
+        }
         do {
-            let authorized = tracker.effectivePrivacyClass == .sensitive ? Set([tracker.id]) : []
             let data = try await trackerService.export(
                 trackerIDs: Set([tracker.id]),
-                format: format,
-                authorizedSensitiveIDs: authorized
+                format: format
             )
             let fileExtension: String
             switch format {
@@ -278,115 +284,6 @@ final class TrackStore {
         }
     }
 
-    func saveMedication(
-        _ medication: MedicationDefinitionValue,
-        schedule: MedicationScheduleValue
-    ) async {
-        do {
-            try medicationService.validateSchedule(schedule)
-            try await medicationService.saveDefinition(medication)
-            try await medicationService.saveSchedule(schedule)
-            await MedicationReminderCoordinator.shared.synchronize(medication: medication, schedule: schedule)
-            if let scheduledAt = Self.nextScheduledDate(for: schedule, after: Date()) {
-                let existing = medicationEvents.first(where: {
-                    $0.medicationID == medication.id
-                        && $0.status == .scheduled
-                        && Calendar.current.isDate($0.scheduledAt, inSameDayAs: scheduledAt)
-                })
-                try await medicationService.saveEvent(medication: medication, event: .init(
-                    id: existing?.id ?? UUID(),
-                    medicationID: medication.id,
-                    scheduledAt: scheduledAt,
-                    status: .scheduled
-                ))
-            }
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
-    }
-
-    func archiveMedication(_ medication: MedicationDefinitionValue) async {
-        var value = medication
-        value.isArchived = true
-        value.updatedAt = Date()
-        do {
-            try await medicationService.archiveDefinition(value)
-            if let schedule = medicationSchedules.first(where: { $0.medicationID == medication.id }) {
-                await MedicationReminderCoordinator.shared.synchronize(medication: value, schedule: schedule)
-            }
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
-    }
-
-    func deleteMedication(_ medication: MedicationDefinitionValue) async {
-        var archived = medication
-        archived.isArchived = true
-        do {
-            for schedule in medicationSchedules where schedule.medicationID == medication.id {
-                await MedicationReminderCoordinator.shared.synchronize(medication: archived, schedule: schedule)
-            }
-            try await medicationService.deleteDefinition(id: medication.id)
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
-    }
-
-    func resolveMedication(_ medication: MedicationDefinitionValue, status: MedicationEventStatus) async {
-        let existing = medicationEvents.first(where: {
-            $0.medicationID == medication.id
-                && Calendar.current.isDateInToday($0.scheduledAt)
-                && $0.status == .scheduled
-        })
-        let event = MedicationEventValue(
-            id: existing?.id ?? UUID(),
-            medicationID: medication.id,
-            scheduledAt: existing?.scheduledAt ?? Date(),
-            status: status,
-            resolvedAt: Date()
-        )
-        do {
-            _ = try await medicationService.resolve(
-                medication: medication,
-                event: event,
-                as: status,
-                at: event.resolvedAt ?? Date()
-            )
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
-    }
-
-    func resolveMedication(
-        _ medication: MedicationDefinitionValue,
-        event: MedicationEventValue,
-        status: MedicationEventStatus
-    ) async {
-        do {
-            _ = try await medicationService.resolve(
-                medication: medication,
-                event: event,
-                as: status
-            )
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
-    }
-
-    func correctMedicationEvent(
-        _ event: MedicationEventValue,
-        status: MedicationEventStatus,
-        scheduledAt: Date,
-        resolvedAt: Date?,
-        note: String?
-    ) async {
-        var corrected = event
-        corrected.status = status
-        corrected.scheduledAt = scheduledAt
-        corrected.resolvedAt = status == .scheduled || status == .unresolved ? nil : (resolvedAt ?? Date())
-        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        corrected.note = trimmed.isEmpty ? nil : trimmed
-        do {
-            try await applyCorrection(previous: .medication(event), corrected: .medication(corrected))
-            await load()
-        } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
-    }
-
     func toggleFast(target: TimeInterval?, reminderOffsets: [TimeInterval] = []) async {
         do {
             if activeFast != nil {
@@ -435,58 +332,40 @@ final class TrackStore {
             guard activeCorrection(domain: receipt.domain, sourceID: receipt.sourceID)?.id == receipt.id else {
                 throw TrackCorrectionReceiptFailure.staleReceipt
             }
-            try await saveCorrectionPayload(receipt.previous)
+            try await saveCorrectionPayload(receipt.previous, replacing: receipt.corrected)
             var reversed = receipt
             reversed.reversedAt = Date()
             do {
                 try await correctionReceiptRepository.saveTrackCorrectionReceipt(reversed)
             } catch {
-                try? await saveCorrectionPayload(receipt.corrected)
+                try? await saveCorrectionPayload(receipt.corrected, replacing: receipt.previous)
                 throw error
             }
             await load()
         } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
     }
 
-    private func applyCorrection(previous: TrackCorrectionPayload, corrected: TrackCorrectionPayload) async throws {
+    func applyCorrection(previous: TrackCorrectionPayload, corrected: TrackCorrectionPayload) async throws {
         guard previous != corrected else { return }
         let receipt = try TrackCorrectionReceipt.deterministic(previous: previous, corrected: corrected)
-        try await saveCorrectionPayload(corrected)
+        try await saveCorrectionPayload(corrected, replacing: previous)
         do {
             try await correctionReceiptRepository.saveTrackCorrectionReceipt(receipt)
         } catch {
-            try? await saveCorrectionPayload(previous)
+            try? await saveCorrectionPayload(previous, replacing: corrected)
             throw error
         }
     }
 
-    private func saveCorrectionPayload(_ payload: TrackCorrectionPayload) async throws {
+    private func saveCorrectionPayload(_ payload: TrackCorrectionPayload, replacing old: TrackCorrectionPayload) async throws {
         switch payload {
         case .tracker(let value): try await trackerService.saveEntry(value)
         case .mood(let value): try await repository.saveMoodCheckIn(value)
         case .medication(let value):
-            guard let medication = medications.first(where: { $0.id == value.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            try await medicationService.saveEvent(medication: medication, event: value)
+            guard case .medication(let oldValue) = old else { throw TrackCorrectionReceiptFailure.mismatchedPayload }
+            try await MedicationDoseLog(repository: repository).save(value, replacing: oldValue)
         case .fasting(let value): try await repository.saveFastingSession(value)
         case .hydration, .sleep: throw TrackCorrectionReceiptFailure.mismatchedPayload
         }
-    }
-
-    private static func nextScheduledDate(
-        for schedule: MedicationScheduleValue,
-        after date: Date,
-        calendar: Calendar = .current
-    ) -> Date? {
-        let start = calendar.startOfDay(for: date)
-        for offset in 0..<8 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: start),
-                  schedule.weekdays.contains(calendar.component(.weekday, from: day)),
-                  let candidate = calendar.date(byAdding: .minute, value: schedule.windowStartMinutes, to: day),
-                  candidate >= date else { continue }
-            return candidate
-        }
-        return nil
     }
 }

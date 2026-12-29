@@ -296,7 +296,10 @@ final class FoundationDomainMaintenance {
                 logError(event: "focus_maintenance_failed", message: error.localizedDescription)
             } }
             if domains.contains(.medication) { do {
+                let knownEvents = try await phaseII.fetchMedicationEvents(from: start, to: end)
+                await MedicationDoseLog(repository: phaseII).bringUpToDate(now: now, calendar: calendar)
                 let events = try await phaseII.fetchMedicationEvents(from: start, to: end)
+                if events != knownEvents { changed = true }
                 let schedules = try await phaseII.fetchMedicationSchedules(medicationID: nil)
                 let medications = try await phaseII.fetchMedications()
                 for event in events where event.status == .scheduled {

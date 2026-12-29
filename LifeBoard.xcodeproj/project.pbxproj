@@ -694,6 +694,11 @@
 		A3100000000000000000AA8B /* HabitWeek.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA8A /* HabitWeek.swift */; };
 		A3100000000000000000AA8F /* HabitLibraryRowHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA8E /* HabitLibraryRowHistory.swift */; };
 		A3100000000000000000AA91 /* HabitWeekStartRecounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA90 /* HabitWeekStartRecounter.swift */; };
+		A3100000000000000000AA93 /* MedicationDoseLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA92 /* MedicationDoseLog.swift */; };
+		A3100000000000000000AA95 /* MedicationDoseSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA94 /* MedicationDoseSchedule.swift */; };
+		A3100000000000000000AA97 /* TrackReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA96 /* TrackReminders.swift */; };
+		A3100000000000000000AA99 /* MedicationDoseRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA98 /* MedicationDoseRows.swift */; };
+		A3100000000000000000AA9B /* TrackStoreMedication.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA9A /* TrackStoreMedication.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -841,6 +846,10 @@
 		A3100000000000000000AA87 /* HabitBoardPagingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA86 /* HabitBoardPagingTests.swift */; };
 		A3100000000000000000AA89 /* HabitBoardTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA88 /* HabitBoardTestSupport.swift */; };
 		A3100000000000000000AA8D /* HabitWeekStartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA8C /* HabitWeekStartTests.swift */; };
+		A3100000000000000000AA9D /* MedicationDoseScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA9C /* MedicationDoseScheduleTests.swift */; };
+		A3100000000000000000AA9F /* SensitiveTrackerPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA9E /* SensitiveTrackerPrivacyTests.swift */; };
+		A3100000000000000000AAA1 /* TrackTestRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA0 /* TrackTestRepository.swift */; };
+		A3100000000000000000AAA3 /* TrackReceiptUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA2 /* TrackReceiptUndoTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2106,6 +2115,11 @@
 		A3100000000000000000AA8A /* HabitWeek.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWeek.swift; path = LifeBoard/Features/Habits/Domain/HabitWeek.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA8E /* HabitLibraryRowHistory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitLibraryRowHistory.swift; path = LifeBoard/Features/Habits/Domain/HabitLibraryRowHistory.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA90 /* HabitWeekStartRecounter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWeekStartRecounter.swift; path = LifeBoard/Features/Habits/Domain/HabitWeekStartRecounter.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA92 /* MedicationDoseLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MedicationDoseLog.swift; path = LifeBoard/Features/Track/Domain/MedicationDoseLog.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA94 /* MedicationDoseSchedule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MedicationDoseSchedule.swift; path = LifeBoard/Features/Track/Domain/MedicationDoseSchedule.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA96 /* TrackReminders.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackReminders.swift; path = LifeBoard/Features/Track/Domain/TrackReminders.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA98 /* MedicationDoseRows.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MedicationDoseRows.swift; path = LifeBoard/Features/Track/UI/MedicationDoseRows.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA9A /* TrackStoreMedication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackStoreMedication.swift; path = LifeBoard/Features/Track/UI/TrackStoreMedication.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2253,6 +2267,10 @@
 		A3100000000000000000AA86 /* HabitBoardPagingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardPagingTests.swift; path = LifeBoardTests/HabitBoardPagingTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA88 /* HabitBoardTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardTestSupport.swift; path = LifeBoardTests/TestSupport/HabitBoardTestSupport.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA8C /* HabitWeekStartTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWeekStartTests.swift; path = LifeBoardTests/HabitWeekStartTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA9C /* MedicationDoseScheduleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MedicationDoseScheduleTests.swift; path = LifeBoardTests/MedicationDoseScheduleTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA9E /* SensitiveTrackerPrivacyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SensitiveTrackerPrivacyTests.swift; path = LifeBoardTests/SensitiveTrackerPrivacyTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAA0 /* TrackTestRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackTestRepository.swift; path = LifeBoardTests/TrackTestRepository.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAA2 /* TrackReceiptUndoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackReceiptUndoTests.swift; path = LifeBoardTests/TrackReceiptUndoTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4205,6 +4223,11 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AA9A /* TrackStoreMedication.swift */,
+				A3100000000000000000AA98 /* MedicationDoseRows.swift */,
+				A3100000000000000000AA96 /* TrackReminders.swift */,
+				A3100000000000000000AA94 /* MedicationDoseSchedule.swift */,
+				A3100000000000000000AA92 /* MedicationDoseLog.swift */,
 				A3100000000000000000AA90 /* HabitWeekStartRecounter.swift */,
 				A3100000000000000000AA8E /* HabitLibraryRowHistory.swift */,
 				A3100000000000000000AA8A /* HabitWeek.swift */,
@@ -4329,6 +4352,10 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AAA2 /* TrackReceiptUndoTests.swift */,
+				A3100000000000000000AAA0 /* TrackTestRepository.swift */,
+				A3100000000000000000AA9E /* SensitiveTrackerPrivacyTests.swift */,
+				A3100000000000000000AA9C /* MedicationDoseScheduleTests.swift */,
 				A3100000000000000000AA8C /* HabitWeekStartTests.swift */,
 				A3100000000000000000AA88 /* HabitBoardTestSupport.swift */,
 				A3100000000000000000AA86 /* HabitBoardPagingTests.swift */,
@@ -6420,6 +6447,11 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AA9B /* TrackStoreMedication.swift in Sources */,
+		A3100000000000000000AA99 /* MedicationDoseRows.swift in Sources */,
+		A3100000000000000000AA97 /* TrackReminders.swift in Sources */,
+		A3100000000000000000AA95 /* MedicationDoseSchedule.swift in Sources */,
+		A3100000000000000000AA93 /* MedicationDoseLog.swift in Sources */,
 		A3100000000000000000AA91 /* HabitWeekStartRecounter.swift in Sources */,
 		A3100000000000000000AA8F /* HabitLibraryRowHistory.swift in Sources */,
 		A3100000000000000000AA8B /* HabitWeek.swift in Sources */,
@@ -6753,6 +6785,10 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AAA3 /* TrackReceiptUndoTests.swift in Sources */,
+				A3100000000000000000AAA1 /* TrackTestRepository.swift in Sources */,
+				A3100000000000000000AA9F /* SensitiveTrackerPrivacyTests.swift in Sources */,
+				A3100000000000000000AA9D /* MedicationDoseScheduleTests.swift in Sources */,
 				A3100000000000000000AA8D /* HabitWeekStartTests.swift in Sources */,
 				A3100000000000000000AA89 /* HabitBoardTestSupport.swift in Sources */,
 				A3100000000000000000AA87 /* HabitBoardPagingTests.swift in Sources */,
