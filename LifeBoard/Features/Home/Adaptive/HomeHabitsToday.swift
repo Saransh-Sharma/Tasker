@@ -41,6 +41,7 @@ struct HomeHabitsTodaySection: View {
     /// First-seen order. Completing a habit re-sorts the board's rows; here
     /// that would slide cards under the finger mid-interaction.
     @State private var order: [UUID] = []
+    @State private var showsNotDue = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -57,20 +58,20 @@ struct HomeHabitsTodaySection: View {
         _viewModel = StateObject(wrappedValue: viewModel())
     }
 
-    private var todayRows: [HabitBoardRowPresentation] {
-        HomeHabitsTodayOrder.stable(
-            viewModel.boardRows.filter { row in
-                guard let today = row.cells.last(where: \.isToday) else { return false }
-                if case .future = today.state { return false }
-                return true
-            },
-            order: order
-        )
+    private var splitRows: (due: [HabitBoardRowPresentation], notDue: [HabitBoardRowPresentation]) {
+        HomeHabitsTodayOrder.split(HomeHabitsTodayOrder.stable(viewModel.boardRows, order: order)) { habitID in
+            viewModel.homeKind(for: habitID) == .quitLapseOnly
+        }
     }
 
-    /// Every habit today is done, reached, or (for a quit habit) still clean.
+    private var todayRows: [HabitBoardRowPresentation] { splitRows.due }
+
+    /// Every habit due today is done, skipped, reached, or (for a quit habit)
+    /// still clean.
     private var allHandled: Bool {
-        todayRows.allSatisfy { row in
+        let due = todayRows
+        return due.isEmpty == false && due.allSatisfy { row in
+            if row.isSkippedToday { return true }
             switch viewModel.homeKind(for: row.habitID) {
             case .quitLapseOnly:
                 guard let today = row.cells.last(where: \.isToday) else { return true }
@@ -92,46 +93,19 @@ struct HomeHabitsTodaySection: View {
         // A VStack rather than a Group: an empty Group never appears, so a
         // section waiting for its first load would never trigger that load.
         VStack(alignment: .leading, spacing: 0) {
-            if todayRows.isEmpty == false {
+            let rows = splitRows
+            if rows.due.isEmpty == false || rows.notDue.isEmpty == false {
                 VStack(alignment: .leading, spacing: 12) {
                     header
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(spacing: 12) {
-                            ForEach(todayRows) { row in card(for: row, width: nil) }
-                            HomeHabitsAllHabitsCard(fixedWidth: nil, action: openBoard)
+                    if rows.due.isEmpty == false {
+                        cards(rows.due, endsAtBoard: true, identifier: "home.habitsToday.row")
+                    }
+                    if rows.notDue.isEmpty == false {
+                        notDueRow(count: rows.notDue.count)
+                        if showsNotDue {
+                            cards(rows.notDue, endsAtBoard: false, identifier: "home.habitsToday.notDue.row")
+                                .transition(.opacity)
                         }
-                    } else if layoutClass.isPad {
-                        // At iPad and Mac widths every habit fits on screen, so
-                        // they wrap into a grid. A sideways carousel there hid
-                        // cards past the edge that a mouse wheel cannot reach.
-                        LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: HomeHabitCard.width, maximum: 240), spacing: 12, alignment: .top)],
-                            alignment: .leading,
-                            spacing: 12
-                        ) {
-                            ForEach(todayRows) { row in card(for: row, width: nil) }
-                            HomeHabitsAllHabitsCard(fixedWidth: nil, action: openBoard)
-                        }
-                        .accessibilityIdentifier("home.habitsToday.row")
-                    } else {
-                        ScrollView(.horizontal) {
-                            HStack(alignment: .top, spacing: 12) {
-                                ForEach(todayRows) { row in
-                                    card(for: row, width: HomeHabitCard.width)
-                                        .transition(.scale(scale: 0.94).combined(with: .opacity))
-                                }
-                                HomeHabitsAllHabitsCard(action: openBoard)
-                            }
-                            .scrollTargetLayout()
-                        }
-                        .scrollTargetBehavior(.viewAligned)
-                        // Edge to edge, with the first card on Home's reading
-                        // margin: the next card always peeks past the screen
-                        // edge, so the row visibly continues.
-                        .contentMargins(.horizontal, 20, for: .scrollContent)
-                        .scrollClipDisabled()
-                        .padding(.horizontal, -20)
-                        .accessibilityIdentifier("home.habitsToday.row")
                     }
                     if let receipt {
                         ReceiptBar(
@@ -174,6 +148,71 @@ struct HomeHabitsTodaySection: View {
             order = HomeHabitsTodayOrder.merged(order, with: ids)
         }
         .onReceive(NotificationCenter.default.publisher(for: .homeHabitMutation)) { _ in viewModel.refresh() }
+    }
+
+    @ViewBuilder
+    private func cards(_ rows: [HabitBoardRowPresentation], endsAtBoard: Bool, identifier: String) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 12) {
+                ForEach(rows) { row in card(for: row, width: nil) }
+                if endsAtBoard { HomeHabitsAllHabitsCard(fixedWidth: nil, action: openBoard) }
+            }
+        } else if layoutClass.isPad {
+            // At iPad and Mac widths every habit fits on screen, so they wrap
+            // into a grid. A sideways carousel there hid cards past the edge
+            // that a mouse wheel cannot reach.
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: HomeHabitCard.width, maximum: 240), spacing: 12, alignment: .top)],
+                alignment: .leading,
+                spacing: 12
+            ) {
+                ForEach(rows) { row in card(for: row, width: nil) }
+                if endsAtBoard { HomeHabitsAllHabitsCard(fixedWidth: nil, action: openBoard) }
+            }
+            .accessibilityIdentifier(identifier)
+        } else {
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(rows) { row in
+                        card(for: row, width: HomeHabitCard.width)
+                            .transition(.scale(scale: 0.94).combined(with: .opacity))
+                    }
+                    if endsAtBoard { HomeHabitsAllHabitsCard(action: openBoard) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            // Edge to edge, with the first card on Home's reading margin: the
+            // next card always peeks past the screen edge, so the row visibly
+            // continues.
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .scrollClipDisabled()
+            .padding(.horizontal, -20)
+            .accessibilityIdentifier(identifier)
+        }
+    }
+
+    /// Habits resting today, counted in one line and listed on request.
+    private func notDueRow(count: Int) -> some View {
+        Button {
+            Haptic.pick.play()
+            withAnimation(MotionProfile.localState.animation(reduceMotion: reduceMotion)) { showsNotDue.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Text("\(count) not due today")
+                    .lifeboardFont(.meta)
+                Image(systemName: "chevron.down")
+                    .lifeboardFont(.meta)
+                    .rotationEffect(.degrees(showsNotDue ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(showsNotDue ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityIdentifier("home.habitsToday.notDue")
     }
 
     private var header: some View {
@@ -365,6 +404,13 @@ extension HabitBoardRowPresentation {
         if case .done = today.state { return true }
         return false
     }
+
+    /// Skipping is an answer for today, so it asks for nothing more.
+    var isSkippedToday: Bool {
+        guard let today = cells.last(where: \.isToday) else { return false }
+        if case .bridge(_, .skipped) = today.state { return true }
+        return false
+    }
 }
 
 /// Keeps Home's habit tiles where the person last saw them.
@@ -379,6 +425,25 @@ enum HomeHabitsTodayOrder {
             let right = order.firstIndex(of: rhs.habitID) ?? Int.max
             return left < right
         }
+    }
+
+    /// Today's habits, and the ones whose schedule rests today. Rows that do not
+    /// reach today are in neither. A slips-only quit habit has no off days.
+    static func split(
+        _ rows: [HabitBoardRowPresentation],
+        isAlwaysDue: (UUID) -> Bool = { _ in false }
+    ) -> (due: [HabitBoardRowPresentation], notDue: [HabitBoardRowPresentation]) {
+        var due: [HabitBoardRowPresentation] = []
+        var notDue: [HabitBoardRowPresentation] = []
+        for row in rows {
+            guard let today = row.cells.last(where: \.isToday) else { continue }
+            switch today.state {
+            case .future: continue
+            case .bridge(_, .notScheduled) where isAlwaysDue(row.habitID) == false: notDue.append(row)
+            case .done, .missed, .todayPending, .bridge: due.append(row)
+            }
+        }
+        return (due, notDue)
     }
 
     /// Today follows a miss that itself followed real progress. A habit's
