@@ -672,6 +672,7 @@
 		A3100000000000000000AA27 /* HomeHabitOptimisticStreak.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA26 /* HomeHabitOptimisticStreak.swift */; };
 		A3100000000000000000AA29 /* AssistantPlannedDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA28 /* AssistantPlannedDay.swift */; };
 		A3100000000000000000AA31 /* JournalDayFactsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA30 /* JournalDayFactsViews.swift */; };
+		A3100000000000000000AA35 /* EvaCalendarSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA34 /* EvaCalendarSelection.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -794,6 +795,7 @@
 		A3100000000000000000AA2B /* JournalLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA2A /* JournalLockTests.swift */; };
 		A3100000000000000000AA2D /* TaskPlannedDayStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA2C /* TaskPlannedDayStorageTests.swift */; };
 		A3100000000000000000AA33 /* JournalSearchFloorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA32 /* JournalSearchFloorTests.swift */; };
+		A3100000000000000000AA37 /* EvaCalendarSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2037,6 +2039,7 @@
 		A3100000000000000000AA26 /* HomeHabitOptimisticStreak.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHabitOptimisticStreak.swift; path = LifeBoard/Features/Home/UI/ViewModels/HomeHabitOptimisticStreak.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA28 /* AssistantPlannedDay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AssistantPlannedDay.swift; path = LifeBoard/Features/Eva/Domain/AssistantPlannedDay.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA30 /* JournalDayFactsViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDayFactsViews.swift; path = LifeBoard/Features/Journal/UI/JournalDayFactsViews.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA34 /* EvaCalendarSelection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaCalendarSelection.swift; path = LifeBoard/Features/Eva/Context/EvaCalendarSelection.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2159,6 +2162,7 @@
 		A3100000000000000000AA2A /* JournalLockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalLockTests.swift; path = LifeBoardTests/JournalLockTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA2C /* TaskPlannedDayStorageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskPlannedDayStorageTests.swift; path = LifeBoardTests/TaskPlannedDayStorageTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA32 /* JournalSearchFloorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalSearchFloorTests.swift; path = LifeBoardTests/JournalSearchFloorTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaCalendarSelectionTests.swift; path = LifeBoardTests/EvaCalendarSelectionTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4111,6 +4115,7 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AA34 /* EvaCalendarSelection.swift */,
 				A3100000000000000000AA30 /* JournalDayFactsViews.swift */,
 				A3100000000000000000AA28 /* AssistantPlannedDay.swift */,
 				A3100000000000000000AA26 /* HomeHabitOptimisticStreak.swift */,
@@ -4213,6 +4218,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */,
 				A3100000000000000000AA32 /* JournalSearchFloorTests.swift */,
 				A3100000000000000000AA2C /* TaskPlannedDayStorageTests.swift */,
 				A3100000000000000000AA2A /* JournalLockTests.swift */,
@@ -6279,6 +6285,7 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AA35 /* EvaCalendarSelection.swift in Sources */,
 		A3100000000000000000AA31 /* JournalDayFactsViews.swift in Sources */,
 		A3100000000000000000AA29 /* AssistantPlannedDay.swift in Sources */,
 		A3100000000000000000AA27 /* HomeHabitOptimisticStreak.swift in Sources */,
@@ -6590,6 +6597,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AA37 /* EvaCalendarSelectionTests.swift in Sources */,
 				A3100000000000000000AA33 /* JournalSearchFloorTests.swift in Sources */,
 				A3100000000000000000AA2D /* TaskPlannedDayStorageTests.swift in Sources */,
 				A3100000000000000000AA2B /* JournalLockTests.swift in Sources */,

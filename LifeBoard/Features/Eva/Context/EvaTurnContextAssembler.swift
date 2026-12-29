@@ -292,22 +292,30 @@ enum EvaTurnContextAssembler {
 }
 
 extension EvaTurnContextAssembler {
-    private struct EvaCalendarProjection: Sendable {
+    struct EvaCalendarProjection: Sendable {
         let records: [EvaCalendarRecord]
         let events: [TaskerCalendarEventSnapshot]
         let sourceIDs: [String]
         static let empty = EvaCalendarProjection(records: [], events: [], sourceIDs: [])
     }
 
-    private static func calendarProjection(now: Date) async -> EvaCalendarProjection {
-        guard let repository = LLMContextRepositoryFactory.calendarEventsRepository,
+    static func calendarProjection(
+        now: Date,
+        repository: CalendarEventsRepositoryProtocol? = LLMContextRepositoryFactory.calendarEventsRepository,
+        selectedCalendarIDs: [String] = WorkspacePreferencesStore.shared.load().selectedCalendarIDs
+    ) async -> EvaCalendarProjection {
+        guard let repository,
               repository.authorizationStatus().isAuthorizedForRead else { return .empty }
         let calendars = await withCheckedContinuation { continuation in
             repository.fetchCalendars { result in
                 continuation.resume(returning: (try? result.get()) ?? [])
             }
         }
-        guard calendars.isEmpty == false else { return .empty }
+        let calendarIDs = EvaCalendarSelection.calendarIDs(
+            available: calendars.map(\.id),
+            selected: selectedCalendarIDs
+        )
+        guard calendarIDs.isEmpty == false else { return .empty }
         let calendar = Calendar.current
         let start = calendar.startOfDay(for: now)
         let end = calendar.date(byAdding: .day, value: 8, to: start) ?? now.addingTimeInterval(691_200)
@@ -315,7 +323,7 @@ extension EvaTurnContextAssembler {
             repository.fetchEvents(
                 startDate: start,
                 endDate: end,
-                calendarIDs: Set(calendars.map(\.id))
+                calendarIDs: calendarIDs
             ) { result in
                 continuation.resume(returning: (try? result.get()) ?? [])
             }
