@@ -16947,10 +16947,10 @@ final class HabitReminderPolicyTests: XCTestCase {
     func testWeeklyHabitGetsOneReminderPerChosenWeekday() {
         let requests = HabitReminderPolicy.requests(for: row(cadence: .weekly(daysOfWeek: [2, 4, 6, 4])))
         XCTAssertEqual(requests.map(\.weekday), [2, 4, 6])
-        XCTAssertTrue(requests.allSatisfy { HabitReminderPolicy.identifiers(for: self.row().habitID).count == 8 && $0.identifier.contains(".") })
+        XCTAssertTrue(requests.allSatisfy { HabitReminderPolicy.identifiers(for: self.row().habitID).count == 12 && $0.identifier.contains(".") })
     }
 
-    func testNoReminderWhenPausedArchivedUnsetMalformedOrInterval() {
+    func testNoReminderWhenPausedArchivedUnsetMalformedOrUnanchored() {
         XCTAssertTrue(HabitReminderPolicy.requests(for: row(isPaused: true)).isEmpty)
         XCTAssertTrue(HabitReminderPolicy.requests(for: row(isArchived: true)).isEmpty)
         XCTAssertTrue(HabitReminderPolicy.requests(for: row(reminder: nil)).isEmpty)

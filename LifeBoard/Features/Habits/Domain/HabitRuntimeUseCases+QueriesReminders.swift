@@ -186,13 +186,24 @@ public final class BuildHabitHomeProjectionUseCase: @unchecked Sendable {
 
 // MARK: - Habit reminders
 
-/// One repeating local notification for a habit's reminder time.
+/// One local notification for a habit's reminder time: repeating, or for one
+/// date when the schedule has no repeating form.
 public struct HabitReminderRequest: Equatable, Sendable {
     public let identifier: String
     /// Calendar weekday (1 = Sunday); nil repeats every day.
     public let weekday: Int?
     public let hour: Int
     public let minute: Int
+    /// The one day to remind on; nil repeats.
+    public var date: Date?
+
+    func trigger(calendar: Calendar) -> UNCalendarNotificationTrigger {
+        var components = date.map { calendar.dateComponents([.year, .month, .day], from: $0) } ?? DateComponents()
+        components.hour = hour
+        components.minute = minute
+        components.weekday = weekday
+        return UNCalendarNotificationTrigger(dateMatching: components, repeats: date == nil)
+    }
 }
 
 /// Which reminders a habit should have.
@@ -202,7 +213,15 @@ public struct HabitReminderRequest: Equatable, Sendable {
 /// nothing. Trackers and medications already schedule theirs; this is the same
 /// shape for habits.
 public enum HabitReminderPolicy {
-    public static func requests(for row: HabitLibraryRow) -> [HabitReminderRequest] {
+    /// "Every N days" has no repeating trigger, so its next dates are planned
+    /// one by one and planned again whenever a habit changes or is logged.
+    static let datedReminderCount = 4
+
+    public static func requests(
+        for row: HabitLibraryRow,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [HabitReminderRequest] {
         guard row.isPaused == false, row.isArchived == false,
               let time = parseTime(row.reminderWindowStart) else { return [] }
         let prefix = "lifeboard.habit.\(row.habitID.uuidString)"
@@ -213,17 +232,47 @@ public enum HabitReminderPolicy {
             return Set(daysOfWeek).filter { (1...7).contains($0) }.sorted().map {
                 .init(identifier: "\(prefix).\($0)", weekday: $0, hour: time.hour, minute: time.minute)
             }
-        case .interval:
-            // "Every N days" has no repeating calendar trigger; a daily reminder
-            // would nag on days the habit is not due. Left unscheduled rather
-            // than wrong.
-            return []
+        case let .interval(days, _, _):
+            // Without its anchor the due days are a guess, and a guess nags.
+            guard let anchor = row.scheduleAnchor else { return [] }
+            return dueDates(every: days, anchor: anchor, row: row, time: time, now: now, calendar: calendar)
+                .enumerated().map { index, date in
+                    .init(identifier: "\(prefix).next.\(index)", weekday: nil, hour: time.hour, minute: time.minute, date: date)
+                }
         }
+    }
+
+    /// The next due days still worth a reminder. Today is left out once its
+    /// time has passed or the habit has been logged.
+    private static func dueDates(
+        every days: Int,
+        anchor: Date,
+        row: HabitLibraryRow,
+        time: (hour: Int, minute: Int),
+        now: Date,
+        calendar: Calendar
+    ) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        let isLoggedToday = row.last14Days.contains {
+            calendar.isDate($0.date, inSameDayAs: today) && $0.state != .none && $0.state != .future
+        }
+        var dates: [Date] = []
+        // One extra round, because today may be left out.
+        for offset in 0..<(max(1, days) * (datedReminderCount + 1)) where dates.count < datedReminderCount {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: row.cadence, anchor: anchor, calendar: calendar),
+                  offset > 0 || isLoggedToday == false,
+                  let fireDate = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: day),
+                  fireDate > now else { continue }
+            dates.append(fireDate)
+        }
+        return dates
     }
 
     public static func identifiers(for habitID: UUID) -> [String] {
         let prefix = "lifeboard.habit.\(habitID.uuidString)"
         return ["\(prefix).daily"] + (1...7).map { "\(prefix).\($0)" }
+            + (0..<datedReminderCount).map { "\(prefix).next.\($0)" }
     }
 
     /// "HH:mm" → hour and minute; nil for anything else.
@@ -312,14 +361,10 @@ public actor HabitReminderCoordinator {
             content.body = HabitReminderPolicy.body(for: row)
             content.sound = .default
             content.userInfo = ["habitID": row.habitID.uuidString]
-            var components = DateComponents()
-            components.hour = request.hour
-            components.minute = request.minute
-            components.weekday = request.weekday
             try? await center.add(.init(
                 identifier: request.identifier,
                 content: content,
-                trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+                trigger: request.trigger(calendar: .current)
             ))
         }
     }

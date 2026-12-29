@@ -906,6 +906,7 @@
 		A3100000000000000000AB0F /* RoutineRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB0E /* RoutineRunTests.swift */; };
 		A3100000000000000000AB11 /* MedicationNextDoseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB10 /* MedicationNextDoseTests.swift */; };
 		A3100000000000000000AB13 /* HabitBoardCreationDateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB12 /* HabitBoardCreationDateTests.swift */; };
+		A3100000000000000000AB15 /* HabitIntervalReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB14 /* HabitIntervalReminderTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2383,6 +2384,7 @@
 		A3100000000000000000AB0E /* RoutineRunTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RoutineRunTests.swift; path = LifeBoardTests/RoutineRunTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB10 /* MedicationNextDoseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MedicationNextDoseTests.swift; path = LifeBoardTests/MedicationNextDoseTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB12 /* HabitBoardCreationDateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardCreationDateTests.swift; path = LifeBoardTests/HabitBoardCreationDateTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB14 /* HabitIntervalReminderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitIntervalReminderTests.swift; path = LifeBoardTests/HabitIntervalReminderTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4495,6 +4497,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AB14 /* HabitIntervalReminderTests.swift */,
 				A3100000000000000000AB12 /* HabitBoardCreationDateTests.swift */,
 				A3100000000000000000AB10 /* MedicationNextDoseTests.swift */,
 				A3100000000000000000AB0E /* RoutineRunTests.swift */,
@@ -6984,6 +6987,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AB15 /* HabitIntervalReminderTests.swift in Sources */,
 				A3100000000000000000AB13 /* HabitBoardCreationDateTests.swift in Sources */,
 				A3100000000000000000AB11 /* MedicationNextDoseTests.swift in Sources */,
 				A3100000000000000000AB0F /* RoutineRunTests.swift in Sources */,
