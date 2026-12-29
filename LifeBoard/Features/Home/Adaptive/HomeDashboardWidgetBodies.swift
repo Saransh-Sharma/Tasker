@@ -63,21 +63,36 @@ struct HomeFocusNowWidget: View {
 
     var body: some View {
         let hero = lifeOSStore.heroSnapshot
-        let primary = hero?.title ?? lifeOSStore.focusTask?.title ?? projectionAdapter.snapshot.focusTitles.first
+        Group {
+            switch lifeOSStore.heroLoadState {
+            case .loading: HomeHeroLoadingContent(palette: palette)
+            case .failed: HomeLoadFailureNotice(lifeOSStore: lifeOSStore, density: .compact).padding(14)
+            case .loaded: focusCard(hero)
+            }
+        }
+        // The card outlives its hero now, so a failure must not follow the next one.
+        .onChange(of: hero?.id) { _, _ in startFailure = nil }
+    }
+
+    private func focusCard(_ hero: AdaptiveHeroSnapshot?) -> some View {
+        let isEmptyDay = lifeOSStore.hasHeroContent == false
+            && lifeOSStore.isNothingPlannedToday(hasFinishedTasks: projectionAdapter.snapshot.completionRate > 0)
+        let primary = isEmptyDay ? String(localized: "Nothing planned")
+            : hero?.title ?? lifeOSStore.focusTask?.title ?? projectionAdapter.snapshot.focusTitles.first
+        let actionTitle = isEmptyDay ? String(localized: "Pick a task")
+            : hero?.primaryActionTitle ?? (primary == nil ? String(localized: "Choose") : String(localized: "Start"))
         let lowEnergy = router.dashboardMode == .lowEnergy
-        HomeFocusCardContent(
+        return HomeFocusCardContent(
             title: lowEnergy ? String(localized: "Low energy") : HomeSectionCopy.heroLabel(for: hero?.priority),
             primary: primary ?? (lowEnergy ? String(localized: "Water break") : String(localized: "Pick a task")),
             reason: hero?.detail ?? lifeOSStore.focusResult?.reasons.first?.text,
             symbol: lowEnergy ? "leaf.fill" : HomeSectionCopy.heroSymbol(for: hero?.priority),
-            actionTitle: HomeSectionCopy.compactHeroActionTitle(hero?.primaryActionTitle ?? (primary == nil ? String(localized: "Choose") : String(localized: "Start"))),
+            actionTitle: HomeSectionCopy.compactHeroActionTitle(actionTitle),
             actionHint: hero?.secondaryActionTitles.first.map { action in String(localized: "Also: \(action)") } ?? "",
             preset: preset, palette: palette, onOpen: { performHeroPrimaryAction(hero) },
             isBusy: isStarting,
             failureMessage: startFailure
         )
-        // The card outlives its hero now, so a failure must not follow the next one.
-        .onChange(of: hero?.id) { _, _ in startFailure = nil }
     }
 
     /// The task's block today, or its estimate, from the plan Home already
@@ -181,6 +196,7 @@ struct HomeCareWidget: View {
 }
 
 struct HomeTasksWidget: View {
+    @Environment(\.homeDayProjection) private var dayProjection
     let preset: WidgetSizePreset
     let placementID: UUID
     let lifeOSStore: HomeLifeOSProjectionStore
@@ -196,8 +212,8 @@ struct HomeTasksWidget: View {
         HomeTasksCardContent(
             tasks: lifeOSStore.taskAgenda.tasks,
             title: HomeSectionCopy.taskWidgetTitle(lifeOSStore),
-            emptyMessage: HomeSectionCopy.taskWidgetEmptyMessage(lifeOSStore),
-            isLoading: lifeOSStore.isLoading && !lifeOSStore.hasLoadedCore,
+            emptyMessage: emptyMessage,
+            isLoading: isLoading,
             hasPlanningRepository: hasPlanningRepository,
             collapsedLimit: HomeCardPresentationStyle(kind: .tasks, preset: preset).rowLimit(lowEnergy: router.dashboardMode == .lowEnergy),
             isExpanded: expandedTaskWidgetIDs.contains(placementID),
@@ -224,6 +240,25 @@ struct HomeTasksWidget: View {
                 }
             }
         )
+    }
+
+    private var isLoading: Bool {
+        lifeOSStore.loadState == .loading
+            || (lifeOSStore.isAwaitingFirstPlan && lifeOSStore.taskAgenda.tasks.isEmpty)
+    }
+
+    /// `nil` after a failed load: Home's notice says so once, and an empty
+    /// line here would claim a day nobody has read.
+    private var emptyMessage: String? {
+        guard lifeOSStore.loadState != .failed else { return nil }
+        let showsToday = Calendar.current.isDate(
+            lifeOSStore.taskAgenda.selectedDate, inSameDayAs: lifeOSStore.presentationDate
+        )
+        let hasFinishedTasks = (dayProjection?.snapshot.completionRate ?? 0) > 0
+        if showsToday, lifeOSStore.isNothingPlannedToday(hasFinishedTasks: hasFinishedTasks) {
+            return String(localized: "Nothing planned")
+        }
+        return HomeSectionCopy.taskWidgetEmptyMessage(lifeOSStore)
     }
 
     private var refreshFailure: String? {

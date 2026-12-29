@@ -252,8 +252,7 @@ struct AdaptiveHome: View {
                         HomeNeedsAttentionSection(
                             candidates: nowPresentation.suggestions, store: store,
                             router: router,
-                            palette: palette,
-                            onPinAfterAction: pinContextAfterAction
+                            palette: palette
                         )
                     }
 
@@ -403,6 +402,7 @@ struct AdaptiveHome: View {
             }
         }
         .foregroundStyle(palette.color(for: .foreground))
+        .environment(\.homeDayProjection, projectionAdapter)
         .toolbar(.hidden, for: .navigationBar)
         .modifier(presentations(palette: palette))
         .modifier(lifecycle(daypart: daypart))
@@ -440,8 +440,7 @@ extension AdaptiveHome {
             state: nowSectionState,
             contextReasonCandidate: $contextReasonCandidate,
             contextSuppressionReceipt: $contextSuppressionReceipt,
-            suppressedContext: $suppressedContext,
-            onPinAfterAction: { pinContextAfterAction($0) }
+            suppressedContext: $suppressedContext
         )
     }
 
@@ -543,17 +542,6 @@ extension AdaptiveHome {
         let count = nowPresentation.suggestions.count
         guard count > 1 else { return nil }
         return String(localized: "\(count) suggestions")
-    }
-
-    func pinContextAfterAction(_ candidate: HomeContextCandidate) {
-        let section: HomeSectionRole = switch candidate.resolvedSemanticRole {
-        case .primaryNow, .dayAheadStory: .today
-        case .care: .keepSteady
-        case .reflection: .closeLoop
-        case .attention: .userSpace
-        }
-        store.pinContext(candidate, section: section)
-        Task { await store.saveCustomization() }
     }
 
     var dashboardRenderPlanInput: HomeDashboardRenderPlanSignature {

@@ -64,24 +64,28 @@ struct AdaptiveHomeNowSection: View {
     @Binding var contextReasonCandidate: HomeContextCandidate?
     @Binding var contextSuppressionReceipt: ActionReceiptPresentation?
     @Binding var suppressedContext: HomeContextCandidate?
-    let onPinAfterAction: (HomeContextCandidate) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if showsHeading {
                 HomeSectionHeading("Now", state: state, palette: palette)
+                // Under the spine, the spine says this for every stage.
+                HomeLoadFailureNotice(lifeOSStore: lifeOSStore)
             }
             switch lead {
             case .focusWidget:
-                HomeFocusNowWidget(
-                    preset: .wide,
-                    lifeOSStore: lifeOSStore,
-                    projectionAdapter: projectionAdapter,
-                    router: router,
-                    captureRouter: captureRouter,
-                    palette: palette
-                )
-                .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette, homeTile: true)
+                // With nothing loaded to lead with, the notice stands alone.
+                if lifeOSStore.heroLoadState != .failed {
+                    HomeFocusNowWidget(
+                        preset: .wide,
+                        lifeOSStore: lifeOSStore,
+                        projectionAdapter: projectionAdapter,
+                        router: router,
+                        captureRouter: captureRouter,
+                        palette: palette
+                    )
+                    .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette, homeTile: true)
+                }
             case .contextCard(let candidate):
                 HomeContextCard(
                     candidate: candidate,
@@ -90,7 +94,6 @@ struct AdaptiveHomeNowSection: View {
                     palette: palette,
                     accessibilityIdentifier: "home.hero",
                     contextReasonCandidate: $contextReasonCandidate,
-                    onPinAfterAction: onPinAfterAction,
                     onSuppressed: { candidate, message in
                         suppressedContext = candidate
                         contextSuppressionReceipt = ActionReceiptPresentation(message: message)
@@ -193,6 +196,8 @@ struct AdaptiveHomeLoopSpine: View {
                 }
             }
             .accessibilityElement(children: .combine)
+
+            HomeLoadFailureNotice(lifeOSStore: now.lifeOSStore)
 
             switch stage {
             case .commit, .close:

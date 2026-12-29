@@ -102,6 +102,7 @@ final class HomeLifeOSProjectionStore {
     var heroSnapshot: AdaptiveHeroSnapshot?
     private(set) var isLoading = false
     private(set) var hasLoadedCore = false
+    var loadFailed = false // set by `recordLoadOutcome`
     @ObservationIgnored private var cardAuthorizationGeneration = 0
     @ObservationIgnored private var cardRefreshGeneration = 0
     var mutationRevision = 0
@@ -342,9 +343,7 @@ final class HomeLifeOSProjectionStore {
         guard !Task.isCancelled, isCurrent(), mutation == mutationRevision,
               revision == refreshDrain.revision else { return }
 
-        projectionFailures.subtract([.focusNow, .tasks, .scheduleCapacity, .compactTimeline, .lifeSnapshot])
-        if inputs.trackFailed { projectionFailures.insert(.lifeSnapshot) }
-        if inputs.planFailed { projectionFailures.formUnion([.focusNow, .tasks, .scheduleCapacity, .compactTimeline, .lifeSnapshot]) }
+        recordLoadOutcome(inputs)
         let previousHero = heroSnapshot
         let previousAgenda = taskAgenda
         let previousRepairs = repairProposals

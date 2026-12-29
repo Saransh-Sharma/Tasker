@@ -682,6 +682,8 @@
 		A3100000000000000000AA4F /* DayCloseStoreReceipts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA4E /* DayCloseStoreReceipts.swift */; };
 		A3100000000000000000AA51 /* TaskCompletionDayReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA50 /* TaskCompletionDayReader.swift */; };
 		A3100000000000000000AA53 /* DayClosedReceiptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA52 /* DayClosedReceiptView.swift */; };
+		A3100000000000000000AA5D /* HomeLoadState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA5C /* HomeLoadState.swift */; };
+		A3100000000000000000AA5F /* HomeSuggestionOpener.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA5E /* HomeSuggestionOpener.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -814,6 +816,8 @@
 		A3100000000000000000AA57 /* DayCloseReceiptRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA56 /* DayCloseReceiptRestoreTests.swift */; };
 		A3100000000000000000AA59 /* DayOpenAutoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA58 /* DayOpenAutoTests.swift */; };
 		A3100000000000000000AA5B /* DayCloseCompletionReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA5A /* DayCloseCompletionReaderTests.swift */; };
+		A3100000000000000000AA61 /* HomeLoadStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA60 /* HomeLoadStateTests.swift */; };
+		A3100000000000000000AA63 /* HomeSuggestionOpenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA62 /* HomeSuggestionOpenTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2067,6 +2071,8 @@
 		A3100000000000000000AA4E /* DayCloseStoreReceipts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseStoreReceipts.swift; path = LifeBoard/Features/DailyLoop/Data/DayCloseStoreReceipts.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA50 /* TaskCompletionDayReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskCompletionDayReader.swift; path = LifeBoard/Features/DailyLoop/Data/TaskCompletionDayReader.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA52 /* DayClosedReceiptView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayClosedReceiptView.swift; path = LifeBoard/Features/DailyLoop/UI/DayClosedReceiptView.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA5C /* HomeLoadState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeLoadState.swift; path = LifeBoard/Features/Home/Adaptive/HomeLoadState.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA5E /* HomeSuggestionOpener.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSuggestionOpener.swift; path = LifeBoard/Features/Home/Adaptive/HomeSuggestionOpener.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2199,6 +2205,8 @@
 		A3100000000000000000AA56 /* DayCloseReceiptRestoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseReceiptRestoreTests.swift; path = LifeBoardTests/DayCloseReceiptRestoreTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA58 /* DayOpenAutoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayOpenAutoTests.swift; path = LifeBoardTests/DayOpenAutoTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA5A /* DayCloseCompletionReaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DayCloseCompletionReaderTests.swift; path = LifeBoardTests/DayCloseCompletionReaderTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA60 /* HomeLoadStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeLoadStateTests.swift; path = LifeBoardTests/HomeLoadStateTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AA62 /* HomeSuggestionOpenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeSuggestionOpenTests.swift; path = LifeBoardTests/HomeSuggestionOpenTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4151,6 +4159,8 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AA5E /* HomeSuggestionOpener.swift */,
+				A3100000000000000000AA5C /* HomeLoadState.swift */,
 				A3100000000000000000AA52 /* DayClosedReceiptView.swift */,
 				A3100000000000000000AA50 /* TaskCompletionDayReader.swift */,
 				A3100000000000000000AA4E /* DayCloseStoreReceipts.swift */,
@@ -4263,6 +4273,8 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AA62 /* HomeSuggestionOpenTests.swift */,
+				A3100000000000000000AA60 /* HomeLoadStateTests.swift */,
 				A3100000000000000000AA5A /* DayCloseCompletionReaderTests.swift */,
 				A3100000000000000000AA58 /* DayOpenAutoTests.swift */,
 				A3100000000000000000AA56 /* DayCloseReceiptRestoreTests.swift */,
@@ -6339,6 +6351,8 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AA5F /* HomeSuggestionOpener.swift in Sources */,
+		A3100000000000000000AA5D /* HomeLoadState.swift in Sources */,
 		A3100000000000000000AA53 /* DayClosedReceiptView.swift in Sources */,
 		A3100000000000000000AA51 /* TaskCompletionDayReader.swift in Sources */,
 		A3100000000000000000AA4F /* DayCloseStoreReceipts.swift in Sources */,
@@ -6660,6 +6674,8 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AA63 /* HomeSuggestionOpenTests.swift in Sources */,
+				A3100000000000000000AA61 /* HomeLoadStateTests.swift in Sources */,
 				A3100000000000000000AA5B /* DayCloseCompletionReaderTests.swift in Sources */,
 				A3100000000000000000AA59 /* DayOpenAutoTests.swift in Sources */,
 				A3100000000000000000AA57 /* DayCloseReceiptRestoreTests.swift in Sources */,

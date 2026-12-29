@@ -113,10 +113,4 @@ extension AdaptiveHome {
             )
         }
     }
-
-    /// Whether the top card holds something to do, rather than asking for it.
-    var hasNextStep: Bool {
-        if let shown = store.contextSelection.candidates.first { return shown.id != HomeLifeOSProjectionStore.chooseFocusID }
-        return lifeOSStore.heroSnapshot.map { $0.id != HomeLifeOSProjectionStore.chooseFocusID } ?? false
-    }
 }

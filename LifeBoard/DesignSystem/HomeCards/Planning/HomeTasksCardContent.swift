@@ -4,7 +4,8 @@ import SwiftUI
 struct HomeTasksCardContent<DateControls: View>: View {
     let tasks: [PlanningTaskSummary]
     let title: String
-    let emptyMessage: String
+    /// `nil` when the day could not be read, so nothing claims it is empty.
+    let emptyMessage: String?
     let isLoading: Bool
     let hasPlanningRepository: Bool
     let collapsedLimit: Int
@@ -36,7 +37,9 @@ struct HomeTasksCardContent<DateControls: View>: View {
             } else if isLoading {
                 HomeEmptyStateRow(String(localized: "Loading…"), symbol: "hourglass", palette: palette)
             } else if tasks.isEmpty {
-                HomeEmptyStateRow(emptyMessage, symbol: "checkmark.circle", palette: palette)
+                if let emptyMessage {
+                    HomeEmptyStateRow(emptyMessage, symbol: "checkmark.circle", palette: palette)
+                }
             } else {
                 ForEach(visibleTasks) { task in
                     row(task)

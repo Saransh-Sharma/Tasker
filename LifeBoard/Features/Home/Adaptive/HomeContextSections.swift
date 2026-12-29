@@ -7,7 +7,6 @@ struct HomeNeedsAttentionSection: View {
     let store: AdaptiveHomeStore
     let router: AppRouter
     let palette: DaypartPalette
-    let onPinAfterAction: (HomeContextCandidate) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -18,15 +17,7 @@ struct HomeNeedsAttentionSection: View {
             )
             ForEach(candidates) { candidate in
                 Button {
-                    onPinAfterAction(candidate)
-                    // Open the thing the row names, the same way the lead
-                    // context card does; only a candidate with no typed route
-                    // falls back to its root.
-                    if let route = candidate.route {
-                        router.navigate(route, in: candidate.destination)
-                    } else {
-                        router.select(candidate.destination)
-                    }
+                    HomeSuggestionOpener.open(candidate: candidate, router: router)
                     Haptic.pick.play()
                 } label: {
                     HStack(spacing: 12) {
@@ -64,7 +55,6 @@ struct HomeContextCard: View {
     let palette: DaypartPalette
     let accessibilityIdentifier: String
     @Binding var contextReasonCandidate: HomeContextCandidate?
-    let onPinAfterAction: (HomeContextCandidate) -> Void
     /// Reports a suppression so the section can show a receipt with Undo. The
     /// card itself disappears the moment the suggestion is suppressed, so it
     /// cannot host its own receipt.
@@ -127,17 +117,7 @@ struct HomeContextCard: View {
             }
 
             Button {
-                onPinAfterAction(candidate)
-                if let route = candidate.route {
-                    // `navigate` rather than `select` + `push`: it lets the root
-                    // change finish before the typed leaf is appended, so a
-                    // just-popped empty path cannot be written over the new
-                    // route. Root selection alone never leaves a blank frame now
-                    // (`RootRetention`), but the ordering still matters.
-                    router.navigate(route, in: candidate.destination)
-                } else {
-                    router.select(candidate.destination)
-                }
+                HomeSuggestionOpener.open(candidate: candidate, router: router)
                 Haptic.pick.play()
             } label: {
                 HStack {

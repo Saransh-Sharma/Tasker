@@ -1,0 +1,101 @@
+import SwiftUI
+import LifeBoardDomain
+
+/// Whether Home has read today yet. "Not loaded" and "couldn't load" are never
+/// drawn as an empty day.
+enum HomeLoadState: Equatable {
+    case loading, loaded, failed
+
+    /// A failure outranks earlier content: the rows stay, but Home says they
+    /// could not be refreshed. A retry before anything has loaded is loading.
+    static func resolve(hasLoadedCore: Bool, isLoading: Bool, coreFailed: Bool) -> HomeLoadState {
+        if isLoading, hasLoadedCore == false { return .loading }
+        if coreFailed { return .failed }
+        return hasLoadedCore ? .loaded : .loading
+    }
+}
+
+extension HomeLifeOSProjectionStore {
+    var loadState: HomeLoadState {
+        .resolve(
+            hasLoadedCore: hasLoadedCore,
+            isLoading: isLoading,
+            // Without a planning store there is nothing that could load.
+            coreFailed: loadFailed || (planningRepository == nil && hasLoadedCore == false)
+        )
+    }
+
+    /// Tasks publish before the calendar and time blocks do. Until the first
+    /// plan arrives, "nothing" is not known yet.
+    var isAwaitingFirstPlan: Bool { isLoading && planSnapshot == nil }
+
+    /// True when the top card has something to do, rather than asking for it.
+    var hasHeroContent: Bool {
+        heroSnapshot.map { $0.id != Self.chooseFocusID } ?? (focusTask != nil)
+    }
+
+    /// The top card's own state: a real hero stays up through a failed refresh.
+    var heroLoadState: HomeLoadState {
+        if hasHeroContent { return .loaded }
+        return loadState == .loaded && isAwaitingFirstPlan ? .loading : loadState
+    }
+
+    /// Nothing was planned today, as opposed to everything planned being done.
+    func isNothingPlannedToday(hasFinishedTasks: Bool) -> Bool {
+        guard loadState == .loaded, let planSnapshot,
+              hasFinishedTasks == false, lastCompletedTask == nil else { return false }
+        let now = presentationDate
+        return planSnapshot.plannedTasks.isEmpty
+            && planSnapshot.blocks.isEmpty
+            && HomeTaskAgendaProjection.build(tasks: planningTasks, selectedDate: now, now: now).tasks.isEmpty
+            && HomeTodayStorySection.upNextItems(lifeOSStore: self, now: now).isEmpty
+    }
+
+    /// Records which cards the finished load pass could not refresh.
+    func recordLoadOutcome(_ inputs: HomeProjectionInputs) {
+        projectionFailures.subtract([.focusNow, .tasks, .scheduleCapacity, .compactTimeline, .lifeSnapshot])
+        if inputs.trackFailed { projectionFailures.insert(.lifeSnapshot) }
+        if inputs.planFailed { projectionFailures.formUnion([.focusNow, .tasks, .scheduleCapacity, .compactTimeline, .lifeSnapshot]) }
+        if loadFailed != inputs.planFailed { loadFailed = inputs.planFailed }
+    }
+}
+
+extension EnvironmentValues {
+    /// Home's canonical projection, for cards that need to know whether today
+    /// had tasks. Passed by reference so only the reading card observes it.
+    @Entry var homeDayProjection: HomeProjectionCoordinator? = nil
+}
+
+/// Home's one message for a day that could not be read. Draws nothing otherwise.
+struct HomeLoadFailureNotice: View {
+    let lifeOSStore: HomeLifeOSProjectionStore
+    var density: StatusSurface.Density = .standard
+
+    var body: some View {
+        if lifeOSStore.loadState == .failed {
+            StatusSurface(
+                state: .recoverableError,
+                title: String(localized: "Couldn’t load today."),
+                message: "",
+                density: density,
+                actionTitle: lifeOSStore.planningRepository == nil ? nil : String(localized: "Try again"),
+                action: lifeOSStore.planningRepository == nil ? nil : { Task { await lifeOSStore.load() } }
+            )
+        }
+    }
+}
+
+/// The top card before the first load: no title to act on, so no button.
+struct HomeHeroLoadingContent: View {
+    let palette: DaypartPalette
+
+    var body: some View {
+        Text("Loading…")
+            .lifeboardFont(.headline)
+            .foregroundStyle(palette.color(for: .foregroundSecondary))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+            .accessibilityIdentifier("home.hero")
+    }
+}
