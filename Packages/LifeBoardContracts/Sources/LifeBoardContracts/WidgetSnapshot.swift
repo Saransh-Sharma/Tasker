@@ -552,15 +552,19 @@ public struct TaskListWidgetHabitDay: Codable, Equatable, Hashable, Identifiable
     public var date: Date
     public var dayKey: String
     public var state: TaskListWidgetHabitDayState
+    /// What the app draws for the day. Nil in snapshots saved before it.
+    public var mark: TaskListWidgetHabitDayMark?
 
     public init(
         date: Date,
         dayKey: String,
-        state: TaskListWidgetHabitDayState
+        state: TaskListWidgetHabitDayState,
+        mark: TaskListWidgetHabitDayMark? = nil
     ) {
         self.date = date
         self.dayKey = dayKey
         self.state = state
+        self.mark = mark
     }
 }
 
@@ -1006,6 +1010,8 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
         case step
         case complete
         case abstain
+        /// Back to not done.
+        case reset
     }
 
     /// How long a tap waits for the app. Matches how far back habit days are
@@ -1021,6 +1027,8 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
     /// app gets to it.
     public var createdAt: Date
     public var expiresAt: Date
+    /// The tap this one takes back, when it is the widget's Undo.
+    public var undoes: UUID?
 
     public init(
         commandID: UUID = UUID(),
@@ -1028,7 +1036,8 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
         kind: Kind,
         delta: Double = 0,
         createdAt: Date = Date(),
-        expiresAt: Date? = nil
+        expiresAt: Date? = nil,
+        undoes: UUID? = nil
     ) {
         self.commandID = commandID
         self.habitID = habitID
@@ -1036,6 +1045,7 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
         self.delta = delta
         self.createdAt = createdAt
         self.expiresAt = expiresAt ?? createdAt.addingTimeInterval(Self.lifetime)
+        self.undoes = undoes
     }
 
     public var isExpired: Bool { expiresAt <= Date() }

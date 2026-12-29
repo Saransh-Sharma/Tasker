@@ -33,6 +33,7 @@ enum NotificationRefills {
         },
         .medication: { await rescheduleMedication() },
         .trackers: { await rescheduleTrackers() },
+        .routines: { await RoutineReminderScheduler.shared.reschedule() },
         .fasting: { await rescheduleFasting() },
         .focus: { await FocusNotificationFallbackCoordinator.shared.reschedule() }
     ]

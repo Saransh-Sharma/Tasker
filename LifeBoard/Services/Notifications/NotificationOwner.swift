@@ -15,8 +15,8 @@ enum NotificationOwner: String, Codable, CaseIterable, Hashable, Sendable {
 
     private static let snoozePrefix = "task.snooze."
 
-    /// Every identifier prefix the app schedules with. Weekly and routines
-    /// schedule nothing today, so they have none.
+    /// Every identifier prefix the app schedules with. Weekly
+    /// schedules nothing today, so it has none.
     private static let owners: [(prefix: String, owner: NotificationOwner)] = [
         ("task.reminder.", .tasks),
         ("task.dueSoon.", .tasks),
@@ -27,6 +27,7 @@ enum NotificationOwner: String, Codable, CaseIterable, Hashable, Sendable {
         ("lifeboard.habit.", .habits),
         ("lifeboard.medication.", .medication),
         ("lifeboard.tracker.", .trackers),
+        ("lifeboard.routine.", .routines),
         ("lifeboard.focus.fallback.", .focus),
         ("fasting.reminder.", .fasting)
     ]

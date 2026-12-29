@@ -58,6 +58,24 @@ final class HabitAmountActionQueueTests: XCTestCase {
         XCTAssertEqual(snapshot.applying([alreadyCounted]).today?.first?.currentAmount, 6)
     }
 
+    func testAResetTapShowsNotDone() {
+        let now = Date()
+        let today = TaskListWidgetHabitDay(date: now, dayKey: "today", state: .success, mark: .done)
+        let read = TaskListWidgetHabitPrimary(habitID: habit, title: "Read", todayState: .completedToday, week: [today])
+        let snapshot = TaskListWidgetHabitSnapshot(
+            date: now, updatedAt: now.addingTimeInterval(-60), dueCount: 2, completedTodayCount: 3, today: [read]
+        )
+        let reset = HabitAmountActionCommand(habitID: habit, kind: .reset, createdAt: now)
+
+        let shown = snapshot.applying([reset])
+        XCTAssertEqual(shown.today?.first?.todayState, .due)
+        XCTAssertEqual(shown.today?.first?.week.last?.mark, .openToday)
+        XCTAssertEqual([shown.completedTodayCount, shown.dueCount], [2, 3], "The count moves with the ring")
+
+        let undone = snapshot.applying([reset, HabitWidgetUndo(tap: reset).inverse(at: now)])
+        XCTAssertEqual(undone, snapshot, "Undo puts the ring back")
+    }
+
     private func tap(delta: Double = 1, at date: Date = Date()) -> HabitAmountActionCommand {
         HabitAmountActionCommand(habitID: habit, kind: .step, delta: delta, createdAt: date)
     }
@@ -92,7 +110,7 @@ final class HabitAmountActionQueueTests: XCTestCase {
     /// A widget that shows the stored number after a tap invites a second one.
     func testEveryWidgetWithAHabitButtonShowsWaitingTaps() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        for file in ["LifeBoardWidgetBundle.swift", "StreakResilienceWidget.swift"] {
+        for file in ["LifeBoardWidgetBundle.swift", "StreakResilienceWidget.swift", "HabitsTodayWidget.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent("LifeBoardWidgets/\(file)"), encoding: .utf8)
             XCTAssertTrue(source.contains("loadWithWaitingTaps()"), file)
             XCTAssertFalse(source.contains("snapshot: .load()"), file)

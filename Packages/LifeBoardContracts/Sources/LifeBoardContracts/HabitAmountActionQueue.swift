@@ -85,23 +85,41 @@ public extension TaskListWidgetHabitSnapshot {
         var next = self
         next.primaryHabit = primaryHabit?.applying(today)
         next.today = self.today?.map { $0.applying(today) }
+        // "2 of 5" moves with the rings.
+        for (before, after) in zip(self.today ?? [], next.today ?? []) {
+            let change = (after.todayState == .completedToday ? 1 : 0) - (before.todayState == .completedToday ? 1 : 0)
+            next.completedTodayCount = max(0, next.completedTodayCount + change)
+            next.dueCount = max(0, next.dueCount - change)
+        }
         return next
     }
 }
 
 private extension TaskListWidgetHabitPrimary {
     func applying(_ commands: [HabitAmountActionCommand]) -> TaskListWidgetHabitPrimary {
+        let mine = commands.filter { $0.habitID == habitID }
+        guard mine.isEmpty == false else { return self }
         var next = self
-        for command in commands where command.habitID == habitID {
+        for command in mine {
             switch command.kind {
             case .step:
-                next.currentAmount = (next.currentAmount ?? 0) + command.delta
-                if let target = next.targetValue, target > 0, (next.currentAmount ?? 0) >= target {
+                let before = next.currentAmount ?? 0
+                let after = max(0, before + command.delta)
+                next.currentAmount = after
+                guard let target = next.targetValue, target > 0 else { continue }
+                if after >= target {
                     next.todayState = .completedToday
+                } else if before >= target {
+                    next.todayState = .due
                 }
             case .complete, .abstain:
                 next.todayState = .completedToday
+            case .reset:
+                next.todayState = .due
             }
+        }
+        if let last = next.week.indices.last, next.week[last].mark != nil {
+            next.week[last].mark = next.todayMark
         }
         return next
     }

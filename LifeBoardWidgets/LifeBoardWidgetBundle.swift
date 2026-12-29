@@ -1127,7 +1127,7 @@ public struct LogHabitStepFromWidgetIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let habitID = UUID(uuidString: habitID), TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled {
-            HabitAmountActionQueue.append(HabitAmountActionCommand(habitID: habitID, kind: .step, delta: max(0, step)))
+            HabitAmountActionQueue.tap(HabitAmountActionCommand(habitID: habitID, kind: .step, delta: max(0, step)))
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
@@ -1159,7 +1159,7 @@ public struct CompleteHabitFromWidgetIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let habitID = UUID(uuidString: habitID), TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled {
-            HabitAmountActionQueue.append(HabitAmountActionCommand(habitID: habitID, kind: isQuitHabit ? .abstain : .complete))
+            HabitAmountActionQueue.tap(HabitAmountActionCommand(habitID: habitID, kind: isQuitHabit ? .abstain : .complete))
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
