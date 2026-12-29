@@ -165,6 +165,8 @@ final class AmbientActivityClock {
     @ObservationIgnored lazy var scenicDriver = ScenicDriver(clock: self)
     private(set) var cover = SkyLight.cover(0)
     private(set) var streaming = false
+    /// Bottom of each root header's controls, in window points.
+    private(set) var headerControlsMaxY: [AtmospherePlacement: CGFloat] = [:]
     @ObservationIgnored private var streams = Set<UUID>()
     @ObservationIgnored private var phase = AmbientVisualPhase()
     @ObservationIgnored private var active = true
@@ -184,6 +186,10 @@ final class AmbientActivityClock {
         if active { streams.insert(key) } else { streams.remove(key) }
         streaming = !streams.isEmpty
         if streaming { responseStart = nil }
+    }
+
+    func setHeaderControls(maxY: CGFloat, for placement: AtmospherePlacement) {
+        if headerControlsMaxY[placement] != maxY { headerControlsMaxY[placement] = maxY }
     }
 
     func updateLight(_ value: Double) {

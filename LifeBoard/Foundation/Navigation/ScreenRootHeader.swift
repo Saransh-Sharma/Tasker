@@ -5,9 +5,9 @@ import VisionKit
 
 /// The round glass control a root header carries.
 ///
-/// The controls sit where the celestial body does. On clear glass a secondary
-/// glyph read grey-on-sun (dark) and grey-on-moon (night); a surface backing
-/// under the glass keeps a known ground whatever drifts behind it.
+/// The sun and moon rest below the controls (`CelestialPlacement`), but clouds
+/// and their glow still pass behind. A surface backing under the glass keeps a
+/// known ground for the glyph whatever drifts there.
 private struct RootHeaderControlSurface: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -190,6 +190,7 @@ struct ScreenRootHeader: View {
                 .accessibilityLabel("More")
                 .accessibilityIdentifier("foundation.more.\(destination.rawValue)")
                 }
+                .reportsHeaderControls(for: .root(destination))
             )
         )
         // Opening the palette must not renegotiate the height of the header.

@@ -448,8 +448,8 @@ public struct AdaptiveAtmosphere: View {
     @Environment(\.lifeBoardRootActivity) private var rootActivity
     @State private var transitionTrigger = 0
     @State private var orbit = ScenicOrbit()
-    @Environment(\.scenicInset) private var inset
-    @Environment(\.ambientActivityClock) private var clock
+    @Environment(\.scenicInset) var inset
+    @Environment(\.ambientActivityClock) var clock
     @State private var isVisuallyPresent = true
     @State var powerRevision = 0
     public init(
@@ -469,6 +469,7 @@ public struct AdaptiveAtmosphere: View {
         let descriptor = AtmosphereDescriptor.descriptor(for: snapshot.phase)
         GeometryReader { proxy in
             let layout = scenicLayout(for: proxy.size)
+            let rest = celestialCentre(band: layout.width, scene: proxy)
             ZStack {
                 // `.id` + `.transition` so this arrives *with* the artwork rather
                 // than ahead of it. `SceneHex` is documented as the colour to draw
@@ -500,12 +501,12 @@ public struct AdaptiveAtmosphere: View {
                 // The nocturnal veil is drawn inside the motion layers, under the
                 // celestial body: laid over everything, its navy wash turned the
                 // sun a muddy olive in dark appearance.
-                motionLayers(descriptor: descriptor, layout: layout, size: proxy.size)
+                motionLayers(descriptor: descriptor, layout: layout, size: proxy.size, rest: rest)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
             .sceneTide(enabled: requestedTier != .enhanced3D,
-                center: UnitPoint(x: descriptor.celestialAnchorX, y: descriptor.celestialAnchorY),
+                center: UnitPoint(x: (rest.x + layout.minX) / max(1, proxy.size.width), y: rest.y / max(1, proxy.size.height)),
                 trigger: transitionTrigger,
                 daypart: snapshot.semanticDaypart
             )
@@ -605,7 +606,8 @@ extension AdaptiveAtmosphere {
     private func motionLayers(
         descriptor: AtmosphereDescriptor,
         layout: ScenicLayout,
-        size: CGSize
+        size: CGSize,
+        rest: CGPoint
     ) -> some View {
         let policy = ambientPolicy
         let active = isVisuallyPresent && scenePhase == .active && rootActivity.performsContinuousWork
@@ -626,7 +628,7 @@ extension AdaptiveAtmosphere {
                     (reduceTransparency ? max(4, count / 2) : count)
                 let stage = ScenicStage(
                     descriptor: descriptor, placement: placement, clock: clock,
-                    scroll: scrollObserver, travel: policy.maximumParallax, amplitude: amplitude,
+                    rest: rest, scroll: scrollObserver, travel: policy.maximumParallax, amplitude: amplitude,
                     dark: colorScheme == .dark, lunar: lunar, stars: stars, solid: reduceTransparency,
                     paused: paused, idle: clock?.isIdle == true || placement.suppressesAmbientDetail,
                     orbit: orbit
@@ -647,7 +649,7 @@ extension AdaptiveAtmosphere {
             } else {
                 // The non-Metal fallback retains the same artwork, accessibility
                 // and low-power behaviour, including its reduced update rate.
-                compositeLayers(descriptor: descriptor, layout: layout, size: size, rate: rate,
+                compositeLayers(descriptor: descriptor, layout: layout, size: size, rest: rest, rate: rate,
                                 paused: paused, active: active, quiet: quiet, lunar: lunar, amplitude: amplitude)
             }
         }
@@ -696,16 +698,15 @@ extension AdaptiveAtmosphere {
 
 extension AdaptiveAtmosphere {
     private func compositeLayers(descriptor: AtmosphereDescriptor, layout: ScenicLayout,
-                                 size: CGSize, rate: Double, paused: Bool, active: Bool,
+                                 size: CGSize, rest: CGPoint, rate: Double, paused: Bool, active: Bool,
                                  quiet: Bool, lunar: Bool, amplitude: CGFloat) -> some View {
         let policy = ambientPolicy
         return TimelineView(.animation(minimumInterval: 1 / rate, paused: paused)) { _ in
             let time = HomeReferenceClock.freezesArtwork || !policy.allowsIdleMotion
                 ? 0.0 : (clock?.time ?? CACurrentMediaTime())
             let parallax = min(sampledParallaxOffset, size.height * 0.02)
-            let x = layout.width * descriptor.celestialAnchorX + sin(time / 10.3) * amplitude
-            let anchor = descriptor.celestialAnchorY + placement.celestialAnchorOffset
-            let y = size.height * anchor + sin(time / 13.7) * amplitude * 0.72 + parallax
+            let x = rest.x + sin(time / 10.3) * amplitude
+            let y = rest.y + sin(time / 13.7) * amplitude * 0.72 + parallax
             let centre = CGPoint(x: x + layout.minX, y: y)
             let cover = SkyLight.cover(time)
             ZStack {
@@ -760,7 +761,7 @@ extension AdaptiveAtmosphere {
         position: CGPoint,
         cover: Double
     ) -> some View {
-        let diameter = min(520, max(140, layout.width * descriptor.celestialScale * placement.celestialScaleMultiplier))
+        let diameter = CelestialPlacement.diameter(sceneWidth: layout.width, daypart: descriptor.phase, placement: placement)
 
         return Image(decorative: descriptor.celestialAsset)
             .resizable()

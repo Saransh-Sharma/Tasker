@@ -525,6 +525,7 @@ struct ScenicStage: UIViewRepresentable {
     let descriptor: AtmosphereDescriptor
     let placement: AtmospherePlacement
     let clock: AmbientActivityClock?
+    let rest: CGPoint
     let scroll: ComposerScrollObserver?
     let travel: CGFloat
     let amplitude: CGFloat
@@ -583,6 +584,8 @@ struct ScenicStage: UIViewRepresentable {
         let previous = stage
         if previous?.clock !== next.clock { lastLight = -1 }
         stage = next
+        // A paused sky has no tick to pick up a header that changed height.
+        if previous?.rest != next.rest { setNeedsLayout() }
         if previous?.stars != next.stars || previous?.lunar != next.lunar ||
            previous?.placement != next.placement {
             for star in stars { star.dot.removeFromSuperlayer() }
@@ -670,12 +673,12 @@ struct ScenicStage: UIViewRepresentable {
         let travel = min(1, max(0, offset / 420)) * stage.travel * stage.placement.idleDriftScale
         let parallax = min(travel, h * 0.02)
         let translation = -parallax * 0.35
-        let x = w * stage.descriptor.celestialAnchorX + sin(time / 10.3) * stage.amplitude
-        let anchor = stage.descriptor.celestialAnchorY + stage.placement.celestialAnchorOffset
-        let y = h * anchor + sin(time / 13.7) * stage.amplitude * 0.72 + parallax
+        let x = stage.rest.x + sin(time / 10.3) * stage.amplitude
+        let y = stage.rest.y + sin(time / 13.7) * stage.amplitude * 0.72 + parallax
+        let light = CelestialPlacement.lightSource(for: CGPoint(x: x, y: y), sceneSize: bounds.size, translation: translation)
         landscape.render(ScenicFrame(asset: stage.descriptor.backgroundAsset,
             placement: stage.placement, inset: stage.inset, time: time,
-            translation: translation, highQuality: true, disc: CGPoint(x: x/w, y: (y-translation)/h),
+            translation: translation, highQuality: true, disc: light,
             lunar: stage.lunar, dark: stage.dark, responseAge: stage.paused ? -1 : stage.clock?.responseAge(at: time) ?? -1))
         let cover = SkyLight.cover(time)
         #if DEBUG
