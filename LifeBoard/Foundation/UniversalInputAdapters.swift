@@ -202,16 +202,35 @@ public enum QuickCaptureSavePolicy {
         let title = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.isEmpty == false, title.count <= 200 else { return false }
         guard looksLikeQuestion(seed.rawText) == false, looksLikeProse(seed.rawText) == false else { return false }
-        return hasStructure(parsed) || TaskCaptureIntentAdapter.hasExplicitMarker(seed.rawText)
+        // A dismissed date is still the reason this text read as a task.
+        return hasStructure(parsed)
+            || parsed.dismissals?.isEmpty == false
+            || TaskCaptureIntentAdapter.hasExplicitMarker(seed.rawText)
     }
 
-    /// Receipt copy: says what was added and where it landed, in the person's terms.
+    /// Receipt copy: the title, then when, then the reminder when one was set.
     public static func receiptMessage(
         title: String,
         scheduledStartAt: Date?,
         dueDate: Date?,
+        reminderAt: Date? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
+    ) -> String {
+        let added = addedPhrase(title: title, scheduledStartAt: scheduledStartAt, dueDate: dueDate, now: now, calendar: calendar)
+        guard let reminderAt else { return added }
+        // The day is named only when the receipt has not already said it.
+        let sameDay = calendar.isDate(reminderAt, inSameDayAs: scheduledStartAt ?? dueDate ?? now)
+        let day = sameDay ? "" : "\(dayPhrase(for: reminderAt, now: now, calendar: calendar)) "
+        return "\(added) · Reminder \(day)\(reminderAt.formatted(date: .omitted, time: .shortened))"
+    }
+
+    private static func addedPhrase(
+        title: String,
+        scheduledStartAt: Date?,
+        dueDate: Date?,
+        now: Date,
+        calendar: Calendar
     ) -> String {
         let name = "“\(title)”"
         if let start = scheduledStartAt {

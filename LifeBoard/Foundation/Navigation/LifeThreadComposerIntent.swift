@@ -55,6 +55,7 @@ extension LifeThreadComposerHost {
                 overdueTaskCount: homeViewModel.evaRescueTasksByID.count
             )
             let resolution = await universalInputCoordinator.resolvePreview(input)
+                .honouring(composer.captureDismissals)
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 guard composer.state != .working else { return }
@@ -131,6 +132,7 @@ extension LifeThreadComposerHost {
         composer.beginWorking(String(localized: "Thinking…"))
         Task {
             let resolution = await universalInputCoordinator.resolve(input)
+                .honouring(composer.captureDismissals)
             await MainActor.run {
                 handleLifeThreadResolution(resolution, router: router)
             }
@@ -308,7 +310,8 @@ extension LifeThreadComposerHost {
             let message = QuickCaptureSavePolicy.receiptMessage(
                 title: title,
                 scheduledStartAt: viewModel.scheduledStartAt,
-                dueDate: viewModel.plannedDate
+                dueDate: viewModel.plannedDate,
+                reminderAt: viewModel.hasReminder ? viewModel.reminderTime : nil
             )
             let preview = TransactionPreview(
                 destination: .plan,
@@ -321,8 +324,9 @@ extension LifeThreadComposerHost {
                 preview: preview,
                 apply: { message },
                 undo: {
+                    // A typed repeat created a series; Undo takes all of it back.
                     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                        deleteTask.execute(taskID: taskID) { continuation.resume(with: $0) }
+                        deleteTask.execute(taskID: taskID, scope: .series) { continuation.resume(with: $0) }
                     }
                 }
             ))

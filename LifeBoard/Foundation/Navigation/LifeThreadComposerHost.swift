@@ -191,7 +191,7 @@ extension LifeThreadComposerHost {
                         handleLifeThreadResolution(resolution, router: router)
                     },
                     onRemoveChip: { chip in
-                        composer.draftText = InterpretationChip.draft(composer.draftText, removing: chip.sourceTexts)
+                        composer.dismiss(chip)
                         Haptic.pick.play()
                     },
                     onDismiss: { composer.dismissInterpretation() }
@@ -317,7 +317,7 @@ extension LifeThreadComposerHost {
                         // see `V2FeatureFlags.captureHighlightingV1Enabled`.
                         HighlightingTextView(
                             text: $composer.draftText,
-                            highlights: CaptureHighlightMapper.highlights(for: composer.draftText),
+                            highlights: CaptureHighlightMapper.highlights(for: composer.draftText, dismissing: composer.captureDismissals),
                             placeholder: visibleComposerHint,
                             palette: CaptureHighlightMapper.palette,
                             isEditable: composerFieldIsEnabled,

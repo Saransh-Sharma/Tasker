@@ -259,3 +259,16 @@ extension AddTaskViewModel {
         }
     }
 }
+
+extension AddTaskViewModel {
+    /// Editing the words of a dismissed value lets the parser read them again.
+    func dropStaleDismissals() {
+        guard captureDismissals.isEmpty == false else { return }
+        captureDismissals = CaptureDismissal.active(captureDismissals, in: taskName, now: nowProvider())
+    }
+
+    /// A dismissed `#tag` stays in the title as words and must not be linked.
+    func isDismissedTag(_ token: String) -> Bool {
+        captureDismissals.contains { $0.covers(.tag, token) }
+    }
+}

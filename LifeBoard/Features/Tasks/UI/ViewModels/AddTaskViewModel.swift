@@ -45,7 +45,8 @@ public final class AddTaskViewModel: ObservableObject {
     @Published private(set) var suggestedTaskIcons: [TaskIconOption] = []
 
     // Form state — Primary Capture
-    @Published public var taskName: String = ""
+    @Published public var taskName: String = "" { didSet { dropStaleDismissals() } }
+    var captureDismissals: [CaptureDismissal] = []
     @Published public var taskDetails: String = ""
     @Published public var selectedPriority: TaskPriority = .low
     @Published public var selectedType: TaskType = .morning
@@ -428,6 +429,7 @@ public final class AddTaskViewModel: ObservableObject {
     /// load (missing tags are created, since the person typed them on purpose).
     public func applyCaptureSeed(_ parsed: ParsedCapture, rawText: String, calendar: Calendar = .current) {
         taskName = parsed.cleanTitle.isEmpty ? rawText : parsed.cleanTitle
+        captureDismissals = parsed.dismissals ?? []
         if let priority = parsed.priority { selectedPriority = priority }
         if let duration = parsed.duration { setEstimatedDuration(duration) }
         if let repeatPattern = parsed.repeatPattern { self.repeatPattern = repeatPattern }
@@ -454,9 +456,7 @@ public final class AddTaskViewModel: ObservableObject {
             reminderTime = reminder
         }
         let projectName = parsed.projectName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if parsed.dueDate == nil {
-            setAnytime(on: nil)
-        }
+        if parsed.dueDate == nil { setAnytime(on: parsed.firstRepeatDay(now: nowProvider(), calendar: calendar), calendar: calendar) }
         pendingCaptureProjectName = projectName.isEmpty ? nil : projectName
         pendingCaptureTagNames = parsed.tags
         resolvePendingCaptureSelections()
@@ -465,7 +465,7 @@ public final class AddTaskViewModel: ObservableObject {
     /// What the title field would mean if saved now ("Call mom tomorrow 3pm
     /// #family"), or nil when it is plain words. Live, for the "Understood" line.
     public var typedTitleParse: ParsedCapture? {
-        let parsed = TaskCaptureParser.parse(taskName, now: nowProvider())
+        let parsed = TaskCaptureParser.parse(taskName, now: nowProvider(), dismissing: captureDismissals, plannedDay: plannedDate)
         guard parsed.hasProposals, parsed.cleanTitle.isEmpty == false else { return nil }
         return parsed
     }
@@ -483,7 +483,7 @@ public final class AddTaskViewModel: ObservableObject {
         let raw = taskName
         let schedule = (hasExplicitSchedule, scheduledStartAt, plannedDate)
         applyCaptureSeed(parsed, rawText: raw, calendar: calendar)
-        if parsed.dueDate == nil {
+        if parsed.dueDate == nil, parsed.repeatPattern == nil || schedule.2 != nil {
             hasExplicitSchedule = schedule.0
             scheduledStartAt = schedule.1
             plannedDate = schedule.2
@@ -636,7 +636,7 @@ public final class AddTaskViewModel: ObservableObject {
         let tokens = title
             .split(whereSeparator: \.isWhitespace)
             .map(String.init)
-            .filter { $0.hasPrefix("#") && $0.count > 1 }
+            .filter { $0.hasPrefix("#") && $0.count > 1 && isDismissedTag($0) == false }
             .map { String($0.dropFirst()).lowercased() }
         guard tokens.isEmpty == false else { return [] }
         let tokenSet = Set(tokens)

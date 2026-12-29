@@ -118,7 +118,7 @@ extension TaskCaptureParser {
 }
 
 /// One recognized piece of capture text, in the order it was written. The
-/// composer shows each as a chip the person can remove to take the words back.
+/// composer shows each as a chip; removing it clears the value, not the words.
 public struct CaptureTokenPiece: Equatable, Hashable, Sendable {
     public enum Kind: String, Equatable, Hashable, Sendable {
         case date, time, duration, repeatPattern, priority, project, tag, context, reminder

@@ -42,6 +42,8 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
     public let priority: TaskPriorityConfig.Priority?
     /// From "remind me to…". Optional so parses stored before it still decode.
     public let wantsReminder: Bool?
+    /// Values the person removed. Their words are still in `cleanTitle`.
+    public var dismissals: [CaptureDismissal]?
 
     public init(
         cleanTitle: String,
@@ -81,12 +83,15 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
 public enum TaskCaptureParser {
 
     /// Parses a raw capture string. `now`/`calendar` are injectable for deterministic tests.
+    /// `plannedDay` is the day already chosen elsewhere, so "every week" repeats on it.
     public static func parse(
         _ raw: String,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        dismissing dismissals: [CaptureDismissal] = [],
+        plannedDay: Date? = nil
     ) -> ParsedCapture {
-        parseWithPieces(raw, now: now, calendar: calendar).capture
+        parseWithPieces(raw, now: now, calendar: calendar, dismissing: dismissals, plannedDay: plannedDay).capture
     }
 
     /// The recognized pieces behind `parse`, in reading order. Empty when the
@@ -94,15 +99,18 @@ public enum TaskCaptureParser {
     public static func pieces(
         _ raw: String,
         now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        dismissing dismissals: [CaptureDismissal] = []
     ) -> [CaptureTokenPiece] {
-        parseWithPieces(raw, now: now, calendar: calendar).pieces
+        parseWithPieces(raw, now: now, calendar: calendar, dismissing: dismissals, plannedDay: nil).pieces
     }
 
     private static func parseWithPieces(
         _ raw: String,
         now: Date,
-        calendar: Calendar
+        calendar: Calendar,
+        dismissing dismissals: [CaptureDismissal],
+        plannedDay: Date?
     ) -> (capture: ParsedCapture, pieces: [CaptureTokenPiece]) {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false else {
@@ -112,12 +120,19 @@ public enum TaskCaptureParser {
 
         var removalRanges: [Range<String.Index>] = []
         var matchedPieces: [(Range<String.Index>, String)] = []
+        let dismissed = CaptureDismissal.active(dismissals, in: raw, now: now, calendar: calendar)
+        var keptRanges: [Range<String.Index>] = []
 
         /// Claims a range unless it collides with one already taken. Ordering
         /// below is therefore precedence: the first pass to claim a substring
-        /// owns it.
+        /// owns it. Dismissed words stay in the title, and no later pass may
+        /// read them: "every monday" must not come back as a Monday due date.
         func claim(_ range: Range<String.Index>, as kind: CaptureTokenPiece.Kind) -> Bool {
-            guard removalRanges.contains(where: { $0.overlaps(range) }) == false else { return false }
+            guard (removalRanges + keptRanges).contains(where: { $0.overlaps(range) }) == false else { return false }
+            if dismissed.contains(where: { $0.covers(kind, String(trimmed[range])) }) {
+                keptRanges.append(range)
+                return false
+            }
             pieceKinds[range] = kind
             removalRanges.append(range)
             matchedPieces.append((range, String(trimmed[range])))
@@ -131,26 +146,23 @@ public enum TaskCaptureParser {
         // 1) Explicit tokens. First because they are unambiguous punctuation the
         //    user typed deliberately, and because `@place` must be claimed before
         //    anything else can look at an `@`.
-        let tokens = tokenMatches(in: trimmed)
-        for token in tokens.tags where claim(token.range, as: .tag) { }
-        if let project = tokens.project { _ = claim(project.range, as: .project) }
-        if let context = tokens.context { _ = claim(context.range, as: .context) }
+        var tokens = tokenMatches(in: trimmed)
+        tokens.tags = tokens.tags.filter { claim($0.range, as: .tag) }
+        tokens.project = tokens.project.flatMap { claim($0.range, as: .project) ? $0 : nil }
+        tokens.context = tokens.context.flatMap { claim($0.range, as: .context) ? $0 : nil }
 
         // 2) Recurrence, before the date pass: "every monday" would otherwise be
         //    consumed by the weekday matcher and become a one-off due date, which
         //    silently turns a repeating commitment into a single task.
-        let recurrenceMatch = firstRecurrenceMatch(in: trimmed)
-        if let recurrenceMatch { _ = claim(recurrenceMatch.range, as: .repeatPattern) }
+        var recurrenceMatch = everyRecurrenceMatch(in: trimmed).flatMap { claim($0.range, as: .repeatPattern) ? $0 : nil }
 
         // 3) Duration, before the date pass so "for 45 min" cannot be misread by
         //    the "in N units" instant rule. The two are genuinely different
         //    claims: when it is due versus how long it takes.
-        let durationMatch = firstDurationMatch(in: trimmed)
-        if let durationMatch { _ = claim(durationMatch.range, as: .duration) }
+        let durationMatch = firstDurationMatch(in: trimmed).flatMap { claim($0.range, as: .duration) ? $0 : nil }
 
         // 4) Priority.
-        let priorityMatch = firstPriorityMatch(in: trimmed)
-        if let priorityMatch { _ = claim(priorityMatch.range, as: .priority) }
+        let priorityMatch = firstPriorityMatch(in: trimmed).flatMap { claim($0.range, as: .priority) ? $0 : nil }
 
         // 5) Date phrase (relative words, weekdays, "in N units", or absolute via NSDataDetector).
         var dateMatch = firstDateMatch(in: trimmed, now: now, calendar: calendar)
@@ -160,13 +172,24 @@ public enum TaskCaptureParser {
         var timeMatch = firstTimeMatch(in: trimmed)
         if let resolved = timeMatch, claim(resolved.range, as: .time) == false { timeMatch = nil }
 
+        // 7) "daily" or "weekly" as the last word. After every other pass, so
+        //    "vitamins daily 9am" still ends in "daily".
+        if recurrenceMatch == nil {
+            recurrenceMatch = trailingRecurrenceMatch(in: trimmed, ignoring: removalRanges + keptRanges)
+                .flatMap { claim($0.range, as: .repeatPattern) ? $0 : nil }
+        }
+
         // Resolve the final due date from the date/time parts.
-        let resolution = resolveDueDate(
+        var resolution = resolveDueDate(
             date: dateMatch?.phrase,
             time: timeMatch.map { ($0.hour, $0.minute) },
             now: now,
             calendar: calendar
         )
+        // "Every monday 9am" starts on a Monday, not on the next 9:00.
+        if dateMatch == nil, let due = resolution.dueDate, let pattern = recurrenceMatch?.pattern {
+            resolution.dueDate = pattern.firstOccurrence(onOrAfter: due, calendar: calendar)
+        }
 
         // A date phrase that matched but could not be resolved into an instant
         // (an invalid component combination, a DST gap) must not still cost the
@@ -203,7 +226,7 @@ public enum TaskCaptureParser {
             .map(\.1)
             .joined(separator: " ")
 
-        let capture = ParsedCapture(
+        var capture = ParsedCapture(
             // "Remind me to call mom" leaves "call mom"; keep the capital.
             cleanTitle: wantsReminder && trimmed.first?.isUppercase == true
                 ? strippedCandidate.prefix(1).uppercased() + strippedCandidate.dropFirst()
@@ -215,10 +238,12 @@ public enum TaskCaptureParser {
             projectName: tokens.project?.value,
             tags: tokens.tagValues,
             context: tokens.context?.value,
-            repeatPattern: recurrenceMatch?.pattern,
+            repeatPattern: recurrenceMatch?.pattern
+                .repeating(on: resolution.dueDate ?? plannedDay ?? now, calendar: calendar),
             priority: priorityMatch?.priority,
             wantsReminder: wantsReminder ? true : nil
         )
+        capture.dismissals = dismissed.isEmpty ? nil : dismissed
         return (capture, orderedPieces)
     }
 
@@ -449,56 +474,6 @@ public enum TaskCaptureParser {
             return TimeMatch(hour: hour, minute: 0, range: m.range)
         }
         return nil
-    }
-
-    // MARK: - Recurrence
-
-    private struct RecurrenceMatch {
-        let pattern: TaskRepeatPattern
-        let range: Range<String.Index>
-    }
-
-    private static func firstRecurrenceMatch(in text: String) -> RecurrenceMatch? {
-        // "every weekday" / "weekdays"
-        if let m = regexMatch(#"\b(?:every\s+weekday|weekdays|every\s+week\s?day)\b"#, in: text) {
-            return RecurrenceMatch(pattern: .weekdays, range: m.range)
-        }
-        // "every N weeks" — 2 is biweekly; anything else has no representable
-        // pattern here, so it is left unclaimed rather than rounded to weekly.
-        if let m = regexMatch(#"\bevery\s+(\d{1,2})\s+weeks?\b"#, in: text),
-           let value = Int(captured(m.groups, 1, in: text) ?? ""), value == 2 {
-            return RecurrenceMatch(pattern: .biweekly(.allDays), range: m.range)
-        }
-        // "every monday" / "every mon"
-        if let m = regexMatch(
-            #"\bevery\s+(monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thu|friday|fri|saturday|sat|sunday|sun)\b"#,
-            in: text
-        ), let word = captured(m.groups, 1, in: text)?.lowercased(),
-           let days = daysOfWeek(for: word) {
-            return RecurrenceMatch(pattern: .weekly(days), range: m.range)
-        }
-        // "daily" / "every day"
-        if let m = regexMatch(#"\b(?:daily|every\s+day)\b"#, in: text) {
-            return RecurrenceMatch(pattern: .daily, range: m.range)
-        }
-        // "weekly" / "every week"
-        if let m = regexMatch(#"\b(?:weekly|every\s+week)\b"#, in: text) {
-            return RecurrenceMatch(pattern: .weekly(.allDays), range: m.range)
-        }
-        return nil
-    }
-
-    private static func daysOfWeek(for word: String) -> TaskRepeatPattern.DaysOfWeek? {
-        switch word {
-        case "sunday", "sun": return .sunday
-        case "monday", "mon": return .monday
-        case "tuesday", "tue", "tues": return .tuesday
-        case "wednesday", "wed": return .wednesday
-        case "thursday", "thu", "thurs": return .thursday
-        case "friday", "fri": return .friday
-        case "saturday", "sat": return .saturday
-        default: return nil
-        }
     }
 
     // MARK: - Duration

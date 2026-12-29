@@ -63,8 +63,8 @@ struct ComposerClarificationRow: View {
 /// What the composer thinks you meant, offered as one tappable proposal.
 ///
 /// The label names what Send will do ("Add task" saves in place). Each
-/// recognized piece is its own chip; removing one takes those words out of the
-/// draft, so a misread date or tag is corrected where it was typed.
+/// recognized piece is its own chip, and the chips wrap so every value that will
+/// be saved is on screen. Removing one clears the value and keeps the words.
 struct ComposerInterpretationRow: View {
     let interpretation: ComposerInterpretation
     let onAccept: () -> Void
@@ -72,39 +72,40 @@ struct ComposerInterpretationRow: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Button(action: onAccept) {
-                    HStack(spacing: 8) {
-                        Image(systemName: interpretation.systemImage)
-                            .foregroundColor(Color.lifeboard(.accentPrimary))
-                        Text(interpretation.label)
-                            .lifeboardFont(.caption1)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("lifeThread.interpretation.accept")
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(interpretation.chips) { chip in
-                            ComposerInterpretationChip(chip: chip) { onRemoveChip(chip) }
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Button(action: onAccept) {
+                        HStack(spacing: 8) {
+                            Image(systemName: interpretation.systemImage)
+                                .foregroundColor(Color.lifeboard(.accentPrimary))
+                            Text(interpretation.label)
+                                .lifeboardFont(.caption1)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                         }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("lifeThread.interpretation.accept")
+
+                    Spacer(minLength: 8)
+
+                    Button(action: onAccept) {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .foregroundStyle(Color.lifeboard(.accentPrimary))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(interpretation.label)
                 }
 
-                Button(action: onAccept) {
-                    Image(systemName: "arrow.right.circle.fill")
-                        .foregroundStyle(Color.lifeboard(.accentPrimary))
-                        .frame(width: 32, height: 44)
-                        .contentShape(Rectangle())
+                if interpretation.chips.isEmpty == false {
+                    ComposerInterpretationChips(chips: interpretation.chips, onRemove: onRemoveChip)
+                        .padding(.bottom, 4)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(interpretation.label)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
@@ -132,6 +133,25 @@ struct ComposerInterpretationRow: View {
     }
 }
 
+/// Every chip, on as many lines as it takes. At accessibility sizes one label
+/// can fill the row, so each chip gets its own line and may wrap.
+private struct ComposerInterpretationChips: View {
+    let chips: [InterpretationChip]
+    let onRemove: (InterpretationChip) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(OptionFlow(spacing: 8))
+        layout {
+            ForEach(chips) { chip in
+                ComposerInterpretationChip(chip: chip) { onRemove(chip) }
+            }
+        }
+    }
+}
+
 private struct ComposerInterpretationChip: View {
     let chip: InterpretationChip
     let onRemove: () -> Void
@@ -147,20 +167,25 @@ private struct ComposerInterpretationChip: View {
                 Button(action: onRemove) {
                     Image(systemName: "xmark")
                         .fontWeight(.bold)
-                        .frame(width: 24, height: 32)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Remove \(chip.label)")
-                .accessibilityHint("Removes the words from the text")
+                .accessibilityHint("Keeps the words")
             }
         }
         .lifeboardFont(.caption2)
         .fontWeight(.medium)
-        .padding(.leading, 8)
-        .padding(.trailing, chip.isRemovable ? 2 : 8)
-        .frame(minHeight: 28)
-        .background(Color(SemanticColorTokens.foundationSurfaceSolid), in: Capsule())
+        .padding(.leading, 12)
+        .padding(.trailing, chip.isRemovable ? 0 : 12)
+        .frame(minHeight: 44)
+        // The capsule is drawn inside the 44 pt target.
+        .background {
+            Capsule()
+                .fill(Color(SemanticColorTokens.foundationSurfaceSolid))
+                .padding(.vertical, 4)
+        }
         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
         .accessibilityElement(children: .combine)
     }
@@ -291,8 +316,13 @@ enum ComposerTokenPalette {
 /// composer's text view. Pure, so the range contract is unit-tested without a
 /// text view: every highlight is one parser piece with a source range.
 enum CaptureHighlightMapper {
-    static func highlights(for text: String, now: Date = Date(), calendar: Calendar = .current) -> [CaptureHighlight] {
-        let pieces = TaskCaptureParser.pieces(text, now: now, calendar: calendar)
+    static func highlights(
+        for text: String,
+        dismissing dismissals: [CaptureDismissal] = [],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [CaptureHighlight] {
+        let pieces = TaskCaptureParser.pieces(text, now: now, calendar: calendar, dismissing: dismissals)
         let raw = pieces.compactMap { piece -> CaptureHighlight? in
             guard let range = piece.sourceRange else { return nil }
             return CaptureHighlight(range: trimmed(range, in: text), kind: kind(for: piece.kind))
