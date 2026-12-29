@@ -172,7 +172,8 @@ enum HomeContextCandidateDerivation {
             priority: 1_000,
             relevantFrom: now,
             relevantUntil: sourceAction?.relevantUntil,
-            semanticRole: .primaryNow
+            semanticRole: .primaryNow,
+            route: sourceAction?.route
         )
         return [smallAction, care]
     }
@@ -197,6 +198,14 @@ enum HomeContextCandidateDerivation {
             case .fixedCommitment: .compactTimeline
             default: .focusNow
             }
+            let route: AppRoute? = switch hero.priority {
+            case .safetySensitiveCare: .careLibrary
+            case .timedRoutine: hero.sourceID.map { AppRoute.routine($0) }
+            case .activeFocus: hero.sourceID.map { AppRoute.focusSession($0) }
+            case .fixedCommitment: .planDay
+            case .urgentPlannedWork, .generalFocus: hero.sourceID.map { AppRoute.taskDetail($0) }
+            case .recovery: nil
+            }
             candidates.append(
                 .init(
                     id: hero.id,
@@ -210,7 +219,8 @@ enum HomeContextCandidateDerivation {
                     sensitivity: hero.priority == .safetySensitiveCare ? .privateSensitive : .privateStandard,
                     priority: hero.priority.rawValue,
                     relevantFrom: now,
-                    isUserStartedActiveState: hero.priority == .activeFocus
+                    isUserStartedActiveState: hero.priority == .activeFocus,
+                    route: route
                 )
             )
         }

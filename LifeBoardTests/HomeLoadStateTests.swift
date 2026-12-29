@@ -1,3 +1,4 @@
+import CoreData
 import XCTest
 @testable import LifeBoard
 
@@ -26,6 +27,27 @@ final class HomeLoadStateTests: XCTestCase {
             HomeLoadState.resolve(hasLoadedCore: true, isLoading: true, coreFailed: false), .loaded,
             "Tasks are usable while the calendar is still loading"
         )
+    }
+
+    func testTasksWithoutAPlanAreStillLoading() {
+        XCTAssertEqual(HomeLoadState.resolveHero(day: .loaded, hasHero: false, awaitsPlan: true), .loading)
+        XCTAssertEqual(HomeLoadState.resolveHero(day: .loaded, hasHero: false, awaitsPlan: false), .loaded)
+        XCTAssertEqual(HomeLoadState.resolveHero(day: .loaded, hasHero: true, awaitsPlan: true), .loaded)
+        XCTAssertEqual(HomeLoadState.resolveHero(day: .failed, hasHero: false, awaitsPlan: false), .failed)
+    }
+
+    func testAwaitsThePlanEvenWhenNoPassIsLoading() {
+        // Never read from: only its presence matters here.
+        let container = NSPersistentContainer(name: "HomeLoadState", managedObjectModel: NSManagedObjectModel())
+        let store = HomeLifeOSProjectionStore(
+            planningRepository: CoreDataPlanningRepository(container: container),
+            trackRepository: nil, phaseIIRepository: nil
+        )
+        XCTAssertFalse(store.isLoading)
+        XCTAssertTrue(store.isAwaitingFirstPlan)
+
+        store.recordLoadOutcome(.init(planFailed: true))
+        XCTAssertFalse(store.isAwaitingFirstPlan, "A failure is reported, not waited on")
     }
 
     func testLoadOutcomeSetsAndClearsTheFailure() {

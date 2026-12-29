@@ -13,6 +13,13 @@ enum HomeLoadState: Equatable {
         if coreFailed { return .failed }
         return hasLoadedCore ? .loaded : .loading
     }
+
+    /// The top card's own state. A real hero stays up through a failed refresh;
+    /// without one, tasks alone cannot say the day is empty until the plan is in.
+    static func resolveHero(day: HomeLoadState, hasHero: Bool, awaitsPlan: Bool) -> HomeLoadState {
+        if hasHero { return .loaded }
+        return day == .loaded && awaitsPlan ? .loading : day
+    }
 }
 
 extension HomeLifeOSProjectionStore {
@@ -26,18 +33,22 @@ extension HomeLifeOSProjectionStore {
     }
 
     /// Tasks publish before the calendar and time blocks do. Until the first
-    /// plan arrives, "nothing" is not known yet.
-    var isAwaitingFirstPlan: Bool { isLoading && planSnapshot == nil }
+    /// plan arrives, "nothing" is not known yet. Not tied to `isLoading`: a
+    /// superseded first pass can publish tasks and Track but no plan, and the
+    /// pass that follows it no longer counts as loading.
+    /// `load` reads once more while this holds, in case a write mid-read
+    /// rejected the plan.
+    var isAwaitingFirstPlan: Bool {
+        planningRepository != nil && planSnapshot == nil && loadFailed == false
+    }
 
     /// True when the top card has something to do, rather than asking for it.
     var hasHeroContent: Bool {
         heroSnapshot.map { $0.id != Self.chooseFocusID } ?? (focusTask != nil)
     }
 
-    /// The top card's own state: a real hero stays up through a failed refresh.
     var heroLoadState: HomeLoadState {
-        if hasHeroContent { return .loaded }
-        return loadState == .loaded && isAwaitingFirstPlan ? .loading : loadState
+        .resolveHero(day: loadState, hasHero: hasHeroContent, awaitsPlan: isAwaitingFirstPlan)
     }
 
     /// Nothing was planned today, as opposed to everything planned being done.

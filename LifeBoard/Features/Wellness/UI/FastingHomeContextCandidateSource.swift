@@ -31,7 +31,8 @@ public struct FastingHomeContextCandidateSource: HomeContextCandidateSource {
             priority: 650,
             relevantFrom: fast.startedAt,
             relevantUntil: fast.targetDuration.map { fast.startedAt.addingTimeInterval($0 + 21_600) },
-            isUserStartedActiveState: true
+            isUserStartedActiveState: true,
+            route: .fasting
         )]
     }
 

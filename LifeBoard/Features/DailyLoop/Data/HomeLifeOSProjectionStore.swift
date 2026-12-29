@@ -102,7 +102,7 @@ final class HomeLifeOSProjectionStore {
     var heroSnapshot: AdaptiveHeroSnapshot?
     private(set) var isLoading = false
     private(set) var hasLoadedCore = false
-    var loadFailed = false // set by `recordLoadOutcome`
+    var loadFailed = false
     @ObservationIgnored private var cardAuthorizationGeneration = 0
     @ObservationIgnored private var cardRefreshGeneration = 0
     var mutationRevision = 0
@@ -306,7 +306,7 @@ final class HomeLifeOSProjectionStore {
         await refreshDrain.run { [weak self] in
             guard let self else { return }
             self.isLoading = planSnapshot == nil && trackSnapshot == nil
-            await self.performLoadPass(isCurrent: isCurrent)
+            for pass in 0..<2 where pass == 0 || (self.isAwaitingFirstPlan && isCurrent()) { await self.performLoadPass(isCurrent: isCurrent) }
             self.isLoading = false
         }
     }
