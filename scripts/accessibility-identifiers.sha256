@@ -389,5 +389,15 @@
 #   + "track.medication.receipt"             Taken / Skipped / Snoozed receipt
 #   ~ "home.habitsToday.row" is now passed to the row as `identifier:` so the
 #     due and not-due lists share one view; the resolved value is unchanged.
-count=997
-sha256=5b4ef6d85cf4bb29a4e420a2b9182bf1544ff5b9d7d6945854144c4b8fe558ab
+# 2026-12-29  Wave 1, second batch: 997 -> 1010. Additions only; no runtime value removed.
+#   + "task.move.{sheet,close,day.confirm,error,retry}"      the Move sheet
+#   + "track.today.anyTime", "track.routine.start.<id>",
+#     "routine.step.answer"                                  routines in Today and check-in answers
+#   + "routines.archive.receipt", "routines.archived.open",
+#     "lifeMoments.archived.open" (passed as `identifier:`)  archived routines and moments
+#   + "notes.lock.remove", "settings.recoveryCenter.receipt" lock removal, Recovery receipt
+#   + "onboarding.lifeweave.capture.understood"              the first capture's parsed day
+#   ~ "track.routine.finishReceipt", "lifeMoments.archive.receipt", "eva.history.<runID>" and
+#     "lifeThread.interpretation.accept" moved between files; their values are unchanged.
+count=1010
+sha256=9c9a53267c74416b2920e20f72c25a5817f450544712f140657b237d1010f64f
