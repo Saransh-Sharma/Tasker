@@ -130,8 +130,8 @@ final class AdaptiveHomeRefreshCoordinator {
     }
 }
 /// The candidates Home derives on its own, next to what the providers return:
-/// the hero snapshot as a card, and the Low Energy reduction to one gentle
-/// step plus one care check-in.
+/// a dose hero as a card, and the Low Energy reduction to one gentle step plus
+/// one care check-in.
 @MainActor
 enum HomeContextCandidateDerivation {
     static func lowEnergyCandidates(
@@ -177,9 +177,16 @@ enum HomeContextCandidateDerivation {
         return [smallAction, care]
     }
 
-    static func homeContextCandidates(lifeOSStore: HomeLifeOSProjectionStore, now: Date) -> [HomeContextCandidate] {
+    /// The hero normally stays in the Now card, which can start it. It becomes
+    /// a candidate only where `HomeNowPresentation.heroBecomesCandidate` says.
+    static func homeContextCandidates(
+        lifeOSStore: HomeLifeOSProjectionStore,
+        lowEnergy: Bool,
+        now: Date
+    ) -> [HomeContextCandidate] {
         var candidates: [HomeContextCandidate] = []
-        if let hero = lifeOSStore.heroSnapshot {
+        if let hero = lifeOSStore.heroSnapshot,
+           HomeNowPresentation.heroBecomesCandidate(hero.priority, lowEnergy: lowEnergy) {
             let destination: Destination = switch hero.priority {
             case .safetySensitiveCare, .timedRoutine: .track
             case .activeFocus, .fixedCommitment, .urgentPlannedWork, .generalFocus, .recovery: .plan

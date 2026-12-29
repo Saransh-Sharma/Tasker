@@ -48,9 +48,11 @@ struct HomeDashboardCardBuilders {
     let makeWidget: (DashboardWidgetPlacementValue, DashboardWidgetKind, WidgetSizePreset) -> HomeDashboardWidget
 }
 
-/// Home's hero region: the Focus Now card or the top context card, plus the
+/// Home's hero region: the Focus Now card, or a context card where
+/// `HomeNowPresentation` says one leads, plus the
 /// receipt for a suppressed suggestion. Its identifier stays on the region.
 struct AdaptiveHomeNowSection: View {
+    let lead: HomeNowPresentation.Lead
     let store: AdaptiveHomeStore
     let lifeOSStore: HomeLifeOSProjectionStore
     let projectionAdapter: HomeProjectionCoordinator
@@ -69,7 +71,8 @@ struct AdaptiveHomeNowSection: View {
             if showsHeading {
                 HomeSectionHeading("Now", state: state, palette: palette)
             }
-            if store.contextSelection.candidates.isEmpty {
+            switch lead {
+            case .focusWidget:
                 HomeFocusNowWidget(
                     preset: .wide,
                     lifeOSStore: lifeOSStore,
@@ -79,7 +82,7 @@ struct AdaptiveHomeNowSection: View {
                     palette: palette
                 )
                 .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette, homeTile: true)
-            } else if let candidate = store.contextSelection.candidates.first {
+            case .contextCard(let candidate):
                 HomeContextCard(
                     candidate: candidate,
                     store: store,
@@ -118,8 +121,8 @@ struct AdaptiveHomeNowSection: View {
             }
         }
         // The whole explainable "Now" region is the canonical Home hero.
-        // Its contents can legitimately swap from Focus to a context card as
-        // providers hydrate, so the stable identity belongs on the region.
+        // Its contents can legitimately swap between Focus and a context card
+        // (a dose, Low Energy), so the stable identity belongs on the region.
         .accessibilityIdentifier("home.hero")
     }
 }

@@ -76,6 +76,8 @@ struct HomeFocusNowWidget: View {
             isBusy: isStarting,
             failureMessage: startFailure
         )
+        // The card outlives its hero now, so a failure must not follow the next one.
+        .onChange(of: hero?.id) { _, _ in startFailure = nil }
     }
 
     /// The task's block today, or its estimate, from the plan Home already
@@ -90,19 +92,16 @@ struct HomeFocusNowWidget: View {
     }
 
     private func performHeroPrimaryAction(_ hero: AdaptiveHeroSnapshot?) {
-        guard let hero else {
+        switch HomeNowAction.resolve(hero) {
+        case .pick:
             captureRouter.request(kind: .task, source: .shell)
             return
-        }
-        switch hero.priority {
-        case .safetySensitiveCare, .timedRoutine:
-            router.select(.track)
-        case .urgentPlannedWork, .generalFocus:
+        case .startFocus(let taskID):
             // "Start" means start. It used to switch to the Plan tab and leave
             // the person to find the task and start it again from there.
             // The haptic follows the session actually starting; a start that
             // fails says so on the card instead of switching tabs silently.
-            if let taskID = hero.sourceID, let startFocus {
+            if let startFocus {
                 guard isStarting == false else { return }
                 isStarting = true
                 startFailure = nil
@@ -119,7 +118,13 @@ struct HomeFocusNowWidget: View {
                 return
             }
             router.select(.plan)
-        case .activeFocus, .fixedCommitment, .recovery:
+        case .openFocus(let sessionID):
+            router.navigate(.focusSession(sessionID), in: .plan)
+        case .openRoutine(let routineID):
+            router.openLeaf(.routine(routineID), in: .track)
+        case .openTrack:
+            router.select(.track)
+        case .openPlan:
             router.select(.plan)
         }
         Haptic.pick.play()

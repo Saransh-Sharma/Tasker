@@ -192,7 +192,7 @@ struct AdaptiveHome: View {
                                 dayLoopSummary: dayLoopSummary,
                                 now: nowSection(palette: palette, showsHeading: false),
                                 ritual: dayRitualEntry(palette: palette),
-                                hasNextStep: hasNextStep,
+                                hasNextStep: nowPresentation.hasNextStep,
                                 repair: HomeSpineRepairBody(
                                     lifeOSStore: lifeOSStore,
                                     router: router,
@@ -248,9 +248,9 @@ struct AdaptiveHome: View {
                             }
                         }
                     }
-                    if budget.showsNeedsAttention, store.contextSelection.candidates.count > 1 {
+                    if budget.showsNeedsAttention, nowPresentation.suggestions.isEmpty == false {
                         HomeNeedsAttentionSection(
-                            store: store,
+                            candidates: nowPresentation.suggestions, store: store,
                             router: router,
                             palette: palette,
                             onPinAfterAction: pinContextAfterAction
@@ -429,6 +429,7 @@ extension AdaptiveHome {
     /// frame rather than inline here.
     func nowSection(palette: DaypartPalette, showsHeading: Bool) -> AdaptiveHomeNowSection {
         AdaptiveHomeNowSection(
+            lead: nowPresentation.lead,
             store: store,
             lifeOSStore: lifeOSStore,
             projectionAdapter: projectionAdapter,
@@ -488,7 +489,11 @@ extension AdaptiveHome {
         // Always retain the newest candidate inputs. The context service owns
         // automatic structural deferral; idle applies these without another read.
         do {
-            let local = HomeContextCandidateDerivation.homeContextCandidates(lifeOSStore: lifeOSStore, now: request.now)
+            let local = HomeContextCandidateDerivation.homeContextCandidates(
+                lifeOSStore: lifeOSStore,
+                lowEnergy: mode == .lowEnergy,
+                now: request.now
+            )
             let domainCandidates = await contextProviderRegistry.candidates(
                 context: .init(date: request.now, refreshBoundary: request.boundary)
             )
@@ -535,7 +540,7 @@ extension AdaptiveHome {
     /// Says how many things are actually asking for attention, which the user
     /// cannot count at a glance once the list is longer than one.
     var nowSectionState: String? {
-        let count = store.contextSelection.candidates.count
+        let count = nowPresentation.suggestions.count
         guard count > 1 else { return nil }
         return String(localized: "\(count) suggestions")
     }

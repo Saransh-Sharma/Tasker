@@ -2,13 +2,14 @@ import SwiftUI
 import LifeBoardDomain
 
 struct HomeNeedsAttentionSection: View {
+    /// Already trimmed by `HomeNowPresentation`, which knows what leads.
+    let candidates: [HomeContextCandidate]
     let store: AdaptiveHomeStore
     let router: AppRouter
     let palette: DaypartPalette
     let onPinAfterAction: (HomeContextCandidate) -> Void
 
     var body: some View {
-        let candidates = Array(store.contextSelection.candidates.dropFirst().prefix(3))
         VStack(alignment: .leading, spacing: 12) {
             HomeSectionHeading(
                 "Suggestions",
