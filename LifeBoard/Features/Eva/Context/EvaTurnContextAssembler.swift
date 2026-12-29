@@ -42,6 +42,9 @@ struct EvaAssembledContext: Sendable {
     var journalGate: JournalEvaGate?
     /// The journal days sent this turn, so a citation of one can be opened.
     var journalDays: [EvaJournalCitationDay] = []
+    /// One id per calendar row, in the order sent. For the receipt only: the
+    /// rows are sent without ids.
+    var calendarRowIDs: [String] = []
 }
 
 /// Assembles the context sections for one turn.
@@ -86,7 +89,10 @@ enum EvaTurnContextAssembler {
             consent: consent
         )
         guard budget.isCloud, let projector = EvaPlanningProjector.makeDefault() else {
-            return EvaAssembledContext(sections: compact, journalGate: journalGate)
+            return EvaAssembledContext(
+                sections: budget.isCloud ? permitted(compact, route: route, journalGate: journalGate) : compact,
+                journalGate: journalGate
+            )
         }
 
         guard let projection = await projectionWithDeadline(projector, now: now) else {
@@ -141,13 +147,11 @@ enum EvaTurnContextAssembler {
             knowledge: knowledge,
             goals: goals,
             calendar: calendar.records,
-            calendarSourceIDs: calendar.sourceIDs,
             capacity: capacity,
             dayLoop: EvaContextRouteManifest.includes(.dayLoop, route: route) ? dayLoopRecord(now: now) : nil,
             retrospective: retrospective
         )
-        let allowed = EvaContextRouteManifest.categories(for: route)
-        var sections = envelope.ordered().filter { allowed.contains($0.category) }
+        var sections = permitted(envelope.ordered(), route: route, journalGate: journalGate)
         if let journalSection = EvaJournalEvidence.section(for: journal) {
             sections.removeAll { $0.category == .journal }
             sections.append(journalSection)
@@ -155,8 +159,22 @@ enum EvaTurnContextAssembler {
         return EvaAssembledContext(
             sections: EvaEnvelopeAllocator.allocate(sections, budget: budget),
             journalGate: journalGate,
-            journalDays: EvaJournalEvidence.citationDays(for: journal)
+            journalDays: EvaJournalEvidence.citationDays(for: journal),
+            calendarRowIDs: calendar.sourceIDs
         )
+    }
+
+    /// What the route may send, less the journal while its gate is closed. The
+    /// evidence on screen can be older than the lock.
+    static func permitted(
+        _ sections: [EvaCloudContextSection],
+        route: EvaCloudRoute,
+        journalGate: JournalEvaGate?
+    ) -> [EvaCloudContextSection] {
+        let allowed = EvaContextRouteManifest.categories(for: route)
+        return sections.filter { section in
+            allowed.contains(section.category) && (section.category != .journal || journalGate == .open)
+        }
     }
 
     private static func projectionWithDeadline(
@@ -310,6 +328,8 @@ extension EvaTurnContextAssembler {
     struct EvaCalendarProjection: Sendable {
         let records: [EvaCalendarRecord]
         let events: [TaskerCalendarEventSnapshot]
+        /// Stays on this device. A repeating event shares one identifier, so
+        /// the start time is part of it.
         let sourceIDs: [String]
         static let empty = EvaCalendarProjection(records: [], events: [], sourceIDs: [])
     }
@@ -355,7 +375,7 @@ extension EvaTurnContextAssembler {
                 )
             },
             events: events,
-            sourceIDs: events.prefix(60).map(\.id)
+            sourceIDs: events.prefix(60).map { "\($0.id)|\(Int($0.startDate.timeIntervalSince1970))" }
         )
     }
 

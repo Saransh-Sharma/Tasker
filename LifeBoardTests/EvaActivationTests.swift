@@ -239,7 +239,7 @@ final class EvaActivationTests: XCTestCase {
             operation == .load ? errSecMissingEntitlement : nil
         })
         // Hydration reaches secure storage only after explicit consent.
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         let coordinator = EvaCloudAccessCoordinator(
             account: EvaCloudAccountState(),
             defaults: defaults,
@@ -2055,7 +2055,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         XCTAssertEqual(coordinator.state, .needsActivation)
         XCTAssertEqual(activations, 0)
         XCTAssertNil(EvaCloudActivationRecordStore.load(defaults: defaults))
-        EvaCloudActivationRecordStore.save(grants: [.journal], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [.journal], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         async let launch = coordinator.ensureActivated(source: .appLaunch)
         async let chat = coordinator.ensureActivated(source: .chatSend)
         let results = await [launch, chat]
@@ -2100,7 +2100,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.retry.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         var attempts = 0
         let coordinator = EvaCloudAccessCoordinator(
             account: EvaCloudAccountState(), defaults: defaults,
@@ -2126,7 +2126,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.apple-recovery.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         let sessions = EvaCloudSessionStore(inMemory: true)
         try await sessions.save(EvaSessionCredentials(accountId: "linked", familyId: UUID(),
             accessToken: "test", accessTokenExpiresAt: .distantPast, refreshToken: "test",
@@ -2145,7 +2145,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.stop.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         var continuation: CheckedContinuation<Void, Never>?
         let coordinator = EvaCloudAccessCoordinator(account: EvaCloudAccountState(),
             defaults: defaults, sessionStore: EvaCloudSessionStore(inMemory: true),

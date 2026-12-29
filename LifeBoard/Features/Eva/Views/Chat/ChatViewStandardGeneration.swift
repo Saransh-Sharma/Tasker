@@ -227,7 +227,7 @@ extension ChatView {
                 }
                 return
             }
-            let receipt = EvaContextReceiptSnapshot.make(runtime: turnRuntime, context: cloudContext, question: message)?.encodedData
+            let receipt = EvaContextReceiptSnapshot.make(runtime: turnRuntime, context: cloudContext, question: message, messageCount: promptSnapshot.messages.count)?.encodedData
             let outcome = await MainActor.run { sendMessage(
                 role: .assistant, content: deliveredText, threadID: threadID,
                 generatingTime: llm.thinkingTime, sourceModelName: turnRuntime.modelName,
@@ -392,7 +392,7 @@ extension ChatView {
                         content: salvageOutput,
                         threadID: threadID,
                         generatingTime: llm.thinkingTime,
-                        sourceModelName: prepareResult.resolvedModelName
+                        sourceModelName: prepareResult.resolvedModelName, contextReceiptData: EvaContextReceiptSnapshot.onDevice(runtime: turnRuntime, systemPrompt: dynamicSystemPrompt, evidence: authorizedLifeEvidence)?.encodedData
                     )
                 }
                 return
@@ -424,7 +424,7 @@ extension ChatView {
                 content: finalOutput,
                 threadID: threadID,
                 generatingTime: llm.thinkingTime,
-                sourceModelName: prepareResult.resolvedModelName
+                sourceModelName: prepareResult.resolvedModelName, contextReceiptData: EvaContextReceiptSnapshot.onDevice(runtime: turnRuntime, systemPrompt: dynamicSystemPrompt, evidence: authorizedLifeEvidence)?.encodedData
             )
         }
     }

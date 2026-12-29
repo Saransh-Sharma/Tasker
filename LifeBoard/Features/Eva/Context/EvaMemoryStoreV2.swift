@@ -39,8 +39,13 @@ struct EvaMemoryStatement: Codable, Equatable, Identifiable, Sendable {
     var provenance: Provenance
     /// Only meaningful for an inference; a stated preference is not a guess.
     var confidence: Double?
+    /// When it was saved.
     var effectiveFrom: Date
     var revision: Int
+    /// The person's "Forget after" choice and the date it leads to. Both stay
+    /// on this device; nil, as in every memory saved before, is "Never".
+    var forgetAfter: EvaMemoryForgetAfter? = nil
+    var expiresAt: Date? = nil
 
     init(
         id: UUID = UUID(),
@@ -242,6 +247,11 @@ struct EvaMemoryStoreV3: Codable, Equatable, Sendable {
             Self.deduplicationKey($0.text) == Self.deduplicationKey(incoming.text)
         }) {
             guard statements[index].provenance != .userStated || incoming.provenance == .userStated else { return }
+            // Saying it again does not undo a "Forget after" choice.
+            if incoming.expiresAt == nil {
+                incoming.forgetAfter = statements[index].forgetAfter
+                incoming.expiresAt = statements[index].expiresAt
+            }
             incoming.revision = statements[index].revision + 1
             statements[index] = incoming
         } else {
@@ -255,8 +265,8 @@ struct EvaMemoryStoreV3: Codable, Equatable, Sendable {
         statements.removeAll { $0.id == id }
     }
 
-    func contextPayload() -> [EvaMemoryStatementPayload] {
-        statements.map {
+    func contextPayload(now: Date = Date()) -> [EvaMemoryStatementPayload] {
+        statements.filter { $0.isExpired(at: now) == false }.map {
             EvaMemoryStatementPayload(
                 id: $0.id,
                 section: $0.section.rawValue,
@@ -387,10 +397,14 @@ enum EvaMemoryDefaultsStoreV3 {
         )
     }
 
-    static func load(defaults: UserDefaults = .standard) -> EvaMemoryStoreV3 {
+    /// Never returns an expired memory, and removes any it finds.
+    static func load(defaults: UserDefaults = .standard, now: Date = Date()) -> EvaMemoryStoreV3 {
         if let data = secureStore.loadData() {
             if let current = try? JSONDecoder().decode(EvaMemoryStoreV3.self, from: data) {
-                return EvaMemoryStoreV3(statements: current.statements)
+                var active = EvaMemoryStoreV3(statements: current.statements)
+                active.removeExpired(now: now)
+                if active.statements.count < current.statements.count { save(active, defaults: defaults) }
+                return active
             }
             if let legacy = try? JSONDecoder().decode(EvaMemoryStoreV2.self, from: data) {
                 let migrated = EvaMemoryStoreV3.migrating(from: legacy)

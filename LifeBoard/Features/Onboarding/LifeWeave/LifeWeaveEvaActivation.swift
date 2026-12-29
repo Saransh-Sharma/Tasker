@@ -84,13 +84,17 @@ struct EvaCloudActivationRecord: Codable, Equatable {
     let updatedAt: Date
     let lastServerConsentRevision: Int?
     let explicitOffline: Bool
+    /// The `EvaDisclosure.revision` the person agreed to. Nil means the shorter
+    /// list that came before it.
+    let disclosureRevision: Int?
 
     init(
         grants: [EvaConsentPolicy.Grant],
         origin: Origin,
         updatedAt: Date = .now,
         lastServerConsentRevision: Int? = nil,
-        explicitOffline: Bool = false
+        explicitOffline: Bool = false,
+        disclosureRevision: Int? = nil
     ) {
         self.version = 3
         self.grants = grants
@@ -98,6 +102,7 @@ struct EvaCloudActivationRecord: Codable, Equatable {
         self.updatedAt = updatedAt
         self.lastServerConsentRevision = lastServerConsentRevision
         self.explicitOffline = explicitOffline
+        self.disclosureRevision = disclosureRevision
     }
 
     init(from decoder: Decoder) throws {
@@ -108,6 +113,7 @@ struct EvaCloudActivationRecord: Codable, Equatable {
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
         lastServerConsentRevision = try container.decodeIfPresent(Int.self, forKey: .lastServerConsentRevision)
         explicitOffline = try container.decodeIfPresent(Bool.self, forKey: .explicitOffline) ?? false
+        disclosureRevision = try container.decodeIfPresent(Int.self, forKey: .disclosureRevision)
     }
 }
 
@@ -144,11 +150,14 @@ enum EvaCloudActivationRecordStore {
         return nil
     }
 
+    /// Leaves the agreed `disclosureRevision` as it was unless one is given.
+    /// Only `confirmCloudConsent` gives one.
     @discardableResult
     static func save(grants: Set<EvaConsentPolicy.Grant>, origin: EvaCloudActivationRecord.Origin,
                      defaults: UserDefaults = .standard,
                      lastServerConsentRevision: Int? = nil,
-                     explicitOffline: Bool? = nil) -> EvaCloudActivationRecord {
+                     explicitOffline: Bool? = nil,
+                     disclosureRevision: Int? = nil) -> EvaCloudActivationRecord {
         let existing = defaults.data(forKey: key).flatMap {
             try? JSONDecoder.evaCloud.decode(EvaCloudActivationRecord.self, from: $0)
         }
@@ -157,7 +166,8 @@ enum EvaCloudActivationRecordStore {
             origin: origin,
             updatedAt: .now,
             lastServerConsentRevision: lastServerConsentRevision,
-            explicitOffline: explicitOffline ?? existing?.explicitOffline ?? false
+            explicitOffline: explicitOffline ?? existing?.explicitOffline ?? false,
+            disclosureRevision: disclosureRevision ?? existing?.disclosureRevision
         )
         if let data = try? JSONEncoder.evaCloud.encode(record) {
             defaults.set(data, forKey: key)
@@ -219,13 +229,17 @@ final class EvaCloudAccessCoordinator: ObservableObject {
             && EvaCloudActivationRecordStore.load(defaults: defaults)?.explicitOffline != true
     }
 
-    /// Whether the person has confirmed the Cloud EVA disclosure.
+    /// Whether the person has confirmed the current Cloud EVA disclosure.
+    /// Agreeing to an older, shorter list does not count: they see the fuller
+    /// one once, and nothing is sent until they agree to it.
     ///
     /// Only an explicit confirmation counts. A record written from automatic
     /// defaults is not consent, so nothing — no session, no account refresh —
     /// reaches the cloud until `confirmCloudConsent(grants:)` has run.
     var hasConfirmedCloudConsent: Bool {
-        EvaCloudActivationRecordStore.load(defaults: defaults)?.origin == .userSelection
+        guard let record = EvaCloudActivationRecordStore.load(defaults: defaults) else { return false }
+        return record.origin == .userSelection
+            && (record.disclosureRevision ?? 1) >= EvaDisclosure.revision
     }
 
     /// Records the person's explicit choice from `EvaCloudConsentSheet`, then
@@ -241,7 +255,8 @@ final class EvaCloudAccessCoordinator: ObservableObject {
             grants: grants,
             origin: .userSelection,
             defaults: defaults,
-            lastServerConsentRevision: account.consent?.revision
+            lastServerConsentRevision: account.consent?.revision,
+            disclosureRevision: EvaDisclosure.revision
         )
         await ProductTelemetry.shared.record(.evaActivationReviewConfirmed, outcome: source.rawValue)
         let ready = await ensureActivated(source: source)

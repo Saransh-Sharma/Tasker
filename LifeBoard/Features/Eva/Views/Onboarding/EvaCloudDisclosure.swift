@@ -1,43 +1,118 @@
 import SwiftUI
 
-/// One disclosure for every activation surface; defaults are choices, not consent.
+/// The one disclosure, drawn from `EvaDisclosure.categories` on every surface.
+/// Switches start on, but they are choices, not consent.
 struct EvaCloudDisclosure: View {
     let grants: [(grant: EvaConsentPolicy.Grant, title: String, isOn: Binding<Bool>)]
     var isWorking = false
     var identifierPrefix = "eva.disclosure"
 
-    private var name: String { AssistantIdentitySnapshot.current.displayName }
+    @State private var isJournalLocked = EvaDisclosure.isJournalLocked()
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("Sent through LifeBoard’s server to OpenAI when you ask.")
+                .lifeboardFont(.body)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+            alwaysIncluded
+            yourChoice
+            howItWorks
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var alwaysIncluded: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("What \(name) can use").lifeboardFont(.bodyStrong)
-            Text("Your questions, life areas, tasks, and plans go through LifeBoard’s server to OpenAI.")
-                .lifeboardFont(.support)
-            Text("Turn off anything you don’t want to share.")
-                .lifeboardFont(.caption1)
-            ForEach(grants, id: \.grant) { entry in
-                Toggle(entry.title, isOn: entry.isOn)
-                    .toggleStyle(.lifeBoardClay)
-                    .disabled(isWorking)
-                    .accessibilityIdentifier("\(identifierPrefix).grant.\(entry.grant.rawValue)")
-            }
-            Text("Includes Health data you connect later. Apple Health access is asked for separately.")
-                .lifeboardFont(.caption1)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-            DisclosureGroup("How it works") {
-                Text("LifeBoard’s server sends your request to OpenAI and returns the answer. Changes in Settings apply to your next request.")
-                    .lifeboardFont(.caption1)
-                    .padding(.top, 8)
+            header(String(localized: "Always included"))
+            EvaAlwaysIncludedList()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(identifierPrefix).always")
+    }
+
+    private var yourChoice: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header(String(localized: "Your choice"))
+            ForEach(EvaDisclosure.choices) { category in
+                if category.id == .journal, isJournalLocked {
+                    EvaLockedJournalRow(title: category.title)
+                } else if let entry = grants.first(where: { $0.grant == category.grant }) {
+                    Toggle(category.title, isOn: entry.isOn)
+                        .toggleStyle(.lifeBoardClay)
+                        .disabled(isWorking)
+                        .accessibilityIdentifier("\(identifierPrefix).grant.\(entry.grant.rawValue)")
+                }
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var howItWorks: some View {
+        DisclosureGroup("How it works") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("LifeBoard’s server sends your request to OpenAI and returns the answer.")
+                Text("Calendar uses only the calendars chosen in Settings.")
+                Text("Health includes mood, water and medicine doses.")
+                Text("Includes Health data you connect later. Apple Health access is asked for separately.")
+                Text("Your custom instructions for Eva are sent too.")
+                Text("Changes in Settings apply to your next request.")
+            }
+            .lifeboardFont(.caption1)
+            .foregroundStyle(Color.lifeboard(.textSecondary))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+        }
+        .accessibilityIdentifier("\(identifierPrefix).howItWorks")
+    }
+
+    private func header(_ title: String) -> some View {
+        Text(title)
+            .lifeboardFont(.bodyStrong)
+            .foregroundStyle(Color.lifeboard(.textPrimary))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// The one consent step for Cloud EVA.
+/// What every request may include, one line each.
+struct EvaAlwaysIncludedList: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(EvaDisclosure.alwaysIncluded) { category in
+                Text(category.title)
+                    .lifeboardFont(.body)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// In place of the Journal switch while the journal lock is on.
+struct EvaLockedJournalRow: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .lifeboardFont(.body)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Text("Locked")
+                .lifeboardFont(.support)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("eva.disclosure.journalLocked")
+    }
+}
+
+/// The one consent step for Eva in the cloud.
 ///
-/// Every category starts on, and every one can be turned off here. Nothing is
-/// sent until "Turn on Cloud EVA" is tapped: that tap is what
+/// Every choice starts on, and every one can be turned off here. Nothing is
+/// sent until "Turn on" is tapped: that tap is what
 /// `EvaCloudAccessCoordinator.confirmCloudConsent(grants:source:)` records.
 struct EvaCloudConsentSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -80,7 +155,10 @@ struct EvaCloudConsentSheet: View {
     private func confirm() {
         guard isConfirming == false else { return }
         isConfirming = true
-        let grants = access.selectedGrants
+        let grants = EvaDisclosure.grantsToConfirm(
+            access.selectedGrants,
+            isJournalLocked: EvaDisclosure.isJournalLocked()
+        )
         Task { @MainActor in
             let ready = await access.confirmCloudConsent(grants: grants, source: source)
             isConfirming = false
@@ -100,17 +178,9 @@ struct EvaCloudConsentSheet: View {
     }
 }
 
-/// Human names for the grants, shared by the activation disclosure, the chat
-/// scaffold, and the onboarding grant sheet.
 extension EvaConsentPolicy.Grant {
-    var onboardingTitle: String {
-        switch self {
-        case .journal: String(localized: "Journal entries")
-        case .health: String(localized: "Health summaries")
-        case .lifeMoments: String(localized: "Life moments")
-        case .personalMemory: String(localized: "Memories")
-        }
-    }
+    /// The words of `EvaDisclosure.categories`, so no surface has its own.
+    var onboardingTitle: String { EvaDisclosure.title(for: self) }
 
     var onboardingBlurb: String {
         switch self {

@@ -1,6 +1,6 @@
 import Foundation
-import SwiftUI
 
+/// What one answer was given, saved with the answer on this device.
 struct EvaContextReceiptSnapshot: Codable, Equatable, Sendable {
     struct CategoryReceipt: Codable, Equatable, Identifiable, Sendable {
         let category: String
@@ -14,22 +14,31 @@ struct EvaContextReceiptSnapshot: Codable, Equatable, Sendable {
     let provider: EvaTurnRuntime.Provider
     let route: EvaCloudRoute
     let timestamp: Date
-    let consentRevision: Int
-    let configurationVersion: Int
+    /// Nil for an answer made on this device, where neither applies.
+    let consentRevision: Int?
+    let configurationVersion: Int?
     let categories: [CategoryReceipt]
     /// Why Eva could not read the journal. Set only when the question was
     /// about it. Optional so receipts stored before this still decode.
     var closedJournalGate: JournalEvaGate? = nil
     /// The journal days sent with this turn: ids and dates, never text.
     var journalDays: [EvaJournalCitationDay]? = nil
+    /// The records themselves: titles for tasks and events, days for the
+    /// journal and Health, ids for the rest. Nil in receipts stored before this.
+    var items: [EvaSourceItem]? = nil
+    /// Messages in the request, the question included.
+    var messageCount: Int? = nil
 
     static func make(
         runtime: EvaTurnRuntime,
         context: EvaAssembledContext,
         question: String,
+        messageCount: Int? = nil,
         timestamp: Date = Date()
     ) -> EvaContextReceiptSnapshot? {
         var receipt = make(runtime: runtime, sections: context.sections, timestamp: timestamp)
+        receipt?.items = EvaSourceReader.items(in: context.sections, calendarRowIDs: context.calendarRowIDs)
+        receipt?.messageCount = messageCount
         if let gate = context.journalGate, gate != .open, JournalQuestionDetector.isAboutJournal(question) {
             receipt?.closedJournalGate = gate
         }
@@ -62,7 +71,32 @@ struct EvaContextReceiptSnapshot: Codable, Equatable, Sendable {
                     availableCount: section.metadata?.availableCount,
                     sourceIDs: ids
                 )
-            }
+            },
+            items: EvaSourceReader.items(in: sections)
+        )
+    }
+
+    /// The receipt of an answer made on this device.
+    ///
+    /// - Parameter systemPrompt: the finished prompt the model was given.
+    static func onDevice(
+        runtime: EvaTurnRuntime,
+        systemPrompt: String,
+        evidence: EvaAuthorizedEvidenceContext,
+        memories: [String] = EvaMemoryDefaultsStoreV3.load().statements.map(\.text),
+        messageCount: Int? = nil,
+        timestamp: Date = Date()
+    ) -> EvaContextReceiptSnapshot? {
+        guard runtime.usesCloud == false else { return nil }
+        return EvaContextReceiptSnapshot(
+            provider: .offline,
+            route: runtime.route,
+            timestamp: timestamp,
+            consentRevision: nil,
+            configurationVersion: nil,
+            categories: [],
+            items: EvaSourceReader.items(inPrompt: systemPrompt, evidence: evidence, memories: memories),
+            messageCount: messageCount
         )
     }
 
@@ -119,7 +153,8 @@ struct EvaContextExclusionStore: Codable, Equatable, Sendable {
                 EvaContextSectionMetadata(
                     availability: removedAnyRecord ? "partial" : $0.availability,
                     availableCount: $0.availableCount ?? originalIDs.count,
-                    includedCount: includedIDs.count,
+                    // Rows without ids cannot be left out one by one, so none were.
+                    includedCount: originalIDs.isEmpty ? $0.includedCount : includedIDs.count,
                     partialReasons: removedAnyRecord
                         ? Array(Set($0.partialReasons + ["userExcludedRecords"])).sorted()
                         : $0.partialReasons,
@@ -173,97 +208,5 @@ private extension EvaJSONValue {
         guard shouldRemove, case .object(var object) = self else { return self }
         object["renderedOverview"] = .null
         return .object(object)
-    }
-}
-
-struct EvaContextReceiptSheet: View {
-    let receipt: EvaContextReceiptSnapshot
-    @Environment(\.dismiss) private var dismiss
-    @State private var exclusions = EvaContextExclusionStore.load()
-    @State private var account = EvaCloudAccountState.shared
-    @State private var errorMessage: String?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Request") {
-                    LabeledContent("Runs on", value: String(localized: "Cloud"))
-                    LabeledContent("Route", value: receipt.route.rawValue)
-                    LabeledContent("Sent", value: receipt.timestamp.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("Consent version", value: String(receipt.consentRevision))
-                }
-                ForEach(receipt.categories) { category in
-                    Section(category.category.capitalized) {
-                        LabeledContent("Availability", value: category.availability.capitalized)
-                        if let included = category.includedCount {
-                            LabeledContent("Included", value: String(included))
-                        }
-                        if category.sourceIDs.isEmpty {
-                            Text("Nothing listed.")
-                                .foregroundStyle(Color.lifeboard(.textSecondary))
-                        } else {
-                            ForEach(category.sourceIDs, id: \.self) { sourceID in
-                                sourceRow(category: category.category, sourceID: sourceID)
-                            }
-                        }
-                        if let grant = EvaConsentPolicy.Grant(rawValue: category.category) {
-                            Button("Stop using \(category.category.capitalized)") {
-                                updateGrant(grant, enabled: false)
-                            }
-                        }
-                    }
-                }
-                Section {
-                    Text("Applies to future requests. Nothing is deleted.")
-                        .foregroundStyle(Color.lifeboard(.textSecondary))
-                    NavigationLink("Privacy settings") {
-                        EvaCloudSettingsView()
-                    }
-                }
-            }
-            .navigationTitle("Context used")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .alert("Couldn’t update privacy", isPresented: Binding(
-                get: { errorMessage != nil },
-                set: { if !$0 { errorMessage = nil } }
-            )) { Button("OK", role: .cancel) {} } message: { Text(errorMessage ?? "") }
-        }
-    }
-
-    private func sourceRow(category: String, sourceID: String) -> some View {
-        let isExcluded = exclusions.contains(category: category, sourceID: sourceID)
-        return HStack {
-            Text("\(category.capitalized) record •\(sourceID.suffix(4))")
-            Spacer()
-            Button(isExcluded ? "Undo" : "Don't use") {
-                if isExcluded {
-                    exclusions.restore(category: category, sourceID: sourceID)
-                    Task { await ProductTelemetry.shared.record(.contextSourceRestored) }
-                } else {
-                    exclusions.exclude(category: category, sourceID: sourceID)
-                    Task { await ProductTelemetry.shared.record(.contextSourceExcluded) }
-                }
-            }
-            .buttonStyle(.borderless)
-        }
-    }
-
-    private func updateGrant(_ grant: EvaConsentPolicy.Grant, enabled: Bool) {
-        Task { @MainActor in
-            guard let consent = account.consent else { return }
-            var grants = Set(consent.grants)
-            if enabled { grants.insert(grant) } else { grants.remove(grant) }
-            do {
-                _ = try await EvaCloudTransport.shared.updateConsent(
-                    expectedRevision: consent.revision,
-                    grants: Array(grants)
-                )
-                await account.refresh()
-                await ProductTelemetry.shared.record(.contextConsentChanged, outcome: enabled ? "enabled" : "disabled")
-            } catch {
-                errorMessage = error.localizedDescription
-            }
-        }
     }
 }

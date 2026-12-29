@@ -523,39 +523,14 @@ struct LLMPersonalMemorySettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ForEach(store.statements(in: section)) { entry in
-                        HStack(alignment: .top, spacing: spacing.s8) {
-                            TextField(
-                                "Memory",
-                                text: binding(for: section, entryID: entry.id),
-                                axis: .vertical
-                            )
-                            .font(.lifeboard(.callout))
-                            .foregroundStyle(Color.lifeboard(.textPrimary))
-                            .lineLimit(2...4)
-
-                            Text(entry.provenance == .userStated ? "Added by you" : "Suggested by Eva")
-                                .font(.lifeboard(.caption2))
-                                .foregroundStyle(Color.lifeboard(.textTertiary))
-
-                            Button(role: .destructive) {
-                                deleteEntry(for: section, entryID: entry.id)
-                            } label: {
-                                Image(systemName: "minus.circle")
-                                    .lifeboardFont(.headline)
-                                    .frame(width: 28, height: 28)
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.top, 2)
-                            .accessibilityLabel("Remove memory")
-                        }
-                        .padding(spacing.s12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(Color.lifeboard(.surfaceSecondary))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(Color.lifeboard(.strokeHairline), lineWidth: 1)
+                        EvaMemoryRow(
+                            entry: entry,
+                            text: binding(for: section, entryID: entry.id),
+                            onForgetAfter: { choice in
+                                store.setForgetAfter(choice, id: entry.id)
+                                persist()
+                            },
+                            onDelete: { deleteEntry(for: section, entryID: entry.id) }
                         )
                     }
                 }
@@ -578,8 +553,7 @@ struct LLMPersonalMemorySettingsView: View {
                 store.statements.first(where: { $0.id == entryID })?.text ?? ""
             },
             set: { newValue in
-                guard let index = store.statements.firstIndex(where: { $0.id == entryID }) else { return }
-                store.statements[index].text = String(newValue.prefix(EvaMemoryStoreV3.maxStatementCharacters))
+                store.edit(id: entryID, text: newValue)
                 persist()
             }
         )

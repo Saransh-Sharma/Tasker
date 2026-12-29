@@ -163,14 +163,7 @@ extension MessageView {
                     if isLiveOutput == false {
                         evidenceCitationRail(for: answer)
                         spokenOutputControls(for: answer)
-                        if renderModel.contextReceipt != nil {
-                            Button("Context used", systemImage: "checkmark.shield") {
-                                showsContextReceipt = true
-                                Task { await ProductTelemetry.shared.record(.contextReceiptOpened) }
-                            }
-                            .buttonStyle(.lifeBoardChip)
-                            .accessibilityIdentifier("eva.contextReceipt.open")
-                        }
+                        if let receipt = renderModel.contextReceipt { EvaSourceLineView(receipt: receipt) }
                         inlineMemoryCandidate
                     }
                 }
