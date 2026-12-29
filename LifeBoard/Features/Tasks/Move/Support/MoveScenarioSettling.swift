@@ -21,9 +21,12 @@ extension MoveTaskUseCase {
 
     /// Deadlines, times, move counts and time blocks. A change that moves no
     /// task (a pin, a context, "waiting") has none, unless `settlesInPlace`.
+    /// `keepsTimes` is for a caller that has just written the times the person
+    /// chose: they stay exactly as they are, and only the rest settles.
     func consequences(
         of mutations: [PlanMutation],
         settlesInPlace: Bool = false,
+        keepsTimes: Bool = false,
         now: Date = Date()
     ) async throws -> [PlanMutation] {
         let planned = Self.plannedChanges(in: mutations).filter { change in
@@ -42,8 +45,14 @@ extension MoveTaskUseCase {
         }
         let byID = Dictionary(movable.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let rule = TaskMoveRule(now: now, calendar: calendar)
-        let states = planned.compactMap { change in
-            byID[change.after.taskID].flatMap { rule.stateChange(of: $0, from: change.before, to: change.after) }
+        let states = planned.compactMap { change -> PlanMutation? in
+            guard let task = byID[change.after.taskID],
+                  let state = rule.stateChange(of: task, from: change.before, to: change.after) else { return nil }
+            guard keepsTimes, case .setTaskMoveState(let id, let before, var after) = state else { return state }
+            after.scheduledStartAt = before.scheduledStartAt
+            after.scheduledEndAt = before.scheduledEndAt
+            after.isAllDay = before.isAllDay
+            return .setTaskMoveState(taskID: id, before: before, after: after)
         }
         return states + (try await blocksFollowing(mutations, now: now))
     }

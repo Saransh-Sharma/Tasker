@@ -21,8 +21,17 @@ extension View {
 struct MoveSheet: View {
     /// What the person chose; kept so "Try again" repeats exactly that.
     private enum Choice: Equatable {
-        case destination(MoveDestination)
+        /// `answers` are for the tasks whose third move this is.
+        case destination(MoveDestination, answers: [UUID: ThirdMoveChoice] = [:])
         case action(MoveSecondaryAction)
+    }
+
+    /// A move waiting for its third-move answers, one task at a time.
+    private struct Asking: Equatable {
+        let destination: MoveDestination
+        var answers: [UUID: ThirdMoveChoice]
+        let question: ThirdMoveQuestion
+        let title: String?
     }
 
     private enum Failure: Equatable {
@@ -35,7 +44,10 @@ struct MoveSheet: View {
     let onClose: @MainActor () -> Void
 
     @Environment(\.moveTasks) private var moveTasks
+    @Environment(\.makeItFit) private var makeItFit
+    @Environment(\.homeStartFocus) private var startFocus
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var asking: Asking?
     @State private var options: MoveOptions?
     @State private var failure: Failure?
     @State private var isSaving = false
@@ -47,7 +59,11 @@ struct MoveSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     failureNotice
-                    if let options { rows(options) }
+                    if let asking {
+                        thirdMove(asking)
+                    } else if let options {
+                        rows(options)
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
@@ -70,6 +86,36 @@ struct MoveSheet: View {
 
     private var title: String {
         taskIDs.count == 1 ? String(localized: "Move") : String(localized: "Move \(taskIDs.count) tasks")
+    }
+
+    private func thirdMove(_ asking: Asking) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title = asking.title {
+                Text(title)
+                    .lifeboardFont(.headline)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ThirdMoveCard(
+                title: asking.title ?? "",
+                moveCount: asking.question.moveCount,
+                since: asking.question.since,
+                offersFocus: startFocus != nil,
+                onPickDay: {
+                    failure = nil
+                    picksDay = true
+                },
+                onChoose: answer
+            )
+        }
+        .disabled(isSaving)
+    }
+
+    private func answer(_ choice: ThirdMoveChoice) {
+        guard let asking else { return }
+        var answers = asking.answers
+        answers[asking.question.taskID] = choice
+        commit(.destination(asking.destination, answers: answers))
     }
 
     private func rows(_ options: MoveOptions) -> some View {
@@ -162,7 +208,9 @@ struct MoveSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Move") { commit(.destination(.day(pickedDay))) }
+                Button("Move") {
+                    if asking == nil { commit(.destination(.day(pickedDay))) } else { answer(.day(pickedDay)) }
+                }
                     .disabled(isSaving)
                     .accessibilityIdentifier("task.move.day.confirm")
             }
@@ -215,15 +263,18 @@ struct MoveSheet: View {
     private func commit(_ choice: Choice) {
         guard isSaving == false, let moveTasks else { return }
         isSaving = true
+        // The sheet is closed by the time a session starts.
+        let startFocus = startFocus
         _Concurrency.Task {
             defer { isSaving = false }
             do {
-                let result = switch choice {
-                case .destination(let destination):
-                    try await moveTasks.useCase.move(taskIDs: taskIDs, to: destination)
-                case .action(let action):
-                    try await moveTasks.useCase.perform(action, taskIDs: taskIDs)
+                if let next = try await nextQuestion(for: choice) {
+                    failure = nil
+                    picksDay = false
+                    asking = next
+                    return
                 }
+                let result = try await save(choice, using: moveTasks.useCase)
                 failure = nil
                 if let text = result.receiptText {
                     Haptic.commit.play()
@@ -231,11 +282,38 @@ struct MoveSheet: View {
                     onMoved(result)
                 }
                 onClose()
+                await Self.startFirstTenMinutes(for: choice, using: startFocus)
             } catch {
                 Haptic.fail.play()
                 logError(event: "task_move_unsaved", message: "Could not save a task move", fields: ["error": String(describing: error)])
                 failure = .save(choice)
             }
         }
+    }
+
+    private func nextQuestion(for choice: Choice) async throws -> Asking? {
+        guard case .destination(let destination, let answers) = choice, let makeItFit else { return nil }
+        let open = try await makeItFit.plan.questions(moving: taskIDs, to: destination)
+        guard let question = open.first(where: { answers[$0.taskID] == nil }) else { return nil }
+        let title = try await makeItFit.titles([question.taskID])[question.taskID]
+        return Asking(destination: destination, answers: answers, question: question, title: title)
+    }
+
+    private func save(_ choice: Choice, using moves: MoveTaskUseCase) async throws -> MoveResult {
+        switch choice {
+        case .destination(let destination, let answers):
+            guard let makeItFit, destination != .alreadyDone else {
+                return try await moves.move(taskIDs: taskIDs, to: destination)
+            }
+            return try await makeItFit.plan.move(taskIDs: taskIDs, to: destination, answers: answers)
+        case .action(let action):
+            return try await moves.perform(action, taskIDs: taskIDs)
+        }
+    }
+
+    private static func startFirstTenMinutes(for choice: Choice, using startFocus: HomeStartFocusAction?) async {
+        guard case .destination(_, let answers) = choice,
+              let taskID = answers.first(where: { $0.value == .firstTenMinutes })?.key else { return }
+        _ = await startFocus?.start(taskID, .init(timeBlockID: nil, duration: ThirdMoveChoice.focusDuration))
     }
 }
