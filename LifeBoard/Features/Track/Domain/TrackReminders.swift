@@ -41,19 +41,45 @@ protocol MedicationReminderCenter: Sendable {
 
 struct SystemMedicationReminderCenter: MedicationReminderCenter {
     func remove(identifier: String) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        NotificationGate.shared.submitRemoval(ids: [identifier])
     }
 
     func add(_ request: UNNotificationRequest) async {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
-        try? await center.add(request)
+        await NotificationGate.shared.replace(owner: .medication, ids: [request.identifier], with: [.init(request)])
+    }
+}
+
+/// The repeating notifications for one dose time.
+enum MedicationScheduleReminder {
+    /// Replaces the dose time's notifications in either form, daily or weekly.
+    static func replace(
+        medication: MedicationDefinitionValue,
+        schedule: MedicationScheduleValue,
+        in gate: NotificationGate
+    ) async {
+        let notifications = MedicationReminderPolicy.requests(medication: medication, schedule: schedule).map { value in
+            GatedNotification(
+                identifier: value.identifier,
+                content: TrackReminderContent.medication(value, medicationID: medication.id),
+                trigger: UNCalendarNotificationTrigger(
+                    dateMatching: DateComponents(hour: value.hour, minute: value.minute, weekday: value.weekday),
+                    repeats: true
+                )
+            )
+        }
+        await gate.replace(
+            owner: .medication,
+            ids: MedicationReminderPolicy.identifiers(for: schedule.id),
+            with: notifications
+        )
     }
 }
 
 /// The single notification for a dose that was snoozed or moved. Other doses
-/// are covered by the schedule's weekly reminder.
+/// are covered by the schedule's repeating reminders.
 enum MedicationDoseReminder {
     static func identifier(for doseID: UUID) -> String {
         "lifeboard.medication.dose.\(doseID.uuidString)"
@@ -80,10 +106,11 @@ enum MedicationDoseReminder {
     }
 }
 
-/// Reminders repeat weekly with the text they were scheduled with. Ones set by
-/// earlier versions still carry names, so they are scheduled again once.
+/// Reminders repeat as they were first scheduled. Ones set by earlier versions
+/// can carry names, or use seven weekly triggers for a daily dose, so they are
+/// scheduled again once.
 enum TrackReminderPrivacyRefresh {
-    static let defaultsKey = "lifeboard.track.reminderPrivacy.v1"
+    static let defaultsKey = "lifeboard.track.reminderPrivacy.v2"
 
     static func runOnce(repository: any PhaseIIRepository) async throws {
         guard UserDefaults.standard.bool(forKey: defaultsKey) == false else { return }

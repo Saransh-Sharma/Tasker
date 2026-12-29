@@ -313,8 +313,9 @@ enum FastingReminderScheduler {
         // A session with no reminder offsets never scheduled anything.
         guard session.reminderOffsets.isEmpty == false else { return }
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(
-            withIdentifiers: session.reminderOffsets.map { identifier(sessionID: session.id, offset: $0) }
+        await NotificationGate.shared.remove(
+            owner: .fasting,
+            ids: session.reminderOffsets.map { identifier(sessionID: session.id, offset: $0) }
         )
         guard session.endedAt == nil else { return }
 
@@ -347,7 +348,7 @@ enum FastingReminderScheduler {
                 content: content,
                 trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             )
-            try? await center.add(request)
+            await NotificationGate.shared.replace(owner: .fasting, ids: [request.identifier], with: [.init(request)])
         }
     }
 

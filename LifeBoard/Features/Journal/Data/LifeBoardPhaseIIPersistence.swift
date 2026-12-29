@@ -400,24 +400,25 @@ actor TrackerReminderCoordinator {
     init(center: UNUserNotificationCenter = .current()) { self.center = center }
 
     func synchronize(_ tracker: TrackerDefinitionValue) async {
-        center.removePendingNotificationRequests(withIdentifiers: TrackerReminderPolicy.identifiers(for: tracker.id))
+        let ids = TrackerReminderPolicy.identifiers(for: tracker.id)
         let settings = await center.notificationSettings()
-        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
-        for value in TrackerReminderPolicy.requests(for: tracker) {
-            let content = TrackReminderContent.tracker(tracker)
-            var components = DateComponents()
-            components.hour = value.hour
-            components.minute = value.minute
-            components.weekday = value.weekday
-            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-            try? await center.add(.init(identifier: value.identifier, content: content, trigger: trigger))
+        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else {
+            return await NotificationGate.shared.remove(owner: .trackers, ids: ids)
         }
+        let notifications = TrackerReminderPolicy.requests(for: tracker).map { value in
+            let content = TrackReminderContent.tracker(tracker)
+            let components = DateComponents(hour: value.hour, minute: value.minute, weekday: value.weekday)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+            return GatedNotification(identifier: value.identifier, content: content, trigger: trigger)
+        }
+        await NotificationGate.shared.replace(owner: .trackers, ids: ids, with: notifications)
     }
 }
 
 struct MedicationReminderRequest: Equatable, Sendable {
     var identifier: String
-    var weekday: Int
+    /// Calendar weekday (1 = Sunday); nil repeats every day.
+    var weekday: Int?
     var hour: Int
     var minute: Int
 }
@@ -428,9 +429,13 @@ enum MedicationReminderPolicy {
         schedule: MedicationScheduleValue
     ) -> [MedicationReminderRequest] {
         guard medication.isArchived == false, schedule.reminderEnabled else { return [] }
-        return schedule.weekdays.sorted().map { weekday in
+        // Pending notifications are limited, and seven weekly triggers use
+        // seven places where one daily trigger uses one.
+        let isDaily = schedule.weekdays.isSuperset(of: 1...7)
+        let weekdays: [Int?] = isDaily ? [nil] : schedule.weekdays.sorted()
+        return weekdays.map { weekday in
             MedicationReminderRequest(
-                identifier: "lifeboard.medication.\(schedule.id.uuidString).\(weekday)",
+                identifier: "lifeboard.medication.\(schedule.id.uuidString).\(weekday.map(String.init) ?? "daily")",
                 weekday: weekday,
                 hour: schedule.windowStartMinutes / 60,
                 minute: schedule.windowStartMinutes % 60
@@ -438,8 +443,9 @@ enum MedicationReminderPolicy {
         }
     }
 
+    /// Both forms, so writing one clears the other.
     static func identifiers(for scheduleID: UUID) -> [String] {
-        (1...7).map { "lifeboard.medication.\(scheduleID.uuidString).\($0)" }
+        ((1...7).map(String.init) + ["daily"]).map { "lifeboard.medication.\(scheduleID.uuidString).\($0)" }
     }
 }
 
@@ -453,21 +459,12 @@ actor MedicationReminderCoordinator {
         medication: MedicationDefinitionValue,
         schedule: MedicationScheduleValue
     ) async {
-        center.removePendingNotificationRequests(withIdentifiers: MedicationReminderPolicy.identifiers(for: schedule.id))
         let settings = await center.notificationSettings()
-        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
-        for value in MedicationReminderPolicy.requests(medication: medication, schedule: schedule) {
-            let content = TrackReminderContent.medication(value, medicationID: medication.id)
-            var components = DateComponents()
-            components.hour = value.hour
-            components.minute = value.minute
-            components.weekday = value.weekday
-            try? await center.add(.init(
-                identifier: value.identifier,
-                content: content,
-                trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-            ))
+        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else {
+            let ids = MedicationReminderPolicy.identifiers(for: schedule.id)
+            return await NotificationGate.shared.remove(owner: .medication, ids: ids)
         }
+        await MedicationScheduleReminder.replace(medication: medication, schedule: schedule, in: .shared)
     }
 }
 

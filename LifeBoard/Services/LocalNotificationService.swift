@@ -115,17 +115,17 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
 
     /// Executes cancelTaskReminder.
     public func cancelTaskReminder(taskId: UUID) {
-        center.removePendingNotificationRequests(
-            withIdentifiers: [
+        NotificationGate.shared.submitRemoval(
+            ids: [
                 taskId.uuidString,
                 "task.reminder.\(taskId.uuidString)"
             ]
         )
     }
 
-    /// Executes cancelAllReminders.
+    /// Cancels every task reminder. Other owners keep theirs.
     public func cancelAllReminders() {
-        center.removeAllPendingNotificationRequests()
+        NotificationGate.shared.submitCancelAll(owner: .tasks)
     }
 
     /// Executes send.
@@ -140,7 +140,7 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
             content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         )
-        center.add(request)
+        NotificationGate.shared.submit(request, owner: .other, immediately: true)
     }
 
     /// Executes requestPermission.
@@ -200,8 +200,8 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
         let triggerInterval = max(request.fireDate.timeIntervalSinceNow, 1)
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: triggerInterval, repeats: request.repeats)
         let notificationRequest = UNNotificationRequest(identifier: request.id, content: content, trigger: trigger)
-
-        center.add(notificationRequest) { error in
+        let isSnooze = request.id.hasPrefix("task.snooze.") // The app may be suspended right after the action.
+        NotificationGate.shared.submit(notificationRequest, owner: .init(identifier: request.id), immediately: isSnooze) { error in
             if let error {
                 logError(
                     event: "notification_schedule_failed",
@@ -227,12 +227,12 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
     /// Executes cancel.
     public func cancel(ids: [String]) {
         guard ids.isEmpty == false else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        NotificationGate.shared.submitRemoval(ids: ids)
     }
 
     /// Executes pendingRequests.
     public func pendingRequests(completion: @escaping @Sendable ([PendingNotificationRequest]) -> Void) {
-        center.getPendingNotificationRequests { requests in
+        NotificationGate.shared.pendingRequests { requests in
             let now = Date()
             let mapped = requests.map { request -> PendingNotificationRequest in
                 let persistedFireDateRaw = request.content.userInfo[LocalNotificationRequest.UserInfoKey.fireDateUnix] as? String
