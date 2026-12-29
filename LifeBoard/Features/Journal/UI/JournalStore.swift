@@ -166,7 +166,8 @@ final class JournalStore {
         isLoading = true
         defer { isLoading = false }
         do {
-            async let todayValue = repository.fetchJournalDay(containing: Date())
+            let readAt = Date()
+            async let todayValue = repository.fetchJournalDay(containing: readAt)
             async let dayValues = repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
             async let draftValue = repository.fetchJournalDraft(dayID: nil)
             let (fetchedToday, fetchedDays, fetchedDraft) = try await (todayValue, dayValues, draftValue)
@@ -201,13 +202,13 @@ final class JournalStore {
             let retainedAudioPaths = Set(
                 repairedDays.flatMap(\.media).compactMap { $0.kind == .audio ? $0.relativePath : nil }
                 + (fetchedDraft?.audioRelativePaths ?? [])
-            )
+            ).union(JournalHeldAudio.paths)
             // File cleanup enumerates the protected audio directory; it never
             // needs the main actor.
             let audioToRemove = removedAudioPaths
             Task.detached(priority: .utility) {
                 for path in audioToRemove { try? JournalAudioFiles.delete(relativePath: path) }
-                try? JournalAudioFiles.deleteOrphans(retaining: retainedAudioPaths)
+                try? JournalAudioFiles.deleteOrphans(retaining: retainedAudioPaths, readAt: readAt)
             }
             applyVisibleDays()
             if reflectionPreview != nil || section == .insights { refreshReflectionPreview() }
@@ -504,18 +505,19 @@ final class JournalStore {
         }
     }
 
-    /// Reports whether the entry reached disk. `@discardableResult` so the
-    /// existing Void call sites keep compiling untouched.
+    /// What was written, so its receipt can take it back; `nil` when the
+    /// entry did not reach disk.
     @discardableResult
-    func appendText(_ text: String, promptID: String? = nil) async -> Bool {
+    func appendText(_ text: String, promptID: String? = nil) async -> JournalTextEntry? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
+        guard !trimmed.isEmpty else { return nil }
         var day = today ?? JournalDayValue(day: Date())
-        day.blocks.append(.init(dayID: day.id, kind: .text, text: trimmed, promptID: promptID, ordinal: day.blocks.count))
+        let entry = JournalTextEntry(dayID: day.id, blockID: UUID(), createdDay: today == nil)
+        day.blocks.append(.init(id: entry.blockID, dayID: day.id, kind: .text, text: trimmed, promptID: promptID, ordinal: day.blocks.count))
         day.updatedAt = Date()
-        guard await save(day) else { return false }
+        guard await save(day) else { return nil }
         await clearDraft()
-        return true
+        return entry
     }
 
     func saveDraftText(_ text: String, promptID: String?, editPosition: Int? = nil) async {
@@ -692,19 +694,6 @@ final class JournalStore {
         return await save(day)
     }
 
-    func deleteBlock(dayID: UUID, blockID: UUID) async {
-        guard var day = allDays.first(where: { $0.id == dayID }),
-              let block = day.blocks.first(where: { $0.id == blockID }) else { return }
-        let media = block.mediaID.flatMap { id in day.media.first(where: { $0.id == id }) }
-        day.blocks.removeAll { $0.id == blockID }
-        if let media { day.media.removeAll { $0.id == media.id } }
-        for index in day.blocks.indices { day.blocks[index].ordinal = index }
-        day.updatedAt = Date()
-        if await save(day), media?.kind == .audio, let path = media?.relativePath {
-            try? JournalAudioFiles.delete(relativePath: path)
-        }
-    }
-
     func discardAudio(relativePath: String) async {
         guard var day = allDays.first(where: { day in
             day.media.contains(where: { $0.kind == .audio && $0.relativePath == relativePath })
@@ -747,23 +736,32 @@ final class JournalStore {
         await save(day)
     }
 
-    func delete(_ day: JournalDayValue) async {
+    /// Returns what was removed, for `restoreDay`. The recordings stay on disk
+    /// until the receipt ends (`JournalStoreUndo.swift`).
+    @discardableResult
+    func delete(_ day: JournalDayValue) async -> JournalDayValue? {
+        // Held before anything reloads: `load()` sweeps unreferenced audio.
+        JournalHeldAudio.hold(day.audioRelativePaths)
         do {
-            for media in day.media where media.kind == .audio {
-                if let path = media.relativePath { try? JournalAudioFiles.delete(relativePath: path) }
-            }
             try await repository.deleteJournalDay(id: day.id)
+        } catch {
+            reportProblem(String(localized: "Couldn’t delete this day.")) { [weak self] in
+                await self?.delete(day)
+            }
+            return nil
+        }
+        do {
             try await JournalIndexingService(
                 repository: repository,
                 derivedIndex: derivedIndex,
                 derivedPipeline: derivedPipeline
             ).remove(dayID: day.id)
-            await load()
         } catch {
-            reportProblem(String(localized: "Couldn’t delete this day.")) { [weak self] in
-                await self?.delete(day)
-            }
+            // The day is gone and can still be undone; `load()` rebuilds the index.
+            hasBuiltDerivedIndex = false
         }
+        await load()
+        return day
     }
 
     @discardableResult

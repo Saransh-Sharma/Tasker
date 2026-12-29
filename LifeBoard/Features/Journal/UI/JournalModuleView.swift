@@ -110,7 +110,7 @@ struct JournalModuleView: View {
                 },
                 // "New entry" marks the first block so the day reads as two
                 // sittings even when they are minutes apart.
-                onSave: { await store.appendText($0, promptID: startsNewEntry ? JournalEntryGrouping.breakMarker : currentPrompt.id) }
+                onSave: { text in await store.saveEntry(text, promptID: startsNewEntry ? JournalEntryGrouping.breakMarker : currentPrompt.id) { showReceipt($0) } }
             )
         }.sheet(isPresented: $showsMood) {
             JournalMoodDialSheet(selectedMood: $mood) { energy, reasons in
@@ -234,7 +234,14 @@ struct JournalModuleView: View {
         )
     }
 
-    private func showReceipt(_ value: JournalReceipt?) {
+    /// Whatever ends a receipt also ends its Undo, so recordings it was
+    /// holding go with it, except when Undo itself is what ends it.
+    private func showReceipt(_ value: JournalReceipt?, keepsAudio: Bool = false) {
+        if let receipt, keepsAudio == false { store.purgeHeldAudio(receipt.heldAudio) }
+        if let value {
+            let spoken = ActionReceiptPresentation.announcement(message: value.presentation.message, canUndo: true)
+            AccessibilityNotification.Announcement(spoken).post()
+        }
         withAnimation(InteractionMotion.sheetRise(reduceMotion: reduceMotion)) {
             receipt = value
         }
@@ -251,7 +258,7 @@ struct JournalModuleView: View {
                 ReceiptBar(
                     receipt.presentation,
                     undo: {
-                        showReceipt(nil)
+                        showReceipt(nil, keepsAudio: true)
                         Task { _ = await receipt.undo() }
                     },
                     destination: nil,
@@ -682,7 +689,7 @@ struct JournalModuleView: View {
 
     private func calendarLens(palette: DaypartPalette) -> some View {
         JournalCalendarLens(days: store.allDays, palette: palette, month: $calendarMonth, selectedDayID: $selectedCalendarDayID) { day in
-            journalDayCard(day, palette: palette, onDelete: { Task { await store.delete(day) } })
+            journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day) { showReceipt($0) } } })
         }
     }
 
@@ -858,7 +865,7 @@ struct JournalModuleView: View {
                     }
                 } else {
                     ForEach(store.days) { day in
-                        journalDayCard(day, palette: palette, onDelete: { Task { await store.delete(day) } })
+                        journalDayCard(day, palette: palette, onDelete: { Task { await store.deleteDay(day) { showReceipt($0) } } })
                     }
                 }
             }
@@ -896,7 +903,7 @@ struct JournalModuleView: View {
                 Task { await store.moveBlock(dayID: day.id, blockID: blockID, offset: offset) }
             },
             onDeleteBlock: { blockID in
-                Task { await store.deleteBlock(dayID: day.id, blockID: blockID) }
+                Task { await store.deleteEntry(dayID: day.id, blockID: blockID) { showReceipt($0) } }
             },
             onEditText: { blockID, text in
                 await store.updateBlockText(dayID: day.id, blockID: blockID, text: text)
@@ -1030,16 +1037,5 @@ struct JournalModuleView: View {
             }
             .padding(20)
         }
-    }
-}
-
-/// A journal receipt and the one thing its Undo does.
-private struct JournalReceipt {
-    let presentation: ActionReceiptPresentation
-    let undo: () async -> Bool
-
-    init(message: String, undo: @escaping () async -> Bool) {
-        presentation = ActionReceiptPresentation(message: message)
-        self.undo = undo
     }
 }

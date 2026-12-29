@@ -23,7 +23,6 @@ struct JournalDayCard: View {
     let onMoveBlock: (UUID, Int) -> Void
     let onDeleteBlock: (UUID) -> Void
     var onEditText: ((UUID, String) async -> Bool)? = nil
-    @State private var blockPendingDeletion: UUID?
     @State private var editingBlock: JournalBlockValue?
     var onSetAIExclusion: ((JournalAIExclusion) -> Void)?
     /// Saves the day's title (`JournalDayValue.summary`); the host receipts it.
@@ -32,7 +31,6 @@ struct JournalDayCard: View {
     var onEditTitle: ((String) async -> Bool)? = nil
     @State private var titleDraft = ""
     @FocusState private var titleIsFocused: Bool
-    @State private var confirmsDelete = false
     @State private var playback = JournalAudioPlaybackController()
     @State private var mediaRevealProgress = 0.0
     @State private var inspectedPhoto: JournalMediaValue?
@@ -66,8 +64,9 @@ struct JournalDayCard: View {
                 }
                 .accessibilityLabel(day.isStarred ? "Unstar day" : "Star day")
                 .accessibilityAddTraits(day.isStarred ? [.isSelected] : [])
-                if onDelete != nil {
-                    Button(role: .destructive) { confirmsDelete = true } label: {
+                if let onDelete {
+                    // Runs at once; the host answers with a receipt and Undo.
+                    Button(role: .destructive, action: onDelete) {
                         Image(systemName: "trash")
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
@@ -155,13 +154,13 @@ struct JournalDayCard: View {
                             .accessibilityLabel("Reasons: " + JournalMoodReasons.titles(for: reasonIDs).joined(separator: ", "))
                         } else if let text = block.text, !text.isEmpty {
                             if block.kind == .dayClose {
-                                Text("Day closed").font(.caption.weight(.semibold))
+                                Text(Self.dayCloseLine(for: block)).font(.caption.weight(.semibold))
                                     .foregroundStyle(palette.color(for: .foregroundSecondary))
                             }
                             Text(text).font(.body)
                                 .textSelection(.enabled)
-                        } else if block.kind == .dayClose, let energy = block.energy {
-                            Text("Day closed · Energy \(energy) of 5").font(.caption.weight(.semibold))
+                        } else if block.kind == .dayClose {
+                            Text(Self.dayCloseLine(for: block)).font(.caption.weight(.semibold))
                                 .foregroundStyle(palette.color(for: .foregroundSecondary))
                         }
                         if block.kind == .photo,
@@ -243,26 +242,6 @@ struct JournalDayCard: View {
                 await onEditText?(block.id, text) ?? false
             }
         }
-        .confirmationDialog(
-            "Delete this entry?",
-            isPresented: Binding(
-                get: { blockPendingDeletion != nil },
-                set: { if $0 == false { blockPendingDeletion = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Delete entry", role: .destructive) {
-                if let blockID = blockPendingDeletion { onDeleteBlock(blockID) }
-                blockPendingDeletion = nil
-            }
-            Button("Keep it", role: .cancel) { blockPendingDeletion = nil }
-        } message: {
-            Text("This can’t be undone.")
-        }
-        .confirmationDialog("Delete this day?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-            Button("Delete day", role: .destructive) { onDelete?() }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Its text, check-ins, photos, and audio will be deleted.") }
         // `journalMediaReveal` is for media that was just committed. Replaying
         // it on every appear re-developed photos from months ago each time a
         // library row scrolled back into view, which says "this just arrived"
@@ -305,6 +284,12 @@ struct JournalDayCard: View {
         case .dayClose: return String(localized: "Day closed actions")
         default: return String(localized: "Entry actions")
         }
+    }
+
+    /// "Day closed · Energy 4 of 5"; the energy part only when it was given.
+    static func dayCloseLine(for block: JournalBlockValue) -> String {
+        guard let energy = block.energy else { return String(localized: "Day closed") }
+        return String(localized: "Day closed · Energy \(energy) of 5")
     }
 
     private static func duration(_ interval: TimeInterval) -> String {
@@ -370,13 +355,10 @@ struct JournalDayCard: View {
         if day.blocks.last?.id != block.id {
             Button("Move later", systemImage: "arrow.down") { onMoveBlock(block.id, 1) }
         }
-        // Deleting a block removes the person's own words,
-        // photo or audio. Deleting a whole day already asks
-        // first; a single block was the one destructive path
-        // here that did not. `DESIGN.md`: explain consequences
-        // before a destructive action.
+        // Runs at once; the host answers with a receipt whose Undo brings the
+        // words, photo or recording back.
         Button("Delete entry", systemImage: "trash", role: .destructive) {
-            blockPendingDeletion = block.id
+            onDeleteBlock(block.id)
         }
     }
 
