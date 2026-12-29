@@ -94,6 +94,10 @@ struct LifeWeaveRevealStep: View {
 
             receipt
 
+            if model.offersStarterHabits {
+                LifeWeaveStarterHabitRow(model: model)
+            }
+
             if model.isPowerUpAvailable {
                 connections
             }

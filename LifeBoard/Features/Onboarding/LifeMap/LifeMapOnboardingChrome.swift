@@ -105,7 +105,8 @@ struct LifeMapChoiceRow: View {
 /// those, so it takes glass *without* claiming the screen's single hero slot —
 /// which stays free for the actual dominant object on each step.
 struct LifeMapBottomDock: View {
-    let primaryTitle: String
+    /// `nil` on a screen whose own choices move it on.
+    let primaryTitle: String?
     let secondaryTitle: String?
     let isPrimaryDisabled: Bool
     let clayTrigger: Int
@@ -122,13 +123,15 @@ struct LifeMapBottomDock: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier(secondaryAccessibilityID)
             }
-            Button(primaryTitle, action: onPrimary)
-                // The app's own style, applied directly. Wrapped in another
-                // style it never received `isEnabled` and drew as active.
-                .buttonStyle(.lifeBoardPrimary)
-                .frame(maxWidth: .infinity)
-                .disabled(isPrimaryDisabled)
-                .accessibilityIdentifier(primaryAccessibilityID)
+            if let primaryTitle {
+                Button(primaryTitle, action: onPrimary)
+                    // The app's own style, applied directly. Wrapped in another
+                    // style it never received `isEnabled` and drew as active.
+                    .buttonStyle(.lifeBoardPrimary)
+                    .frame(maxWidth: .infinity)
+                    .disabled(isPrimaryDisabled)
+                    .accessibilityIdentifier(primaryAccessibilityID)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity)

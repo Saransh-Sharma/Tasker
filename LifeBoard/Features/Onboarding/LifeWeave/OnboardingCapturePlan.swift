@@ -9,14 +9,20 @@ import LifeBoardDomain
 enum OnboardingCapturePlan {
     /// Reads a sentence the way the composer does, keeping in the title
     /// whatever a new workspace cannot file: `#tag`, `+project` and `@place`.
+    ///
+    /// In the evening a task without a day lands on tomorrow. It is decided
+    /// here, so the preview, the saved task, Ready and Home all say it.
     static func parse(_ text: String, now: Date = Date(), calendar: Calendar = .current) -> ParsedCapture {
         let parsed = TaskCaptureParser.parse(text, now: now, calendar: calendar)
         let unfiled = parsed.tags.map { "#\($0)" }
             + [parsed.projectName.map { "+\($0)" }, parsed.context.map { "@\($0)" }].compactMap { $0 }
+        // Asking for a reminder without a day means tonight.
+        let landing = parsed.dueDate == nil && parsed.wantsReminder != true
+            ? FirstDay.eveningLanding(now: now, calendar: calendar) : nil
         return ParsedCapture(
             cleanTitle: ([parsed.cleanTitle] + unfiled).joined(separator: " "),
-            dueDate: parsed.dueDate,
-            isAllDay: parsed.isAllDay,
+            dueDate: parsed.dueDate ?? landing,
+            isAllDay: landing != nil || parsed.isAllDay,
             matchedText: parsed.matchedText,
             duration: parsed.duration,
             repeatPattern: parsed.repeatPattern,

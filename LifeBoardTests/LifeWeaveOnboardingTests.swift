@@ -360,10 +360,10 @@ final class LifeWeaveOnboardingTests: XCTestCase {
         for option in options { XCTAssertLessThanOrEqual(words(option), 4, "option too long: \(option)") }
 
         let buttons = [
-            LifeWeaveCopy.Dock.continue, LifeWeaveCopy.Dock.pickOne, LifeWeaveCopy.Dock.save,
+            LifeWeaveCopy.Dock.continue, LifeWeaveCopy.Dock.save,
             LifeWeaveCopy.Dock.skip, LifeWeaveCopy.Dock.startMyDay, LifeWeaveCopy.Dock.pickMore(2),
-            LifeWeaveCopy.Dock.notNow
-        ]
+            LifeWeaveCopy.Dock.notNow, LifeWeaveCopy.Habit.undo
+        ] + LifeWeaveStarterHabit.allCases.map(\.title)
         for button in buttons { XCTAssertLessThanOrEqual(words(button), 3, "button too long: \(button)") }
 
         let supports = [LifeWeaveCopy.Areas.support, LifeWeaveCopy.Capture.support, LifeWeaveCopy.Hours.support]

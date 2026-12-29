@@ -147,7 +147,7 @@ struct LifeWeaveOnboardingView: View {
     private var stepContent: some View {
         Group {
             switch displayedStep {
-            case .arrival, .intent: LifeWeaveIntentStep(model: model)
+            case .arrival, .intent: LifeWeaveIntentStep(model: model, onChoose: choose)
             case .lifeAreas, .dayShape: LifeWeaveLifeAreasStep(model: model)
             case .firstCapture: LifeWeaveCaptureStep(model: model, pillNamespace: pillNamespace)
             case .reveal: LifeWeaveRevealStep(model: model, pillNamespace: pillNamespace)
@@ -178,10 +178,12 @@ struct LifeWeaveOnboardingView: View {
 
     /// One stable verb per screen. When the primary cannot act yet, it says
     /// what is missing instead of greying out a "Continue" that explains nothing.
-    private var primaryTitle: String {
+    /// The first question has none until it is answered: choosing moves on by
+    /// itself, and Continue is only for coming back to a choice already made.
+    private var primaryTitle: String? {
         switch displayedStep {
         case .arrival, .intent:
-            model.draft.intent == nil ? LifeWeaveCopy.Dock.pickOne : LifeWeaveCopy.Dock.continue
+            model.draft.intent == nil ? nil : LifeWeaveCopy.Dock.continue
         case .lifeAreas, .dayShape:
             model.lifeAreasStillNeeded > 0
                 ? LifeWeaveCopy.Dock.pickMore(model.lifeAreasStillNeeded)
@@ -216,6 +218,11 @@ struct LifeWeaveOnboardingView: View {
             return trimmedCaptureText.isEmpty && model.draft.isCaptureResolved == false
         case .reveal: return false
         }
+    }
+
+    private func choose(_ intent: LifeWeaveIntent) {
+        isMovingForward = true
+        Task { await model.chooseIntent(intent) }
     }
 
     private func goBack() {

@@ -20,7 +20,6 @@ enum LifeWeaveCopy {
 
     enum Dock {
         static let `continue` = String(localized: "Continue")
-        static let pickOne = String(localized: "Pick one")
         static let save = String(localized: "Save")
         static let skip = String(localized: "Skip")
         static let startMyDay = String(localized: "Start my day")
@@ -116,6 +115,15 @@ enum LifeWeaveCopy {
         }
     }
 
+    enum Habit {
+        static let title = String(localized: "Start a habit")
+        static let undo = String(localized: "Undo")
+        static let failed = String(localized: "Couldn’t add habit.")
+
+        static func add(_ habit: String) -> String { String(localized: "Add \(habit)") }
+        static func added(_ habit: String) -> String { String(localized: "\(habit) · Daily") }
+    }
+
     enum Hours {
         static let title = String(localized: "What are your usual hours?")
         static let support = String(localized: "LifeBoard plans inside these.")
@@ -171,18 +179,6 @@ enum LifeWeaveCopy {
         static func calendars(_ count: Int) -> String {
             count == 1 ? String(localized: "1 calendar") : String(localized: "\(count) calendars")
         }
-    }
-
-    enum EvaData {
-        static let title = String(localized: "How Eva uses your data")
-        static let bullets: [String] = [
-            String(localized: "Eva stays off until you turn it on."),
-            String(localized: "It uses your tasks, plans, and life areas."),
-            String(localized: "Journal, Health, life moments, and memory start on."),
-            String(localized: "Turn any of them off before you connect."),
-            String(localized: "Requests pass through LifeBoard to OpenAI.")
-        ]
-        static let manage = String(localized: "Change this anytime in Settings › Eva.")
     }
 
     enum Failure {

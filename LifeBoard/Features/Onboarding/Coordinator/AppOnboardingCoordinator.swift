@@ -108,7 +108,9 @@ final class AppOnboardingCoordinator: NSObject {
 
     /// The v6 journey. Same commit path, same power-up services, same merge-mode
     /// preseed — only the questions and the map differ.
-    lazy var lifeWeaveModel: LifeWeaveOnboardingModel = {
+    lazy var lifeWeaveModel: LifeWeaveOnboardingModel = makeLifeWeaveModel()
+
+    private func makeLifeWeaveModel() -> LifeWeaveOnboardingModel {
         LifeWeaveOnboardingModel(
             stateStore: stateStore,
             commitCoordinator: commitCoordinator,
@@ -120,9 +122,21 @@ final class AppOnboardingCoordinator: NSObject {
             powerUps: Self.makePowerUpDependencies(
                 calendarService: presentationDependencyContainer.coordinator.calendarIntegrationService,
                 appManager: evaAppManager
+            ),
+            habitWriter: LifeWeaveHabitWriter(
+                create: { [presentationDependencyContainer] request in
+                    _ = try await presentationDependencyContainer.coordinator.createHabit.executeAsync(request: request)
+                },
+                delete: { [presentationDependencyContainer] id in
+                    try await withCheckedThrowingContinuation { continuation in
+                        presentationDependencyContainer.coordinator.deleteHabit.execute(id: id) { result in
+                            continuation.resume(with: result)
+                        }
+                    }
+                }
             )
         )
-    }()
+    }
 
     /// The real services behind the power-up chain.
     ///

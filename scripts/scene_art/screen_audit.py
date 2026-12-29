@@ -10,7 +10,7 @@ def cases(file):
     return re.findall(r'^\s*case (\w+)', text, re.MULTILINE)
 routes=cases(root/'Foundation/Navigation/AppRouter.swift')
 settings=cases(features/'Settings/SettingsRootView+DetailRoute.swift')
-assert len(routes)==39 and len(settings)==13,(len(routes),len(settings))
+assert len(routes)==39 and len(settings)==22,(len(routes),len(settings))
 presentations=[]
 for src in sorted(features.rglob('*.swift')):
     for n,line in enumerate(src.read_text().splitlines(),1):
