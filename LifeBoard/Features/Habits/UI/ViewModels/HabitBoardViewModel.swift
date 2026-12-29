@@ -23,7 +23,8 @@ public final class HabitBoardViewModel: ObservableObject {
     @Published public private(set) var todayAmounts: [UUID: Double] = [:]
     /// Habits being logged right now, so a second tap cannot double-log.
     @Published public private(set) var loggingHabitIDs: Set<UUID> = []
-    private var hasLoadedOnce = false
+    /// Until then the board is loading, not empty.
+    private(set) var hasLoadedOnce = false
     private var hasLoadedGraph = false
     private let graphSpan = 182
     private var latestHistoryByHabitID: [UUID: [HabitDayMark]] = [:]
@@ -204,7 +205,6 @@ public final class HabitBoardViewModel: ObservableObject {
 
     public func loadIfNeeded() {
         guard hasLoadedOnce == false else { return }
-        hasLoadedOnce = true
         refresh()
     }
 
@@ -213,6 +213,7 @@ public final class HabitBoardViewModel: ObservableObject {
     }
 
     public func refresh() {
+        hasLoadedOnce = true
         refreshGeneration += 1
         let generation = refreshGeneration
         isLoading = true

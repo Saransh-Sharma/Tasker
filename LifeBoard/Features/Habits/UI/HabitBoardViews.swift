@@ -664,7 +664,7 @@ struct HabitBoardScreen: View {
                 .fill(Color.lifeboard.strokeHairline.opacity(0.16))
                 .frame(height: 1)
 
-            if viewModel.isLoading && viewModel.boardRows.isEmpty {
+            if (viewModel.isLoading || viewModel.hasLoadedOnce == false) && viewModel.boardRows.isEmpty {
                 boardLoadingState
             } else if let errorMessage = viewModel.errorMessage, viewModel.boardRows.isEmpty {
                 boardErrorState(message: errorMessage)

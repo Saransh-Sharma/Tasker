@@ -347,6 +347,8 @@ public final class CompositionRoot: @unchecked Sendable {
                             coordinator.recomputeHabitStreaks.execute(referenceDate: Date()) { continuation.resume(with: $0) }
                         }
                         defaultsWriter.set(true, forKey: HabitRuntimeBootstrapRepair.repairKey)
+                        // Screens already open are showing the old numbers.
+                        TaskNotificationDispatcher.postOnMain(name: .homeHabitMutation, object: nil)
                     } catch {
                         // Not marked done, so the next launch tries again.
                         logWarning(
