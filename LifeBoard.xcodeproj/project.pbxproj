@@ -722,6 +722,7 @@
 		A3100000000000000000AAF3 /* DurableReceiptModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAF2 /* DurableReceiptModifier.swift */; };
 		A3100000000000000000AAF5 /* DurableReceiptStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAF4 /* DurableReceiptStore.swift */; };
 		A3100000000000000000AAF7 /* JournalDurableReceipts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAF6 /* JournalDurableReceipts.swift */; };
+		A3100000000000000000AAFB /* RowFact.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAFA /* RowFact.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -893,6 +894,7 @@
 		A3100000000000000000AAED /* EvaActivityLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAEC /* EvaActivityLogTests.swift */; };
 		A3100000000000000000AAEF /* EvaHealthSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAEE /* EvaHealthSummaryTests.swift */; };
 		A3100000000000000000AAF9 /* DurableReceiptStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAF8 /* DurableReceiptStoreTests.swift */; };
+		A3100000000000000000AAFD /* TaskFactLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAFC /* TaskFactLineTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2186,6 +2188,7 @@
 		A3100000000000000000AAF2 /* DurableReceiptModifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DurableReceiptModifier.swift; path = LifeBoard/Foundation/Receipts/DurableReceiptModifier.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAF4 /* DurableReceiptStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DurableReceiptStore.swift; path = LifeBoard/Foundation/Receipts/DurableReceiptStore.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAF6 /* JournalDurableReceipts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = JournalDurableReceipts.swift; path = LifeBoard/Foundation/Receipts/JournalDurableReceipts.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAFA /* RowFact.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RowFact.swift; path = LifeBoard/Foundation/Design/RowFact.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2357,6 +2360,7 @@
 		A3100000000000000000AAEC /* EvaActivityLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaActivityLogTests.swift; path = LifeBoardTests/EvaActivityLogTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAEE /* EvaHealthSummaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaHealthSummaryTests.swift; path = LifeBoardTests/EvaHealthSummaryTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAF8 /* DurableReceiptStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DurableReceiptStoreTests.swift; path = LifeBoardTests/DurableReceiptStoreTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAFC /* TaskFactLineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskFactLineTests.swift; path = LifeBoardTests/TaskFactLineTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4309,6 +4313,7 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AAFA /* RowFact.swift */,
 				A3100000000000000000AAF6 /* JournalDurableReceipts.swift */,
 				A3100000000000000000AAF4 /* DurableReceiptStore.swift */,
 				A3100000000000000000AAF2 /* DurableReceiptModifier.swift */,
@@ -4461,6 +4466,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AAFC /* TaskFactLineTests.swift */,
 				A3100000000000000000AAF8 /* DurableReceiptStoreTests.swift */,
 				A3100000000000000000AAEE /* EvaHealthSummaryTests.swift */,
 				A3100000000000000000AAEC /* EvaActivityLogTests.swift */,
@@ -6576,6 +6582,7 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AAFB /* RowFact.swift in Sources */,
 		A3100000000000000000AAF7 /* JournalDurableReceipts.swift in Sources */,
 		A3100000000000000000AAF5 /* DurableReceiptStore.swift in Sources */,
 		A3100000000000000000AAF3 /* DurableReceiptModifier.swift in Sources */,
@@ -6937,6 +6944,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AAFD /* TaskFactLineTests.swift in Sources */,
 				A3100000000000000000AAF9 /* DurableReceiptStoreTests.swift in Sources */,
 				A3100000000000000000AAEF /* EvaHealthSummaryTests.swift in Sources */,
 				A3100000000000000000AAED /* EvaActivityLogTests.swift in Sources */,

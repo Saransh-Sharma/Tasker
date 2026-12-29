@@ -15,6 +15,8 @@ struct HomeTasksCardContent<DateControls: View>: View {
     let refreshFailure: String?
     let palette: DaypartPalette
     let dateControls: DateControls
+    /// What the row facts are measured from; samples pass their own date.
+    var now: Date = Date()
     var taskWidgetAnimation: Animation? = nil
     /// A failed mutation from the adapter; shown under the rows.
     var mutationError: String? = nil
@@ -167,11 +169,21 @@ struct HomeTasksCardContent<DateControls: View>: View {
                             .foregroundStyle(palette.color(for: .foregroundSecondary))
                             .accessibilityLabel("Must do")
                     }
-                    Text(task.title)
-                        .font(.subheadline.weight(.medium))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .homeCardEvidence("tasks.text.\(task.id.uuidString)", role: "text", copy: task.title, typography: .init(role: "subheadline", points: 15, weight: "medium"))
+                    // The button reads its texts in order, so the fact is
+                    // part of the row's VoiceOver label.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(task.title)
+                            .font(.subheadline.weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .homeCardEvidence("tasks.text.\(task.id.uuidString)", role: "text", copy: task.title, typography: .init(role: "subheadline", points: 15, weight: "medium"))
+                        if let fact = fact(for: task) {
+                            Text(fact)
+                                .lifeboardFont(.meta)
+                                .foregroundStyle(palette.color(for: .foregroundSecondary))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.color(for: .foregroundSecondary))
@@ -186,6 +198,16 @@ struct HomeTasksCardContent<DateControls: View>: View {
         }
         .frame(maxWidth: .infinity, minHeight: 44)
         .homeCardEvidence("tasks.row.\(task.id.uuidString)", role: "row")
+    }
+
+    private func fact(for task: PlanningTaskSummary) -> String? {
+        RowFact.text(
+            start: task.scheduledStartAt,
+            planned: task.metadata.planningDay?.startDate(),
+            due: task.dueDate,
+            duration: task.estimatedDuration,
+            now: now
+        )
     }
 
     private var addButton: some View {

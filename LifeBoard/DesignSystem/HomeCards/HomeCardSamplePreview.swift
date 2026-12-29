@@ -52,7 +52,7 @@ struct HomeCardSamplePreview: View {
                     isLoading: false, hasPlanningRepository: true,
                     collapsedLimit: HomeCardPresentationStyle(kind: .tasks, preset: effectivePreset).rowLimit(),
                     isExpanded: false, allowsCompletion: true, completedTask: nil, refreshFailure: nil,
-                    palette: palette, dateControls: EmptyView()
+                    palette: palette, dateControls: EmptyView(), now: HomeCardPreviewFixtures.date
                 )
                 .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .journal {
