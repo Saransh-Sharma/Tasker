@@ -60,6 +60,10 @@ extension LifeWeaveDraft {
         didWriteEvaProfile = committed.didWriteEvaProfile
         // A journal entry that could not be written is kept as a task, and the
         // receipt has to say so.
-        if let kind = committed.stagedCapture?.kind { stagedCapture?.kind = kind }
+        // That task holds the words alone, so the unused day and time go too.
+        if let kind = committed.stagedCapture?.kind {
+            if stagedCapture?.kind != .task, kind == .task { stagedCapture?.parsed = nil }
+            stagedCapture?.kind = kind
+        }
     }
 }

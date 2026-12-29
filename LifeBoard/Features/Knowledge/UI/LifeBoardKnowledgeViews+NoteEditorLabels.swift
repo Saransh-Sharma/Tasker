@@ -4,18 +4,6 @@ import LifeBoardUI
 import SwiftUI
 
 extension KnowledgeNoteEditor {
-    func commandButton(
-        _ label: String,
-        symbol: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .minimumHitTarget()
-        }
-        .accessibilityLabel(label)
-    }
-
     func aiProposalLines(_ value: String) -> [String] {
         value
             .split(whereSeparator: \.isNewline)

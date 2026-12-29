@@ -34,6 +34,20 @@ enum OnboardingCapturePlan {
             .map(\.label)
     }
 
+    /// The title the capture was saved with.
+    nonisolated static func savedTitle(for capture: LifeMapStagedCapture) -> String {
+        guard capture.kind == .task, let title = capture.parsed?.cleanTitle, title.isEmpty == false else {
+            return capture.text
+        }
+        return title
+    }
+
+    /// "Fri 3:00 PM", or `nil` for a journal entry or a task without a day.
+    nonisolated static func when(for capture: LifeMapStagedCapture, now: Date = Date(), calendar: Calendar = .current) -> String? {
+        guard capture.kind == .task, let parsed = capture.parsed, let date = parsed.dueDate else { return nil }
+        return InterpretationChip.whenLabel(date, isAllDay: parsed.isAllDay, now: now, calendar: calendar)
+    }
+
     /// The task as previewed. A time becomes a scheduled start on that day, a
     /// day alone is planned for the day, and a reminder is set only when the
     /// text asked for one.

@@ -1094,6 +1094,7 @@
 		A3100000000000000000AC8F /* EvaReplyRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC8E /* EvaReplyRulesTests.swift */; };
 		A3100000000000000000AC91 /* EvaReturnTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC90 /* EvaReturnTests.swift */; };
 		A3100000000000000000AC93 /* EvaWriteClaimDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */; };
+		A3100000000000000000AC95 /* NoteEditorWidthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC94 /* NoteEditorWidthTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2757,6 +2758,7 @@
 		A3100000000000000000AC8E /* EvaReplyRulesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReplyRulesTests.swift; path = LifeBoardTests/EvaReplyRulesTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC90 /* EvaReturnTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaReturnTests.swift; path = LifeBoardTests/EvaReturnTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaWriteClaimDetectorTests.swift; path = LifeBoardTests/EvaWriteClaimDetectorTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC94 /* NoteEditorWidthTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NoteEditorWidthTests.swift; path = LifeBoardTests/NoteEditorWidthTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4970,6 +4972,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AC94 /* NoteEditorWidthTests.swift */,
 				A3100000000000000000AC92 /* EvaWriteClaimDetectorTests.swift */,
 				A3100000000000000000AC90 /* EvaReturnTests.swift */,
 				A3100000000000000000AC8E /* EvaReplyRulesTests.swift */,
@@ -7645,6 +7648,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AC95 /* NoteEditorWidthTests.swift in Sources */,
 				A3100000000000000000AC93 /* EvaWriteClaimDetectorTests.swift in Sources */,
 				A3100000000000000000AC91 /* EvaReturnTests.swift in Sources */,
 				A3100000000000000000AC8F /* EvaReplyRulesTests.swift in Sources */,

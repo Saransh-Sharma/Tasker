@@ -123,7 +123,9 @@ struct LifeMapBottomDock: View {
                     .accessibilityIdentifier(secondaryAccessibilityID)
             }
             Button(primaryTitle, action: onPrimary)
-                .buttonStyle(LifeMapPrimaryButtonStyle())
+                // The app's own style, applied directly. Wrapped in another
+                // style it never received `isEnabled` and drew as active.
+                .buttonStyle(.lifeBoardPrimary)
                 .frame(maxWidth: .infinity)
                 .disabled(isPrimaryDisabled)
                 .accessibilityIdentifier(primaryAccessibilityID)
@@ -142,22 +144,6 @@ struct LifeMapPressButtonStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.975 : 1)
             .lifeBoardMotion(.press, value: configuration.isPressed)
-    }
-}
-
-/// Onboarding's primary action, which is the app's primary action.
-///
-/// This drew a flat `Capsule` fill — the same defect the canonical
-/// `PrimaryActionStyle` had: the most important control on the screen was the
-/// flattest object on it, in a system whose premise is tactile material. It was
-/// also 52pt tall against the contract's 48 and faded to `.opacity(0.45)` when
-/// disabled, which drags the label under the contrast floor.
-///
-/// It delegates now, so onboarding's CTA and the rest of the app's are the same
-/// object rather than two things that happen to look similar.
-struct LifeMapPrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        PrimaryActionStyle().makeBody(configuration: configuration)
     }
 }
 

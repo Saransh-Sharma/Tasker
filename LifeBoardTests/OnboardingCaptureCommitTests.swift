@@ -82,6 +82,22 @@ final class OnboardingCaptureCommitTests: XCTestCase {
         )
     }
 
+    /// Ready names the task that was saved, not the sentence that was typed.
+    func testReadyShowsTheSavedTitleAndTime() throws {
+        let text = "Send the launch handoff Friday 3pm"
+        let parsed = OnboardingCapturePlan.parse(text)
+        let when = InterpretationChip.whenLabel(
+            try XCTUnwrap(parsed.dueDate), isAllDay: false, now: Date(), calendar: .current
+        )
+        var draft = makeDraft(LifeMapStagedCapture(text: text, isReviewed: true, parsed: parsed))
+        XCTAssertEqual(LifeWeaveRevealCopy.receipt(for: draft).first, "Send the launch handoff · \(when)")
+
+        draft.stagedCapture?.kind = .journal
+        XCTAssertEqual(
+            LifeWeaveRevealCopy.receipt(for: draft).first, "\(text) · \(LifeWeaveCopy.Capture.journal)"
+        )
+    }
+
     func testADayAloneIsPlannedWithoutATime() throws {
         let now = try date(1, 9)
         let request = OnboardingCapturePlan.task(
@@ -140,7 +156,9 @@ final class OnboardingCaptureCommitTests: XCTestCase {
 
     func testFailedJournalWriteKeepsTheText() async throws {
         let text = "Lunch with Sam on Friday 3pm ran long"
-        let capture = LifeMapStagedCapture(text: text, kind: .journal, isReviewed: true)
+        let capture = LifeMapStagedCapture(
+            text: text, kind: .journal, isReviewed: true, parsed: OnboardingCapturePlan.parse(text)
+        )
         var created: [CreateTaskDefinitionRequest] = []
         let coordinator = makeCoordinator(
             createTask: { created.append($0) },

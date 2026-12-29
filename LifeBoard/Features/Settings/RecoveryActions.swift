@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// What the Recovery screen can really do. A recovery with no operation here
 /// gets no button.
@@ -97,8 +98,8 @@ enum SearchRecovery {
         async let notes = notesState()
         let (journalIndex, notesIndex) = await (journal, notes)
         return RecoveryStatusService.live(
-            journalIndexState: { journalIndex },
-            notesIndexState: { notesIndex }
+            journalIndexState: { isForced(.rebuildJournalIndex) ? .needsRebuild : journalIndex },
+            notesIndexState: { isForced(.rebuildNotesIndex) ? .needsRebuild : notesIndex }
         ).status()
     }
 
@@ -110,6 +111,7 @@ enum SearchRecovery {
         } else {
             try await LocalJournalDerivedIndexRepository().rebuild(entries: entries)
         }
+        clearForced(.rebuildJournalIndex)
         return searchable(entries).count
     }
 
@@ -122,7 +124,35 @@ enum SearchRecovery {
             repository: repository,
             searchIndex: LocalKnowledgeSearchIndex()
         ).rebuild(notes)
+        clearForced(.rebuildNotesIndex)
         return notes.count
+    }
+
+    // MARK: Testing
+
+    /// Debug builds launched with this show both rebuild buttons until each
+    /// has run once. The rebuild itself is the real one.
+    static let forceArgument = "-LIFEBOARD_TEST_FORCE_SEARCH_REBUILD"
+
+    #if DEBUG
+    private static let forced = OSAllocatedUnfairLock<Set<RecoveryStatus.Recovery>>(
+        initialState: ProcessInfo.processInfo.arguments.contains(forceArgument)
+            ? [.rebuildJournalIndex, .rebuildNotesIndex] : []
+    )
+    #endif
+
+    private static func isForced(_ recovery: RecoveryStatus.Recovery) -> Bool {
+        #if DEBUG
+        forced.withLock { $0.contains(recovery) }
+        #else
+        false
+        #endif
+    }
+
+    private static func clearForced(_ recovery: RecoveryStatus.Recovery) {
+        #if DEBUG
+        forced.withLock { _ = $0.remove(recovery) }
+        #endif
     }
 
     // MARK: State
