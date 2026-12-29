@@ -120,6 +120,7 @@ extension MessageView {
                 isUndoingEvaRun = false
                 switch result {
                 case .success:
+                    EvaAppliedRunHistoryStore.shared.markUndone(runID: runID)
                     Haptic.decline.play()
                     appliedEvaRunIDs.remove(runID)
                     if let payloadRunID {

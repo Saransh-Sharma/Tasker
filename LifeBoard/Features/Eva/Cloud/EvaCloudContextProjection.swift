@@ -43,7 +43,7 @@ enum EvaCloudContextProjection {
         for rawEvent in evidence.events.prefix(24) {
             let event = EvaEvidenceExclusionStore.applying(to: rawEvent)
             guard event.authorization == .authorized && event.allowedDestinations.contains(.eva) else { continue }
-            guard let category = category(for: event.domain, grants: grants) else { continue }
+            guard let category = category(for: event.domain, grants: grants), category != .health else { continue }
             let isRedacted = event.redaction == .sensitiveSummary
             let display = event.evidence.first?.display
             values[category, default: []].append(EvaEvidenceEventPayload(
@@ -57,6 +57,16 @@ enum EvaCloudContextProjection {
             ))
         }
         return [EvaCloudContextSection.Category.journal, .health, .lifeMoments].compactMap { category in
+            if category == .health {
+                // Days instead of records, from the same capped records as before.
+                let isHealth = { (event: NormalizedLifeEvent) in
+                    Self.category(for: event.domain, grants: grants) == .health
+                }
+                return EvaHealthDailySummary.section(
+                    from: evidence.events.prefix(24).filter(isHealth),
+                    leftOut: evidence.events.dropFirst(24).filter(isHealth)
+                )
+            }
             guard let events = values[category] else { return nil }
             return EvaContextSectionFactory.evidence(category: category, events: events)
         }
