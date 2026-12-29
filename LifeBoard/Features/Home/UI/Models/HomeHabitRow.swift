@@ -43,6 +43,9 @@ public struct HomeHabitRow: Equatable, Identifiable, Sendable {
     public let helperText: String?
     /// The day an "every N days" schedule counts from.
     public let scheduleAnchor: Date?
+    /// "3 a week": a quiet day is then never a day not done.
+    public let periodGoal: HabitPeriodGoal?
+    public let createdAt: Date?
 
     public init(
         habitID: UUID,
@@ -67,7 +70,9 @@ public struct HomeHabitRow: Equatable, Identifiable, Sendable {
         boardCellsExpanded: [HabitBoardCell] = [],
         riskState: HabitRiskState = .stable,
         helperText: String? = nil,
-        scheduleAnchor: Date? = nil
+        scheduleAnchor: Date? = nil,
+        periodGoal: HabitPeriodGoal? = nil,
+        createdAt: Date? = nil
     ) {
         self.habitID = habitID
         self.occurrenceID = occurrenceID
@@ -92,6 +97,8 @@ public struct HomeHabitRow: Equatable, Identifiable, Sendable {
         self.riskState = riskState
         self.helperText = helperText
         self.scheduleAnchor = scheduleAnchor
+        self.periodGoal = periodGoal
+        self.createdAt = createdAt
     }
 
     public var id: String {

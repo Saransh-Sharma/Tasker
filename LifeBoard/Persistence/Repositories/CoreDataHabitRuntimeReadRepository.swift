@@ -656,7 +656,9 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                 calendar: .current
             ),
             last14Days: last14Days,
-            scheduleAnchor: scheduleAnchor
+            scheduleAnchor: scheduleAnchor,
+            createdAt: habit.createdAt,
+            targetConfig: habit.targetConfig
         )
     }
 

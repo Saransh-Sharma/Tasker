@@ -397,17 +397,16 @@ public struct HabitBoardRowPresentation: Equatable, Hashable, Identifiable {
 public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let habitID: UUID
     public let occurrenceID: UUID?
-    public var title: String
+    public var title, lifeAreaName: String
     public var kind: HabitKind
     public var trackingMode: HabitTrackingMode
     public var lifeAreaID: UUID
-    public var lifeAreaName: String
     public var projectID: UUID?
-    public var projectName: String?
+    public var projectName, colorHex: String?
     public var icon: HabitIconMetadata?
-    public var colorHex: String?
     public var cadence: HabitCadenceDraft
-    public var dueAt, scheduleAnchor: Date?
+    public var dueAt, scheduleAnchor, createdAt: Date?
+    public var targetConfig: HabitTargetConfig?
     public var state: OccurrenceState
     public var currentStreak, bestStreak: Int
     public var riskState: HabitRiskState
@@ -433,7 +432,8 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
         currentStreak: Int = 0,
         bestStreak: Int = 0,
         riskState: HabitRiskState = .stable,
-        last14Days: [HabitDayMark] = [], scheduleAnchor: Date? = nil
+        last14Days: [HabitDayMark] = [], scheduleAnchor: Date? = nil,
+        createdAt: Date? = nil, targetConfig: HabitTargetConfig? = nil
     ) {
         self.habitID = habitID
         self.occurrenceID = occurrenceID
@@ -454,6 +454,8 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
         self.riskState = riskState
         self.last14Days = last14Days
         self.scheduleAnchor = scheduleAnchor
+        self.createdAt = createdAt
+        self.targetConfig = targetConfig
     }
 }
 
@@ -476,9 +478,8 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
     public let lifeAreaID: UUID?
     public let lifeAreaName: String
     public let projectID: UUID?
-    public let projectName: String?
     public let icon: HabitIconMetadata?
-    public let colorHex: String?
+    public let projectName, colorHex, notes: String?
     public let isPaused, isArchived: Bool
     public let currentStreak, bestStreak: Int
     public let last14Days: [HabitDayMark]
@@ -486,7 +487,6 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
     /// The day an "every N days" schedule counts from.
     public let scheduleAnchor, createdAt: Date?
     public let reminderWindowStart, reminderWindowEnd: String?
-    public let notes: String?
     public let targetConfig: HabitTargetConfig?
 
     public var id: UUID { habitID }

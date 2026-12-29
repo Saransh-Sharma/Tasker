@@ -102,6 +102,7 @@ struct HabitBoardStripView: View {
 struct HabitHistoryStripView: View {
     let marks: [HabitDayMark]
     let cadence: HabitCadenceDraft
+    var periodGoal: HabitPeriodGoal?
     var scheduleAnchor: Date?
     var createdAt: Date?
     let family: HabitColorFamily
@@ -112,6 +113,7 @@ struct HabitHistoryStripView: View {
             cadence: cadence,
             referenceDate: marks.last?.date ?? Date(),
             dayCount: max(marks.count, 14),
+            periodGoal: periodGoal,
             scheduleAnchor: scheduleAnchor,
             createdAt: createdAt
         )

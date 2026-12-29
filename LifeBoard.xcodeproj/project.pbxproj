@@ -915,6 +915,7 @@
 		A3100000000000000000AB21 /* HabitResetAmountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB20 /* HabitResetAmountTests.swift */; };
 		A3100000000000000000AB23 /* HabitWatchLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB22 /* HabitWatchLogTests.swift */; };
 		A3100000000000000000AB25 /* HabitLoggingTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB24 /* HabitLoggingTestSupport.swift */; };
+		A3100000000000000000AB27 /* HabitGoalPropagationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB26 /* HabitGoalPropagationTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2401,6 +2402,7 @@
 		A3100000000000000000AB20 /* HabitResetAmountTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitResetAmountTests.swift; path = LifeBoardTests/HabitResetAmountTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB22 /* HabitWatchLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitWatchLogTests.swift; path = LifeBoardTests/HabitWatchLogTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB24 /* HabitLoggingTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitLoggingTestSupport.swift; path = LifeBoardTests/TestSupport/HabitLoggingTestSupport.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB26 /* HabitGoalPropagationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitGoalPropagationTests.swift; path = LifeBoardTests/HabitGoalPropagationTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4516,6 +4518,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AB26 /* HabitGoalPropagationTests.swift */,
 				A3100000000000000000AB24 /* HabitLoggingTestSupport.swift */,
 				A3100000000000000000AB22 /* HabitWatchLogTests.swift */,
 				A3100000000000000000AB20 /* HabitResetAmountTests.swift */,
@@ -7014,6 +7017,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AB27 /* HabitGoalPropagationTests.swift in Sources */,
 				A3100000000000000000AB25 /* HabitLoggingTestSupport.swift in Sources */,
 				A3100000000000000000AB23 /* HabitWatchLogTests.swift in Sources */,
 				A3100000000000000000AB21 /* HabitResetAmountTests.swift in Sources */,

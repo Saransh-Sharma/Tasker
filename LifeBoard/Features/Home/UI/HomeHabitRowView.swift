@@ -488,7 +488,9 @@ struct HomeHabitRowView: View {
                 referenceDate: row.dueAt ?? Date(),
                 dayCount: 7,
                 currentStreak: row.currentStreak,
-                scheduleAnchor: row.scheduleAnchor
+                periodGoal: row.periodGoal,
+                scheduleAnchor: row.scheduleAnchor,
+                createdAt: row.createdAt
             )
         }
         return row.boardCellsCompact

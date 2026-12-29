@@ -136,20 +136,18 @@ public final class BuildHabitHomeProjectionUseCase: @unchecked Sendable {
         summary: HabitOccurrenceSummary,
         date: Date
     ) -> HomeHabitRow {
-        let compactCells = HabitBoardPresentationBuilder.buildCells(
-            marks: summary.last14Days,
-            cadence: summary.cadence,
-            referenceDate: date,
-            dayCount: 7,
-            scheduleAnchor: summary.scheduleAnchor
-        )
-        let expandedCells = HabitBoardPresentationBuilder.buildCells(
-            marks: summary.last14Days,
-            cadence: summary.cadence,
-            referenceDate: date,
-            dayCount: 30,
-            scheduleAnchor: summary.scheduleAnchor
-        )
+        let periodGoal = HabitPeriodGoal(summary.targetConfig)
+        func cells(dayCount: Int) -> [HabitBoardCell] {
+            HabitBoardPresentationBuilder.buildCells(
+                marks: summary.last14Days,
+                cadence: summary.cadence,
+                referenceDate: date,
+                dayCount: dayCount,
+                periodGoal: periodGoal,
+                scheduleAnchor: summary.scheduleAnchor,
+                createdAt: summary.createdAt
+            )
+        }
         let rowState = HabitRuntimeSupport.homeState(for: summary, on: date)
         let calendar = Calendar.current
         let todayMark = summary.last14Days.first { mark in
@@ -175,11 +173,13 @@ public final class BuildHabitHomeProjectionUseCase: @unchecked Sendable {
             currentStreak: summary.currentStreak,
             bestStreak: summary.bestStreak,
             last14Days: summary.last14Days,
-            boardCellsCompact: compactCells,
-            boardCellsExpanded: expandedCells,
+            boardCellsCompact: cells(dayCount: 7),
+            boardCellsExpanded: cells(dayCount: 30),
             riskState: riskState,
             helperText: nil,
-            scheduleAnchor: summary.scheduleAnchor
+            scheduleAnchor: summary.scheduleAnchor,
+            periodGoal: periodGoal,
+            createdAt: summary.createdAt
         )
     }
 }
