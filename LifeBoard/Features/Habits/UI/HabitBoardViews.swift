@@ -103,6 +103,7 @@ struct HabitHistoryStripView: View {
     let marks: [HabitDayMark]
     let cadence: HabitCadenceDraft
     var scheduleAnchor: Date?
+    var createdAt: Date?
     let family: HabitColorFamily
 
     private var boardCells: [HabitBoardCell] {
@@ -111,7 +112,8 @@ struct HabitHistoryStripView: View {
             cadence: cadence,
             referenceDate: marks.last?.date ?? Date(),
             dayCount: max(marks.count, 14),
-            scheduleAnchor: scheduleAnchor
+            scheduleAnchor: scheduleAnchor,
+            createdAt: createdAt
         )
     }
 
@@ -803,7 +805,9 @@ private struct HabitBoardMatrixRowView: View {
         case .todayPending:
             return String(localized: "Due today")
         case .future:
-            return String(localized: "Future day")
+            return cell.date < Calendar.current.startOfDay(for: Date())
+                ? String(localized: "Not started yet")
+                : String(localized: "Future day")
         case .bridge(_, let source):
             return source.accessibilityText
         }
@@ -1529,7 +1533,7 @@ private struct HabitBoardScoreHeader: View {
             .frame(width: 52, height: 52)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("This week")
+                Text(score.title)
                     .font(.lifeboard(.bodyStrong))
                     .foregroundStyle(Color.lifeboard.textPrimary)
                 Text(score.text)

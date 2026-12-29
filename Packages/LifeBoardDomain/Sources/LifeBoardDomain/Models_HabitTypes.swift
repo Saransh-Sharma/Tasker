@@ -480,12 +480,11 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
     public let icon: HabitIconMetadata?
     public let colorHex: String?
     public let isPaused, isArchived: Bool
-    public let currentStreak: Int
-    public let bestStreak: Int
+    public let currentStreak, bestStreak: Int
     public let last14Days: [HabitDayMark]
     public let nextDueAt, lastCompletedAt: Date?
     /// The day an "every N days" schedule counts from.
-    public let scheduleAnchor: Date?
+    public let scheduleAnchor, createdAt: Date?
     public let reminderWindowStart, reminderWindowEnd: String?
     public let notes: String?
     public let targetConfig: HabitTargetConfig?
@@ -514,7 +513,7 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
         reminderWindowStart: String? = nil,
         reminderWindowEnd: String? = nil,
         notes: String? = nil,
-        targetConfig: HabitTargetConfig? = nil, scheduleAnchor: Date? = nil
+        targetConfig: HabitTargetConfig? = nil, scheduleAnchor: Date? = nil, createdAt: Date? = nil
     ) {
         self.habitID = habitID
         self.title = title
@@ -539,6 +538,7 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
         self.notes = notes
         self.targetConfig = targetConfig
         self.scheduleAnchor = scheduleAnchor
+        self.createdAt = createdAt
     }
 }
 

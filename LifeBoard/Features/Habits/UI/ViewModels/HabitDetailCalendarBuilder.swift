@@ -225,7 +225,9 @@ enum HabitDetailCalendarBuilder {
         case .lapsed:
             return row.kind == .negative ? String(localized: "Slip") : String(localized: "Not done")
         case .notScheduled:
-            return String(localized: "Not scheduled")
+            return isBeforeHabit(cell.date, row: row, calendar: .current)
+                ? String(localized: "Not started yet")
+                : String(localized: "Not scheduled")
         case .future:
             return String(localized: "Future day")
         }
@@ -306,11 +308,17 @@ enum HabitDetailCalendarBuilder {
         return scheduled ? .empty : .notScheduled
     }
 
+    private static func isBeforeHabit(_ date: Date, row: HabitLibraryRow, calendar: Calendar) -> Bool {
+        guard let createdAt = row.createdAt else { return false }
+        return date < calendar.startOfDay(for: createdAt)
+    }
+
     private static func occurs(
         on date: Date,
         row: HabitLibraryRow,
         calendar: Calendar
     ) -> Bool {
+        if isBeforeHabit(date, row: row, calendar: calendar) { return false }
         if row.trackingMode == .lapseOnly, case .weekly(let daysOfWeek, _, _) = row.cadence, daysOfWeek.isEmpty {
             return true
         }

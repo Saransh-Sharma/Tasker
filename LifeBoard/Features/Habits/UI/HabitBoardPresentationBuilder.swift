@@ -27,6 +27,8 @@ enum HabitBoardPresentationBuilder {
         }
     }
 
+    /// Days before `createdAt` are drawn like days still to come: the habit was
+    /// not there to be done. A day logged back then still shows.
     static func buildCells(
         marks: [HabitDayMark],
         cadence: HabitCadenceDraft,
@@ -35,6 +37,7 @@ enum HabitBoardPresentationBuilder {
         currentStreak: Int = 0,
         periodGoal: HabitPeriodGoal? = nil,
         scheduleAnchor: Date? = nil,
+        createdAt: Date? = nil,
         calendar: Calendar = .current
     ) -> [HabitBoardCell] {
         guard dayCount > 0 else { return [] }
@@ -44,15 +47,17 @@ enum HabitBoardPresentationBuilder {
         })
         let endDay = calendar.startOfDay(for: referenceDate)
         let startDay = calendar.date(byAdding: .day, value: -(dayCount - 1), to: endDay) ?? endDay
+        let firstDay = createdAt.map { calendar.startOfDay(for: $0) }
 
         var preliminary = (0..<dayCount).compactMap { offset -> HabitBoardCell? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: startDay) else { return nil }
             let dayStart = calendar.startOfDay(for: day)
-            let isFuture = dayStart > endDay
+            let isLogged = marksByDay[dayStart].map { $0.state != .none } ?? false
+            let isBeforeHabit = firstDay.map { dayStart < $0 } ?? false
             let isWeekend = calendar.isDateInWeekend(dayStart)
             let state: HabitBoardCellState
 
-            if isFuture {
+            if dayStart > endDay || (isBeforeHabit && isLogged == false) {
                 state = .future
             } else if let mark = marksByDay[dayStart] {
                 state = boardState(for: mark.state, day: dayStart, cadence: cadence, scheduleAnchor: scheduleAnchor, referenceDay: endDay, calendar: calendar)

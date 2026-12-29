@@ -516,7 +516,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
             reminderWindowEnd: schedule?.reminderWindowEnd,
             notes: habit.notes,
             targetConfig: habit.targetConfig,
-            scheduleAnchor: schedule?.anchorAt
+            scheduleAnchor: schedule?.anchorAt,
+            createdAt: habit.createdAt
         )
     }
 

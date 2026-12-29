@@ -45,6 +45,7 @@ extension HabitBoardPresentationBuilder {
             currentStreak: habit.currentStreak,
             periodGoal: HabitPeriodGoal(habit.targetConfig),
             scheduleAnchor: habit.scheduleAnchor,
+            createdAt: habit.createdAt,
             calendar: calendar
         )
         let cells = Array(throughToday.dropLast(window.daysBack))

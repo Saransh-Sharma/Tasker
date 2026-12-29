@@ -366,7 +366,9 @@ public final class HabitBoardViewModel: ObservableObject {
             dayCount: viewportColumnCount
         )
         let goals: [UUID: HabitPeriodGoal] = libraryRows.reduce(into: [:]) { $0[$1.habitID] = HabitPeriodGoal($1.targetConfig) }
-        // The header says "This week", so it scores this week on any page.
-        weekScore = HabitBoardPresentationBuilder.weekScore(rows: currentRows, goals: goals, today: window.today, calendar: calendar)
+        weekScore = HabitBoardPresentationBuilder.weekScore(rows: boardRows, goals: goals, today: window.today, calendar: calendar)
+        if window.daysBack > 0, let first = aggregateDays.first?.date, let last = aggregateDays.last?.date {
+            weekScore.title = HabitBoardRangeTitle.text(from: first, to: last, now: window.today, calendar: calendar, locale: .current)
+        }
     }
 }

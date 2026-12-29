@@ -6,6 +6,8 @@ struct HabitBoardWeekScore: Equatable, Sendable {
 
     let done: Int
     let due: Int
+    /// The week scored: "This week", or its dates once the board is paged back.
+    var title = String(localized: "This week")
 
     var fraction: Double { due > 0 ? min(1, Double(done) / Double(due)) : 0 }
 
@@ -18,15 +20,17 @@ struct HabitBoardWeekScore: Equatable, Sendable {
     }
 
     var accessibilityText: String {
-        guard let percent else { return String(localized: "This week. Nothing due.") }
-        return String(localized: "This week, \(done) of \(due) due days, \(percent) percent.")
+        guard let percent else { return String(localized: "\(title). Nothing due.") }
+        return String(localized: "\(title), \(done) of \(due) due days, \(percent) percent.")
     }
 }
 
 extension HabitBoardPresentationBuilder {
-    /// Scores the last `dayCount` visible days, leaving out any after `today`.
+    /// Scores the last `dayCount` visible days, leaving out any after `today`
+    /// and any before the habit existed.
     ///
-    /// - A weekly goal asks for its count, not for seven days.
+    /// - A weekly goal asks for its count, not for seven days, and never for
+    ///   more days than the habit has had.
     /// - A monthly goal has no weekly share, so it is left out.
     /// - Every other habit, quit habits included, is due on each scheduled day.
     ///   A covered day was due and not done.
@@ -42,13 +46,13 @@ extension HabitBoardPresentationBuilder {
         var due = 0
 
         for row in rows {
-            let cells = row.cells.suffix(dayCount).filter { $0.date <= lastDay }
+            let cells = row.cells.suffix(dayCount).filter { $0.date <= lastDay && $0.state != .future }
             let doneDays = cells.filter { isDone($0.state) }.count
 
             if let goal = goals[row.habitID] {
                 guard goal.period == .week, cells.isEmpty == false else { continue }
                 done += min(doneDays, goal.count)
-                due += goal.count
+                due += min(goal.count, cells.count)
             } else {
                 done += doneDays
                 due += cells.filter { isDue($0.state) }.count

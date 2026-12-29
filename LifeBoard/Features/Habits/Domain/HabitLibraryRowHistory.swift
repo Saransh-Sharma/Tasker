@@ -28,7 +28,8 @@ extension HabitLibraryRow {
             reminderWindowEnd: reminderWindowEnd,
             notes: notes,
             targetConfig: targetConfig,
-            scheduleAnchor: scheduleAnchor
+            scheduleAnchor: scheduleAnchor,
+            createdAt: createdAt
         )
     }
 }

@@ -28,6 +28,22 @@ final class HabitBoardPagingTests: XCTestCase {
         XCTAssertEqual(viewModel.currentRows.first?.cells.last?.isToday, true)
     }
 
+    func testTheScoreCardNamesAndScoresTheWeekShown() {
+        let viewModel = loadedBoard()
+        XCTAssertEqual(viewModel.weekScore, HabitBoardWeekScore(done: 6, due: 7))
+        XCTAssertEqual(viewModel.weekScore.title, "This week")
+
+        viewModel.moveWindow(byDays: -14)
+        waitForHabitBoard { viewModel.boardRows.first?.cells.last?.date == self.day(14) }
+
+        XCTAssertEqual(viewModel.weekScore.done, 7)
+        XCTAssertEqual(viewModel.weekScore.due, 7)
+        XCTAssertEqual(
+            viewModel.weekScore.title,
+            HabitBoardRangeTitle.text(from: day(20), to: day(14), now: Date(), calendar: calendar, locale: .current)
+        )
+    }
+
     func testPagingForwardStopsAtToday() {
         let viewModel = loadedBoard()
         XCTAssertFalse(viewModel.canMoveForward)
