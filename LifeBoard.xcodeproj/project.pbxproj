@@ -850,6 +850,7 @@
 		A3100000000000000000AA9F /* SensitiveTrackerPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA9E /* SensitiveTrackerPrivacyTests.swift */; };
 		A3100000000000000000AAA1 /* TrackTestRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA0 /* TrackTestRepository.swift */; };
 		A3100000000000000000AAA3 /* TrackReceiptUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA2 /* TrackReceiptUndoTests.swift */; };
+		A3100000000000000000AAA5 /* SwipeRowResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA4 /* SwipeRowResolverTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2271,6 +2272,7 @@
 		A3100000000000000000AA9E /* SensitiveTrackerPrivacyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SensitiveTrackerPrivacyTests.swift; path = LifeBoardTests/SensitiveTrackerPrivacyTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAA0 /* TrackTestRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackTestRepository.swift; path = LifeBoardTests/TrackTestRepository.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAA2 /* TrackReceiptUndoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackReceiptUndoTests.swift; path = LifeBoardTests/TrackReceiptUndoTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAA4 /* SwipeRowResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SwipeRowResolverTests.swift; path = LifeBoardTests/DesignSystem/SwipeRowResolverTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4352,6 +4354,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AAA4 /* SwipeRowResolverTests.swift */,
 				A3100000000000000000AAA2 /* TrackReceiptUndoTests.swift */,
 				A3100000000000000000AAA0 /* TrackTestRepository.swift */,
 				A3100000000000000000AA9E /* SensitiveTrackerPrivacyTests.swift */,
@@ -6785,6 +6788,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AAA5 /* SwipeRowResolverTests.swift in Sources */,
 				A3100000000000000000AAA3 /* TrackReceiptUndoTests.swift in Sources */,
 				A3100000000000000000AAA1 /* TrackTestRepository.swift in Sources */,
 				A3100000000000000000AA9F /* SensitiveTrackerPrivacyTests.swift in Sources */,
