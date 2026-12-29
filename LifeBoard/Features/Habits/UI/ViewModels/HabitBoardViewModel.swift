@@ -3,6 +3,9 @@ import Foundation
 @MainActor
 public final class HabitBoardViewModel: ObservableObject {
     @Published public private(set) var boardRows: [HabitBoardRowPresentation] = []
+    /// The same habits up to today, whatever window the board is paged to. The
+    /// Day lens logs today, so it never reads a past week.
+    @Published private(set) var currentRows: [HabitBoardRowPresentation] = []
     @Published public private(set) var aggregateDays: [HabitBoardAggregateDay] = []
     @Published private(set) var weekScore = HabitBoardWeekScore.nothingDue
     @Published public private(set) var libraryRows: [HabitLibraryRow] = []
@@ -240,10 +243,14 @@ public final class HabitBoardViewModel: ObservableObject {
     }
 
     public func moveWindow(byDays offset: Int) {
-        let calendar = Calendar.current
-        endingOn = calendar.date(byAdding: .day, value: offset, to: endingOn) ?? endingOn
+        endingOn = HabitBoardWindow.end(moving: endingOn, byDays: offset, now: Date(), calendar: .current)
         refresh()
     }
+
+    /// Whether a later window exists.
+    var canMoveForward: Bool { window.daysBack > 0 }
+
+    private var window: HabitBoardWindow { HabitBoardWindow(endingOn: endingOn, now: Date(), calendar: .current) }
 
     public func configureViewport(columnCount: Int, historySpan: Int) {
         let resolvedViewport = max(1, columnCount)
@@ -269,13 +276,13 @@ public final class HabitBoardViewModel: ObservableObject {
         hasLoadedGraph = true
         let rows = libraryRows
         let generation = refreshGeneration
-        let referenceDate = endingOn
+        let window = self.window
         let span = graphSpan
 
         getHabitHistoryUseCase.execute(
             habitIDs: rows.map(\.habitID),
-            endingOn: referenceDate,
-            dayCount: span
+            endingOn: window.today,
+            dayCount: window.span(span)
         ) { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -290,28 +297,9 @@ public final class HabitBoardViewModel: ObservableObject {
                     }
                     let calendar = Calendar.current
                     self.graphRows = rows.map { row in
-                        let marks = historyByHabitID[row.habitID] ?? row.last14Days
-                        let cells = HabitBoardPresentationBuilder.buildCells(
-                            marks: marks,
-                            cadence: row.cadence,
-                            referenceDate: referenceDate,
-                            dayCount: span,
-                            currentStreak: row.currentStreak,
-                            periodGoal: HabitPeriodGoal(row.targetConfig),
-                            scheduleAnchor: row.scheduleAnchor,
-                            calendar: calendar
-                        )
-                        let metrics = HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)
-                        return HabitBoardRowPresentation(
-                            habitID: row.habitID,
-                            title: row.title,
-                            iconSymbolName: row.icon?.symbolName ?? "circle.dashed",
-                            accentHex: row.colorHex,
-                            colorFamily: HabitColorFamily.family(for: row.colorHex, fallback: row.kind == .positive ? .green : .coral),
-                            currentStreak: metrics.currentStreak,
-                            bestStreak: metrics.bestStreak,
-                            cells: cells,
-                            metrics: metrics
+                        HabitBoardPresentationBuilder.row(
+                            for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
+                            window: window, dayCount: span, calendar: calendar
                         )
                     }
                 }
@@ -322,6 +310,7 @@ public final class HabitBoardViewModel: ObservableObject {
     private func loadHistory(for rows: [HabitLibraryRow], generation: Int) {
         guard rows.isEmpty == false else {
             boardRows = []
+            currentRows = []
             aggregateDays = []
             weekScore = .nothingDue
             isLoading = false
@@ -330,9 +319,9 @@ public final class HabitBoardViewModel: ObservableObject {
 
         getHabitHistoryUseCase.execute(
             habitIDs: rows.map(\.habitID),
-            endingOn: endingOn,
+            endingOn: window.today,
             // At least a month, so "of 12 this month" can see its first days.
-            dayCount: max(historySpan, 31)
+            dayCount: window.span(max(historySpan, 31))
         ) { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -355,47 +344,27 @@ public final class HabitBoardViewModel: ObservableObject {
 
     private func rebuildPresentations(using historyByHabitID: [UUID: [HabitDayMark]]) {
         let calendar = Calendar.current
-        let presentations = libraryRows.map { row -> HabitBoardRowPresentation in
-            let marks = historyByHabitID[row.habitID] ?? row.last14Days
-            let historyCells = HabitBoardPresentationBuilder.buildCells(
-                marks: marks,
-                cadence: row.cadence,
-                referenceDate: endingOn,
-                dayCount: max(historySpan, viewportColumnCount),
-                currentStreak: row.currentStreak,
-                periodGoal: HabitPeriodGoal(row.targetConfig),
-                scheduleAnchor: row.scheduleAnchor,
-                calendar: calendar
-            )
-            let metrics = HabitBoardPresentationBuilder.metrics(for: historyCells, currentStreak: row.currentStreak, bestStreak: row.bestStreak)
-            let visibleCells = HabitBoardPresentationBuilder.remapVisibleDisplayDepths(
-                in: Array(historyCells.suffix(viewportColumnCount))
-            )
-            return HabitBoardRowPresentation(
-                habitID: row.habitID,
-                title: row.title,
-                iconSymbolName: row.icon?.symbolName ?? "circle.dashed",
-                accentHex: row.colorHex,
-                colorFamily: HabitColorFamily.family(for: row.colorHex, fallback: row.kind == .positive ? .green : .coral),
-                currentStreak: metrics.currentStreak,
-                bestStreak: metrics.bestStreak,
-                cells: visibleCells,
-                metrics: metrics
-            )
-        }
-        .sorted { lhs, rhs in
-            if lhs.currentStreak != rhs.currentStreak {
-                return lhs.currentStreak > rhs.currentStreak
+        let window = self.window
+        let today = HabitBoardWindow(endingOn: window.today, now: window.today, calendar: calendar)
+        func rows(in window: HabitBoardWindow) -> [HabitBoardRowPresentation] {
+            libraryRows.map { row in
+                HabitBoardPresentationBuilder.row(
+                    for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
+                    window: window, dayCount: max(historySpan, viewportColumnCount),
+                    visibleCount: viewportColumnCount, calendar: calendar
+                )
             }
-            return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+            .sorted(by: HabitBoardPresentationBuilder.boardOrder)
         }
 
-        boardRows = presentations
+        boardRows = rows(in: window)
+        currentRows = window == today ? boardRows : rows(in: today)
         aggregateDays = HabitBoardPresentationBuilder.aggregateDays(
-            from: presentations,
+            from: boardRows,
             dayCount: viewportColumnCount
         )
         let goals: [UUID: HabitPeriodGoal] = libraryRows.reduce(into: [:]) { $0[$1.habitID] = HabitPeriodGoal($1.targetConfig) }
-        weekScore = HabitBoardPresentationBuilder.weekScore(rows: presentations, goals: goals, today: Date(), calendar: calendar)
+        // The header says "This week", so it scores this week on any page.
+        weekScore = HabitBoardPresentationBuilder.weekScore(rows: currentRows, goals: goals, today: window.today, calendar: calendar)
     }
 }

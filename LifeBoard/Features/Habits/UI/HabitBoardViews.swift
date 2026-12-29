@@ -435,7 +435,7 @@ struct HabitBoardScreen: View {
             boardSurface
         case .day:
             HabitBoardDayLens(
-                sections: groupedSections(from: viewModel.boardRows),
+                sections: groupedSections(from: viewModel.currentRows),
                 onSelect: selectHabit(_:),
                 logAction: { habitID in
                     guard viewModel.canLogFromBoard else { return nil }
@@ -601,6 +601,8 @@ struct HabitBoardScreen: View {
             ) {
                 viewModel.moveWindow(byDays: viewModel.viewportColumnCount)
             }
+            .disabled(viewModel.canMoveForward == false)
+            .opacity(viewModel.canMoveForward ? 1 : 0.4)
         }
         .padding(.horizontal, spacing.s16)
         .padding(.vertical, spacing.s12)
