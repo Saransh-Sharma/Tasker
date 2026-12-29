@@ -425,5 +425,34 @@
 # chat.emptyState.scope, chat.command_suggestion.*, eva.proposal.confirm_apply,
 # chat.generationFailure.retry/useOffline/discard (one action), eva.privacy.badge (menu),
 # plan.taskLibrary.batch.plan (Move). UI tests that used them were updated in the same change.
-count=1078
-sha256=f2fb32476d5f58502a017f41834a351e2421d7a1083343d5ac5ac4b029715168
+# 2026-12-29  Wave 3 flows: 1078 -> 1210. 211 expressions added, 79 removed.
+# Added (by flow):
+#   Rituals   dayOpen.mustDo/count/showMore/started/openPlan/earlier.*, dayClose.facts/receipt/done/
+#             deck.left/deck.allToTomorrow/reflection.add/thirdMove.*
+#   Plan      plan.fit.*, plan.thirdMove*, plan.openTime.*, plan.canvas.zoom/zoomIn/zoomOut/focus.*,
+#             plan.day.anytime.*, plan.agenda.freeWindow.*/focus.*
+#   Tasks     task.editor.{chip.reminder,more,move,focus-time,reminder,deadline*,when.*,project.new,
+#             tag.new,subtask.*,energy,context,category,type,week,weekly-goal,parent}
+#   Capture   capture.batch(.add/.cancel/.row.*), lifeThread.split, lifeThread.interpretation.gap.repeatEnd
+#   Habits    addHabit.{nameField,cancelButton,frequency,amount,small,reminder,more,type,area,project,notes}
+#             (the form's rows are spelled "\(identifierPrefix).…"), habitDetail.{today,last7,thisMonth,
+#             month*,year,status,pause}, habit.pause.*, track.habits.all.*
+#   Track     track.water.{add.N,custom,custom.add,unit,receipt}, track.mood.{close,energy.N,receipt},
+#             fasting.{repeat,editStart}, wellness.sleep.*, track.tracker.*, nutrition.meal.*/receipt,
+#             goal.{fact,addOne,setProgress,planTask}.*, goals.receipt, track.starterPacks.add.*,
+#             track.routine.{header,step,done,skip,addMinute,pause,unpause,start.full,start.short,composer,…},
+#             routine.reminder(.time), routine.step.*, routines.group.{now,later,anyTime}
+#   Journal   journal.more, journal.recentlyDeleted.*, journal.library.search/.when.*, journal.calendar.month/
+#             .newEntry, journal.monthPicker.*, journal.audio.addToEntry/.transcript
+#   Eva       eva.sources.*, eva.memory.*, eva.disclosure.journalLocked
+#   Weekly    weekly.flow.*, weekly.line.*, weekly.record.*, weekly.goal.*, weekly.more.*
+#   Settings  settings.search.*, settings.eva.*, settings.privacy.*, settings.advanced.*, onboarding.habit*
+# Removed, each with its screen: taskDetail.* (the old task detail screen is deleted; the editor's
+# task.editor.* replace it), plan.minimumViableDay(.preview) (Make it fit is plan.fit.*),
+# settings.category.*/hub/setupStatus/status.* (nine rows), dayOpen.{commitAct,anchor,carried},
+# dayClose.{ribbon,unsavedNote}, track.hydration.{add250,add500,commit,composer} and track.water.sheet
+# (one water sheet), track.mood.{choice.*,commit}, nutrition.delete.receipt, track.starterPacks.preview,
+# addHabit.{preview.rhythm,target*,iconSearchField}, habitDetail helper/metric rows, chat.unavailable.*.
+# UI tests that named a removed identifier were repointed in the same change.
+count=1210
+sha256=c5b32169a9dd0ee55c0da6e3094773ec7be2e62b4b56e45fcfd05a705bcb7a50

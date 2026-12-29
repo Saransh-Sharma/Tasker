@@ -5,12 +5,8 @@ banned-word	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideC
 banned-word	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift	Move today's overdue tasks to tomorrow.
 banned-word	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift	Plan today with overdue tasks first, then the rest.
 banned-word	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift	Show me what is overdue and what I should recover first.
-banned-word	LifeBoard/Features/Home/Adaptive/HomeWelcomeBackCard.swift	1 task set aside
-banned-word	LifeBoard/Features/Home/Adaptive/HomeWelcomeBackCard.swift	Set aside
-banned-word	LifeBoard/Features/Home/Adaptive/HomeWelcomeBackCard.swift	\(setAsideCount) tasks set aside
 banned-word	LifeBoard/Foundation/UniversalInputSemanticAdapter.swift	There are no overdue tasks. Want to plan today instead?
 banned-word	LifeBoard/Foundation/UniversalInputSemanticAdapter.swift	review overdue tasks
-gesture	LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift	Drag to adjust, or tap to type.
 gesture	LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueDecisions.swift	Swipe left to move later
 gesture	LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueDecisions.swift	Swipe right to keep
 gesture	LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveCopy.swift	Tap to finish
@@ -22,7 +18,6 @@ length-any	LifeBoard/Features/Eva/Models/AssistantPlannerService.swift	I couldn'
 length-any	LifeBoard/Features/Eva/Models/DailyBriefService.swift	Morning brief: • Today open: \(todayOpenCount) • Overdue: \(overdueCount) • Completed today: \(completedTodayCount) • Streak: \(streak) day(s) \(habitSummary) Next move: pick one high-impact task and start for 15 minutes.
 length-any	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift	Ask \(identity.displayName) to plan your day, break down a task, or move things around. \(identity.displayName) sees your tasks, habits, and calendar.
 length-any	LifeBoard/Features/Eva/Views/Onboarding/EvaCloudActivationView.swift	Requests pass through LifeBoard’s server to OpenAI. The server doesn’t store chats or audio. Reinstalling resets guest access unless you link Apple.
-length-any	LifeBoard/Features/Eva/Views/Onboarding/EvaCloudDisclosure.swift	LifeBoard’s server sends your request to OpenAI and returns the answer. Changes in Settings apply to your next request.
 length-any	LifeBoard/Features/Journal/Domain/JournalEvidenceService.swift	That sounds heavy. I'm here with you. It might also help to talk to someone you trust.
 length-any	LifeBoard/Features/Journal/UI/JournalPrivacyViews.swift	When you ask about your days, matching entries go through LifeBoard’s server to OpenAI. Excluded entries never do.
 length-button	LifeBoard/Features/Eva/Cloud/EvaCloudSettingsView.swift	Sign in with Apple
@@ -35,13 +30,10 @@ length-button	LifeBoard/Features/Home/UI/Timeline/Surface/TimelineGapsAndPrompts
 length-button	LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift	Move to top level
 length-button	LifeBoard/Features/Onboarding/LifeWeave/PowerUp/EvaPowerUpView.swift	Back up with Apple
 length-button	LifeBoard/Features/Onboarding/LifeWeave/PowerUp/LifeWeavePowerUpEva.swift	Sign in with Apple
-length-button	LifeBoard/Features/Plan/UI/PlanMinimumViableDayCard.swift	Plan a lighter day
 length-button	LifeBoard/Features/Projects/UI/ProjectManagementView.swift	Add to this week
 length-button	LifeBoard/Features/Projects/UI/ProjectManagementView.swift	All to next week
 length-button	LifeBoard/Features/Projects/UI/ProjectManagementView.swift	All to this week
 length-button	LifeBoard/Features/Projects/UI/ProjectManagementView.swift	Move to next week
-length-button	LifeBoard/Features/Settings/SetupCenter/SetupCenterHomeCard.swift	Add your first task
-length-button	LifeBoard/Features/Weekly/UI/WeeklyPlanningWorkspaceView.swift	Later this week (\(softDays.count))
 length-button	LifeBoard/Foundation/Navigation/InsightsCorrelationsSection.swift	Try \(template.title) for a week
 length-title	LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift	Health data may be out of date
 length-title	LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift	Health totals may be out of date
@@ -61,7 +53,6 @@ length-title	LifeBoard/Foundation/Persistence/RecoveryStatus.swift	Your data is 
 length-title	LifeBoard/Foundation/UniversalInputSemanticAdapter.swift	I think you want to \(confirmationLabel(for: result.intent)). Continue?
 length-title	LifeBoard/Foundation/UniversalInputSemanticAdapter.swift	I want to make sure I understand. Which did you mean?
 length-title	LifeBoard/Foundation/UniversalInputSemanticAdapter.swift	There are no overdue tasks. Want to plan today instead?
-straight-apostrophe	LifeBoard/Features/Eva/Context/EvaContextReceiptSnapshot.swift	Don't use
 straight-apostrophe	LifeBoard/Features/Eva/Models/AssistantPlannerService.swift	I couldn't find a confident record match. You can open the section and choose it there.
 straight-apostrophe	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift	Move today's overdue tasks to tomorrow.
 straight-apostrophe	LifeBoard/Features/Home/UI/ViewModels/HomeNeedsReplanViewModel.swift	Couldn't update this task. Try again.
