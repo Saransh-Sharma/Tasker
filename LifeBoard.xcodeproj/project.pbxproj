@@ -853,6 +853,7 @@
 		A3100000000000000000AAA5 /* SwipeRowResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA4 /* SwipeRowResolverTests.swift */; };
 		A3100000000000000000AAA7 /* ValueChipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA6 /* ValueChipTests.swift */; };
 		A3100000000000000000AAA9 /* CountedDisclosureStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAA8 /* CountedDisclosureStateTests.swift */; };
+		A3100000000000000000AAAB /* AdaptiveStackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AAAA /* AdaptiveStackTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2277,6 +2278,7 @@
 		A3100000000000000000AAA4 /* SwipeRowResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SwipeRowResolverTests.swift; path = LifeBoardTests/DesignSystem/SwipeRowResolverTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAA6 /* ValueChipTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ValueChipTests.swift; path = LifeBoardTests/DesignSystem/ValueChipTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AAA8 /* CountedDisclosureStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CountedDisclosureStateTests.swift; path = LifeBoardTests/DesignSystem/CountedDisclosureStateTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AAAA /* AdaptiveStackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AdaptiveStackTests.swift; path = LifeBoardTests/DesignSystem/AdaptiveStackTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4358,6 +4360,7 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AAAA /* AdaptiveStackTests.swift */,
 				A3100000000000000000AAA8 /* CountedDisclosureStateTests.swift */,
 				A3100000000000000000AAA6 /* ValueChipTests.swift */,
 				A3100000000000000000AAA4 /* SwipeRowResolverTests.swift */,
@@ -6794,6 +6797,7 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AAAB /* AdaptiveStackTests.swift in Sources */,
 				A3100000000000000000AAA9 /* CountedDisclosureStateTests.swift in Sources */,
 				A3100000000000000000AAA7 /* ValueChipTests.swift in Sources */,
 				A3100000000000000000AAA5 /* SwipeRowResolverTests.swift in Sources */,
