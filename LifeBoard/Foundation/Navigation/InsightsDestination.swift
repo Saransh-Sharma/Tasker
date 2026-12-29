@@ -16,6 +16,7 @@ struct InsightsDestination: View {
     @State private var lens: InsightsLens = .overview
     @State private var persistedPlanningEvents: [NormalizedLifeEvent] = []
     @State private var wellnessEvents: [NormalizedLifeEvent] = []
+    @State private var trackEvents: [NormalizedLifeEvent] = []
     @State private var planningEvidenceError: String?
     @State private var dayLoopEvidenceReport: DayLoopEvidenceReport?
     @State private var experienceAggregates: [DailyXPAggregateDefinition] = []
@@ -26,7 +27,6 @@ struct InsightsDestination: View {
     @State private var seriesIsLoading = false
     @State private var correlations: [DailyCorrelationEngine.Result] = []
     @State private var openExperiments: [InsightExperiment] = []
-    @State private var correlationRecordedDays = 0
     @State private var correlationsLoaded = false
     @State private var monthlyReviewLoaded = false
     @State private var experimentReceipt: ActionReceiptPresentation?
@@ -50,7 +50,6 @@ struct InsightsDestination: View {
     @State private var evidenceTop: CGFloat?
     @State private var revealedEvidenceID: String?
     @State private var evidenceExclusionRevision = 0
-    @State private var insightStateRevision = 0
     @State private var renderSnapshot = InsightsRenderSnapshot()
 
     init(
@@ -88,7 +87,7 @@ struct InsightsDestination: View {
         // store per event decoded it from UserDefaults for every record, on
         // the main thread.
         let excludedKeys = Set(EvaEvidenceExclusionStore.all().map(\.id))
-        return SnapshotLifeEventProjectionRepository(events: store.snapshot.normalizedEvents + persistedPlanningEvents + wellnessEvents)
+        return SnapshotLifeEventProjectionRepository(events: trackEvents + persistedPlanningEvents + wellnessEvents)
             .authorizedEvents(for: .insights, journalConsentGranted: false)
             .map { event in
                 let kind = event.evidence.first?.kind ?? event.kind
@@ -163,9 +162,7 @@ struct InsightsDestination: View {
                     } else if store.isLoading && events.isEmpty && healthStore.aggregates.isEmpty {
                         ProgressView("Loading…")
                             .frame(maxWidth: .infinity, minHeight: 180)
-                    } else if events.isEmpty
-                                && renderSnapshot.hasPatternWindowEvidence == false
-                                && healthStore.aggregates.isEmpty {
+                    } else if events.isEmpty && healthStore.aggregates.isEmpty {
                         VStack(spacing: 12) {
                             StatusSurface(
                                 state: .noRecord,
@@ -182,8 +179,8 @@ struct InsightsDestination: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 240)
                     } else {
-                        if lens == .overview, events.isEmpty {
-                            // The claim above still reads two weeks; today is
+                        if renderSnapshot.window?.stage == .claim, renderSnapshot.hasRecordsToday == false {
+                            // The claim still reads two weeks; today is
                             // simply quiet so far.
                             InsightsQuietTodayRow { router.select(.track) }
                         }
@@ -287,28 +284,15 @@ extension InsightsDestination {
     private var insightContent: some View {
         switch lens {
         case .overview:
-            if isUnifiedInsightDismissed {
-                SurfaceCard {
-                    HStack {
-                        Text("Insight hidden")
-                            .lifeboardFont(.support)
-                        Spacer()
-                        Button("Restore") {
-                            EvaInsightStateStore.restore(insightID: unifiedInsight.id)
-                            insightStateRevision += 1
-                        }
-                    }
-                }
-            } else {
-                InsightsInterpretationSurface(
-                    interpretation: interpretation,
-                    completenessDescription: evidenceCompletenessDescription,
-                    exploreWithEva: { askEva() },
-                    dismissEverywhere: {
-                        EvaInsightStateStore.dismiss(insightID: unifiedInsight.id, kind: "insights_overview")
-                        insightStateRevision += 1
-                    }
+            if let window = renderSnapshot.window {
+                InsightsOverviewHero(
+                    window: window,
+                    completenessNote: confidence == 1 ? nil : evidenceCompletenessDescription,
+                    askEva: { askEva(about: window) }
                 )
+            }
+            if let comparison = renderSnapshot.habitComparison {
+                InsightHabitComparisonSection(comparison: comparison)
             }
 
             // Evidence follows the interpretation. The health section — which
@@ -318,10 +302,10 @@ extension InsightsDestination {
             // and evidence follow in clay".
             InsightsHealthSection(healthStore: healthStore, router: router)
             InsightsCorrelationsSection(
-                results: correlations,
+                // Under two weeks the early card is the only one.
+                results: renderSnapshot.window?.isEarly == true ? [] : correlations,
                 openExperiments: openExperiments,
-                startExperiment: { result, template in await startExperiment(from: result, template: template) },
-                recordedDays: correlationRecordedDays
+                startExperiment: { result, template in await startExperiment(from: result, template: template) }
             )
             // Once per visit, not on every return to Overview: the month of
             // series behind this is the heaviest read on the screen.
@@ -345,7 +329,6 @@ extension InsightsDestination {
             InsightsSeriesSection(series: dailySeries, isLoading: seriesIsLoading, range: $seriesRange)
                 .task(id: seriesRange) { await loadDailySeries() }
             InsightsTrendsSection(
-                interpretation: interpretation,
                 sourceCounts: sourceCounts,
                 rangeDays: seriesRange.days
             )
@@ -417,49 +400,13 @@ extension InsightsDestination {
         rebuildRenderSnapshot()
     }
 
-    /// Ranked by how consistently something is recorded, not how often. The
-    /// previous headline picked whichever domain had the most rows, which
-    /// always meant the chattiest tracker rather than the clearest signal.
-    private var interpretation: InsightsInterpretation {
-        renderSnapshot.interpretation
-    }
-
-    private var unifiedInsight: Insight {
-        renderSnapshot.unifiedInsight
-    }
-
-    private var isUnifiedInsightDismissed: Bool {
-        _ = insightStateRevision
-        return EvaInsightStateStore.isDismissed(unifiedInsight.id)
-    }
-
     private var evidenceCompletenessDescription: String {
         renderSnapshot.completenessDescription
     }
 
-    private func askEva() {
-        let resolved = unifiedInsight
-        // Hand over the interpretation Insights actually made, not a generic
-        // "help me understand this pattern" — Eva was being asked to re-derive
-        // a claim the user had just read.
-        let context = EvaEntryContext(
-            origin: .insights,
-            evidenceReferences: resolved.evidence.map(\.reference.recordID),
-            requestedAssistance: resolved.confidence != .low
-                ? "Insights found: \(resolved.claim) Help me understand what that suggests and choose one safe next step."
-                : "Help me understand what my recorded history so far suggests, without over-reading it."
-        )
-        let summary = """
-        \(context.requestedAssistance) \
-        Use only the \(context.evidenceReferences.count) authorized evidence \
-        references shown in Insights.
-        """
-        // Typed evidence ids travel with the request; the prose stays as the
-        // composer's prefill only.
-        router.presentEva(
-            context: EvaLaunchContext(kind: .insight, recordIDs: context.evidenceReferences, summary: resolved.claim),
-            prompt: summary
-        )
+    private func askEva(about window: InsightWindow) {
+        let request = window.evaRequest()
+        router.presentEva(context: request.context, prompt: request.prompt)
     }
 
     private func loadEvidence() async {
@@ -500,9 +447,18 @@ extension InsightsDestination {
             }
         }
         await trackLoad
+        trackEvents = await InsightsRecordHistory.load(from: store, habitTitles: habitTitles())
         await experienceLoad
         await healthLoad
         rebuildRenderSnapshot()
+    }
+
+    private func habitTitles() async -> [UUID: String] {
+        guard let coordinator = CompositionRoot.shared.useCaseCoordinator else { return [:] }
+        let rows: [HabitLibraryRow] = (try? await withCheckedThrowingContinuation { continuation in
+            coordinator.getHabitLibrary.execute(includeArchived: false) { continuation.resume(with: $0) }
+        }) ?? []
+        return Dictionary(rows.map { ($0.habitID, $0.title) }, uniquingKeysWith: { first, _ in first })
     }
 
     @MainActor
@@ -620,7 +576,6 @@ extension InsightsDestination {
         await loadDailySeries()
         seriesRange = saved
         correlations = DailyCorrelationEngine.rank(dailySeries)
-        correlationRecordedDays = dailySeries.map(\.points.count).max() ?? 0
         correlationsLoaded = true
         openExperiments = await experimentStore.open()
     }

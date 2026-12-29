@@ -10,7 +10,6 @@ import UIKit
 /// with real units live in `InsightsSeriesSection` above; this section keeps
 /// the counts separate and labelled instead of charting their sum.
 struct InsightsTrendsSection: View {
-    let interpretation: InsightsInterpretation
     let sourceCounts: [(domain: String, count: Int)]
     /// The range the charts above are showing, so this tally reads the same
     /// window.

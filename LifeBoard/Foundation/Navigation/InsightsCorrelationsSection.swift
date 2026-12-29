@@ -8,21 +8,11 @@ struct InsightsCorrelationsSection: View {
     let results: [DailyCorrelationEngine.Result]
     let openExperiments: [InsightExperiment]
     let startExperiment: (DailyCorrelationEngine.Result, HabitTemplate) async -> Bool
-    /// Days with any recorded series, for the "not yet" line.
-    var recordedDays: Int = 0
 
     @State private var starting: String?
 
     var body: some View {
-        if results.isEmpty, let progress = DailyCorrelationEngine.progressLine(recordedDays: recordedDays), recordedDays > 0 {
-            // A quiet line rather than nothing: the section used to vanish
-            // until ten days existed, with no hint it was coming.
-            Label(progress, systemImage: "point.3.connected.trianglepath.dotted")
-                .lifeboardFont(.meta)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("insights.correlations.progress")
-        } else if results.isEmpty == false {
+        if results.isEmpty == false {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader("Noticed together", symbol: "point.3.connected.trianglepath.dotted")
                 Text("From your last \(InsightsRange.month.days) days. On \(DeviceNoun.this).")

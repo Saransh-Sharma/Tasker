@@ -807,6 +807,10 @@
 		A3100000000000000000AC27 /* TrackTodaySections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC26 /* TrackTodaySections.swift */; };
 		A3100000000000000000AC29 /* TrackWaterViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC28 /* TrackWaterViews.swift */; };
 		A3100000000000000000AC2B /* TrackWeekdayRail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC2A /* TrackWeekdayRail.swift */; };
+		A3100000000000000000AC39 /* InsightHabitComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC38 /* InsightHabitComparison.swift */; };
+		A3100000000000000000AC3B /* InsightWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC3A /* InsightWindow.swift */; };
+		A3100000000000000000AC3D /* InsightsRecordHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC3C /* InsightsRecordHistory.swift */; };
+		A3100000000000000000AC3F /* InsightsOverviewHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC3E /* InsightsOverviewHero.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -1048,6 +1052,10 @@
 		A3100000000000000000AC33 /* TrackPinnedReceiptsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC32 /* TrackPinnedReceiptsTests.swift */; };
 		A3100000000000000000AC35 /* TrackTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC34 /* TrackTimelineTests.swift */; };
 		A3100000000000000000AC37 /* TrackTodayRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC36 /* TrackTodayRowsTests.swift */; };
+		A3100000000000000000AC41 /* InsightsEarlyDaysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC40 /* InsightsEarlyDaysTests.swift */; };
+		A3100000000000000000AC43 /* InsightsWhyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC42 /* InsightsWhyTests.swift */; };
+		A3100000000000000000AC45 /* InsightsWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC44 /* InsightsWindowTests.swift */; };
+		A3100000000000000000AC47 /* InsightsTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AC46 /* InsightsTestSupport.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2424,6 +2432,10 @@
 		A3100000000000000000AC26 /* TrackTodaySections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackTodaySections.swift; path = LifeBoard/Features/Track/UI/TrackTodaySections.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC28 /* TrackWaterViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackWaterViews.swift; path = LifeBoard/Features/Track/UI/TrackWaterViews.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC2A /* TrackWeekdayRail.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackWeekdayRail.swift; path = LifeBoard/Features/Track/UI/TrackWeekdayRail.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC38 /* InsightHabitComparison.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightHabitComparison.swift; path = LifeBoard/Foundation/Insights/Window/InsightHabitComparison.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC3A /* InsightWindow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightWindow.swift; path = LifeBoard/Foundation/Insights/Window/InsightWindow.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC3C /* InsightsRecordHistory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsRecordHistory.swift; path = LifeBoard/Foundation/Insights/Window/InsightsRecordHistory.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC3E /* InsightsOverviewHero.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsOverviewHero.swift; path = LifeBoard/Foundation/Navigation/InsightsOverviewHero.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2665,6 +2677,10 @@
 		A3100000000000000000AC32 /* TrackPinnedReceiptsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackPinnedReceiptsTests.swift; path = LifeBoardTests/TrackPinnedReceiptsTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC34 /* TrackTimelineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackTimelineTests.swift; path = LifeBoardTests/TrackTimelineTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AC36 /* TrackTodayRowsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackTodayRowsTests.swift; path = LifeBoardTests/TrackTodayRowsTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC40 /* InsightsEarlyDaysTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsEarlyDaysTests.swift; path = LifeBoardTests/InsightsEarlyDaysTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC42 /* InsightsWhyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsWhyTests.swift; path = LifeBoardTests/InsightsWhyTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC44 /* InsightsWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsWindowTests.swift; path = LifeBoardTests/InsightsWindowTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AC46 /* InsightsTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsTestSupport.swift; path = LifeBoardTests/TestSupport/InsightsTestSupport.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4607,6 +4623,10 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AC3E /* InsightsOverviewHero.swift */,
+				A3100000000000000000AC3C /* InsightsRecordHistory.swift */,
+				A3100000000000000000AC3A /* InsightWindow.swift */,
+				A3100000000000000000AC38 /* InsightHabitComparison.swift */,
 				A3100000000000000000AC2A /* TrackWeekdayRail.swift */,
 				A3100000000000000000AC28 /* TrackWaterViews.swift */,
 				A3100000000000000000AC26 /* TrackTodaySections.swift */,
@@ -4848,6 +4868,10 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AC46 /* InsightsTestSupport.swift */,
+				A3100000000000000000AC44 /* InsightsWindowTests.swift */,
+				A3100000000000000000AC42 /* InsightsWhyTests.swift */,
+				A3100000000000000000AC40 /* InsightsEarlyDaysTests.swift */,
 				A3100000000000000000AC36 /* TrackTodayRowsTests.swift */,
 				A3100000000000000000AC34 /* TrackTimelineTests.swift */,
 				A3100000000000000000AC32 /* TrackPinnedReceiptsTests.swift */,
@@ -7027,6 +7051,10 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AC3F /* InsightsOverviewHero.swift in Sources */,
+		A3100000000000000000AC3D /* InsightsRecordHistory.swift in Sources */,
+		A3100000000000000000AC3B /* InsightWindow.swift in Sources */,
+		A3100000000000000000AC39 /* InsightHabitComparison.swift in Sources */,
 		A3100000000000000000AC2B /* TrackWeekdayRail.swift in Sources */,
 		A3100000000000000000AC29 /* TrackWaterViews.swift in Sources */,
 		A3100000000000000000AC27 /* TrackTodaySections.swift in Sources */,
@@ -7477,6 +7505,10 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AC47 /* InsightsTestSupport.swift in Sources */,
+				A3100000000000000000AC45 /* InsightsWindowTests.swift in Sources */,
+				A3100000000000000000AC43 /* InsightsWhyTests.swift in Sources */,
+				A3100000000000000000AC41 /* InsightsEarlyDaysTests.swift in Sources */,
 				A3100000000000000000AC37 /* TrackTodayRowsTests.swift in Sources */,
 				A3100000000000000000AC35 /* TrackTimelineTests.swift in Sources */,
 				A3100000000000000000AC33 /* TrackPinnedReceiptsTests.swift in Sources */,

@@ -6,6 +6,10 @@ import Foundation
 /// of one thing with today's value of the other.
 enum DailyCorrelationEngine {
     static let minimumPairs = 10
+    /// A pair that includes habits needs as many days as any habit comparison.
+    static func minimumPairs(for first: DailyMetric, _ second: DailyMetric) -> Int {
+        first == .habitsCompleted || second == .habitsCompleted ? InsightHabitComparison.minimumDays : minimumPairs
+    }
 
     enum Strength: String, Equatable, Sendable {
         case none, small, moderate, strong
@@ -106,7 +110,9 @@ enum DailyCorrelationEngine {
         for i in 0..<series.count {
             for j in (i + 1)..<series.count {
                 for lag in [Lag.sameDay, .previousDay] {
-                    if let result = correlate(series[i], series[j], lag: lag, calendar: calendar), result.strength != .none {
+                    if let result = correlate(series[i], series[j], lag: lag, calendar: calendar),
+                       result.strength != .none,
+                       result.pairs >= minimumPairs(for: result.first, result.second) {
                         results.append(result)
                     }
                 }
@@ -136,16 +142,6 @@ enum DailyCorrelationEngine {
         default: String(localized: "early pattern")
         }
         return String(localized: "Based on \(result.pairs) days · \(pattern)")
-    }
-
-    /// Before there is enough to say anything: how far along the record is.
-    /// Never a percentage (`DESIGN.md`), just days.
-    static func progressLine(recordedDays: Int) -> String? {
-        guard recordedDays < minimumPairs else { return nil }
-        let remaining = minimumPairs - recordedDays
-        return remaining == 1
-            ? String(localized: "Needs 1 more day")
-            : String(localized: "Needs \(remaining) more days")
     }
 
     /// Words the copy must never use; a test keeps it honest.

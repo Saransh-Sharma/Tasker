@@ -8,14 +8,14 @@ struct InsightsRenderSnapshot: Equatable {
 
     var events: [NormalizedLifeEvent] = []
     var authorizedEvidence: [NormalizedLifeEvent] = []
-    var interpretation = InsightsInterpretationService().interpret(events: [])
-    var unifiedInsight = InsightsInterpretationService().unifiedInsight(events: [])
+    /// Overview's claim and the days and records behind it.
+    var window: InsightWindow?
+    var habitComparison: InsightHabitComparison?
     var completenessDescription = String(localized: "No data yet")
     var confidence: Double?
     var missingDomains: [String] = []
     var sourceCounts: [SourceCount] = []
-    /// Overview's claim reads two weeks; an empty today must not hide it.
-    var hasPatternWindowEvidence = false
+    var hasRecordsToday = false
 
     static func build(
         authorizedEvents: [NormalizedLifeEvent],
@@ -25,15 +25,14 @@ struct InsightsRenderSnapshot: Equatable {
         calendar: Calendar = .current
     ) -> InsightsRenderSnapshot {
         let startToday = calendar.startOfDay(for: now)
-        // The pattern engine needs several days to say anything, so Overview's
-        // interpretation reads a rolling two weeks even though its evidence list
-        // stays on today. Reading today alone guaranteed the hero could never
-        // state a pattern — it always fell back to "a few more days".
-        let patternWindowStart = calendar.date(byAdding: .day, value: -13, to: startToday) ?? startToday
+        let window = lens == .overview
+            ? InsightWindow.make(events: authorizedEvents, now: now, calendar: calendar)
+            : nil
         let filtered: [NormalizedLifeEvent]
         switch lens {
         case .overview:
-            filtered = authorizedEvents.filter { $0.occurredAt >= startToday }
+            // Details lists what the claim counted, not today alone.
+            filtered = window?.records ?? []
         case .trends:
             // The window follows the chosen range, so a quiet week no longer
             // shows "nothing recorded" over a month or year that has records.
@@ -44,9 +43,8 @@ struct InsightsRenderSnapshot: Equatable {
         case .experience:
             filtered = []
         }
-        let complete = filtered.lazy.filter {
-            $0.completeness == .complete && $0.freshness == .complete
-        }.count
+        // A record from last week is still complete, so age does not count here.
+        let complete = filtered.lazy.filter { $0.completeness == .complete }.count
         let confidence = filtered.isEmpty ? nil : Double(complete) / Double(filtered.count)
         let present = Set(filtered.map(\.domain))
         let sourceCounts = Dictionary(grouping: filtered, by: \.domain)
@@ -55,12 +53,10 @@ struct InsightsRenderSnapshot: Equatable {
         return InsightsRenderSnapshot(
             events: filtered,
             authorizedEvidence: authorizedEvents,
-            interpretation: InsightsInterpretationService().interpret(
-                events: lens == .overview ? authorizedEvents.filter { $0.occurredAt >= patternWindowStart } : filtered,
-                now: now,
-                calendar: calendar
-            ),
-            unifiedInsight: InsightsInterpretationService().unifiedInsight(events: filtered, now: startToday, calendar: calendar),
+            window: window,
+            habitComparison: window?.stage == .claim
+                ? InsightHabitComparison.best(events: authorizedEvents, now: now, calendar: calendar)
+                : nil,
             completenessDescription: filtered.isEmpty
                 ? String(localized: "No data yet")
                 : complete == filtered.count
@@ -70,8 +66,7 @@ struct InsightsRenderSnapshot: Equatable {
             missingDomains: ["hydration", "habit", "tracker", "routine", "goal", "plan"]
                 .filter { present.contains($0) == false },
             sourceCounts: sourceCounts,
-            hasPatternWindowEvidence: lens == .overview
-                && authorizedEvents.contains { $0.occurredAt >= patternWindowStart }
+            hasRecordsToday: authorizedEvents.contains { $0.occurredAt >= startToday }
         )
     }
 }
