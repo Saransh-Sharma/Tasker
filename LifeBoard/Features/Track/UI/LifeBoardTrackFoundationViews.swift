@@ -126,11 +126,7 @@ struct TrackFoundationRootView: View {
                     if let minimizedRun = store.minimizedRoutineRun {
                         TrackRoutineResumeBanner(run: minimizedRun) { store.reopenRoutine() }
                     }
-                    if let finish = store.routineFinishReceipt {
-                        ReceiptBar(finish, onDismiss: { store.clearRoutineFinishReceipt() })
-                            .accessibilityIdentifier("track.routine.finishReceipt")
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
+                    RoutineFinishReceiptBar(store: store)
                     TrackQuickLogStrip(
                         store: store,
                         showsMood: $showsMood,
@@ -273,6 +269,7 @@ struct TrackFoundationRootView: View {
             // permanent empty module to the day.
             if activeFast != nil { fastingModule(isHero: true) }
             TrackTodayRoutinesSection(store: store)
+            TrackAnyTimeRoutinesSection(store: store)
             TrackCareSnapshotSection(
                 store: store,
                 showsHydrationTarget: $showsHydrationTarget,
@@ -1497,6 +1494,7 @@ private struct TrackRoutinesAndHabitsSection: View {
                     .minimumHitTarget()
                     .accessibilityLabel("Add routine")
             })
+            RoutineArchiveReceiptBar(store: store)
             let activeRoutines = store.routines.filter { $0.isArchived == false }
             if activeRoutines.isEmpty {
                 TrackEmptyStateRow(String(localized: "No routines yet"), symbol: "figure.cooldown")
@@ -2349,7 +2347,8 @@ struct RoutinesDestinationView: View {
     @State private var showsComposer = false
     @State private var editingRoutine: RoutineDefinition?
     @State private var pendingDeletion: RoutineDefinition?
-    @State private var showsRunner = false
+    @State private var runner = RoutineRunnerPresentation()
+    @State private var showsArchived = false
 
     init(
         repository: CoreDataTrackFoundationRepository,
@@ -2385,11 +2384,8 @@ struct RoutinesDestinationView: View {
                         .buttonStyle(.lifeBoardPrimaryCompact)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
-                    if let finish = store.routineFinishReceipt {
-                        ReceiptBar(finish, onDismiss: { store.clearRoutineFinishReceipt() })
-                            .accessibilityIdentifier("track.routine.finishReceipt")
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
+                    RoutineFinishReceiptBar(store: store)
+                    RoutineArchiveReceiptBar(store: store)
                     destinationContent
                 }
             }
@@ -2419,23 +2415,9 @@ struct RoutinesDestinationView: View {
                 return store.errorMessage == nil
             }
         }
-        .lifeboardCover(isPresented: $showsRunner) {
-            if let run = store.activeRoutineRun {
-                RoutineRunner(
-                    run: run,
-                    advance: { response, skip in Task { await store.advanceRoutine(response: response, skip: skip) } },
-                    pause: { Task { await store.pauseRoutine() } },
-                    resume: { Task { await store.resumeRoutine() } },
-                    minimize: {
-                        Task {
-                            await store.minimizeRoutine()
-                            showsRunner = false
-                        }
-                    },
-                    abandon: { Task { await store.abandonRoutine() } }
-                )
-                .interactiveDismissDisabled()
-            }
+        .modifier(RoutineLibraryRunnerCover(store: store, presentation: $runner))
+        .sheet(isPresented: $showsArchived, onDismiss: { store.errorMessage = nil }) {
+            ArchivedRoutinesSheet(store: store)
         }
         .confirmationDialog(
             "Delete routine?",
@@ -2455,7 +2437,7 @@ struct RoutinesDestinationView: View {
             Text("Past runs stay in history.")
         }
         .alert("Couldn’t save changes", isPresented: Binding(
-            get: { store.errorMessage != nil && store.routines.isEmpty == false },
+            get: { store.errorMessage != nil && store.routines.isEmpty == false && showsArchived == false },
             set: { if !$0 { store.errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { store.errorMessage = nil }
@@ -2510,7 +2492,8 @@ struct RoutinesDestinationView: View {
 
             if let run = store.activeRoutineRun {
                 Button {
-                    showsRunner = true
+                    store.reopenRoutine()
+                    runner.open()
                 } label: {
                     Label("Continue \(run.versionSnapshot.title)", systemImage: "play.circle.fill")
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -2534,6 +2517,9 @@ struct RoutinesDestinationView: View {
                 }
             } else {
                 ForEach(displayedRoutines) { routine in routineRow(routine) }
+            }
+            ArchivedCountRow(count: isDaypartFocus ? 0 : store.archivedRoutines.count, identifier: "routines.archived.open") {
+                showsArchived = true
             }
         }
     }
@@ -2601,11 +2587,7 @@ struct RoutinesDestinationView: View {
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             } else {
                 ForEach(history.prefix(30)) { run in
-                    LabeledContent(
-                        run.startedAt.formatted(date: .abbreviated, time: .shortened),
-                        value: run.status.displayName
-                    )
-                    .frame(minHeight: 44)
+                    RoutineRunHistoryRow(run: run)
                 }
             }
         }
@@ -2673,11 +2655,11 @@ struct RoutinesDestinationView: View {
     private func primaryRoutineAction(_ routine: RoutineDefinition) {
         if store.activeRoutineRun != nil {
             store.reopenRoutine()
-            showsRunner = true
+            runner.open()
         } else {
             Task {
                 await store.startRoutine(routine)
-                if store.activeRoutineRun != nil { showsRunner = true }
+                if store.activeRoutineRun != nil { runner.open() }
             }
         }
     }
@@ -2770,6 +2752,7 @@ struct TrackUniversalCaptureView: View {
                         )
                     }
                 }
+                .safeAreaInset(edge: .top) { RoutineFinishReceiptBar(store: store).padding(.horizontal, 20) }
                 .navigationTitle("Start routine")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) } }
                 .lifeboardCover(isPresented: Binding(get: { store.presentedRoutineRun != nil }, set: { _ in })) {
@@ -3177,7 +3160,7 @@ private struct HydrationTargetSection: View {
     }
 }
 
-private struct RoutineRunner: View {
+struct RoutineRunner: View {
     let run: RoutineRun
     let advance: (String?, Bool) -> Void
     let pause: () -> Void
@@ -3185,11 +3168,12 @@ private struct RoutineRunner: View {
     /// Pauses and takes the runner off screen; the run is kept for later.
     let minimize: () -> Void
     let abandon: () -> Void
-    @State private var response: String?
+    @State private var answer = RoutineStepAnswer()
     @State private var confirmsAbandon = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var step: RoutineStep? { run.versionSnapshot.steps.first { $0.id == run.currentStepID } }
+    private var response: String? { answer.response(for: run.currentStepID) }
     private var index: Int { max(0, run.versionSnapshot.steps.firstIndex(where: { $0.id == run.currentStepID }) ?? 0) }
 
     var body: some View {
@@ -3207,7 +3191,10 @@ private struct RoutineRunner: View {
                             RoutineStepCard(
                                 step: step,
                                 run: run,
-                                response: $response,
+                                response: Binding(
+                                    get: { answer.value(for: step.id) },
+                                    set: { answer.set($0, for: step.id) }
+                                ),
                                 reduceMotion: reduceMotion
                             )
                         }
@@ -3368,10 +3355,7 @@ private struct RoutineStepCard: View {
                 Text("About \(LifeBoardDuration.text(seconds: duration))")
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
-            if step.choices.isEmpty == false {
-                RoutineResponseMenu(choices: step.choices, response: $response)
-                    .frame(minHeight: 44)
-            }
+            RoutineStepAnswerControl(step: step, response: $response)
         }
         .id(step.id)
         .padding(24)
@@ -3432,21 +3416,6 @@ private struct RoutineTimerProgress: View {
     private func durationLabel(_ interval: TimeInterval) -> String {
         let seconds = max(0, Int(interval.rounded(.up)))
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
-    }
-}
-
-private struct RoutineResponseMenu: View {
-    let choices: [String]
-    @Binding var response: String?
-
-    var body: some View {
-        Menu {
-            ForEach(choices, id: \.self) { choice in
-                Button(choice) { response = choice }
-            }
-        } label: {
-            LabeledContent("Response", value: response ?? "Choose")
-        }
     }
 }
 
@@ -4177,6 +4146,9 @@ private struct RoutineStepEditorRow: View {
             if step.kind == .choice {
                 choiceEditor
             }
+            if step.kind == .checkIn {
+                RoutineCheckInFormPicker(choices: $step.choices, parsed: choices)
+            }
             if step.kind == .task || step.kind == .habit {
                 linkButton
             }
@@ -4423,7 +4395,7 @@ private struct RoutineComposer: View {
                 linkedMutation: draft.kind == .task ? .completeTask : draft.kind == .habit ? .completeHabitOccurrence : nil,
                 choices: draft.kind == .choice
                     ? parsedChoices(draft.choices)
-                    : [],
+                    : draft.kind == .checkIn ? RoutineCheckInForm(choices: parsedChoices(draft.choices)).choices : [],
                 branches: draft.kind == .choice
                     ? draft.branches.filter { branch in
                         parsedChoices(draft.choices).contains(branch.expectedResponse)

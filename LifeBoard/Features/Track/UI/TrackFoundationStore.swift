@@ -12,6 +12,8 @@ final class TrackFoundationStore {
     private(set) var definitions: [GoalDefinition] = []
     private(set) var goalLinks: [GoalLink] = []
     private(set) var routines: [RoutineDefinition] = []
+    private(set) var archivedRoutines: [RoutineDefinition] = []
+    var routineArchive = ArchiveReceiptSlot<RoutineDefinition>()
     private(set) var routineSchedules: [RoutineSchedule] = []
     private(set) var routineRuns: [RoutineRun] = []
     private(set) var habitPolicies: [HabitResiliencePolicy] = []
@@ -128,6 +130,7 @@ final class TrackFoundationStore {
             async let goalsValue = repository.fetchGoals()
             async let linksValue = repository.fetchGoalLinks(goalID: nil)
             async let routinesValue = repository.fetchRoutines()
+            async let archivedRoutinesValue = repository.fetchArchivedRoutines()
             async let schedulesValue = repository.fetchRoutineSchedules(routineID: nil)
             async let runsValue = repository.fetchRoutineRuns(routineID: nil)
             async let policiesValue = repository.fetchHabitResiliencePolicies()
@@ -160,6 +163,7 @@ final class TrackFoundationStore {
                 trackersValue, trackerEntriesValue, journalDaysValue, hydrationHistoryValue
             )
             let correctionReceipts = try await correctionValues
+            let archivedRoutines = try await archivedRoutinesValue
 
             let unresolved = medicationEvents.filter(MedicationDoseSchedule.isOpen)
             let goalSamples = try await goalSampleProvider?.samples(for: links, asOf: Date()) ?? []
@@ -234,6 +238,7 @@ final class TrackFoundationStore {
             if self.definitions != definitions { self.definitions = definitions }
             if self.goalLinks != links { self.goalLinks = links }
             if self.routines != routines { self.routines = routines }
+            if self.archivedRoutines != archivedRoutines { self.archivedRoutines = archivedRoutines }
             if self.routineSchedules != routineSchedules { self.routineSchedules = routineSchedules }
             if self.routineRuns != routineRuns { self.routineRuns = routineRuns }
             if self.habitPolicies != habitPolicies { self.habitPolicies = habitPolicies }
@@ -249,6 +254,12 @@ final class TrackFoundationStore {
             if self.habitOccurrenceHistory != evidence { self.habitOccurrenceHistory = evidence }
             let active = routineRuns.first {
                 $0.status == .running || $0.status == .paused || $0.status == .interrupted
+            }
+            // Ended from somewhere else while its runner was open here.
+            if let open = presentedRoutineRun, active?.id != open.id,
+               let ended = routineRuns.first(where: { $0.id == open.id }),
+               let summary = Self.routineFinishSummary(ended) {
+                routineFinishReceipt = summary
             }
             if activeRoutineRun != active { activeRoutineRun = active }
             if !hasLoaded {
@@ -619,17 +630,6 @@ final class TrackFoundationStore {
         await saveRoutine(existing: nil, title: title, steps: steps, weekdays: weekdays, daypart: daypart)
     }
 
-    func archiveRoutine(_ routine: RoutineDefinition) async {
-        var value = routine
-        value.isArchived = true
-        value.updatedAt = Date()
-        do {
-            try await repository.saveRoutine(value)
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
     func deleteRoutine(_ routine: RoutineDefinition) async {
         guard activeRoutineRun?.routineID != routine.id else {
             errorMessage = String(localized: "End the routine before deleting it.")
@@ -916,23 +916,25 @@ extension TrackFoundationStore {
         }
     }
 
-    /// "Morning reset finished · 4 done, 1 skipped". Nil while the run is
+    /// "Routine done · 12 min", then "4 done, 1 skipped". Nil while the run is
     /// still open. Linked task and habit completions stay done, so there is
     /// no Undo to offer here — only an honest account of what happened.
     static func routineFinishSummary(_ run: RoutineRun) -> ActionReceiptPresentation? {
-        let title = run.versionSnapshot.title
-        let verb: String
+        let message: String
         switch run.status {
         case .running, .paused, .interrupted: return nil
-        case .completed: verb = String(localized: "finished")
-        case .partial: verb = String(localized: "ended early")
-        case .abandoned, .skipped: verb = String(localized: "ended")
+        case .completed:
+            let elapsed = (run.endedAt ?? run.updatedAt).timeIntervalSince(run.startedAt) - run.effectivePausedDuration
+            let duration = LifeBoardDuration.text(minutes: max(1, Int((elapsed / 60).rounded())))
+            message = String(localized: "Routine done · \(duration)")
+        case .partial, .abandoned, .skipped: message = String(localized: "Routine ended")
         }
+        guard run.events.isEmpty == false else { return ActionReceiptPresentation(message: message) }
         let skipped = run.events.filter(\.wasSkipped).count
         let done = run.events.count - skipped
         var parts: [String] = [String(localized: "\(done) done")]
         if skipped > 0 { parts.append(String(localized: "\(skipped) skipped")) }
-        return ActionReceiptPresentation(message: String(localized: "\(title) \(verb)"), detail: parts.joined(separator: ", "))
+        return ActionReceiptPresentation(message: message, detail: parts.joined(separator: ", "))
     }
 
     /// Human copy for a failed write. Our own errors already carry a sentence

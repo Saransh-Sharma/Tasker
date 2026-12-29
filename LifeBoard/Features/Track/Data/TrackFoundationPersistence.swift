@@ -365,10 +365,10 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
         }
     }
 
-    public func fetchRoutines() async throws -> [RoutineDefinition] {
+    func fetchRoutines(archived: Bool) async throws -> [RoutineDefinition] {
         try await read { context in
             let request = NSFetchRequest<NSManagedObject>(entityName: "RoutineDefinition")
-            request.predicate = NSPredicate(format: "isArchived == NO")
+            request.predicate = NSPredicate(format: "isArchived == %@", NSNumber(value: archived))
             request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: true)]
             let definitions = try context.fetch(request)
             return try definitions.compactMap { object in

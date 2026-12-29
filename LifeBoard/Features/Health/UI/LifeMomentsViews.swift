@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor @Observable
 final class LifeMomentsStore {
     private(set) var moments: [LifeMoment] = []
+    private(set) var archivedMoments: [LifeMoment] = []
     private(set) var isLoading = false
     var errorMessage: String?
     let repository: any LifeMomentRepository
@@ -13,14 +14,16 @@ final class LifeMomentsStore {
         isLoading = true
         defer { isLoading = false }
         do {
-            moments = try await repository.moments(includeArchived: false)
+            let all = try await repository.moments(includeArchived: true)
+            moments = all.filter { $0.isArchived == false }
+            archivedMoments = all.filter(\.isArchived)
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "Couldn’t load moments")
         }
     }
-    /// The last archive, with the moment as it was so Undo can put it back.
-    private(set) var archiveReceipt: LifeMomentArchiveReceipt?
+    /// The last archive or restore, with the moment as it was before.
+    private(set) var archiveReceipt = ArchiveReceiptSlot<LifeMoment>()
 
     func save(_ value: LifeMoment) async {
         do {
@@ -36,38 +39,54 @@ final class LifeMomentsStore {
     /// Archiving is reversible, so it runs at once and offers Undo.
     @discardableResult
     func archive(_ value: LifeMoment) async -> Bool {
-        do {
-            try await repository.archive(id: value.id, at: Date())
-            Haptic.commit.play()
-            archiveReceipt = LifeMomentArchiveReceipt(original: value)
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-            return true
-        } catch {
-            Haptic.fail.play()
+        guard await setArchived(true, value) else {
             errorMessage = String(localized: "Couldn’t archive moment")
             return false
         }
+        archiveReceipt.offer(value, message: String(localized: "Moment archived"))
+        return true
     }
 
-    func undoArchive() async {
-        guard let receipt = archiveReceipt else { return }
-        var restored = receipt.original
-        restored.isArchived = false
-        restored.updatedAt = max(Date(), restored.updatedAt)
-        do {
-            try await repository.save(restored)
-            archiveReceipt = nil
-            Haptic.pick.play()
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch {
-            Haptic.fail.play()
+    @discardableResult
+    func restore(_ value: LifeMoment) async -> Bool {
+        guard await setArchived(false, value) else {
             errorMessage = String(localized: "Couldn’t restore moment")
+            return false
+        }
+        archiveReceipt.offer(value, message: String(localized: "Moment restored"))
+        return true
+    }
+
+    /// Puts the moment back where the receipt found it. Only the archived flag
+    /// changes, so an edit made since then is kept.
+    func undoArchive() async {
+        guard let receipt = archiveReceipt.takeUndo(),
+              let current = (moments + archivedMoments).first(where: { $0.id == receipt.original.id })
+        else { return }
+        guard await setArchived(receipt.original.isArchived, current) else {
+            archiveReceipt.offerAgain(receipt)
+            errorMessage = String(localized: "Couldn’t undo. Try again.")
+            return
         }
     }
 
-    func dismissArchiveReceipt() { archiveReceipt = nil }
+    func dismissArchiveReceipt() { archiveReceipt.hide() }
+
+    private func setArchived(_ isArchived: Bool, _ value: LifeMoment) async -> Bool {
+        var updated = value
+        updated.isArchived = isArchived
+        updated.updatedAt = max(Date(), value.updatedAt)
+        do {
+            try await repository.save(updated)
+        } catch {
+            Haptic.fail.play()
+            return false
+        }
+        Haptic.commit.play()
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
+    }
 
     /// Deletes without reloading, so the card can dissolve over a write that
     /// already succeeded; the caller reloads once the dissolve has played.
@@ -87,15 +106,6 @@ final class LifeMomentsStore {
     }
 }
 
-struct LifeMomentArchiveReceipt: Identifiable {
-    let id = UUID()
-    let original: LifeMoment
-
-    var presentation: ActionReceiptPresentation {
-        ActionReceiptPresentation(id: id, message: "Archived \u{201C}\(original.title)\u{201D}")
-    }
-}
-
 struct LifeMomentsView: View {
     @State private var store: LifeMomentsStore
     @State private var focus: LifeMomentsFocus
@@ -103,6 +113,7 @@ struct LifeMomentsView: View {
     @State private var editing: LifeMoment?
     @State private var searchText = ""
     @State private var didApplyInitialFocus = false
+    @State private var showsArchived = false
 
     init(
         repository: any LifeMomentRepository,
@@ -147,14 +158,7 @@ struct LifeMomentsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
-                if let receipt = store.archiveReceipt {
-                    ReceiptBar(
-                        receipt.presentation,
-                        undo: { Task { await store.undoArchive() } },
-                        onDismiss: { store.dismissArchiveReceipt() }
-                    )
-                    .accessibilityIdentifier("lifeMoments.archive.receipt")
-                }
+                LifeMomentArchiveReceiptBar(store: store)
                 if store.isLoading, store.moments.isEmpty {
                     ProgressView("Loading…")
                         .frame(maxWidth: .infinity, minHeight: 180)
@@ -208,6 +212,9 @@ struct LifeMomentsView: View {
                 } else {
                     momentsList(omitting: nil)
                 }
+                ArchivedCountRow(count: store.archivedMoments.count, identifier: "lifeMoments.archived.open") {
+                    showsArchived = true
+                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
@@ -239,8 +246,11 @@ struct LifeMomentsView: View {
             }
         }
         .sheet(isPresented: $showsComposer) { LifeMomentComposer(existing: editing) { value in Task { await store.save(value) } } }
+        .sheet(isPresented: $showsArchived, onDismiss: { store.errorMessage = nil }) {
+            ArchivedMomentsSheet(store: store)
+        }
         .alert(store.errorMessage ?? String(localized: "Couldn’t update moments"), isPresented: Binding(
-            get: { store.errorMessage != nil && store.moments.isEmpty == false },
+            get: { store.errorMessage != nil && store.moments.isEmpty == false && showsArchived == false },
             set: { if $0 == false { store.errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { store.errorMessage = nil }
@@ -264,6 +274,45 @@ struct LifeMomentsView: View {
                 Task { await store.load() }
             }
         }
+    }
+}
+
+/// "Moment archived" or "Moment restored", with Undo.
+private struct LifeMomentArchiveReceiptBar: View {
+    let store: LifeMomentsStore
+
+    var body: some View {
+        if let receipt = store.archiveReceipt.shown {
+            ReceiptBar(
+                receipt.presentation,
+                undo: { Task { await store.undoArchive() } },
+                onDismiss: { store.dismissArchiveReceipt() }
+            )
+            .accessibilityIdentifier("lifeMoments.archive.receipt")
+        }
+    }
+}
+
+private struct ArchivedMomentsSheet: View {
+    let store: LifeMomentsStore
+
+    var body: some View {
+        ArchivedItemsSheet(
+            items: store.archivedMoments.map {
+                ArchivedItem(
+                    id: $0.id,
+                    title: $0.title,
+                    detail: $0.eventDate.formatted(date: .abbreviated, time: .omitted)
+                )
+            },
+            failure: store.errorMessage,
+            identifierPrefix: "lifeMoments.archived",
+            restore: { id in
+                guard let moment = store.archivedMoments.first(where: { $0.id == id }) else { return }
+                await store.restore(moment)
+            },
+            receipt: { LifeMomentArchiveReceiptBar(store: store) }
+        )
     }
 }
 

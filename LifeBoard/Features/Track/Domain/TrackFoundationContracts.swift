@@ -14,6 +14,7 @@ public protocol TrackFoundationRepository: Sendable {
     func saveHabitGroup(_ value: HabitGroup) async throws
     func deleteHabitGroup(id: UUID) async throws
     func fetchRoutines() async throws -> [RoutineDefinition]
+    func fetchArchivedRoutines() async throws -> [RoutineDefinition]
     func saveRoutine(_ value: RoutineDefinition) async throws
     func deleteRoutine(id: UUID) async throws
     func fetchRoutineRuns(routineID: UUID?) async throws -> [RoutineRun]
