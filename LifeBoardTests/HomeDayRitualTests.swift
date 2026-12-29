@@ -50,7 +50,10 @@ final class HomeDayRitualTests: XCTestCase {
     }
 
     func testAnAbsentNumberIsLeftOut() {
-        XCTAssertEqual(words(row(.commit, at(8), picked: 0)), "Start the day")
+        // Before any pick, the row says how many tasks today holds.
+        XCTAssertEqual(words(row(.commit, at(8), picked: 0)), "Start the day · 4 tasks")
+        XCTAssertEqual(words(row(.commit, at(8), picked: 0, open: 1)), "Start the day · 1 task")
+        XCTAssertEqual(words(row(.commit, at(8), picked: 0, open: 0)), "Start the day")
         XCTAssertEqual(words(row(.close, at(19), open: 0)), "Close the day")
         XCTAssertEqual(words(row(.rest, at(22))), "Day closed")
     }

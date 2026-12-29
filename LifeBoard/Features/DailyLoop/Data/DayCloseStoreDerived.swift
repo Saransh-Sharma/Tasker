@@ -25,14 +25,6 @@ extension DayCloseStore {
         remainingCards.count
     }
 
-    /// How far through the reconciliation the evening is, or `nil` when there
-    /// was never anything to decide. Absent is not zero.
-    public var reconciliationProgress: Double? {
-        let total = decidedCount + remainingCount
-        guard total > 0 else { return nil }
-        return Double(decidedCount) / Double(total)
-    }
-
     public var decidedCount: Int { decisions.count }
 
     /// Candidates for tomorrow's first thing: anything not filed away.
@@ -40,7 +32,8 @@ extension DayCloseStore {
     /// Anchoring something just released would contradict the decision made
     /// seconds earlier, so those drop out here as well as in the builder.
     public var anchorCandidates: [PlanningTaskSummary] {
-        unfinished.filter { task in
+        // Tomorrow would be a third move for some; those are asked about first.
+        unfinished.filter { asksBeforeMoving($0.id) == false }.filter { task in
             switch decisions[task.id] {
             case .someday, .doneAnyway, .release: false
             case .tomorrow, .none: true

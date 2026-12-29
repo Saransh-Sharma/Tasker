@@ -285,7 +285,9 @@ public enum DayCloseRibbonBuilder {
         }()
 
         let focusedMinutes: Int? = {
-            let total = sessions.reduce(0) { $0 + $1.actualFocusedDuration }
+            // Closed after midnight, the new day's sessions are not this day's.
+            let total = sessions.filter { overlaps($0.startedAt, $0.endedAt, window) }
+                .reduce(0) { $0 + $1.actualFocusedDuration }
             guard total > 0 else { return nil }
             return Int((total / 60).rounded())
         }()

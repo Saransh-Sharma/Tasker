@@ -4,33 +4,42 @@ import SwiftUI
 /// the app was last opened.
 struct DayClosedReceiptView: View {
     let store: DayCloseStore
-    let onUndone: () -> Void
-    let onDone: () -> Void
 
     var body: some View {
-        title.font(Typography.body())
-        // No receipt to reverse means no Undo, rather than one that does nothing.
-        if store.appliedReceipt != nil {
-            Button("Undo") {
-                Task {
-                    await store.undoClose()
-                    onUndone()
+        VStack(alignment: .leading, spacing: 8) {
+            AdaptiveStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(store.closeReceiptText)
+                        .lifeboardFont(.headline)
+                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                    if let closedAt = store.closedAt {
+                        Text(closedAt.formatted(date: .omitted, time: .shortened))
+                            .lifeboardFont(.support)
+                            .monospacedDigit()
+                            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    }
+                }
+                Spacer(minLength: 8)
+                // No receipt to reverse means no Undo, rather than one that does nothing.
+                if store.appliedReceipt != nil {
+                    Button("Undo") {
+                        Haptic.decline.play()
+                        Task { await store.undoClose() }
+                    }
+                    .buttonStyle(.lifeBoardChip)
+                    // The tasks and the note are two separate saves.
+                    .accessibilityHint("Keeps your note")
+                    .accessibilityIdentifier("dayClose.undo")
                 }
             }
-            .buttonStyle(.lifeBoardChip)
-            .accessibilityIdentifier("dayClose.undo")
-            // Stated plainly, because the two writes really are separate and
-            // pretending otherwise would be the lie.
-            Text("Undo puts your tasks back. Your note stays.")
-                .font(Typography.metadata())
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+            if case let .recoverableFailure(failure) = store.applyPhase {
+                Text(failure.message)
+                    .lifeboardFont(.support)
+                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+            }
         }
-        Button("Done") { onDone() }
-            .buttonStyle(.lifeBoardPrimary)
-    }
-
-    private var title: Text {
-        guard let closedAt = store.closedAt else { return Text("Day closed") }
-        return Text("Day closed at \(closedAt.formatted(date: .omitted, time: .shortened))")
+        .dayCloseCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dayClose.receipt")
     }
 }

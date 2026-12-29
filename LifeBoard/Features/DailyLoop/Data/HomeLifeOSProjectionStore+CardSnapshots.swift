@@ -231,16 +231,14 @@ extension HomeLifeOSProjectionStore {
             // Lead with the goal nearest completion rather than an arbitrary
             // first row, so the ring reads as momentum.
             let ranked = goals.max { Self.goalFraction($0) < Self.goalFraction($1) }
-            let fraction = ranked.map(Self.goalFraction) ?? 0
-            let percent = Int((fraction * 100).rounded())
             return densitySnapshot(
                 title: title,
                 value: "\(goals.count)",
                 compactDetail: goals.count == 1 ? String(localized: "goal") : String(localized: "goals"),
-                storyDetail: ranked?.nextUsefulAction ?? String(localized: "Open Track for progress"),
+                storyDetail: ranked.flatMap { trackSnapshot.goalLines?[$0.goalID] } ?? "",
                 size: size,
                 date: date,
-                payload: .progress(fraction: fraction, label: "\(percent)%")
+                payload: GoalFact.homePayload(ranked)
             )
         case .fasting:
             guard let activeFast else { return emptySnapshot(title, String(localized: "No fast running"), date) }

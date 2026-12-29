@@ -13,7 +13,7 @@ extension HomeLifeOSProjectionStore {
             await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
             return true
         } catch {
-            taskMutationError = String(localized: "Couldn’t set tasks aside. Try again.")
+            taskMutationError = String(localized: "Couldn’t move tasks. Try again.")
             return false
         }
     }

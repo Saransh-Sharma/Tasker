@@ -1,182 +1,248 @@
 import SwiftUI
 
+/// Start the day: today's open tasks with the first few picked, and one button.
 extension DayCloseRoute {
-    // MARK: - Morning variant
+    private static var collapsedCount: Int { 4 }
 
-    /// The morning's whole point: agree with a day that has already been
-    /// computed. Editing is available and secondary.
     @ViewBuilder
-    var commitAct: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Today")
+    var morningContent: some View {
+        if store.alreadyCommitted {
+            started
+        } else {
+            mustDo
+            if store.earlier.isEmpty == false { fromEarlier }
+        }
+        yesterday
+    }
 
-            if store.alreadyCommitted {
-                Label(
-                    store.startedAutomatically
-                        ? String(localized: "Day started automatically")
-                        : String(localized: "Day started"),
-                    systemImage: "checkmark.seal"
-                )
-                .font(Typography.sectionTitle())
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                if store.openReceipt != nil {
-                    Button("Undo") { Task { await store.undoOpen() } }
-                        .buttonStyle(.lifeBoardChip)
-                        .accessibilityIdentifier("dayOpen.undo")
+    // MARK: - Must do
+
+    private var visibleTasks: [DayOpenCandidate] {
+        // "Show 1 more" costs the row it saves.
+        let folds = showsEveryTask == false && store.openProposal.count > Self.collapsedCount + 1
+        return folds ? Array(store.openProposal.prefix(Self.collapsedCount)) : store.openProposal
+    }
+
+    private var hiddenCount: Int { store.openProposal.count - visibleTasks.count }
+
+    private var mustDo: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(String(localized: "Must do")) {
+                if store.openProposal.isEmpty == false {
+                    Text("\(store.openSelection.count) of \(store.openProposal.count)")
+                        .lifeboardFont(.support)
+                        .monospacedDigit()
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .accessibilityIdentifier("dayOpen.count")
                 }
-            } else if store.openProposal.isEmpty {
-                Text("Nothing planned yet")
-                    .font(Typography.body())
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                CommitControl(
-                    title: String(localized: "Start the day"),
-                    runningTitle: String(localized: "Starting…"),
-                    successTitle: String(localized: "Day started"),
-                    phase: store.openCommitPhase
-                ) {
-                    Task {
-                        await store.commitOpen()
-                        // The boundary: the sweep and the haptic wait for the
-                        // receipt, not for the tap.
-                        if store.alreadyCommitted {
-                            firstLightTrigger += 1
-                            Haptic.commit.play()
-                        }
-                    }
+            }
+            if store.openProposal.isEmpty { supportLine(String(localized: "Nothing planned today")) }
+            ForEach(visibleTasks) { taskRow($0) }
+            if hiddenCount > 0 {
+                Button("Show \(hiddenCount) more") {
+                    showsEveryTask = true
+                    Haptic.pick.play()
                 }
-                .accessibilityIdentifier("dayOpen.commit")
-            } else {
-                ForEach(Array(store.openProposal.enumerated()), id: \.element.id) { index, candidate in
-                    proposalRow(candidate)
-                        // Loose until committed, then square.
-                        //
-                        // The morning act is agreeing to a shape for the day, so
-                        // the proposal arrives as a set of loose possibilities
-                        // and settles into an ordered list at the moment you say
-                        // yes. Chaos to intention, which is what the act means.
-                        .offset(
-                            x: store.alreadyCommitted ? 0 : proposalLean(index),
-                            y: 0
-                        )
-                        .rotationEffect(
-                            .degrees(store.alreadyCommitted ? 0 : proposalLean(index) * 0.22)
-                        )
-                }
-                CommitControl(
-                    title: String(localized: "Start the day"),
-                    runningTitle: String(localized: "Starting…"),
-                    successTitle: String(localized: "Day started"),
-                    phase: store.openCommitPhase
-                ) {
-                    Task {
-                        await store.commitOpen()
-                        // The boundary: the sweep and the haptic wait for the
-                        // receipt, not for the tap.
-                        if store.alreadyCommitted {
-                            firstLightTrigger += 1
-                            Haptic.commit.play()
-                        }
-                    }
-                }
-                .accessibilityIdentifier("dayOpen.commit")
-                Text("Tap a task to leave it out.")
-                    .font(Typography.metadata())
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                .buttonStyle(.lifeBoardChip)
+                .accessibilityIdentifier("dayOpen.showMore")
             }
         }
         .dayCloseCard()
-        .lifeBoardMotion(.controlMorph, value: store.openSelection.count)
-        .lifeBoardMotion(.firstLight, value: store.alreadyCommitted)
-        // One warm sweep across the committed day. Fires on the persisted-state
-        // boundary — never on selection, which would promise something the
-        // ledger has not been told yet.
-        .lifeboardFirstLight(
-            trigger: firstLightTrigger,
-            tint: Color(SemanticColorTokens.foundationSunAccent)
-        )
-        .accessibilityIdentifier("dayOpen.commitAct")
+        .lifeBoardMotion(.cardReflow, value: store.openProposal.map(\.id))
+        .lifeBoardMotion(.controlMorph, value: store.openSelection)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dayOpen.mustDo")
     }
 
-    private func proposalRow(_ candidate: DayOpenCandidate) -> some View {
-        let isSelected = store.openSelection.contains(candidate.id)
-        return Button {
+    /// Any row turns on or off; dragging one onto another sets the order.
+    private func taskRow(_ candidate: DayOpenCandidate) -> some View {
+        toggleRow(
+            candidate.task.title, fact: fact(for: candidate),
+            isPicked: store.openSelection.contains(candidate.id)
+        ) {
             store.toggleOpenSelection(candidate.id)
+        }
+        .draggable(candidate.id.uuidString)
+        .dropDestination(for: String.self) { items, _ in
+            guard let moved = items.compactMap(UUID.init(uuidString:)).first, moved != candidate.id else { return false }
+            store.moveOpenCandidate(moved, to: candidate.id)
+            Haptic.settle.play()
+            return true
+        }
+        .accessibilityActions {
+            Button("Move up") { store.moveOpenCandidate(candidate.id, by: -1) }
+            Button("Move down") { store.moveOpenCandidate(candidate.id, by: 1) }
+        }
+        .accessibilityIdentifier("dayOpen.proposal.\(candidate.id.uuidString)")
+    }
+
+    private func toggleRow(
+        _ title: String,
+        fact: String?,
+        isPicked: Bool,
+        toggle: @escaping () -> Void
+    ) -> some View {
+        Button {
+            toggle()
             Haptic.pick.play()
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(
-                        isSelected
-                            ? Color(SemanticColorTokens.foundationSunAccent)
-                            : Color(SemanticColorTokens.inkTertiary)
-                    )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(candidate.task.title)
-                        .font(Typography.body())
+                Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(Color(isPicked ? SemanticColorTokens.foundationSunInk : SemanticColorTokens.inkTertiary))
+                AdaptiveStack(spacing: 12, stackedSpacing: 4) {
+                    Text(title)
+                        .lifeboardFont(.body)
                         .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    if candidate.origin == .anchor {
-                        Text("Picked last night")
-                            .font(Typography.metadata())
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    if let fact {
+                        Text(fact)
+                            .lifeboardFont(.meta)
+                            .monospacedDigit()
                             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                     }
                 }
-                Spacer(minLength: 0)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-        .accessibilityIdentifier("dayOpen.proposal.\(candidate.id.uuidString)")
+        .accessibilityAddTraits(isPicked ? [.isSelected] : [])
+    }
+
+    private func fact(for candidate: DayOpenCandidate) -> String? {
+        if candidate.origin == .anchor { return String(localized: "Picked last night") }
+        if let fact = RowFact.text(for: candidate.task) { return fact }
+        guard let day = store.day.startDate(calendar: store.calendar) else { return nil }
+        return DayOpenOrder.isDue(candidate.task, on: day, calendar: store.calendar)
+            ? String(localized: "Due today") : nil
+    }
+
+    // MARK: - Earlier
+
+    private var fromEarlier: some View {
+        CountedDisclosureRow(
+            title: String(localized: "From earlier"),
+            count: store.earlier.count,
+            detail: store.earlier.count == 1
+                ? String(localized: "1 task") : String(localized: "\(store.earlier.count) tasks"),
+            storageKey: "lifeboard.dayOpen.fromEarlier.expanded",
+            isExpandedByDefault: false
+        ) {
+            ForEach(store.earlier) { task in
+                toggleRow(task.title, fact: RowFact.text(for: task), isPicked: false) { store.pickEarlier(task.id) }
+                    .accessibilityIdentifier("dayOpen.earlier.\(task.id.uuidString)")
+            }
+        }
+        .dayCloseCard()
+    }
+
+    /// "5 done · 2 open". An unread count is left out, never shown as 0.
+    private var yesterdayText: String? {
+        let done = store.ribbon?.summary.completedCount ?? 0
+        let open = store.openFromYesterday.count
+        let facts = [
+            done > 0 ? String(localized: "\(done) done") : nil,
+            open > 0 ? String(localized: "\(open) open") : nil
+        ].compactMap { $0 }
+        return facts.isEmpty ? nil : facts.joined(separator: RowFact.separator)
     }
 
     @ViewBuilder
-    var carriedSummary: some View {
-        // The anchor first and named, because it is the one thing a person
-        // deliberately chose. Everything else is what merely survived.
-        if let anchor = store.carriedAnchor {
-            VStack(alignment: .leading, spacing: 8) {
-                sectionHeader("Start here")
-                HStack(spacing: 12) {
-                    Image(systemName: "sunrise.fill")
-                        .foregroundStyle(Color(SemanticColorTokens.foundationSunInk))
-                    Text(anchor.title)
-                        .font(Typography.sectionTitle())
-                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+    private var yesterday: some View {
+        if let yesterdayText {
+            CountedDisclosureRow(
+                title: String(localized: "Yesterday"),
+                count: 0,
+                detail: yesterdayText,
+                storageKey: "lifeboard.dayOpen.yesterday.expanded",
+                isExpandedByDefault: false
+            ) {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(store.ribbon?.completionMarks ?? []) { mark in
+                        Label(mark.title, systemImage: "checkmark")
+                            .lifeboardFont(.support)
+                    }
+                    ForEach(store.openFromYesterday) { task in
+                        Label(task.title, systemImage: "circle")
+                            .lifeboardFont(.support)
+                    }
                 }
-                Text("Picked when you closed yesterday.")
-                    .font(Typography.metadata())
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
             .dayCloseCard()
-            .accessibilityIdentifier("dayOpen.anchor")
         }
+    }
 
-        if store.unfinished.isEmpty {
-            // Nothing carried: no card to say so, just the way on. The commit
-            // act above already says the day is clear.
+    // MARK: - Started
+
+    private var started: some View {
+        AdaptiveStack(spacing: 12) {
+            Text(store.openReceiptText)
+                .lifeboardFont(.headline)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            Spacer(minLength: 8)
+            if store.openReceipt != nil {
+                Button("Undo") {
+                    Haptic.decline.play()
+                    Task { await store.undoOpen() }
+                }
+                .buttonStyle(.lifeBoardChip)
+                .accessibilityIdentifier("dayOpen.undo")
+            }
+        }
+        .dayCloseCard()
+        // One warm sweep once the day is saved, never on selection.
+        .lifeboardFirstLight(
+            trigger: firstLightTrigger,
+            tint: Color(SemanticColorTokens.foundationSunAccent)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dayOpen.started")
+    }
+
+    private var startTitle: String {
+        let count = store.openSelection.count
+        // The label is one line; at the largest sizes the list says the count.
+        guard count > 0, dynamicTypeSize.isAccessibilitySize == false else { return String(localized: "Start the day") }
+        return count == 1
+            ? String(localized: "Start the day · 1 task") : String(localized: "Start the day · \(count) tasks")
+    }
+
+    @ViewBuilder
+    var startAction: some View {
+        if store.alreadyCommitted || V2FeatureFlags.dayOpenCommitV1Enabled == false {
             Button("Open Plan") { onFinished() }
                 .buttonStyle(.lifeBoardPrimary)
-                .accessibilityIdentifier("dayOpen.carried")
+                .accessibilityIdentifier("dayOpen.openPlan")
         } else {
-            VStack(alignment: .leading, spacing: 12) {
-                // "Open from yesterday" is true whether or not yesterday was
-                // closed, so the header no longer needs a provenance note.
-                sectionHeader("Open from yesterday")
-                ForEach(store.unfinished) { task in
-                    Text(task.title)
-                        .font(Typography.body())
-                        .foregroundStyle(
-                            task.id == store.carriedAnchorTaskID
-                                ? Color(SemanticColorTokens.inkTertiary)
-                                : Color(SemanticColorTokens.inkPrimary)
-                        )
-                }
-                Button("Open Plan") { onFinished() }
-                    .buttonStyle(.lifeBoardPrimary)
+            VStack(spacing: 8) {
+                if case let .recoverableFailure(failure) = store.openCommitPhase { supportLine(failure.message) }
+                CommitControl(
+                    title: startTitle,
+                    runningTitle: String(localized: "Starting…"),
+                    successTitle: String(localized: "Day started"),
+                    phase: store.openCommitPhase,
+                    action: { Task { await startTheDay() } }
+                )
+                .accessibilityIdentifier("dayOpen.commit")
             }
-            .dayCloseCard()
-            .accessibilityIdentifier("dayOpen.carried")
         }
+    }
+
+    private func startTheDay() async {
+        // The same change would conflict again; read what moved first.
+        if case .recoverableFailure = store.openCommitPhase { await store.load() }
+        await store.commitOpen()
+        // The sweep and the haptic wait for the saved receipt, not for the tap.
+        guard store.alreadyCommitted else { return Haptic.fail.play() }
+        firstLightTrigger += 1
+        Haptic.commit.play()
+        guard let onStarted else { return }
+        let store = self.store
+        onStarted(ShellReceipt(message: store.openReceiptText) {
+            await store.undoOpen()
+            return store.alreadyCommitted == false
+        })
     }
 }

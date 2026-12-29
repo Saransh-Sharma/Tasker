@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension DayCloseRoute {
-    // MARK: - Backdrop
+    // MARK: - Shared
 
     var backdrop: some View {
         Color(SemanticColorTokens.foundationCanvas)
@@ -10,127 +10,36 @@ extension DayCloseRoute {
             .accessibilityHidden(true)
     }
 
-    func factLine(_ text: String) -> some View {
+    func supportLine(_ text: String) -> some View {
         Text(text)
-            .font(Typography.metric())
+            .lifeboardFont(.support)
             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-    }
-
-    /// Deterministic per-row lean, so the loose stack does not reshuffle itself
-    /// on every re-render. Small enough to read as "not yet filed" rather than
-    /// as a layout bug.
-    func proposalLean(_ index: Int) -> CGFloat {
-        let magnitudes: [CGFloat] = [6, -4, 9, -7, 3]
-        return magnitudes[index % magnitudes.count]
-    }
-
-    // MARK: - Shared
-
-    func sectionHeader(_ title: String) -> some View {
-        // The shared header, so the loop's acts carry the same heading trait and
-        // accessibility-size stacking as every other section in the product.
-        SectionHeader(title)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-// MARK: - Ribbon strip
+// MARK: - Pinned action
 
-/// The day as a horizontal band: three stacked tracks, drawn in on appear.
-///
-/// Scrolls rather than compressing. A twelve-hour day squeezed into 350 points
-/// makes a twenty-minute block one pixel wide, which is a chart that cannot be
-/// read and therefore is not worth drawing.
-struct DayCloseRibbonStrip: View {
-    let ribbon: DayCloseRibbon
+/// The screen's one button, above the shell's composer and dock wherever the
+/// list is scrolled. The shell's own inset stops at the navigation stack.
+struct DayRitualPinnedAction<Action: View>: ViewModifier {
+    /// Hidden while typing, when the keyboard needs the room.
+    let isShown: Bool
+    @ViewBuilder let action: () -> Action
+    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
 
-    @State private var reveal: Double = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let pointsPerHour: CGFloat = 64
-    private static let laneHeight: CGFloat = 22
-
-    private var width: CGFloat {
-        max(CGFloat(ribbon.duration / 3_600) * Self.pointsPerHour, 320)
-    }
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            ZStack(alignment: .topLeading) {
-                ForEach(ribbon.segments) { segment in
-                    segmentView(segment)
-                }
-                ForEach(ribbon.completionMarks) { mark in
-                    completionView(mark)
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if isShown {
+                    action()
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                    Color.clear
+                        .frame(height: shellBottomClearance)
+                        .allowsHitTesting(false)
                 }
             }
-            .frame(
-                width: width,
-                height: CGFloat(max(ribbon.laneCount, 1)) * (Self.laneHeight + 6) + 18,
-                alignment: .topLeading
-            )
-            .lifeboardChartRevealSweep(progress: reveal)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Your day, hour by hour")
-        .accessibilityValue(prose)
-        .onAppear {
-            guard let animation = MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion) else {
-                return reveal = 1
-            }
-            withAnimation(animation) { reveal = 1 }
-        }
-    }
-
-    /// Charts always ship a prose equivalent.
-    private var prose: String {
-        let planned = ribbon.segments.count { $0.kind == .planned }
-        let focused = ribbon.segments.count { $0.kind == .focused }
-        func count(_ value: Int, _ singular: String, _ plural: String) -> String {
-            "\(value) \(value == 1 ? singular : plural)"
-        }
-        let events = ribbon.segments.count { $0.kind == .commitment }
-        var parts = [count(planned, "planned block", "planned blocks")]
-        if events > 0 { parts.append(count(events, "calendar event", "calendar events")) }
-        parts.append(count(focused, "focus session", "focus sessions"))
-        // Left out when unknown, never read as "0 finished tasks".
-        if let done = ribbon.summary.completedCount {
-            parts.append(count(done, "finished task", "finished tasks"))
-        }
-        return parts.joined(separator: ", ") + "."
-    }
-
-    private func segmentView(_ segment: DayCloseRibbonSegment) -> some View {
-        let start = ribbon.position(of: segment.startAt) ?? 0
-        let end = ribbon.position(of: segment.endAt) ?? start
-        return RoundedRectangle(cornerRadius: 5, style: .continuous)
-            .fill(fill(for: segment.kind))
-            .frame(
-                width: max(CGFloat(end - start) * width, 3),
-                height: Self.laneHeight
-            )
-            .offset(
-                x: CGFloat(start) * width,
-                y: CGFloat(segment.lane) * (Self.laneHeight + 6)
-            )
-    }
-
-    private func completionView(_ mark: DayCloseCompletionMark) -> some View {
-        Circle()
-            .fill(Color(SemanticColorTokens.foundationSunAccent))
-            .frame(width: 7, height: 7)
-            .offset(
-                x: CGFloat(ribbon.position(of: mark.completedAt) ?? 0) * width,
-                y: CGFloat(max(ribbon.laneCount, 1)) * (Self.laneHeight + 6) + 4
-            )
-    }
-
-    /// External commitments read differently from authored blocks — the ribbon
-    /// must never imply LifeBoard scheduled someone else's meeting.
-    private func fill(for kind: DayCloseRibbonSegment.Kind) -> Color {
-        switch kind {
-        case .planned: Color(SemanticColorTokens.foundationApricotAccent)
-        case .commitment: Color(SemanticColorTokens.foundationSageAccent)
-        case .focused: Color(SemanticColorTokens.foundationSunAccent)
         }
     }
 }
@@ -148,40 +57,32 @@ struct DayCloseCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(task.title)
-                .font(Typography.sectionTitle())
+                .lifeboardFont(.sectionTitle)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                 .multilineTextAlignment(.leading)
-
-            if let estimate = task.estimatedDuration {
-                Text("\(Int(estimate / 60)) min planned")
-                    .font(Typography.metadata())
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            }
 
             // The armed direction has to be visible before the finger lifts. A
             // gesture that mutates the plan and cannot be seen resolving is a
             // guess, not a decision.
-            Label(armed?.title ?? "Flick to decide", systemImage: armed?.symbolName ?? "hand.draw")
-                .font(Typography.metric())
-                .foregroundStyle(
-                    armed == nil
-                        ? Color(SemanticColorTokens.inkTertiary)
-                        : Color(SemanticColorTokens.inkPrimary)
-                )
+            if let armed {
+                Label(armed.title, systemImage: armed.symbolName)
+                    .lifeboardFont(.support)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            } else if let fact = RowFact.text(for: task) {
+                Text(fact)
+                    .lifeboardFont(.support)
+                    .monospacedDigit()
+                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
-        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+        .padding(20)
         .lifeBoardClaySurface(armedDepth, cornerRadius: Radius.largeCard)
-        // Preview the consequence while the finger is still down.
-        //
-        // All four directions used to differ only by a label. Letting the card
-        // *behave* like the decision — receding when it is being put off,
-        // starting to erode when it is being let go — means you feel what you
-        // are choosing before you commit to it, and can back out by returning
-        // to centre. Nothing here is persisted; the deck still commits only on
-        // release, and success feedback still waits for the batch.
+        // Preview the consequence while the finger is still down: receding when
+        // it is being put off, starting to erode when it is being let go.
+        // Nothing here is persisted; returning to centre takes it back.
         .scaleEffect(previewScale, anchor: .center)
         .opacity(previewOpacity)
         .lifeboardDissolveAway(progress: erosionPreview, tint: releaseTint)
@@ -213,16 +114,10 @@ struct DayCloseCard: View {
         armed == .someday ? 0.82 : 1
     }
 
-    /// `.doneAnyway` was the one direction with no feeling, because it is the
-    /// one that is not a *change*: the work already happened and only the record
-    /// is catching up. Nothing should move, so instead of leaning, receding or
-    /// eroding, the card stops floating — the drop shadow shrinks from radius 10
-    /// to 4 and it settles onto the canvas, which reads as "already landed".
-    ///
-    /// Deliberately not `CompletionMark`: that is success feedback, and
-    /// DESIGN.md requires a persisted-state boundary before success. Arming is
-    /// not a persisted state — the deck still commits one batch at the end, and
-    /// returning to centre must be able to take this back.
+    /// `.doneAnyway` is not a *change*: the work already happened and only the
+    /// record is catching up. So the card stops floating and settles onto the
+    /// canvas. Deliberately not `CompletionMark`: that is success feedback, and
+    /// arming is not a persisted state.
     private var armedDepth: ClayDepth {
         armed == .doneAnyway ? .resting : .raised
     }
@@ -233,52 +128,119 @@ struct DayCloseCard: View {
 /// The four directions, always visible and always tappable.
 ///
 /// The deck's flick is an accelerator. This is the equal path, and it is what
-/// makes the gesture legible in the first place — nobody discovers four
-/// directions by guessing.
+/// makes the gesture legible in the first place.
 struct DayCloseDirectionPad: View {
-    let armed: DayCloseDirection?
     let onSelect: (DayCloseDirection) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var pairs: [[DayCloseDirection]] {
+        let all = DayCloseDirection.allCases
+        return stride(from: 0, to: all.count, by: 2).map { Array(all[$0..<min($0 + 2, all.count)]) }
+    }
+
     var body: some View {
-        // Four labelled chips in one row cannot hold their labels at
-        // accessibility sizes, and these buttons *are* the accessible path to
-        // the deck's gesture — so they fold into a 2×2 grid rather than
-        // truncating. `DESIGN.md`: collapse grids before truncating.
+        // The labels are the decision, so the grid folds before one is cut:
+        // four across, then two by two, then one under another.
         if dynamicTypeSize.isAccessibilitySize {
-            let pairs = stride(from: 0, to: DayCloseDirection.allCases.count, by: 2).map {
-                Array(DayCloseDirection.allCases[$0..<min($0 + 2, DayCloseDirection.allCases.count)])
-            }
-            VStack(spacing: 8) {
-                ForEach(Array(pairs.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 8) {
-                        ForEach(row, id: \.self) { direction in
-                            directionButton(direction)
-                        }
-                    }
-                }
-            }
+            column
         } else {
-            HStack(spacing: 8) {
-                ForEach(DayCloseDirection.allCases, id: \.self) { direction in
-                    directionButton(direction)
+            ViewThatFits(in: .horizontal) {
+                row(DayCloseDirection.allCases)
+                VStack(spacing: 8) {
+                    ForEach(pairs, id: \.self) { row($0) }
                 }
+                column
             }
         }
     }
 
-    private func directionButton(_ direction: DayCloseDirection) -> some View {
+    private var column: some View {
+        VStack(spacing: 8) {
+            ForEach(DayCloseDirection.allCases, id: \.self) { button($0, isFixed: false) }
+        }
+    }
+
+    private func row(_ directions: [DayCloseDirection]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(directions, id: \.self) { button($0, isFixed: true) }
+        }
+    }
+
+    private func button(_ direction: DayCloseDirection, isFixed: Bool) -> some View {
         Button { onSelect(direction) } label: {
             VStack(spacing: 4) {
                 Image(systemName: direction.symbolName)
+                    .accessibilityHidden(true)
                 Text(direction.title)
-                    .font(Typography.metadata())
+                    .lifeboardFont(.meta)
+                    .fixedSize(horizontal: isFixed, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.lifeBoardChip)
         .accessibilityIdentifier("dayClose.direction.\(direction.rawValue)")
+    }
+}
+
+// MARK: - Energy
+
+/// "Energy 1 2 3 4 5". Nothing is chosen until the person chooses; choosing the
+/// same number again clears it.
+struct DayCloseEnergyRow: View {
+    @Binding var energy: Int?
+
+    var body: some View {
+        AdaptiveStack(spacing: 12, stackedSpacing: 8) {
+            Text("Energy")
+                .lifeboardFont(.body)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            Spacer(minLength: 8)
+            HStack(spacing: 4) {
+                ForEach(1...5, id: \.self) { level($0) }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Energy")
+        .accessibilityIdentifier("dayClose.reflect.energy")
+    }
+
+    private func level(_ value: Int) -> some View {
+        let isChosen = energy == value
+        return Button {
+            energy = isChosen ? nil : value
+            Haptic.pick.play()
+        } label: {
+            Text(verbatim: "\(value)")
+                .lifeboardFont(isChosen ? .headline : .body)
+                .monospacedDigit()
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .frame(minWidth: 44, minHeight: 44)
+                .lifeBoardClaySurface(isChosen ? .raised : .well, cornerRadius: Radius.pill)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(value) out of 5")
+        .accessibilityAddTraits(isChosen ? [.isSelected] : [])
+        .accessibilityIdentifier("dayClose.reflect.energy.\(value)")
+    }
+}
+
+extension View {
+    /// Use the shared material for each of the ritual's cards.
+    func dayCloseCard() -> some View {
+        self
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lifeBoardWidgetGlass(.raised, cornerRadius: Radius.card)
+    }
+
+    func dayRitualPinnedAction<Action: View>(
+        isShown: Bool,
+        @ViewBuilder action: @escaping () -> Action
+    ) -> some View {
+        modifier(DayRitualPinnedAction(isShown: isShown, action: action))
     }
 }

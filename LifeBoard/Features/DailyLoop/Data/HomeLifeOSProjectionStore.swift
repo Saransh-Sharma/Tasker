@@ -306,7 +306,7 @@ final class HomeLifeOSProjectionStore {
         await refreshDrain.run { [weak self] in
             guard let self else { return }
             self.isLoading = planSnapshot == nil && trackSnapshot == nil
-            for pass in 0..<2 where pass == 0 || (self.isAwaitingFirstPlan && isCurrent()) { await self.performLoadPass(isCurrent: isCurrent) }
+            await self.performLoadPass(isCurrent: isCurrent)
             self.isLoading = false
         }
     }
