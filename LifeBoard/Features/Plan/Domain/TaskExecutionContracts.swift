@@ -1147,16 +1147,16 @@ final class SerializedWork {
 public final class TaskEditorStore {
     public private(set) var loadState: TaskEditorLoadState = .loading
     public private(set) var mutationState: TaskEditorMutationState = .idle
-    public private(set) var projects: [Project] = []
+    public internal(set) var projects: [Project] = []
     public private(set) var sections: [TaskerProjectSection] = []
     public private(set) var lifeAreas: [LifeArea] = []
-    public private(set) var tags: [TagDefinition] = []
-    public private(set) var taskCandidates: [TaskDefinition] = []
-    public private(set) var activeReceipt: TaskEditorReceipt?
+    public internal(set) var tags: [TagDefinition] = []
+    public internal(set) var taskCandidates: [TaskDefinition] = []
+    public internal(set) var activeReceipt: TaskEditorReceipt?
     public var draft: TaskEditorDraft
 
     let taskID: UUID
-    private let dependencies: PlanFeatureDependencies
+    let dependencies: PlanFeatureDependencies
     var persistedTask: TaskDefinition?
     private var persistedPlanning: PlanningTaskMetadata?
     private var autosaveTask: Task<Void, Never>?
@@ -1183,7 +1183,6 @@ public final class TaskEditorStore {
         await saveQueue.waitForIdle()
         if hasUnsavedChanges { _ = await save() }
     }
-
 
     init(taskID: UUID, dependencies: PlanFeatureDependencies) {
         self.taskID = taskID
@@ -1227,13 +1226,18 @@ public final class TaskEditorStore {
             async let tagValues = fetchTags()
             async let lifeAreaValues = fetchLifeAreas()
             async let candidateValues = fetchTasks()
-            guard let loadedTask = try await taskValue else {
+            guard var loadedTask = try await taskValue else {
                 loadState = .missing
                 return
             }
             let summaries = try await planningValue
             let metadata = summaries.first(where: { $0.id == taskID })?.metadata
                 ?? PlanningTaskMetadata(taskID: taskID)
+            taskCandidates = try await candidateValues
+                .filter { $0.id != taskID }
+                .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            // Storage keeps only the link from a step to its parent.
+            loadedTask.subtasks = storedStepIDs
             draft = TaskEditorDraft(task: loadedTask, planning: metadata)
             persistedTask = loadedTask
             persistedPlanning = metadata
@@ -1252,9 +1256,6 @@ public final class TaskEditorStore {
                 if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
                 return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
             }
-            taskCandidates = try await candidateValues
-                .filter { $0.id != taskID }
-                .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
             mutationState = .idle
             loadState = .ready
         } catch {
@@ -1459,25 +1460,6 @@ public final class TaskEditorStore {
         }
     }
 
-    public func moveSubtask(fromOffsets: IndexSet, toOffset: Int) {
-        let moving = fromOffsets.compactMap { index in
-            draft.task.subtasks.indices.contains(index)
-                ? draft.task.subtasks[index]
-                : nil
-        }
-        guard moving.isEmpty == false else { return }
-        for index in fromOffsets.sorted(by: >)
-        where draft.task.subtasks.indices.contains(index) {
-            draft.task.subtasks.remove(at: index)
-        }
-        let removedBeforeDestination = fromOffsets.filter { $0 < toOffset }.count
-        let destination = min(
-            max(0, toOffset - removedBeforeDestination),
-            draft.task.subtasks.count
-        )
-        draft.task.subtasks.insert(contentsOf: moving, at: destination)
-    }
-
     private func fetchTask() async throws -> TaskDefinition? {
         try await withCheckedThrowingContinuation { continuation in
             dependencies.taskDefinitionRepository.fetchTaskDefinition(
@@ -1552,17 +1534,17 @@ public final class TaskEditorStore {
         }
     }
 
-    private func replaceTaskCandidates(with replacements: [TaskDefinition]) {
+    func replaceTaskCandidates(with replacements: [TaskDefinition]) {
         let replacementByID = Dictionary(
             uniqueKeysWithValues: replacements.map { ($0.id, $0) }
         )
         taskCandidates = taskCandidates.map { replacementByID[$0.id] ?? $0 }
     }
 
-    private func updateTask(_ task: TaskDefinition) async throws {
+    func updateTask(_ task: TaskDefinition) async throws {
         _ = try await withCheckedThrowingContinuation {
             (continuation: CheckedContinuation<TaskDefinition, any Error>) in
-            dependencies.taskDefinitionRepository.update(task) {
+            dependencies.taskDefinitionRepository.update(request: .init(replacing: task)) {
                 continuation.resume(with: $0)
             }
         }

@@ -314,8 +314,9 @@ enum TaskDefinitionMutationApplier {
         if let title = request.title {
             setAttribute("title", value: title, on: entity)
         }
-        if request.details != nil {
-            setAttribute("notes", value: request.details, on: entity)
+        if let details = request.details {
+            // An emptied note is stored as no note, so a cleared note reads back as it began.
+            setAttribute("notes", value: details.isEmpty ? nil : details, on: entity)
         }
         if let projectID = request.projectID {
             setAttribute("projectID", value: projectID, on: entity)
@@ -640,58 +641,8 @@ public final class CoreDataTaskDefinitionRepository: TaskDefinitionRepositoryPro
 
     /// Executes update.
     public func update(_ task: TaskDefinition, completion: @escaping @Sendable (Result<TaskDefinition, Error>) -> Void) {
-        let request = UpdateTaskDefinitionRequest(
-            id: task.id,
-            recurrenceSeriesID: task.recurrenceSeriesID,
-            habitDefinitionID: task.habitDefinitionID,
-            title: task.title,
-            details: task.details,
-            projectID: task.projectID,
-            iconSymbolName: task.iconSymbolName,
-            clearIconSymbolName: task.iconSymbolName == nil,
-            lifeAreaID: task.lifeAreaID,
-            // These three carried no `clear*` companion while their six siblings
-            // in this same request did, so a whole-object update could *set* a
-            // life area, section, or due date but never clear one: the writer
-            // acts only when the clear flag is true or the value is non-nil, so
-            // nil fell through both branches and left the stored value in place.
-            // Undoing a `.move` therefore kept the destination `sectionID`, and
-            // clearing a due date silently kept the old date.
-            clearLifeArea: task.lifeAreaID == nil,
-            sectionID: task.sectionID,
-            clearSection: task.sectionID == nil,
-            dueDate: task.dueDate,
-            clearDueDate: task.dueDate == nil,
-            scheduledStartAt: task.scheduledStartAt,
-            clearScheduledStartAt: task.scheduledStartAt == nil,
-            scheduledEndAt: task.scheduledEndAt,
-            clearScheduledEndAt: task.scheduledEndAt == nil,
-            isAllDay: task.isAllDay,
-            parentTaskID: task.parentTaskID,
-            clearParentTaskLink: task.parentTaskID == nil,
-            tagIDs: task.tagIDs,
-            dependencies: task.dependencies,
-            priority: task.priority,
-            type: task.type,
-            energy: task.energy,
-            category: task.category,
-            context: task.context,
-            isComplete: task.isComplete,
-            dateCompleted: task.dateCompleted,
-            alertReminderTime: task.alertReminderTime,
-            estimatedDuration: task.estimatedDuration,
-            actualDuration: task.actualDuration,
-            repeatPattern: task.repeatPattern,
-            recurrenceAnchor: task.recurrenceAnchor,
-            planningBucket: task.planningBucket,
-            weeklyOutcomeID: task.weeklyOutcomeID,
-            clearWeeklyOutcomeLink: task.weeklyOutcomeID == nil,
-            deferredFromWeekStart: task.deferredFromWeekStart,
-            clearDeferredFromWeekStart: task.deferredFromWeekStart == nil,
-            deferredCount: task.deferredCount,
-            replanCount: task.replanCount,
-            updatedAt: task.updatedAt
-        )
+        var request = UpdateTaskDefinitionRequest(replacing: task)
+        request.actualDuration = task.actualDuration
         update(request: request, completion: completion)
     }
 

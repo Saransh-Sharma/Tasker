@@ -178,3 +178,60 @@ extension CoreDataTaskDefinitionRepository: TaskPlannedDayReading {
         }
     }
 }
+
+extension UpdateTaskDefinitionRequest {
+    /// Every field of `task`, with an explicit clear for each one that is empty.
+    /// The repository reads a bare `nil` as "leave it alone", so a cleared
+    /// reminder, estimate, repeat or note used to come back on the next load.
+    public init(replacing task: TaskDefinition) {
+        self.init(
+            id: task.id,
+            recurrenceSeriesID: task.recurrenceSeriesID,
+            habitDefinitionID: task.habitDefinitionID,
+            title: task.title,
+            details: task.details ?? "",
+            projectID: task.projectID,
+            iconSymbolName: task.iconSymbolName,
+            clearIconSymbolName: task.iconSymbolName == nil,
+            lifeAreaID: task.lifeAreaID,
+            clearLifeArea: task.lifeAreaID == nil,
+            sectionID: task.sectionID,
+            clearSection: task.sectionID == nil,
+            dueDate: task.dueDate,
+            clearDueDate: task.dueDate == nil,
+            scheduledStartAt: task.scheduledStartAt,
+            clearScheduledStartAt: task.scheduledStartAt == nil,
+            scheduledEndAt: task.scheduledEndAt,
+            clearScheduledEndAt: task.scheduledEndAt == nil,
+            isAllDay: task.isAllDay,
+            parentTaskID: task.parentTaskID,
+            clearParentTaskLink: task.parentTaskID == nil,
+            tagIDs: task.tagIDs,
+            dependencies: task.dependencies
+        )
+        priority = task.priority
+        type = task.type
+        energy = task.energy
+        category = task.category
+        context = task.context
+        isComplete = task.isComplete
+        dateCompleted = task.dateCompleted
+        alertReminderTime = task.alertReminderTime
+        clearReminderTime = task.alertReminderTime == nil
+        estimatedDuration = task.estimatedDuration
+        clearEstimatedDuration = task.estimatedDuration == nil
+        // `actualDuration` stays out: focus sessions own it, and one may end
+        // while this copy of the task is open.
+        repeatPattern = task.repeatPattern
+        recurrenceAnchor = task.recurrenceAnchor
+        clearRepeatPattern = task.repeatPattern == nil
+        planningBucket = task.planningBucket
+        weeklyOutcomeID = task.weeklyOutcomeID
+        clearWeeklyOutcomeLink = task.weeklyOutcomeID == nil
+        deferredFromWeekStart = task.deferredFromWeekStart
+        clearDeferredFromWeekStart = task.deferredFromWeekStart == nil
+        deferredCount = task.deferredCount
+        replanCount = task.replanCount
+        updatedAt = task.updatedAt
+    }
+}

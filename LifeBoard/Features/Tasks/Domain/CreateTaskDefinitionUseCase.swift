@@ -35,7 +35,7 @@ private final class CreateTaskDefinitionMutationState: @unchecked Sendable {
 }
 
 public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
-    private let repository: TaskDefinitionRepositoryProtocol
+    let repository: TaskDefinitionRepositoryProtocol
     private let taskTagLinkRepository: TaskTagLinkRepositoryProtocol?
     private let taskDependencyRepository: TaskDependencyRepositoryProtocol?
     private let recurrenceMaterializer: RecurringTaskMaterializer
@@ -81,6 +81,19 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
         scheduleIsIndependent: Bool = false,
         completion: @escaping @Sendable (Result<TaskDefinition, Error>) -> Void
     ) {
+        persist(request: request, scheduleIsIndependent: scheduleIsIndependent) { result in
+            if case .success(let createdTask) = result { Self.announce(createdTask) }
+            completion(result)
+        }
+    }
+
+    /// Writes the task, its links and its repeats, and tells nobody. A batch
+    /// announces its tasks once every one of them is stored.
+    func persist(
+        request: CreateTaskDefinitionRequest,
+        scheduleIsIndependent: Bool,
+        completion: @escaping @Sendable (Result<TaskDefinition, Error>) -> Void
+    ) {
         var normalizedRequest = normalizedRequestForStorage(request)
         if scheduleIsIndependent {
             normalizedRequest.dueDate = request.dueDate
@@ -100,30 +113,7 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
                             rootTask: createdTask,
                             rootRequest: persistedRequest
                         ) { recurrenceResult in
-                            switch recurrenceResult {
-                            case .success:
-                                TaskNotificationDispatcher.postOnMain(
-                                    name: NSNotification.Name("TaskCreated"),
-                                    object: createdTask
-                                )
-                                let payload = HomeTaskMutationPayload(
-                                    reason: .created,
-                                    source: "createTaskDefinitionUseCase",
-                                    taskID: createdTask.id,
-                                    newIsComplete: createdTask.isComplete,
-                                    newDueDate: createdTask.dueDate,
-                                    newCompletionDate: createdTask.dateCompleted,
-                                    newProjectID: createdTask.projectID,
-                                    newPriorityRawValue: createdTask.priority.rawValue
-                                )
-                                TaskNotificationDispatcher.postOnMain(
-                                    name: .homeTaskMutation,
-                                    userInfo: payload.userInfo
-                                )
-                                completion(.success(createdTask))
-                            case .failure(let error):
-                                completion(.failure(error))
-                            }
+                            completion(recurrenceResult.map { _ in createdTask })
                         }
                     case .failure(let error):
                         completion(.failure(error))
@@ -133,6 +123,21 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
                 completion(.failure(error))
             }
         }
+    }
+
+    static func announce(_ createdTask: TaskDefinition) {
+        TaskNotificationDispatcher.postOnMain(name: NSNotification.Name("TaskCreated"), object: createdTask)
+        let payload = HomeTaskMutationPayload(
+            reason: .created,
+            source: "createTaskDefinitionUseCase",
+            taskID: createdTask.id,
+            newIsComplete: createdTask.isComplete,
+            newDueDate: createdTask.dueDate,
+            newCompletionDate: createdTask.dateCompleted,
+            newProjectID: createdTask.projectID,
+            newPriorityRawValue: createdTask.priority.rawValue
+        )
+        TaskNotificationDispatcher.postOnMain(name: .homeTaskMutation, userInfo: payload.userInfo)
     }
 
     /// Executes maintainRecurringSeries.
@@ -524,6 +529,14 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
         horizonEnd: Date
     ) -> [Date] {
         guard horizonEnd > startDate else { return [] }
+        switch repeatPattern {
+        case .biweekly, .monthly, .custom:
+            // `nextOccurrence` alone never skips a week, finds "the 3rd Friday",
+            // or stops at a last day.
+            return PlannedSeriesDates.dates(repeatPattern, after: startDate, through: horizonEnd, calendar: .current)
+        case .daily, .weekdays, .weekly, .yearly:
+            break
+        }
 
         var dates: [Date] = []
         var cursor = startDate

@@ -151,8 +151,11 @@ public actor TaskBatchMutationCoordinator {
         if planningMutations.isEmpty == false {
             do {
                 if let moves = (planning as? any MoveTaskProviding)?.moveTasks {
-                    // Deadlines and time blocks, on the same receipt.
-                    planningMutations += try await moves.consequences(of: planningMutations)
+                    // Deadlines and time blocks, on the same receipt. A schedule
+                    // has already written its own times to the row.
+                    var keepsTimes = false
+                    if case .schedule = request.mutation { keepsTimes = true }
+                    planningMutations += try await moves.consequences(of: planningMutations, keepsTimes: keepsTimes)
                 }
                 let receipt = try await planning.prepare(
                     .batch(planningMutations),
