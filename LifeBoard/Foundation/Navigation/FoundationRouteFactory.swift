@@ -64,17 +64,17 @@ extension FoundationShell {
         case .weeklyReview:
             // Insights pushes this into its own stack; popping `.plan`
             // unconditionally meant Close did nothing when opened from there.
-            WeeklyReviewRoute(
-                onClose: { runtime.router.pop(in: runtime.router.selectedDestination) },
-                onOpenWeeklyPlanner: {
-                    runtime.router.select(.plan)
-                    runtime.router.popToRoot(in: .plan)
-                    runtime.router.push(.weeklyPlanningWorkspace(.week), in: .plan)
-                },
-                onOpenTask: { taskID in
-                    runtime.router.push(.taskDetail(taskID), in: runtime.router.selectedDestination)
-                }
-            )
+            if let planDependencies {
+                WeeklyReviewRoute(
+                    dependencies: planDependencies,
+                    onClose: { runtime.router.pop(in: runtime.router.selectedDestination) },
+                    onOpenTask: { taskID in
+                        runtime.router.push(.taskDetail(taskID), in: runtime.router.selectedDestination)
+                    }
+                )
+            } else {
+                PlanRollbackRouteView(router: runtime.router)
+            }
         case .trackHistory:
             if V2FeatureFlags.trackBehaviorFlagshipV1Enabled {
                 TrackFoundationRootView(
@@ -259,6 +259,7 @@ extension FoundationShell {
                 GoalRouteView(
                     id: id,
                     repository: trackFoundationRepository,
+                    phaseIIRepository: phaseIIRepository,
                     sampleProvider: goalSampleProvider,
                     sourceRepository: ComposedTypedSourcePickerRepository(
                         planningProjection: planningRepository,
@@ -334,6 +335,7 @@ extension FoundationShell {
                     router: runtime.router,
                     journal: phaseIIRepository
                 )
+                .environment(\.dayHabitTally, DayHabitTallyReader(repository: habitRuntimeReadRepository))
                 .lifeBoardZoomDestination(sourceID: DayLoopTransition.close)
             } else {
                 PlanRollbackRouteView(router: runtime.router)
@@ -346,6 +348,7 @@ extension FoundationShell {
                     dependencies: planDependencies,
                     router: runtime.router
                 )
+                .environment(\.dayHabitTally, DayHabitTallyReader(repository: habitRuntimeReadRepository))
                 .lifeBoardZoomDestination(sourceID: DayLoopTransition.open)
             } else {
                 PlanRollbackRouteView(router: runtime.router)

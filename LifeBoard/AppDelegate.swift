@@ -605,6 +605,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
             if Self.isRunningTests == false {
                 configureLifeBoardNotifications()
                 installPersistentStoreObservers(container: container)
+                ReminderPause.startObserving()
+                EvaMemoryDefaultsStoreV3.forgetExpired()
+                JournalTrash.shared.purgeExpired()
                 TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "bootstrap_ready")
             }
 
@@ -909,6 +912,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
         // a later launch, which is both a leak between supposedly isolated UI
         // journeys and a way for a real user's reset to keep unreviewed text.
         _ = PendingCaptureInbox.clear()
+        JournalTrash.eraseLocalCopies()
 
         // UI tests launch before the persistent container is bootstrapped, so remove
         // store files only from this explicit test reset path.
@@ -1387,7 +1391,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
         if ProcessInfo.processInfo.arguments.contains("-UI_TESTING") == false,
            ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
            let habitReadRepository = root.habitRuntimeReadRepository {
-            Task { await HabitReminderCoordinator.shared.install(readRepository: habitReadRepository) }
+            Task { await HabitReminderCoordinator.shared.install(readRepository: habitReadRepository, policies: root.useCaseCoordinator.recomputeHabitStreaks.policies) }
             let recompute = root.useCaseCoordinator.recomputeHabitStreaks
             Task { await HabitWeekStartRecounter.shared.install(recompute: recompute) }
         }

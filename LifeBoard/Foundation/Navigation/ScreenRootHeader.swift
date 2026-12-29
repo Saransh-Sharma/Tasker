@@ -54,9 +54,7 @@ struct ScreenRootHeader: View {
             // At accessibility sizes the facts share the controls' row, so the
             // date and the greeting each keep a full line.
             line.flatMap { line in
-                line.finish != nil || dynamicTypeSize.isAccessibilitySize
-                    ? AnyView(HomeHeaderFactsView(line: line, router: runtime.router))
-                    : nil
+                dynamicTypeSize.isAccessibilitySize ? AnyView(HomeHeaderFactsView(line: line)) : nil
             }
         case .track:
             AnyView(
@@ -189,6 +187,7 @@ struct ScreenRootHeader: View {
                                     runtime.router.journalPrivacyRequestID += 1
                                 }
                                 .accessibilityIdentifier("foundation.journal.privacy")
+                                JournalRecentlyDeletedMenuItem()
                                 Divider()
                             }
                             Button("Settings", systemImage: "gearshape") {

@@ -28,6 +28,9 @@ extension SceneDelegate {
         request: UNNotificationRequest,
         actionIdentifier: String = UNNotificationDefaultActionIdentifier
     ) {
+        // A button changes data, not the screen; the notification center's
+        // delegate has already taken it.
+        guard NotificationReply(identifier: actionIdentifier) == nil else { return }
         if deferWhileOnboardingCovers({ [weak self] in
             self?.handleNotificationLaunch(request: request, actionIdentifier: actionIdentifier)
         }) {

@@ -1,5 +1,6 @@
 import Foundation
 import LifeBoardDomain
+import LifeBoardUI
 
 public enum RoutineCollectionFocus: Codable, Hashable, Sendable {
     case daypart(ResolvedDaypart)
@@ -62,16 +63,20 @@ public struct ShellReceipt: Identifiable {
     public let detail: String?
     /// Returns whether the undo was saved; a failure keeps the receipt up and says so.
     public let undo: (@MainActor () async -> Bool)?
+    /// Where the receipt leads, when something is left to decide there.
+    public let destination: ReceiptBar.Destination?
 
     public init(
         id: UUID = UUID(),
         message: String,
         detail: String? = nil,
+        destination: ReceiptBar.Destination? = nil,
         undo: (@MainActor () async -> Bool)? = nil
     ) {
         self.id = id
         self.message = message
         self.detail = detail
+        self.destination = destination
         self.undo = undo
     }
 }

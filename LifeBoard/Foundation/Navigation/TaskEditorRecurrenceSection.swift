@@ -11,7 +11,7 @@ struct TaskEditorRecurrenceSection: View {
     }
 
     private func recurrence(editor: Bindable<TaskEditorStore>) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             TaskEditorControls.header("Repeat", symbol: "repeat")
             Picker(
                 "Repeat",
@@ -223,48 +223,15 @@ struct TaskEditorRecurrenceSection: View {
         days: TaskRepeatPattern.DaysOfWeek,
         onChange: @escaping (TaskRepeatPattern.DaysOfWeek) -> Void
     ) -> some View {
-        let values: [(String, TaskRepeatPattern.DaysOfWeek)] = [
-            ("S", .sunday),
-            ("M", .monday),
-            ("T", .tuesday),
-            ("W", .wednesday),
-            ("T", .thursday),
-            ("F", .friday),
-            ("S", .saturday)
-        ]
-        return HStack(spacing: 8) {
-            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                let selected = days.contains(value.1)
-                Button {
-                    var updated = days
-                    if selected {
-                        updated.remove(value.1)
-                    } else {
-                        updated.insert(value.1)
-                    }
-                    guard updated.isEmpty == false else { return }
-                    onChange(updated)
-                } label: {
-                    Text(value.0)
-                        .font(.caption.weight(.bold))
-                        .frame(width: 44, height: 44)
-                        .background(
-                            selected
-                                ? Color(SemanticColorTokens.foundationSageAccent)
-                                : Color(SemanticColorTokens.foundationSurfaceSolid),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(
-                            selected
-                                ? Color(SemanticColorTokens.inkPrimary)
-                                : Color(SemanticColorTokens.inkSecondary)
-                        )
+        WeekdayRail(
+            weekdays: Binding(
+                get: { Set((1...7).filter { days.contains(.init(rawValue: 1 << ($0 - 1))) }) },
+                set: { chosen in
+                    onChange(.init(rawValue: chosen.reduce(0) { $0 | (1 << ($1 - 1)) }))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Calendar.current.weekdaySymbols[index])
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
+            ),
+            minimumSelection: 1
+        )
     }
 
     private func recurrenceChoice(_ pattern: TaskRepeatPattern?) -> Int {

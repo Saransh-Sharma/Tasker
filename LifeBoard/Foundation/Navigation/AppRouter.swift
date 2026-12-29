@@ -131,7 +131,7 @@ public enum AppRoute: Codable, Hashable, Sendable {
     /// would all be squeezed into 680 points. `.infinity` means uncapped.
     public var readableWidthOverride: CGFloat? {
         switch self {
-        case .weeklyPlanningWorkspace, .weeklyPlanner, .settings, .settingsDetail:
+        case .weeklyPlanningWorkspace, .weeklyPlanner, .weeklyReview, .settings, .settingsDetail:
             .infinity
         case .note:
             1080

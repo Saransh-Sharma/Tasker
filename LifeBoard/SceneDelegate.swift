@@ -442,11 +442,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             // the environment's `.phone` default on iPad and Mac.
             root: AnyView(
                 foundationRoot.environment(\.ambientActivityClock, ambientClock)
-                    .environment(\.moveTasks, MoveTaskCapability(container: persistentContainer, planning: planningRepository))
-                    .environment(\.focusQuickStart, planDependencies.map { FocusQuickStart(commands: $0.focusCommands) })
-                    .environment(\.habitRunReader, coordinator.recomputeHabitStreaks.runReader)
-                    .environment(\.finishedTaskReader, TaskCompletionDayReader(tasks: taskRepository))
-                    .environment(\.focusTasks, FocusTaskCapability(completeTask: coordinator.completeTaskDefinition, tasks: taskRepository))
+                    .sceneCapabilities(SceneCapabilities(
+                        coordinator: coordinator, planning: planningRepository, tasks: taskRepository, moods: phaseIIRepository,
+                        focusCommands: planDependencies?.focusCommands, friction: state.frictionFindingRepository
+                    ))
                     .lifeboardLiveLayoutEnvironment(
                     initial: LayoutResolver.classify(windowScene: window?.windowScene)
                 )

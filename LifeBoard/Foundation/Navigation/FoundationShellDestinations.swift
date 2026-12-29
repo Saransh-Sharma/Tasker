@@ -247,7 +247,7 @@ extension FoundationShell {
             }
         }
         let outcome = await FocusQuickStart(commands: dependencies.focusCommands)
-            .start(taskID: taskID, estimate: estimate, timeBlockID: timeBlockID)
+            .start(taskID: taskID, estimate: estimate, timeBlockID: timeBlockID, origin: .home)
         guard let sessionID = outcome.sessionID else { return false }
         // One step, race-safe: the root switch settles before the push.
         router.navigate(.focusSession(sessionID), in: .plan)

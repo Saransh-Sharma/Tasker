@@ -69,7 +69,10 @@ struct DayCloseRouteView: View {
     let router: AppRouter
     var journal: (any PhaseIIRepository)? = nil
 
-    private var day: PlanningDay { PlanningDay(date: date) }
+    /// Closing after midnight closes the day that just ended.
+    private var day: PlanningDay {
+        PlanningDay(date: mode == .close ? RitualWindow.day(for: date) : date)
+    }
 
     /// Opening reports on yesterday; closing reports on itself.
     ///
@@ -98,8 +101,14 @@ struct DayCloseRouteView: View {
             mode: mode,
             reflections: dependencies.reflectionNoteRepository,
             journal: journal,
+            onStarted: { receipt in
+                router.shellReceipt = receipt
+                router.popToRoot(in: router.selectedDestination)
+            },
+            onOpenFocus: { router.push(.focusSession($0), in: router.selectedDestination) },
             onFinished: finish
         )
+        .environment(\.makeItFit, MakeItFitCapability(planning: dependencies.planningRepository))
         .id(dayKey)
     }
 
@@ -183,7 +192,8 @@ struct FocusSessionRouteView: View {
                     store: focusStore,
                     session: session,
                     onClose: { router.popToRoot(in: .plan) },
-                    onOpenHistory: { router.push(.focusHistory, in: .plan) }
+                    onOpenHistory: { router.push(.focusHistory, in: .plan) },
+                    onReturn: { router.popToRoot(in: .plan); router.select($0) }
                 )
                 .task { await focusStore.load() }
                 .accessibilityIdentifier("focus.session.\(session.id.uuidString)")
@@ -288,65 +298,42 @@ struct WeeklyPlanningWorkspaceRoute: View {
                 mutations: repository
             ),
             taskDefinitionRepository: dependencies.taskDefinitionRepository,
-            focusCommands: dependencies.focusCommands
+            focusCommands: dependencies.focusCommands,
+            calendar: XPCalculationService.weekCalendar(startingOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
         ))
     }
 
     var body: some View {
-        WeeklyPlanningWorkspaceView(store: store, entry: entry, onClose: onClose)
-            .task { await store.load() }
+        // Loads the store itself, then opens the week being planned.
+        WeeklyPlanWeekView(store: store, entry: entry, onClose: onClose)
             .accessibilityIdentifier("plan.weeklyPlanningWorkspace.route")
     }
 }
 
-/// Typed native route into the existing persisted weekly review and recovery
-/// flow. Completion and cancellation both return deterministically to Week.
+/// The week, from looking back to planning, on one route. Owns its `PlanStore`
+/// for the same reason the workspace route does.
 @MainActor
 struct WeeklyReviewRoute: View {
     let onClose: () -> Void
-    let onOpenWeeklyPlanner: () -> Void
     let onOpenTask: (UUID) -> Void
-    @StateObject private var viewModel: WeeklyReviewViewModel
+    @State private var store: PlanStore
 
-    init(
-        onClose: @escaping () -> Void,
-        onOpenWeeklyPlanner: @escaping () -> Void,
-        onOpenTask: @escaping (UUID) -> Void
-    ) {
+    init(dependencies: PlanFeatureDependencies, onClose: @escaping () -> Void, onOpenTask: @escaping (UUID) -> Void) {
         self.onClose = onClose
-        self.onOpenWeeklyPlanner = onOpenWeeklyPlanner
         self.onOpenTask = onOpenTask
-        _viewModel = StateObject(
-            wrappedValue: CompositionRoot.shared.makeWeeklyReviewViewModel()
-        )
+        let repository = dependencies.planningRepository
+        _store = State(initialValue: PlanStore(
+            planningRepository: repository,
+            blockRepository: repository,
+            scenarioCoordinator: DefaultPlanningScenarioCoordinator(planning: repository, mutations: repository),
+            taskDefinitionRepository: dependencies.taskDefinitionRepository,
+            focusCommands: dependencies.focusCommands,
+            calendar: XPCalculationService.weekCalendar(startingOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
+        ))
     }
 
     var body: some View {
-        Group {
-            if V2FeatureFlags.evaWeeklyResetV1Enabled,
-               let frictionRepository = CompositionRoot.shared.frictionFindingRepository,
-               let taskRepository = CompositionRoot.shared.taskDefinitionRepository {
-                WeeklyResetView(
-                    viewModel: viewModel,
-                    frictionRepository: frictionRepository,
-                    taskRepository: taskRepository,
-                    actionPipeline: CompositionRoot.shared.useCaseCoordinator.assistantActionPipeline,
-                    onClose: onClose,
-                    onOpenWeeklyPlanner: onOpenWeeklyPlanner,
-                    onOpenTask: onOpenTask,
-                    // Pushed onto the root's stack: a nested NavigationStack
-                    // rendered only SwiftUI's warning-triangle placeholder.
-                    embedsInNavigationStack: false
-                )
-            } else {
-                WeeklyReviewView(
-                    viewModel: viewModel,
-                    onClose: onClose,
-                    onCompleted: { _ in onClose() },
-                    embedsInNavigationStack: false
-                )
-            }
-        }
-        .accessibilityIdentifier("plan.weeklyReview.route")
+        WeeklyFlowView(planStore: store, onClose: onClose, onOpenTask: onOpenTask)
+            .accessibilityIdentifier("plan.weeklyReview.route")
     }
 }

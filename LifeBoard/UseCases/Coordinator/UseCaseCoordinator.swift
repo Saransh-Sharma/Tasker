@@ -380,7 +380,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             readRepository: v2Dependencies.habitRuntimeReadRepository
         )
         self.getHabitLibrary = GetHabitLibraryUseCase(
-            readRepository: v2Dependencies.habitRuntimeReadRepository
+            readRepository: v2Dependencies.habitRuntimeReadRepository, policies: v2Dependencies.habitPolicies
         )
         self.buildHabitHomeProjection = BuildHabitHomeProjectionUseCase(
             getDueHabitsForDateUseCase: self.getDueHabitsForDate

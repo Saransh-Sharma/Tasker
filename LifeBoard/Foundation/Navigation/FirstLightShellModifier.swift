@@ -30,6 +30,9 @@ struct FirstLightShellModifier: ViewModifier {
             }
     }
 
+    /// Clears the composer, the dock and a receipt, so the caption never covers an Undo.
+    private static let captionLift: CGFloat = 248
+
     private var caption: some View {
         Text("First one done.")
             .lifeboardFont(.caption1)
@@ -37,8 +40,8 @@ struct FirstLightShellModifier: ViewModifier {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .lifeBoardClaySurface(.raised, cornerRadius: Radius.pill)
-            // Above the floating composer and the dock, not on top of them.
-            .padding(.bottom, 168)
+            // Above the floating composer, the dock and one receipt.
+            .padding(.bottom, Self.captionLift)
             .allowsHitTesting(false)
             .accessibilityIdentifier("lifeboard.firstLight.fired")
     }
