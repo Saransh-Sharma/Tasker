@@ -22,26 +22,40 @@ public struct CountedDisclosureState {
     }
 }
 
+/// What the row says: "Suggestions · 2", or "Keep steady · 2 of 4" when the
+/// caller has more to say than a count.
+public struct CountedDisclosureLabel: Equatable, Sendable {
+    public let visible: String
+    /// The same words with a pause where the dot is.
+    public let spoken: String
+
+    public init(title: String, count: Int, detail: String? = nil) {
+        let fact = detail ?? "\(count)"
+        visible = "\(title) · \(fact)"
+        spoken = "\(title), \(fact)"
+    }
+}
+
 /// "Suggestions · 2", opening its content in place.
 ///
 /// `storageKey` is read once, when the row first appears; give two sections two
 /// rows rather than changing the key of one.
 public struct CountedDisclosureRow<Content: View>: View {
-    private let title: String
-    private let count: Int
+    private let label: CountedDisclosureLabel
     private let content: () -> Content
     @State private var state: CountedDisclosureState
 
+    /// `detail` replaces the count in the row's words.
     public init(
         title: String,
         count: Int,
+        detail: String? = nil,
         storageKey: String,
         isExpandedByDefault: Bool,
         defaults: UserDefaults = .standard,
         @ViewBuilder content: @escaping () -> Content
     ) {
-        self.title = title
-        self.count = count
+        self.label = CountedDisclosureLabel(title: title, count: count, detail: detail)
         self.content = content
         _state = State(initialValue: CountedDisclosureState(
             key: storageKey,
@@ -68,7 +82,7 @@ public struct CountedDisclosureRow<Content: View>: View {
             state.toggle()
         } label: {
             HStack(spacing: 8) {
-                Text(verbatim: "\(title) · \(count)")
+                Text(verbatim: label.visible)
                     .lifeboardFont(.headline)
                     .foregroundStyle(Color.lifeboard.textPrimary)
                     .multilineTextAlignment(.leading)
@@ -85,7 +99,7 @@ public struct CountedDisclosureRow<Content: View>: View {
         }
         .buttonStyle(.plain)
         .lifeBoardPressResponse(.row, haptic: nil)
-        .accessibilityLabel(Text(verbatim: "\(title), \(count)"))
+        .accessibilityLabel(Text(verbatim: label.spoken))
         .accessibilityValue(
             state.isExpanded ? String(localized: "expanded") : String(localized: "collapsed")
         )

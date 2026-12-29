@@ -29,6 +29,15 @@ final class CountedDisclosureStateTests: XCTestCase {
         )
     }
 
+    func testDetailReplacesTheCountForEyesAndEars() {
+        let counted = CountedDisclosureLabel(title: "Suggestions", count: 2)
+        XCTAssertEqual(counted.visible, "Suggestions · 2")
+        XCTAssertEqual(counted.spoken, "Suggestions, 2")
+        let detailed = CountedDisclosureLabel(title: "Keep steady", count: 4, detail: "2 of 4")
+        XCTAssertEqual(detailed.visible, "Keep steady · 2 of 4")
+        XCTAssertEqual(detailed.spoken, "Keep steady, 2 of 4")
+    }
+
     func testDefaultAppliesOnce() throws {
         let defaults = try makeDefaults()
         var state = CountedDisclosureState(key: "suggestions", isExpandedByDefault: true, defaults: defaults)

@@ -85,7 +85,6 @@
 		21D645FE5F1A842122F06A51 /* HomeTaskDetailMetadataState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B60F4DC92BA3ACD065F8D3 /* HomeTaskDetailMetadataState.swift */; };
 		220B2D5DF3B84749D8AABC99 /* HomeViewModel+DailySummaryModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81B4061464040091D355959D /* HomeViewModel+DailySummaryModal.swift */; };
 		22DF84E06250CA22B655FCC7 /* FoundationEvaDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34475048B67A57E6101EC5D8 /* FoundationEvaDestination.swift */; };
-		2330C3F5294BC6FE822B80D0 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42885152818D9953B13C071B /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideContent.swift */; };
 		23D6A9438FB6BD00F6A8483A /* HomeTimelineEventSignature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EC8D7FF629E27D3B426AD36 /* HomeTimelineEventSignature.swift */; };
 		25FC3C1A435E0F8199ADBCD5 /* LifeBoard/Features/Onboarding/Models/ProjectRepositoryProtocolExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41DF50E6CD46F6C802CC86EE /* LifeBoard/Features/Onboarding/Models/ProjectRepositoryProtocolExtension.swift */; };
 		262A9D38982EE6BE9E44E616 /* LifeBoard/Features/Onboarding/Models/OnboardingPresentationQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2139792A102DCF4971E889CC /* LifeBoard/Features/Onboarding/Models/OnboardingPresentationQueue.swift */; };
@@ -173,7 +172,6 @@
 		4B65F890786EE2C3F5A39C2C /* TimelineCompactRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6A23DC0DB1740CCDF6D30F /* TimelineCompactRows.swift */; };
 		4C116CACC08E51B35A4EA8B4 /* LifeBoard/Features/Settings/LifeManagement/lifeManagementAreaPaletteOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6AA12D4A60EA9B1E6A316B7 /* LifeBoard/Features/Settings/LifeManagement/lifeManagementAreaPaletteOptions.swift */; };
 		4C1BDC9E724542DA36739830 /* QuietHoursTimeBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7273F65E17455922134AB7A9 /* QuietHoursTimeBar.swift */; };
-		4E816E3A12F0DFB4283D9FCF /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaHomePromptChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 384185D0DBC900F3E3B48AF3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaHomePromptChip.swift */; };
 		4F63F9AD5749FF6C8FA04E05 /* PlanOrientationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CA414375E4CD60FB315A09E /* PlanOrientationBar.swift */; };
 		4F6E5189E8E1A1F05E05600D /* LifeOSFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D4C2029D4BC463019FF6673 /* LifeOSFoundationTests.swift */; };
 		50117460BC314EEA54344A9E /* LifeBoard/Features/Tasks/Domain/GetHomeFilteredTasksUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF308251FE7FA9FEE55702D /* LifeBoard/Features/Tasks/Domain/GetHomeFilteredTasksUseCase.swift */; };
@@ -258,7 +256,6 @@
 		71A922288848416DA81F7339 /* LifeBoard/Features/Settings/LifeManagement/LifeManagementProjectColorPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FAC5C958944C25B7E561037 /* LifeBoard/Features/Settings/LifeManagement/LifeManagementProjectColorPicker.swift */; };
 		722536ED9234849F6B954FAF /* LifeBoard/Features/Plan/Domain/MaintainOccurrencesUseCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9251C0BF9A1E5D8BB7B9FC05 /* LifeBoard/Features/Plan/Domain/MaintainOccurrencesUseCase.swift */; };
 		7225854435E82849B5E3C425 /* HomeQuickFilterTriggerButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A05E16369BC6D8B09B0D460 /* HomeQuickFilterTriggerButton.swift */; };
-		73860C05746CA1B37767FA58 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatStorageDegradedBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE50736401EDD2F9A73FC90 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatStorageDegradedBanner.swift */; };
 		7391A3B513F14B7C2F43ADA0 /* TaskCaptureParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 683AEAFD85DF5CACE9265D33 /* TaskCaptureParser.swift */; };
 		F0ED3F3D4D7AD09D3CD2D61E /* TaskCaptureParser+Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B102670D4BA8863470D073 /* TaskCaptureParser+Tokens.swift */; };
 		B82C309E7C6D36D2062D73E2 /* TaskCaptureParser+Completion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A516B86A3861B6D906B77EA9 /* TaskCaptureParser+Completion.swift */; };
@@ -442,7 +439,6 @@
 		93282C40EBDB86E4E7F64E42 /* DayCompassEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78BBA8638C97BD9668075C1 /* DayCompassEngine.swift */; };
 		944EF9DE463A08CF93BA48F0 /* LifeBoardWatchWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2039197BDDBF221CD921D76 /* LifeBoardWatchWidgetBundle.swift */; };
 		95097957B411ACEFF6448250 /* TrackFoundationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB048A5C6D3059ABB06EC235 /* TrackFoundationModels.swift */; };
-		9529034A5040C4E7C31DC102 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD0A8DA9F2060C50BF6DA52 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideSection.swift */; };
 		956AABF2AF63C44FDB7EDA03 /* FoundationSettingsRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A6FE59E38A541168760ED5 /* FoundationSettingsRoutes.swift */; };
 		95A30E3268EEA756F3793094 /* HealthInsightDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03F1B014C9D55162AC96B42 /* HealthInsightDetailView.swift */; };
 		95BAFD9690BB8CC66BF2B4D7 /* PlanScheduleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919B0674A3942AB514770407 /* PlanScheduleModels.swift */; };
@@ -1411,7 +1407,6 @@
 		F5A100032F6A200100ABC001 /* LifeBoardAppShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5A100022F6A200100ABC001 /* LifeBoardAppShortcutsTests.swift */; };
 		F5B000000000000000000001 /* WatchJournalCaptureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B000000000000000000011 /* WatchJournalCaptureStore.swift */; };
 		F5B000000000000000000002 /* WatchAudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B000000000000000000012 /* WatchAudioRecorder.swift */; };
-		F5BD3FA4315CD2E0D8E33730 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC8C39098BF0A10AE6CC5EE3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideView.swift */; };
 		F5C55F69B9C3BEDDF1C2FD8F /* LifeBoard/Features/Settings/LifeManagement/LifeManagementColorSwatchButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E54A7695DD06B755561CDB3D /* LifeBoard/Features/Settings/LifeManagement/LifeManagementColorSwatchButton.swift */; };
 		F6A1B2C3D4E5F60718293B57 /* HomeChromeSnapshotPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6A1B2C3D4E5F60718293A57 /* HomeChromeSnapshotPresentationTests.swift */; };
 		F6BF00E2BC75CA6D7EA0D449 /* TimelineItemCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37CC3576F638C63EB2D1943 /* TimelineItemCards.swift */; };
@@ -1425,7 +1420,6 @@
 		FA06177C5FE545D4DB799E31 /* LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97E787881F510FC540EC5B8 /* LifeBoard/Features/Eva/Views/Chat/Conversation/MessageView.swift */; };
 		626B323DB288B5CE99A73FA3 /* LifeBoard/Features/Eva/Views/Chat/Conversation/EvaProposalCardSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B35DB72B000D413A69946BE /* LifeBoard/Features/Eva/Views/Chat/Conversation/EvaProposalCardSessions.swift */; };
 		FA7A583FEC8560AC162964C2 /* SettingsFooterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 718216D68E8278668DDB49BC /* SettingsFooterView.swift */; };
-		FD83FBA515FA99D90DE5465C /* LifeBoard/Features/Eva/Views/Chat/Chrome/FlowPromptChipsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FBF99ED821FFD0AF0826C2 /* LifeBoard/Features/Eva/Views/Chat/Chrome/FlowPromptChipsView.swift */; };
 		FEEDFACE0000000000000002 /* SunriseLensLifeAreasSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEDFACE0000000000000001 /* SunriseLensLifeAreasSheet.swift */; };
 		FFE402DD68D4595A5B90EC4B /* LifeBoard/Features/Settings/LifeManagement/LifeManagementAreaIconPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DEE0B3DA1576389071E8CEA /* LifeBoard/Features/Settings/LifeManagement/LifeManagementAreaIconPicker.swift */; };
 /* End PBXBuildFile section */
@@ -1581,7 +1575,6 @@
 		23C6CECB879855DB12BEC8C6 /* InsightsInterpretationSurface.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsInterpretationSurface.swift; path = Foundation/Navigation/InsightsInterpretationSurface.swift; sourceTree = "<group>"; };
 		24A454E67411059893B17309 /* TimelineNowAndMarkers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimelineNowAndMarkers.swift; path = LifeBoard/Features/Home/UI/Timeline/Surface/TimelineNowAndMarkers.swift; sourceTree = SOURCE_ROOT; };
 		24EC3451B4B59726B8F286E2 /* ColorTokenGenerationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ColorTokenGenerationTests.swift; sourceTree = "<group>"; };
-		25FBF99ED821FFD0AF0826C2 /* LifeBoard/Features/Eva/Views/Chat/Chrome/FlowPromptChipsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/FlowPromptChipsView.swift; sourceTree = SOURCE_ROOT; };
 		265412CFB38084EE3F2C6AA3 /* DayCompassSnoozeStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DayCompassSnoozeStoreTests.swift; sourceTree = "<group>"; };
 		267DB3EE27A6E3C161F380D5 /* DueSoonLeadTimeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueSoonLeadTimeCard.swift; sourceTree = "<group>"; };
 		2687D1B80519E0EB4CB71E2F /* HomeViewModel+Timeline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HomeViewModel+Timeline.swift"; path = "LifeBoard/Features/Home/UI/ViewModels/HomeViewModel+Timeline.swift"; sourceTree = SOURCE_ROOT; };
@@ -1622,7 +1615,6 @@
 		37DD8CAB8F66109195DD8D31 /* LifeBoard/Features/Onboarding/Models/OnboardingMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Onboarding/Models/OnboardingMode.swift; sourceTree = SOURCE_ROOT; };
 		381A3BC863DC4C3496529DA3 /* InsightsTrendsSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = InsightsTrendsSection.swift; path = Foundation/Navigation/InsightsTrendsSection.swift; sourceTree = "<group>"; };
 		382D7A14C1F519D843A2365D /* LifeBoard/Features/Settings/LifeManagement/LifeManagementAreaComposerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Settings/LifeManagement/LifeManagementAreaComposerView.swift; sourceTree = SOURCE_ROOT; };
-		384185D0DBC900F3E3B48AF3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaHomePromptChip.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/EvaHomePromptChip.swift; sourceTree = SOURCE_ROOT; };
 		38AE057025E85DF89448752B /* LifeBoard/Features/Eva/Views/Chat/Conversation/TypingIndicator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Conversation/TypingIndicator.swift; sourceTree = SOURCE_ROOT; };
 		391110AA08B7ED7F8ED57B9C /* HomeViewModel+RescueEligibility.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HomeViewModel+RescueEligibility.swift"; path = "LifeBoard/Features/Home/UI/ViewModels/HomeViewModel+RescueEligibility.swift"; sourceTree = SOURCE_ROOT; };
 		397C07871DD37C43B8DBB641 /* TrackFoundationServices.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackFoundationServices.swift; path = Features/Track/Domain/TrackFoundationServices.swift; sourceTree = "<group>"; };
@@ -1642,12 +1634,10 @@
 		3FAD703CB03F08D3F583E3F6 /* TrackFoundationPersistence.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackFoundationPersistence.swift; path = Features/Track/Data/TrackFoundationPersistence.swift; sourceTree = "<group>"; };
 		96F003E1D1D8DFC0ACC44E4B /* TrackFoundationPersistence+SleepContext.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "TrackFoundationPersistence+SleepContext.swift"; path = "Features/Track/Data/TrackFoundationPersistence+SleepContext.swift"; sourceTree = "<group>"; };
 		4051577E3E4D5CC85DA57B2C /* LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Settings/LifeManagement/LifeManagementViewRoot.swift; sourceTree = SOURCE_ROOT; };
-		4090E95CAD9BC75484267914 /* HomeDayNavigationDirection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeDayNavigationDirection.swift; path = LifeBoard/Features/Home/UI/ViewModels/HomeDayNavigationDirection.swift; sourceTree = SOURCE_ROOT; };
 		41DF50E6CD46F6C802CC86EE /* LifeBoard/Features/Onboarding/Models/ProjectRepositoryProtocolExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Onboarding/Models/ProjectRepositoryProtocolExtension.swift; sourceTree = SOURCE_ROOT; };
 		41E91E7B08A3DB7F6092C4D4 /* HomeViewModel+TaskCreationDependencies.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HomeViewModel+TaskCreationDependencies.swift"; path = "LifeBoard/Features/Home/UI/ViewModels/HomeViewModel+TaskCreationDependencies.swift"; sourceTree = SOURCE_ROOT; };
 		41F67EC4C592FE8E37C3B456 /* TimelineCanvas.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimelineCanvas.swift; path = LifeBoard/Features/Home/UI/Timeline/Surface/TimelineCanvas.swift; sourceTree = SOURCE_ROOT; };
 		41FF5D1F1BC2347D454A7768 /* LifeBoard/Features/Eva/Views/Chat/Conversation/EvaDayTaskMetadataView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Conversation/EvaDayTaskMetadataView.swift; sourceTree = SOURCE_ROOT; };
-		42885152818D9953B13C071B /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideContent.swift; sourceTree = SOURCE_ROOT; };
 		43CB43D27ACFD36EEFFDD829 /* LifeBoard/Features/Settings/LifeManagement/LifeManagementAppearanceLine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Settings/LifeManagement/LifeManagementAppearanceLine.swift; sourceTree = SOURCE_ROOT; };
 		44367A0F426BE6D78CC89655 /* OverdueRescueSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OverdueRescueSession.swift; path = LifeBoard/Features/Home/UI/Modals/OverdueRescue/OverdueRescueSession.swift; sourceTree = SOURCE_ROOT; };
 		449C4B2F41989EB90C2DFE00 /* PlanScheduleSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanScheduleSection.swift; path = Features/Plan/UI/PlanScheduleSection.swift; sourceTree = "<group>"; };
@@ -2617,7 +2607,6 @@
 		BA0F2C2E76A1C9A78BAA2BBE /* PlanActiveFocusCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanActiveFocusCard.swift; path = Features/Plan/UI/PlanActiveFocusCard.swift; sourceTree = "<group>"; };
 		BA3610ABC404898F73D042EA /* LifeBoardWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoardWatchApp.swift; sourceTree = "<group>"; };
 		BB048A5C6D3059ABB06EC235 /* TrackFoundationModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrackFoundationModels.swift; path = Features/Track/Domain/TrackFoundationModels.swift; sourceTree = "<group>"; };
-		BC8C39098BF0A10AE6CC5EE3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideView.swift; sourceTree = SOURCE_ROOT; };
 		BC92DC6157EF1B9AAB1422D9 /* SettingsRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRootView.swift; sourceTree = "<group>"; };
 		36552F1D62A645E8F12D3015 /* SettingsRootView+DetailRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsRootView+DetailRoute.swift"; sourceTree = "<group>"; };
 		BCD0B9C7DEE094DB1B55D5BD /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
@@ -2676,7 +2665,6 @@
 		C30956B2414E9EE5EACA5A60 /* HomeViewModel+FocusRankingAndWidgetSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HomeViewModel+FocusRankingAndWidgetSnapshot.swift"; path = "LifeBoard/Features/Home/UI/ViewModels/HomeViewModel+FocusRankingAndWidgetSnapshot.swift"; sourceTree = SOURCE_ROOT; };
 		C39FDE21811FCBE733038318 /* GetHomeFilteredTasksUseCaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GetHomeFilteredTasksUseCaseTests.swift; sourceTree = "<group>"; };
 		C3D8D5167F9519588886C38B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		C4A9726955E0A1C39832E736 /* HomeNotificationNameExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNotificationNameExtension.swift; path = LifeBoard/Features/Home/UI/ViewModels/HomeNotificationNameExtension.swift; sourceTree = SOURCE_ROOT; };
 		C4D5E6F70891A2B3C4D5E700 /* TaskScheduleEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskScheduleEditor.swift; path = LifeBoard/Features/Tasks/UI/TaskScheduleEditor.swift; sourceTree = SOURCE_ROOT; };
 		C4D5E6F70891A2B3C4D5E703 /* SunriseTaskDetailScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SunriseTaskDetailScreen.swift; path = LifeBoard/Features/Tasks/UI/TaskDetailScreen.swift; sourceTree = SOURCE_ROOT; };
 		98ADFAC418C8EA787A4B215D /* TaskDetailScreen+Sheets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "TaskDetailScreen+Sheets.swift"; path = "LifeBoard/Features/Tasks/UI/TaskDetailScreen+Sheets.swift"; sourceTree = SOURCE_ROOT; };
@@ -2818,7 +2806,6 @@
 		DDFDBE1A33B827BB4D7FD04A /* AddTaskPriorityPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddTaskPriorityPicker.swift; path = LifeBoard/Features/Tasks/UI/AddTaskPriorityPicker.swift; sourceTree = SOURCE_ROOT; };
 		DE2CDAC6D56F874D92E1DD4D /* HomeViewModelRoot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeViewModelRoot.swift; path = LifeBoard/Features/Home/UI/ViewModels/HomeViewModelRoot.swift; sourceTree = SOURCE_ROOT; };
 		40843B02C7E89326AB57F45D /* HomeViewModelRoot+ReplanState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HomeViewModelRoot+ReplanState.swift"; path = "LifeBoard/Features/Home/UI/ViewModels/HomeViewModelRoot+ReplanState.swift"; sourceTree = SOURCE_ROOT; };
-		DEE50736401EDD2F9A73FC90 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatStorageDegradedBanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/ChatStorageDegradedBanner.swift; sourceTree = SOURCE_ROOT; };
 		DF57C7F694B30CF25D4C71B7 /* HomeViewModel+Bindings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "HomeViewModel+Bindings.swift"; path = "LifeBoard/Features/Home/UI/ViewModels/HomeViewModel+Bindings.swift"; sourceTree = SOURCE_ROOT; };
 		E010D304E8C6C65A7702587A /* FoundationTaskRouteView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationTaskRouteView.swift; path = LifeBoard/Foundation/Navigation/TaskRouteView.swift; sourceTree = SOURCE_ROOT; };
 		E05701BAFA3071AD793273F1 /* LifeBoard/Features/Settings/LifeManagement/StringExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Settings/LifeManagement/StringExtension.swift; sourceTree = SOURCE_ROOT; };
@@ -2900,7 +2887,6 @@
 		EED5CBC96B81618B5D5B1C6D /* LifeBoard/Features/Settings/LifeManagement/LifeManagementComposerMetricTile.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Settings/LifeManagement/LifeManagementComposerMetricTile.swift; sourceTree = SOURCE_ROOT; };
 		EED6482E04C4B36B31B13D91 /* FoundationEntityRouteScaffold.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FoundationEntityRouteScaffold.swift; path = LifeBoard/Foundation/Navigation/EntityRouteScaffold.swift; sourceTree = SOURCE_ROOT; };
 		EF3E4D255FE5A679D316FD2D /* TimelineStreamModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimelineStreamModel.swift; path = LifeBoard/Features/Home/UI/Timeline/Surface/TimelineStreamModel.swift; sourceTree = SOURCE_ROOT; };
-		EFD0A8DA9F2060C50BF6DA52 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideSection.swift; sourceTree = SOURCE_ROOT; };
 		F00D00000000000000001001 /* TaskDetailPresentationContracts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskDetailPresentationContracts.swift; path = LifeBoard/Features/Tasks/UI/TaskDetailPresentationContracts.swift; sourceTree = SOURCE_ROOT; };
 		61752153218E998EE4FCBFD5 /* TaskDetailPresentationContracts+Friction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "TaskDetailPresentationContracts+Friction.swift"; path = "LifeBoard/Features/Tasks/UI/TaskDetailPresentationContracts+Friction.swift"; sourceTree = SOURCE_ROOT; };
 		1A98763C6724486AA3297D65 /* HomeHabitsToday.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHabitsToday.swift; path = LifeBoard/Features/Home/Adaptive/HomeHabitsToday.swift; sourceTree = SOURCE_ROOT; };
@@ -4171,14 +4157,8 @@
 				C2D47EF8C1159050CDCE28D6 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChatSunriseBackground.swift */,
 				35FFAEB5937CA521A5C5C4DC /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatHeaderView.swift */,
 				509DC1C9038663BEFE00C96F /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatEmptyStateView.swift */,
-				EFD0A8DA9F2060C50BF6DA52 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideSection.swift */,
-				384185D0DBC900F3E3B48AF3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaHomePromptChip.swift */,
-				42885152818D9953B13C071B /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideContent.swift */,
-				BC8C39098BF0A10AE6CC5EE3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideView.swift */,
-				25FBF99ED821FFD0AF0826C2 /* LifeBoard/Features/Eva/Views/Chat/Chrome/FlowPromptChipsView.swift */,
 				9F5B152C46928DBD19C7ABC5 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatComposerView.swift */,
 				C7A6D85F245E9F672238D9E0 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatComposerView+StructuredComposer.swift */,
-				DEE50736401EDD2F9A73FC90 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatStorageDegradedBanner.swift */,
 				B36F56E947D18C0D1D111E0C /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift */,
 				84FAB46A17659F09481013D3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChatReceiptCenter.swift */,
 				D974CDFA2F5A901967B485D2 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView+NavigationChrome.swift */,
@@ -6420,14 +6400,8 @@
 				0EDFDE262FBEB052B1E2BDFE /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChatSunriseBackground.swift in Sources */,
 				E83889CA9BD741CA471800E8 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatHeaderView.swift in Sources */,
 				30CF71E853B4D59EBDBDA4AE /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatEmptyStateView.swift in Sources */,
-				9529034A5040C4E7C31DC102 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideSection.swift in Sources */,
-				4E816E3A12F0DFB4283D9FCF /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaHomePromptChip.swift in Sources */,
-				2330C3F5294BC6FE822B80D0 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideContent.swift in Sources */,
-				F5BD3FA4315CD2E0D8E33730 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChiefOfStaffGuideView.swift in Sources */,
-				FD83FBA515FA99D90DE5465C /* LifeBoard/Features/Eva/Views/Chat/Chrome/FlowPromptChipsView.swift in Sources */,
 				7C907B3AC77B5CAD3A68E7C1 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatComposerView.swift in Sources */,
 				48B55AA334E364D314DCE8CB /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatComposerView+StructuredComposer.swift in Sources */,
-				73860C05746CA1B37767FA58 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatStorageDegradedBanner.swift in Sources */,
 				5D45628FA820FA3BEB7A97D3 /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView.swift in Sources */,
 				3BE3CD04DB4AE9681FCD7721 /* LifeBoard/Features/Eva/Views/Chat/Chrome/EvaChatReceiptCenter.swift in Sources */,
 				63D0ECF6FEB314DC1FD1AFAD /* LifeBoard/Features/Eva/Views/Chat/Chrome/ChatScaffoldView+NavigationChrome.swift in Sources */,
