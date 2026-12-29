@@ -41,7 +41,7 @@ final class KnowledgeStore {
     var searchText = ""
     var errorMessage: String?
     var undoMessage: String?
-    private var undoNotes: [KnowledgeNoteValue] = []
+    var undoNotes: [KnowledgeNoteValue] = []
     let searchIndex: (any KnowledgeSearchIndex)?
     private let indexingService: KnowledgeIndexingService
     let secureNotes: (any KnowledgeSecureNoteService)?
@@ -54,7 +54,8 @@ final class KnowledgeStore {
     init(
         repository: any KnowledgeRepository,
         initialFolderID: UUID? = nil,
-        attachmentFiles: (any KnowledgeAttachmentFileRepository)? = nil
+        attachmentFiles: (any KnowledgeAttachmentFileRepository)? = nil,
+        secureNotes: (any KnowledgeSecureNoteService)? = nil
     ) {
         self.repository = repository
         self.attachmentFiles = attachmentFiles ?? ProtectedKnowledgeAttachmentFiles()
@@ -66,9 +67,8 @@ final class KnowledgeStore {
             repository: repository,
             searchIndex: resolvedSearchIndex
         )
-        secureNotes = KnowledgeFeatureFlags.securityEnabled
-            ? DefaultKnowledgeSecureNoteService()
-            : nil
+        self.secureNotes = secureNotes
+            ?? (KnowledgeFeatureFlags.securityEnabled ? DefaultKnowledgeSecureNoteService() : nil)
         selectedFolderID = initialFolderID
     }
 
@@ -320,6 +320,7 @@ final class KnowledgeStore {
 
     func undoLastMutation() async {
         guard !undoNotes.isEmpty else { return }
+        if undoMessage == Self.lockRemovedMessage { return await undoLockRemoval() }
         let values = undoNotes
         undoNotes = []
         undoMessage = nil
@@ -329,9 +330,7 @@ final class KnowledgeStore {
                 await index(note)
             }
             await load()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+        } catch { errorMessage = error.localizedDescription }
     }
 
     func performBatch(_ operation: BatchOperation, noteIDs: Set<UUID>) async {

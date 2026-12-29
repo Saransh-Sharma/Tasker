@@ -787,9 +787,7 @@ public struct KnowledgeModuleView: View {
                     updated.updatedAt = Date()
                     Task { await store.save(updated) }
                 }
-                if note.resolvedLockPolicy == .unlocked, KnowledgeFeatureFlags.securityEnabled {
-                    Button("Lock note", systemImage: "lock") { Task { await store.lock(note) } }
-                }
+                KnowledgeNoteLockButton(note: note, store: store)
             }
             .disabled(isOpenInPane)
             Button("Duplicate", systemImage: "plus.square.on.square") { Task { await store.duplicate(note) } }

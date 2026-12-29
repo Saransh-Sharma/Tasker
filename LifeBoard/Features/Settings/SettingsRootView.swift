@@ -116,11 +116,10 @@ struct SettingsRootView: View {
     var body: some View {
         experienceBody
             .task {
-                guard V2FeatureFlags.lifeBoardTrustClosureV1Enabled else { return }
-                let journal = await RecoveryServices.journalIndexState()
-                recoveryStatus = RecoveryStatusService.live(
-                    journalIndexState: { journal }
-                ).status()
+                // Reading both searches walks every entry and note, so only
+                // the Recovery screen pays for it.
+                guard V2FeatureFlags.lifeBoardTrustClosureV1Enabled, destination == .recovery else { return }
+                recoveryStatus = await SearchRecovery.status()
             }
             .onAppear {
                 viewModel.reload()
@@ -268,10 +267,7 @@ struct SettingsRootView: View {
         case .recovery:
             RecoveryCenterView(
                 status: recoveryStatus,
-                onRecover: { recovery in
-                    _ = recovery
-                    return String(localized: "Open Journal to rebuild search.")
-                },
+                onRebuilt: { recoveryStatus = await SearchRecovery.status() },
                 onExportDiagnostics: viewModel.copyRecoveryDiagnostics
             )
         case .notices:
