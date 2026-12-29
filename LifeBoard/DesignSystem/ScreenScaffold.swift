@@ -386,6 +386,8 @@ public struct ScreenScaffold<Content: View>: View {
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lifeBoardScreenScaffoldIsHosted) private var scaffoldIsHosted
+    @Environment(\.sceneryIsUnderPaper) private var sceneryIsUnderPaper
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -408,6 +410,8 @@ public struct ScreenScaffold<Content: View>: View {
             canvas
             content
                 .environment(\.lifeBoardScreenScaffoldIsHosted, true)
+                // A nested scaffold draws no canvas, so it keeps the answer.
+                .environment(\.sceneryIsUnderPaper, scaffoldIsHosted ? sceneryIsUnderPaper : mode.canvasOpacity > 0)
                 #if DEBUG
                 .environment(\.previewPlacement, mode == .ambient ? placement : .secondary)
                 #endif
@@ -442,13 +446,11 @@ public struct ScreenScaffold<Content: View>: View {
                 if reduceTransparency || contrast == .increased || typeSize.isAccessibilitySize || mode == .critical {
                     base
                 } else {
-                    LinearGradient(stops: [
-                        .init(color: base.opacity(mode.canvasOpacity * 0.28), location: 0),
-                        .init(color: base.opacity(mode.canvasOpacity * 0.66), location: 0.21),
-                        .init(color: base.opacity(mode.canvasOpacity), location: 0.44),
-                        .init(color: base.opacity(mode.canvasOpacity), location: 0.68),
-                        .init(color: base.opacity(mode == .focused ? 1 : mode.canvasOpacity * 0.60), location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: SceneryPaper.scaffoldStops(
+                        mode: mode,
+                        isThick: SceneryPaper.isThick(phase: atmosphereSnapshot.phase, colorScheme: colorScheme)
+                    ).map { .init(color: base.opacity($0.opacity), location: $0.location) },
+                                   startPoint: .top, endPoint: .bottom)
                 }
             }
         }

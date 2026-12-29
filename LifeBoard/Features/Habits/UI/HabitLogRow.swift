@@ -6,7 +6,7 @@ import SwiftUI
 /// brings the surface, the receipt and any swipe actions.
 struct HabitLogRow: View {
     let model: HabitRingModel
-    /// "3 of 8 glasses", "12-day streak".
+    /// "3 of 8 glasses", "12-day streak". Without one the row says its schedule.
     var fact: String?
     var ringSize: HabitProgressRing.Size = .row
     /// The ring's identifier prefix; the habit's id follows it.
@@ -26,7 +26,7 @@ struct HabitLogRow: View {
                     Text(model.title)
                         .lifeboardFont(.body)
                         .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    if let fact {
+                    if let fact = fact ?? model.schedule {
                         Text(fact)
                             .lifeboardFont(.support)
                             .monospacedDigit()

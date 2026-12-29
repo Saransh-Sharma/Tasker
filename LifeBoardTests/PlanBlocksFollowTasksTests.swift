@@ -83,6 +83,51 @@ final class PlanBlocksFollowTasksTests: XCTestCase {
         XCTAssertNil(PlanBlocksFollowTasks.searchRange(for: [same], now: at(12), calendar: calendar))
     }
 
+    // MARK: A new time
+
+    private func retime(from: Date?, to: Date, day: Int = 0, toDay: Int = 0) -> [PlanMutation] {
+        [
+            change(from: planningDay(day), to: planningDay(toDay)),
+            .setTaskMoveState(
+                taskID: taskID,
+                before: TaskMoveState(scheduledStartAt: from), after: TaskMoveState(scheduledStartAt: to)
+            )
+        ]
+    }
+
+    func testANewTimeTheSameDayTakesTheBlockAlongAtItsLength() throws {
+        let mine = block(taskID: taskID)
+        let change = retime(from: at(15), to: at(11))
+        XCTAssertNotNil(PlanBlocksFollowTasks.searchRange(for: change, now: at(9), calendar: calendar))
+        let result = following(change, [mine, block(taskID: UUID()), block(taskID: nil)], now: at(9))
+        XCTAssertEqual(result.count, 1, "Only this task\u{2019}s block")
+        guard case let .saveTimeBlock(before, after)? = result.first else { return XCTFail("Expected a move") }
+        XCTAssertEqual(before, mine)
+        XCTAssertEqual(after.startAt, at(11))
+        XCTAssertEqual(after.duration, mine.duration)
+    }
+
+    func testANewTimeOnAnotherDayIsWhereTheBlockLands() {
+        let result = following(retime(from: at(15), to: at(9, day: 1), toDay: 1), [block(taskID: taskID)], now: at(12))
+        guard case let .saveTimeBlock(_, after)? = result.first else { return XCTFail("Expected a move") }
+        XCTAssertEqual(after.startAt, at(9, day: 1))
+    }
+
+    func testAFixedBlockAndTheOtherPartsOfASplitTaskStay() {
+        var fixed = block(taskID: taskID)
+        fixed.isFixed = true
+        XCTAssertTrue(following(retime(from: at(15), to: at(11)), [fixed], now: at(9)).isEmpty)
+
+        let first = block(taskID: taskID)
+        var second = block(taskID: taskID)
+        second.startAt = at(17)
+        second.endAt = at(18)
+        let result = following(retime(from: at(15), to: at(11)), [first, second], now: at(9))
+        XCTAssertEqual(result.count, 1)
+        guard case let .saveTimeBlock(before, _)? = result.first else { return XCTFail("Expected a move") }
+        XCTAssertEqual(before, first)
+    }
+
     func testPlacedButUnplannedTaskKeepsABlockAlreadyOnItsNewDay() {
         let tomorrow = block(day: 1, taskID: taskID)
         XCTAssertTrue(following([change(from: nil, to: planningDay(1))], [tomorrow], now: at(12)).isEmpty)

@@ -15,6 +15,8 @@ struct HabitRingModel: Equatable {
     var target: HabitTarget?
     var amount: Double = 0
     var smallAmount: Double?
+    /// "Every day": what a row says before there is anything else to say.
+    var schedule: String?
 
     var goal: Double? { target.flatMap(HabitAmountRule.target(for:)) }
 
@@ -200,26 +202,41 @@ private struct HabitLogReceiptPresenter: ViewModifier {
     let undo: (HabitLogReceipt) async -> Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
 
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
+                HabitReceiptInset(clearsShell: clearsShell) {
                     if let receipt {
                         HabitLogReceiptBar(receipt: receipt, undo: undo, onDismiss: { self.receipt = nil })
                             .padding(.horizontal, 16)
-                            .padding(.bottom, 8)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    // The shell's inset stops at the navigation stack. Kept
-                    // without a receipt too, so the last card scrolls clear.
-                    Color.clear
-                        .frame(height: clearsShell ? shellBottomClearance : 0)
-                        .allowsHitTesting(false)
                 }
             }
             .animation(InteractionMotion.sheetRise(reduceMotion: reduceMotion), value: receipt == nil)
+    }
+}
+
+/// A receipt above a habit screen's bottom edge, wherever the screen is
+/// scrolled. The content of a bottom `safeAreaInset`; the receipt brings its
+/// own side padding.
+struct HabitReceiptInset<Receipt: View>: View {
+    let clearsShell: Bool
+    @ViewBuilder let receipt: Receipt
+
+    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
+
+    var body: some View {
+        VStack(spacing: 0) {
+            receipt
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            // The shell's inset stops at the navigation stack. Kept without a
+            // receipt too, so the last card scrolls clear.
+            Color.clear
+                .frame(height: clearsShell ? shellBottomClearance : 0)
+                .allowsHitTesting(false)
+        }
     }
 }
 
@@ -238,7 +255,8 @@ extension HabitBoardViewModel {
             slippedToday: kind == .quitLapseOnly && row.isNotDoneToday,
             target: amountTarget(for: row.habitID),
             amount: todayAmounts[row.habitID] ?? 0,
-            smallAmount: smallAmount(for: row.habitID)
+            smallAmount: smallAmount(for: row.habitID),
+            schedule: libraryRow(for: row.habitID).map { HabitFact.schedule(cadence: $0.cadence, config: $0.targetConfig) }
         )
     }
 }

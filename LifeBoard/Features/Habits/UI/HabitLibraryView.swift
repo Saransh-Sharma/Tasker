@@ -209,7 +209,7 @@ struct HabitLibraryView: View {
                         PerformanceTrace.event("HabitDetailTapReceived")
                         selectedRow = row
                     } label: {
-                        HabitLibraryCard(row: row)
+                        HabitLibraryCard(row: row, pause: viewModel.pauses[row.habitID] ?? .active)
                     }
                     .buttonStyle(.plain)
                     .scaleOnPress()
@@ -354,6 +354,7 @@ private struct HabitLibraryControlRail: View {
 
 private struct HabitLibraryCard: View {
     let row: HabitLibraryRow
+    let pause: HabitPauseState
 
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.lifeboardTokens) private var tokens
@@ -433,13 +434,13 @@ private struct HabitLibraryCard: View {
 
     private var stateLabel: String {
         if row.isArchived { return String(localized: "Status") }
-        if row.isPaused { return String(localized: "Status") }
+        if pause != .active { return String(localized: "Status") }
         return String(localized: "Next")
     }
 
     private var stateValue: String {
         if row.isArchived { return String(localized: "Archived", defaultValue: "Archived") }
-        if row.isPaused { return String(localized: "Paused") }
+        if let title = pause.title() { return title }
         if let nextDueAt = row.nextDueAt {
             return nextDueAt.formatted(date: .abbreviated, time: .shortened)
         }

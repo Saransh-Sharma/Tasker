@@ -53,6 +53,8 @@ struct FocusSurface: View {
         onReturn == nil ? .plan : FocusOrigin.origin(of: session.id)
     }
 
+    private var wayOut: FocusExit { FocusExit(origin: origin) }
+
     private func leave() {
         if let onReturn { onReturn(origin) } else { onClose() }
     }
@@ -219,14 +221,16 @@ struct FocusSurface: View {
             steps = await focusTasks.steps(of: taskID)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                // A pushed screen, so not the sheet-dismiss chevron; Esc closes
-                // it from a hardware keyboard and the Mac.
-                Button("Close", systemImage: "xmark", action: leave)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("focus.surface.close")
+            if wayOut == .close {
+                ToolbarItem(placement: .topBarLeading) {
+                    // Esc closes it from a hardware keyboard and the Mac.
+                    Button("Close", systemImage: "xmark", action: leave)
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("focus.surface.close")
+                }
             }
         }
+        .navigationBarBackButtonHidden(wayOut == .close)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("focus.surface")
         // A running session keeps the screen awake, the way a timer on a desk
@@ -338,6 +342,15 @@ struct FocusSurface: View {
         case .intentionallyDeferred: String(localized: "Moved to later")
         }
     }
+}
+
+/// The one way out in the bar. Focus is always pushed on Plan: started there,
+/// the back arrow returns to it. Started from another root it covers that one,
+/// and only Close goes back there.
+enum FocusExit: Equatable {
+    case back, close
+
+    init(origin: Destination) { self = origin == .plan ? .back : .close }
 }
 
 /// When a Pomodoro phase should turn over on its own.

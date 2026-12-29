@@ -728,13 +728,8 @@ struct JournalModuleView: View {
                 }
                 if store.proactiveInsights.isEmpty == false {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            SectionHeader("Noticed", symbol: "sparkles")
-                            Spacer(minLength: 8)
-                            Image(systemName: "sparkles")
-                                .foregroundStyle(Color.lifeboard(.accentPrimary))
-                                .accessibilityHidden(true)
-                        }
+                        SectionHeader("Noticed", symbol: "sparkles")
+                            .environment(\.sectionTitlesOnScenery, true)
                         ForEach(store.proactiveInsights.prefix(3)) { insight in
                             proactiveInsightCard(insight, palette: palette)
                         }
@@ -770,7 +765,11 @@ struct JournalModuleView: View {
                 }
                 if !store.allDays.isEmpty {
                     Text("Worked out on \(DeviceNoun.this) from your entries.")
-                        .font(.caption).foregroundStyle(palette.color(for: .foregroundSecondary))
+                        .font(.caption)
+                        .nightSkyAwareForeground(
+                            palette.color(for: .foregroundSecondary),
+                            inverse: Color(SemanticColorTokens.foundationOnScenicDarkSecondary)
+                        )
                 }
             }
             .padding(20)

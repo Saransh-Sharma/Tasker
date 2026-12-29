@@ -20,6 +20,7 @@ struct SettingsCalendarPage: View {
                     action: viewModel.requestCalendarPermission
                 )
             }
+            .settingsRowTarget("settings.calendar.access.row")
             .enhancedStaggeredAppearance(index: 0)
 
             SettingsCard {
@@ -37,6 +38,7 @@ struct SettingsCalendarPage: View {
                     action: openCalendarChooser
                 )
             }
+            .settingsRowTarget("settings.calendar.selection.row")
             .enhancedStaggeredAppearance(index: 1)
 
             SettingsCard {
@@ -52,6 +54,7 @@ struct SettingsCalendarPage: View {
                         tone: .neutral,
                         accessibilityIdentifier: "settings.calendar.includeDeclined.toggle"
                     )
+                    .settingsRowTarget("settings.calendar.includeDeclined.toggle")
 
                     Divider()
 
@@ -66,6 +69,7 @@ struct SettingsCalendarPage: View {
                         tone: .neutral,
                         accessibilityIdentifier: "settings.calendar.includeCanceled.toggle"
                     )
+                    .settingsRowTarget("settings.calendar.includeCanceled.toggle")
 
                     Divider()
 
@@ -80,6 +84,7 @@ struct SettingsCalendarPage: View {
                         tone: .neutral,
                         accessibilityIdentifier: "settings.calendar.includeAllDayAgenda.toggle"
                     )
+                    .settingsRowTarget("settings.calendar.includeAllDayAgenda.toggle")
 
                     Divider()
 
@@ -94,6 +99,7 @@ struct SettingsCalendarPage: View {
                         tone: .neutral,
                         accessibilityIdentifier: "settings.calendar.includeAllDayBusy.toggle"
                     )
+                    .settingsRowTarget("settings.calendar.includeAllDayBusy.toggle")
                 }
             }
             .enhancedStaggeredAppearance(index: 2)

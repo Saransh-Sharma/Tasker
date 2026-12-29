@@ -333,7 +333,7 @@ struct CalmInlineReveal<Content: View>: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(.lifeboard(.callout).weight(.semibold))
-                            .foregroundStyle(isExpanded ? ClayColorTokens.violet : ClayColorTokens.navy)
+                            .foregroundStyle(ClayColorTokens.navy)
                         if isExpanded == false {
                             Text(collapsedHint)
                                 .font(.lifeboard(.caption1))
@@ -344,7 +344,7 @@ struct CalmInlineReveal<Content: View>: View {
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.down")
                         .font(.lifeboard(.caption1).weight(.semibold))
-                        .foregroundStyle(isExpanded ? ClayColorTokens.violet : ClayColorTokens.textTertiary)
+                        .foregroundStyle(ClayColorTokens.textTertiary)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
                 .contentShape(Rectangle())

@@ -1,3 +1,4 @@
+import LifeBoardDomain
 import SwiftUI
 import UIKit
 
@@ -153,6 +154,72 @@ struct BacklogFilters: Equatable {
         case .energy: energy = .all
         case .duration: duration = .all
         case .project: project = .all
+        }
+    }
+}
+
+extension BacklogFilters {
+    func matches(_ task: PlanningTaskSummary) -> Bool {
+        matchesContext(task) && matchesReadiness(task) && matchesEnergy(task) && matchesDuration(task) && matchesProject(task)
+    }
+
+    /// The Backlog's own Context action first, then the place set in the task
+    /// editor or typed as "@office". The filter read only the first, which
+    /// nearly every task leaves neutral, so choosing one sorted nothing.
+    static func context(of task: PlanningTaskSummary) -> PlanningContext {
+        guard task.metadata.planningContext == .neutral else { return task.metadata.planningContext }
+        switch task.locationContext.flatMap({ TaskContext(rawValue: $0.lowercased()) }) {
+        case .office, .meeting: return .work
+        case .home, .errands, .gym: return .personal
+        case .anywhere, .computer, .phone, .outdoor, .commute, nil: return .neutral
+        }
+    }
+
+    private func matchesContext(_ task: PlanningTaskSummary) -> Bool {
+        switch context {
+        case .all: true
+        case .work: Self.context(of: task) == .work
+        case .personal: Self.context(of: task) == .personal
+        case .neutral: Self.context(of: task) == .neutral
+        }
+    }
+
+    private func matchesReadiness(_ task: PlanningTaskSummary) -> Bool {
+        switch readiness {
+        case .all: true
+        case .ready: task.dependenciesReady
+        case .blocked: task.dependenciesReady == false
+        case .estimateMissing: task.estimatedDuration == nil
+        case .hasDeadline: task.dueDate != nil
+        }
+    }
+
+    private func matchesEnergy(_ task: PlanningTaskSummary) -> Bool {
+        switch energy {
+        case .all: true
+        case .low: task.requiredEnergy.map { $0 <= 2 } ?? false
+        case .medium: task.requiredEnergy == 3
+        case .high: task.requiredEnergy.map { $0 >= 4 } ?? false
+        case .missing: task.requiredEnergy == nil
+        }
+    }
+
+    private func matchesDuration(_ task: PlanningTaskSummary) -> Bool {
+        switch duration {
+        case .all: true
+        case .quick: task.estimatedDuration.map { $0 <= 15 * 60 } ?? false
+        case .short: task.estimatedDuration.map { $0 <= 30 * 60 } ?? false
+        case .hour: task.estimatedDuration.map { $0 <= 60 * 60 } ?? false
+        case .long: task.estimatedDuration.map { $0 > 60 * 60 } ?? false
+        case .missing: task.estimatedDuration == nil
+        }
+    }
+
+    private func matchesProject(_ task: PlanningTaskSummary) -> Bool {
+        switch project {
+        case .all: true
+        case .assigned: task.projectID != nil
+        case .unassigned: task.projectID == nil
         }
     }
 }

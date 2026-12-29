@@ -4,8 +4,8 @@ import Observation
 /// Whether the estimated work left today still fits before the working day
 /// ends. It needs no time blocks: a list of tasks with estimates is enough.
 ///
-/// The numbers are Home's (`HomeDaySize`, `HomeDayFacts`), so "Done by 9:40 PM"
-/// there and "1h 20m over" here describe the same day.
+/// Home's row, Plan's header and week, and Make it fit all measure a day here,
+/// so "1h 20m over" is the same number on each.
 enum SlippingDay {
     enum Verdict: Equatable, Sendable {
         case fits
@@ -105,6 +105,43 @@ extension SlippingDay {
             work: facts.plannedDuration, busy: facts.busy, workingHours: hours, now: now, calendar: calendar
         )
         return measure.over >= HomeDaySize.overrunThreshold ? measure.over : nil
+    }
+}
+
+extension SlippingDay {
+    /// Any day's work against its time, in the shape Plan's labels read. Today
+    /// counts from now; another day counts whole.
+    ///
+    /// The day's own `capacity` counts only tasks planned for it, so a task due
+    /// that day was missing: the week said less was over than the day did.
+    static func budget(
+        for day: PlanDaySnapshot,
+        openTasks: [PlanningTaskSummary],
+        now: Date,
+        calendar: Calendar = .current
+    ) -> CapacityBudget {
+        guard let start = day.day.startDate(calendar: calendar) else { return day.capacity }
+        let isToday = calendar.isDate(start, inSameDayAs: now)
+        let from = isToday ? now : start
+        let tasks = TodaysOpenTasks.all(in: openTasks, on: from, calendar: calendar)
+        let size = measure(
+            work: work(in: tasks),
+            busy: busy(blocks: day.blocks, events: day.commitments, tasks: tasks),
+            workingHours: day.workingIntervals, now: from, calendar: calendar
+        )
+        var budget = day.capacity
+        budget.plannedEstimatedDuration = size.work
+        budget.missingEstimateCount = tasks.filter { $0.estimatedDuration == nil }.count
+        if budget.workingDuration > 0 {
+            budget.usableDuration = size.timeLeft
+        } else if isToday, size.over >= HomeDaySize.overrunThreshold {
+            // With no hours set, today runs to midnight and can still be over.
+            budget.workingDuration = max(1, size.timeLeft)
+            budget.usableDuration = size.timeLeft
+        } else {
+            budget.usableDuration = 0
+        }
+        return budget
     }
 }
 

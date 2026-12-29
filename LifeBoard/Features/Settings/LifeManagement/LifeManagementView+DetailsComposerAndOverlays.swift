@@ -90,9 +90,7 @@ extension LifeManagementView {
                         viewModel.beginDeleteHabit(row.id)
                     }
                 } else {
-                    Button(row.row.isPaused ? "Resume" : "Pause", systemImage: row.row.isPaused ? "play.fill" : "pause.fill") {
-                        viewModel.toggleHabitPause(row.id)
-                    }
+                    habitPauseButton(row.row)
                     Button("Archive", systemImage: "archivebox") {
                         viewModel.archiveHabit(row.id)
                     }

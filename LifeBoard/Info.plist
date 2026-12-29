@@ -50,6 +50,8 @@
 	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>LifeBoard rings an alarm when a focus session you choose ends.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>LifeBoard syncs your tasks with the Reminders lists you choose.</string>
 	<key>NSRemindersUsageDescription</key>

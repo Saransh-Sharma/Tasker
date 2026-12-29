@@ -53,6 +53,10 @@ extension AppDelegate {
             openPlanningTasks: persistentContainer.map { container in
                 let planning = CoreDataPlanningRepository(container: container)
                 return { try await planning.fetchOpenPlanningTasks() }
+            },
+            commitments: persistentContainer.map { container in
+                let planning = CoreDataPlanningRepository(container: container)
+                return { try await planning.fetchCommitments(from: $0, to: $1).commitments }
             }
         )
         orchestrator.startObservingMutations()

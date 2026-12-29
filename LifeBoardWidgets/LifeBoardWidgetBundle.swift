@@ -29,7 +29,8 @@ struct LifeBoardWidgetBundle: WidgetBundle {
         HabitsTodayWidget()
         StreakResilienceWidget()
         FastingDomainWidget()
-        JournalDomainWidget()
+        JournalWidget()
+        DayPlanWidget()
 
         TaskListStaticWidget(
             kind: "HomeTimelineWidget",

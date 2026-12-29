@@ -23,6 +23,7 @@ struct InsightsExperienceSection: View {
             .frame(minHeight: 220)
         } else if loadFinished == false {
             ProgressView("Loading…")
+                .nightSkyAwareForeground(Color.lifeboard(.textSecondary))
                 .frame(maxWidth: .infinity, minHeight: 180)
         } else if errorMessage != nil {
             StatusSurface(
@@ -48,6 +49,7 @@ struct InsightsExperienceSection: View {
             }
             .frame(maxWidth: .infinity, minHeight: 220)
         } else {
+            let days = aggregates.sorted { $0.dateKey > $1.dateKey }
             VStack(alignment: .leading, spacing: 12) {
                 Text("Last 7 days")
                     .lifeboardFont(.eyebrow)
@@ -68,9 +70,10 @@ struct InsightsExperienceSection: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionHeader("By day")
                     .padding(.bottom, 8)
-                ForEach(aggregates.sorted { $0.dateKey > $1.dateKey }, id: \.id) { aggregate in
+                ForEach(days, id: \.id) { aggregate in
                     HStack {
                         Text(dayLabel(aggregate.dateKey))
+                            .foregroundStyle(Color.lifeboard(.textPrimary))
                         Spacer()
                         Text("\(aggregate.eventCount) done")
                             .foregroundStyle(Color.lifeboard(.textSecondary))
@@ -80,12 +83,17 @@ struct InsightsExperienceSection: View {
                     .lifeboardFont(.support)
                     .frame(minHeight: 48)
                     .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(Color(SemanticColorTokens.foundationHairline))
-                            .frame(height: 1)
+                        if aggregate.id != days.last?.id {
+                            Rectangle()
+                                .fill(Color(SemanticColorTokens.foundationHairline))
+                                .frame(height: 1)
+                        }
                     }
                 }
             }
+            .padding(20)
+            .lifeBoardClaySurface(.raised)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("insights.experience.history")
         }
     }

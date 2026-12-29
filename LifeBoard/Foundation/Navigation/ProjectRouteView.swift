@@ -19,6 +19,7 @@ struct ProjectRouteView: View {
     @State private var lastReceiptID: UUID?
     @State private var taskBatchReceipt: TaskBatchReceipt?
     @State private var archivedProjectSnapshot: Project?
+    @State private var organizeRequest: ProjectOrganizeRequest?
 
     var body: some View {
         EntityRouteScaffold(title: "Project", systemImage: "folder", state: state) { tasks in
@@ -53,6 +54,11 @@ struct ProjectRouteView: View {
             }
         }
         .task(id: id) { await load() }
+        .projectOrganizer($organizeRequest, projectID: id, dependencies: dependencies) {
+            // One receipt at a time: the newest change is the one Undo reverses.
+            (lastReceiptID, taskBatchReceipt, archivedProjectSnapshot) = (nil, nil, nil)
+            await load()
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -60,6 +66,8 @@ struct ProjectRouteView: View {
                         milestoneTitle = ""
                         showsMilestoneComposer = true
                     }
+                    Button("Sections and tags", systemImage: "tag") { organizeRequest = .sectionsAndTags }
+                    Button("Save as template", systemImage: "folder.badge.plus") { organizeRequest = .saveAsTemplate }
                     Button("Open in Plan", systemImage: "calendar") { router.select(.plan) }
                     Button("Archive project", systemImage: "archivebox") {
                         Task { await archiveProject() }
@@ -159,7 +167,7 @@ struct ProjectRouteView: View {
             }
             if let next = snapshot.nextAction {
                 Button {
-                    router.push(.taskDetail(next.id), in: .plan)
+                    router.push(.taskDetail(next.id))
                 } label: {
                     HStack {
                         Label("Next: \(next.title)", systemImage: "arrow.right.circle.fill")

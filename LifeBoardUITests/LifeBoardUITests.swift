@@ -723,12 +723,15 @@ class LifeBoardUITests: XCTestCase {
         openSeededInbox(in: app)
         let capture = app.descendants(matching: .any)["plan.inbox.row.\(captureID)"]
         XCTAssertTrue(capture.waitForExistence(timeout: 10))
-        let file = app.buttons["File it"].firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 8))
-        file.tap()
+        // This capture names a day, so File needs no review; review itself is
+        // in the row's menu.
+        app.buttons["plan.inbox.discard.\(captureID)"].firstMatch.tap()
+        let review = app.buttons["Review"].firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 8))
+        review.tap()
         XCTAssertTrue(app.navigationBars["Review capture"].waitForExistence(timeout: 8))
 
-        // Terminate before File It. The pending capture is the only durable copy
+        // Terminate before filing. The pending capture is the only durable copy
         // and must remain reviewable after a fresh app process.
         app.terminate()
         app.launchArguments.removeAll {
@@ -740,13 +743,9 @@ class LifeBoardUITests: XCTestCase {
 
         openSeededInbox(in: app)
         XCTAssertTrue(capture.waitForExistence(timeout: 10))
-        let restoredFile = app.buttons["File it"].firstMatch
-        XCTAssertTrue(restoredFile.waitForExistence(timeout: 8))
-        restoredFile.tap()
-        let commit = app.buttons["plan.inbox.review.file"].firstMatch
-        XCTAssertTrue(commit.waitForExistence(timeout: 8))
-        commit.tap()
-        XCTAssertTrue(waitForElementToDisappear(app.navigationBars["Review capture"], timeout: 12))
+        let file = app.buttons["plan.inbox.file.\(captureID)"].firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 8))
+        file.tap()
         XCTAssertTrue(waitForElementToDisappear(capture, timeout: 12))
 
         let undo = app.buttons["Undo"].firstMatch

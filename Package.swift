@@ -93,7 +93,6 @@ let package = Package(
                 "Domain/LifeBoardJournalDerivedIndex.swift",
                 "Data/LifeBoardJournalReflectionServices.swift",
                 "Domain/LifeBoardPhaseIIModels.swift",
-                "UI/JournalMoodCaptureView.swift",
                 "UI/ReflectionNoteComposerView.swift",
                 "UI/ViewModels/ReflectionNoteComposerViewModel.swift"
             ],

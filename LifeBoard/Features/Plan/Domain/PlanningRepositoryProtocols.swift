@@ -12,9 +12,13 @@ public protocol PlanningProjectionRepository: Sendable {
     func fetchOpenPlanningTasks() async throws -> [PlanningTaskSummary]
     func fetchPlanningTasks(includeCompleted: Bool) async throws -> [PlanningTaskSummary]
     func fetchPlanningProjects() async throws -> [PlanningProjectSummary]
+    /// A project template's tasks, which no other read returns.
+    func fetchTemplateTasks(projectID: UUID) async throws -> [PlanningTaskSummary]
 }
 
 public extension PlanningProjectionRepository {
+    func fetchTemplateTasks(projectID: UUID) async throws -> [PlanningTaskSummary] { [] }
+
     /// Compatibility default for projections that predate completed-task
     /// queries. Production persistence overrides this so Completed and All are
     /// backed by the same canonical rows as every other task scope.

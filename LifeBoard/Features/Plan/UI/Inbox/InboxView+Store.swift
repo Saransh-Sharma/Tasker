@@ -25,9 +25,15 @@ final class InboxStore {
     private struct CommitUndoState {
         let mutation: InboxTriageMutation
         let capture: PendingCapture
+        /// Set when the receipt was read back from disk.
+        var keptSince: Date?
     }
 
-    private var commitUndoState: CommitUndoState?
+    private var commitUndoState: CommitUndoState? {
+        didSet { if commitUndoState == nil { filedReceipts?.forget() } }
+    }
+    /// Keeps the last filing's Undo past this screen. Set by the view.
+    @ObservationIgnored var filedReceipts: InboxFiledReceipts?
     private var mergeUndoState: InboxMergeReceipt?
     private var moveUndoState: MoveResult?
     /// The merged task's planning before the merge: `TaskDefinition` does not
@@ -160,6 +166,12 @@ final class InboxStore {
             isMutating = true
             mutationError = nil
             defer { isMutating = false }
+            if await isStale(commitUndoState) {
+                self.commitUndoState = nil
+                lastSummary = nil
+                mutationError = String(localized: "Changed since")
+                return
+            }
             do {
                 try await commitCoordinator.undoCommit(
                     commitUndoState.mutation,
@@ -254,6 +266,7 @@ final class InboxStore {
         moveUndoState = nil
         lastReceipt = nil
         lastSummary = summary
+        filedReceipts?.keep(mutation, of: capture, message: summary)
     }
 
     private func planning(of item: InboxItem) async -> PlanningTaskMetadata? {
@@ -320,7 +333,8 @@ final class InboxStore {
         return InboxCaptureReviewDraft(
             captureID: captureID,
             parsed: TaskCaptureParser.parse(item.title, now: item.capturedAt),
-            fallbackTitle: item.title
+            fallbackTitle: item.title,
+            details: item.notes
         )
     }
 
@@ -384,19 +398,34 @@ final class InboxStore {
             .candidates(for: candidateTitle, among: canonical)
             .isEmpty == false
     }
-
-    func duplicateCandidates(for item: InboxItem) -> [InboxDuplicateCandidate] {
-        guard item.requiresCommitBeforeScheduling else { return [] }
-        let parsed = TaskCaptureParser.parse(item.title, now: item.capturedAt)
-        let candidateTitle = parsed.cleanTitle.isEmpty ? item.title : parsed.cleanTitle
-        return InboxDuplicatePolicy.candidates(
-            for: candidateTitle,
-            among: items.filter { $0.id != item.id }
-        )
-    }
 }
 
 extension InboxStore {
+    /// Shows the last filing again after the screen or the app was left.
+    func restoreFiledReceipt() {
+        guard lastSummary == nil, let filed = filedReceipts?.latest() else { return }
+        commitUndoState = CommitUndoState(mutation: filed.mutation, capture: filed.capture, keptSince: filed.filedAt)
+        lastSummary = filed.message
+    }
+
+    /// Closes the receipt for good. Undo goes with it.
+    func dismissReceipt() {
+        clearLastSummary()
+        commitUndoState = nil
+    }
+
+    /// The project named here exists, so filing will not drop its name.
+    func knowsProject(named name: String) async -> Bool {
+        await commitCoordinator?.knowsProject(named: name) ?? false
+    }
+
+    /// Undo deletes the task, so a receipt from earlier must not take work done
+    /// on it since.
+    private func isStale(_ state: CommitUndoState) async -> Bool {
+        guard let keptSince = state.keptSince, case let .commitCapture(_, taskID) = state.mutation else { return false }
+        return await commitCoordinator?.hasChanged(taskID: taskID, since: keptSince) ?? false
+    }
+
     /// Removes an unreviewed capture from the App Group queue.
     ///
     /// Returns the capture it removed so the caller can offer Undo. Nothing

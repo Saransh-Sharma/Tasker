@@ -18,11 +18,6 @@ public struct ComposerCommitBar: View {
     private let identifier: String?
     private let action: () -> Void
 
-    @State private var firstLightTrigger = 0
-    /// Identifies this bar's commits, so the shell's fired notification can
-    /// be matched to the capture that earned it.
-    @State private var commitmentToken = UUID().uuidString
-
     public init(
         title: String,
         runningTitle: String = "Saving",
@@ -83,29 +78,8 @@ public struct ComposerCommitBar: View {
                 .lifeBoardSystemGlass(.regular, in: Rectangle())
                 .ignoresSafeArea(edges: .bottom)
         }
-        // `firstLight` is reserved for the first daily commitment. A capture
-        // reports the commitment and the shell claims the gate, as habits and
-        // tasks do: this bar used to claim it itself, so a capture never got
-        // the "First one done." caption or the Calm and energy checks.
-        .lifeboardFirstLight(
-            trigger: firstLightTrigger,
-            tint: Color(SemanticColorTokens.foundationSunAccent)
-        )
-        .onChange(of: isSucceeded) { _, succeeded in
-            guard succeeded else { return }
-            NotificationCenter.default.post(
-                name: .lifeboardDailyCommitment,
-                object: nil,
-                userInfo: [
-                    FirstLightCommitment.sourceKey: FirstLightCommitment.Source.composer.rawValue,
-                    FirstLightCommitment.tokenKey: commitmentToken
-                ]
-            )
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .lifeboardFirstLightFired)) { notification in
-            guard FirstLightCommitment.token(of: notification) == commitmentToken else { return }
-            firstLightTrigger &+= 1
-        }
+        // Saving is not completing, so a composer never posts the day's first
+        // completion: a new goal used to be told "First one done."
     }
 
     private var isRunning: Bool {

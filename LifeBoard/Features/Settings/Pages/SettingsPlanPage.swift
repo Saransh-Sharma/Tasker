@@ -47,6 +47,7 @@ struct SettingsPlanPage: View {
                     )
                 }
             }
+            .settingsRowTarget("settings.workspace.weekStart.row")
             .enhancedStaggeredAppearance(index: 1)
 
             SettingsCard {
@@ -62,6 +63,7 @@ struct SettingsPlanPage: View {
                     accessibilityIdentifier: "settings.timeline.showCalendarEvents.toggle"
                 )
             }
+            .settingsRowTarget("settings.timeline.showCalendarEvents.toggle")
             .enhancedStaggeredAppearance(index: 2)
 
             SettingsFieldCard(
@@ -116,6 +118,7 @@ struct SettingsPlanPage: View {
                     }
                 }
             }
+            .settingsRowTarget("settings.timeline.anchors.card")
             .enhancedStaggeredAppearance(index: 3)
         }
         .onAppear {

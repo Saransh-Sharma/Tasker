@@ -355,9 +355,10 @@ struct NightSkyAwareForeground: ViewModifier {
     let base: Color
     let inverse: Color
     @Environment(\.lifeBoardAtmosphereSnapshot) private var snapshot
+    @Environment(\.sceneryIsUnderPaper) private var isUnderPaper
 
     func body(content: Content) -> some View {
-        let darkScene = AtmosphereDescriptor.usesInverseHeaderInk(for: snapshot.phase)
+        let darkScene = isUnderPaper == false && AtmosphereDescriptor.usesInverseHeaderInk(for: snapshot.phase)
         content.foregroundStyle(darkScene ? inverse : base)
     }
 }

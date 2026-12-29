@@ -51,7 +51,12 @@ struct HabitStreakSheet: View {
                     heading
                     if couldNotLoad { failureNotice }
                     if let reading {
-                        markRows(reading)
+                        VStack(alignment: .leading, spacing: 12) {
+                            markRows(reading)
+                            HabitDayMarkLegend(kinds: HabitStreakLines.legend(reading), tint: Color.lifeboard(.textPrimary))
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("habit.streak.legend")
+                        }
                         rules(reading)
                         events(reading)
                     }

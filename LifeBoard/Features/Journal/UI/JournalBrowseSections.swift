@@ -15,7 +15,8 @@ struct JournalCalendarLens<DayCard: View>: View {
 
     @State private var picksMonth = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let calendar = Calendar.current
+    /// The week starts where Settings says, as it does on the habit board.
+    private let calendar = Calendar.habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
 
     private var marks: [Date: JournalCalendarMarks.Mark] {
         JournalCalendarMarks.marks(for: days, month: month, calendar: calendar)
@@ -28,56 +29,62 @@ struct JournalCalendarLens<DayCard: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Button {
-                        move(by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Previous month")
-                    .accessibilityIdentifier("journal.calendar.previousMonth")
-                    Spacer()
-                    VStack(spacing: 2) {
-                        monthTitle
-                        if isCurrentMonth == false {
-                            // A way back without stepping month by month.
-                            Button("Today") { jumpToToday() }
-                                .font(.caption.weight(.semibold))
-                                .frame(minHeight: 44)
-                                .accessibilityIdentifier("journal.calendar.today")
+                VStack(spacing: 8) {
+                    HStack {
+                        Button {
+                            move(by: -1)
+                        } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
                         }
-                    }
-                    Spacer()
-                    Button {
-                        move(by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right").frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Next month")
-                    .accessibilityIdentifier("journal.calendar.nextMonth")
-                    .disabled(isCurrentMonth)
-                }
-                MonthGrid(month: month, calendar: calendar) { date in
-                    cell(for: date)
-                }
-                .lifeBoardMotion(.cardReflow, value: month)
-                // Swipe between months, like a paper calendar. Simultaneous,
-                // so a day's tap still lands; the chevrons remain for anyone
-                // who cannot swipe.
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 24)
-                        .onEnded { value in
-                            guard abs(value.translation.width) > max(60, abs(value.translation.height) * 1.5) else { return }
-                            if value.translation.width < 0 {
-                                guard isCurrentMonth == false else { return }
-                                move(by: 1)
-                            } else {
-                                move(by: -1)
+                        .accessibilityLabel("Previous month")
+                        .accessibilityIdentifier("journal.calendar.previousMonth")
+                        Spacer()
+                        VStack(spacing: 2) {
+                            monthTitle
+                            if isCurrentMonth == false {
+                                // A way back without stepping month by month.
+                                Button("Today") { jumpToToday() }
+                                    .font(.caption.weight(.semibold))
+                                    .frame(minHeight: 44)
+                                    .accessibilityIdentifier("journal.calendar.today")
                             }
                         }
-                )
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("journal.calendar.grid")
+                        Spacer()
+                        Button {
+                            move(by: 1)
+                        } label: {
+                            Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Next month")
+                        .accessibilityIdentifier("journal.calendar.nextMonth")
+                        .disabled(isCurrentMonth)
+                    }
+                    MonthGrid(month: month, calendar: calendar) { date in
+                        cell(for: date)
+                    }
+                    .lifeBoardMotion(.cardReflow, value: month)
+                    // Swipe between months, like a paper calendar. Simultaneous,
+                    // so a day's tap still lands; the chevrons remain for anyone
+                    // who cannot swipe.
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 24)
+                            .onEnded { value in
+                                guard abs(value.translation.width) > max(60, abs(value.translation.height) * 1.5) else { return }
+                                if value.translation.width < 0 {
+                                    guard isCurrentMonth == false else { return }
+                                    move(by: 1)
+                                } else {
+                                    move(by: -1)
+                                }
+                            }
+                    )
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("journal.calendar.grid")
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 12)
+                // Too many small numbers to read off the landscape.
+                .lifeBoardPaperCard()
 
                 if let selectedDay {
                     dayCard(selectedDay)
@@ -90,7 +97,10 @@ struct JournalCalendarLens<DayCard: View>: View {
                         ? "No entries in \(month.formatted(.dateTime.month(.wide)))"
                         : "Pick a day")
                         .font(.subheadline)
-                        .foregroundStyle(palette.color(for: .foregroundSecondary))
+                        .nightSkyAwareForeground(
+                            palette.color(for: .foregroundSecondary),
+                            inverse: Color(SemanticColorTokens.foundationOnScenicDarkSecondary)
+                        )
                         .accessibilityIdentifier("journal.calendar.hint")
                 }
             }

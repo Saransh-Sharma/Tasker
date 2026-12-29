@@ -66,7 +66,7 @@ struct DayCloseRoute: View {
         scroll
             .background(alignment: .top) { backdrop }
             // One name for each ritual, the same one Home's row uses.
-            .navigationTitle(mode == .close ? "Close the day" : "Start the day")
+            .navigationTitle(mode == .close ? store.closeTitle : String(localized: "Start the day"))
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("dayClose.root")
             .modifier(DayCloseLoading(store: store))

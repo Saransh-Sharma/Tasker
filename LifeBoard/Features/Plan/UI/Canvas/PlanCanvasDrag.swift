@@ -63,6 +63,7 @@ struct PlanCanvasDropGhost: View {
         .padding(.top, 4)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(Color(SemanticColorTokens.foundationApricotAccent).opacity(0.2), in: shape)
+        .background(Color(SemanticColorTokens.foundationSurfaceRecessed), in: shape)
         .clipShape(shape)
         .overlay {
             shape.stroke(

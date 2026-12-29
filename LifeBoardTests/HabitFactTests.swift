@@ -40,9 +40,12 @@ final class HabitFactTests: XCTestCase {
         XCTAssertEqual(HabitFact.line(period: week, streak: 12), "2 of 3 this week")
     }
 
-    func testTheStreakShowsOnceTheAmountIsReached() {
+    /// The amount used to leave the row the moment it was reached.
+    func testAReachedAmountStaysBeforeTheStreak() {
         let done = HomeHabitCopy.Amount(value: 8, target: 8, unit: "glasses", isTimed: false)
-        XCTAssertEqual(HabitFact.line(amount: done, streak: 12), "12-day streak")
+        XCTAssertEqual(HabitFact.line(amount: done, streak: 12), "8 of 8 glasses · 12-day streak")
+        XCTAssertEqual(HabitFact.line(amount: done, period: week, streak: 12), "8 of 8 glasses · 2 of 3 this week")
+        XCTAssertEqual(HabitFact.line(amount: done, streak: 0), "8 of 8 glasses")
         XCTAssertEqual(HabitFact.line(streak: 12, isQuit: true), "Clean 12 days")
     }
 

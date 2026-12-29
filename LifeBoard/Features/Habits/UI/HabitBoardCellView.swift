@@ -84,11 +84,10 @@ struct HabitBoardMatrixRowView: View {
 struct HabitBoardLegend: View {
     @Environment(\.colorScheme) private var colorScheme
 
-    private static let kinds: [HabitDayMarkKind] = [
-        .done, .small, .covered, .dayOff, .openToday, .notLogged, .future
+    /// The board ends today, and days before a habit are blank.
+    static let kinds: [HabitDayMarkKind] = [
+        .done, .small, .covered, .dayOff, .openToday, .notLogged
     ]
-
-    private var tint: Color { HabitEverydayPalette.familyPreview(.green) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -107,16 +106,7 @@ struct HabitBoardLegend: View {
                     .font(.lifeboard(.caption2))
                     .lineLimit(1)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
-                ForEach(Self.kinds, id: \.self) { kind in
-                    HStack(spacing: 8) {
-                        HabitDayMarkGlyph(kind: kind, tint: tint, side: 14)
-                        Text(kind.title)
-                            .font(.lifeboard(.caption2))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
+            HabitDayMarkLegend(kinds: Self.kinds, tint: HabitEverydayPalette.familyPreview(.green))
         }
         .foregroundStyle(Color.lifeboard.textSecondary)
         .frame(maxWidth: .infinity, alignment: .leading)

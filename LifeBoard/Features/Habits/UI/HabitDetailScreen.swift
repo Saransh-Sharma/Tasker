@@ -23,7 +23,7 @@ struct HabitDetailScreen: View {
     @State private var showsMoreFields = false
     @State private var isInitialReadOnlyHydrationComplete = false
     @State private var isInitialEditorSupportHydrationComplete = false
-    @State private var snackbar: SnackbarData?
+    @State private var archiveReceipt: SnackbarData?
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
     private var isInitialDraftHydrationComplete: Bool {
@@ -72,12 +72,14 @@ struct HabitDetailScreen: View {
                 if new.kind != old.kind || new.lifeAreaID != old.lifeAreaID { viewModel.normalizeDraftSelection() }
                 if let debounced = new.autosaveDebounce(since: old) { scheduleAutosaveIfHydrated(debounced: debounced) }
             }
-            .lifeboardSnackbar($snackbar)
-            .habitLogReceipt($viewModel.logReceipt, clearsShell: showsCloseButton == false) { receipt in
+            .modifier(HabitPageReceipts(
+                log: $viewModel.logReceipt, timeOff: timeOff, archive: $archiveReceipt,
+                clearsShell: showsCloseButton == false
+            ) { receipt in
                 let undone = await viewModel.undo(receipt)
                 if undone { notifyMutation() }
                 return undone
-            }
+            })
             .alert(
                 "Couldn’t update habit",
                 isPresented: isErrorAlertPresented
@@ -91,7 +93,7 @@ struct HabitDetailScreen: View {
     private var page: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: spacing.s16) {
-                headerChrome
+                if showsCloseButton { headerChrome }
                 content
             }
             .lifeboardReadableContent(maxWidth: layoutClass.isPad ? 760 : .infinity, alignment: .center)
@@ -100,6 +102,13 @@ struct HabitDetailScreen: View {
             .padding(.bottom, spacing.s32)
         }
         .background(sunriseBackground)
+        .toolbar {
+            // Pushed, the bar already has Back and the title.
+            if showsCloseButton == false {
+                ToolbarItem(placement: .topBarTrailing) { saveStatus }
+                    .sharedBackgroundVisibility(.hidden)
+            }
+        }
         .accessibilityIdentifier(HabitDetailAccessibilityID.view)
     }
 
@@ -108,38 +117,29 @@ struct HabitDetailScreen: View {
         viewModel.scheduleAutosave(debounced: debounced)
     }
 
+    /// The habit's name is the hero's, where it is edited.
     private var headerChrome: some View {
         HStack(spacing: spacing.s12) {
-            if showsCloseButton {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.lifeboard(.headline))
-                        .foregroundStyle(Color.lifeboard.textPrimary)
-                        .frame(width: 44, height: 44)
-                        .background(Color.lifeboard.surfaceSecondary.opacity(0.72), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close")
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Habit")
-                    .font(.lifeboard(.meta))
-                    .foregroundStyle(Color.lifeboard.textTertiary)
-                Text(viewModel.row.title)
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
                     .font(.lifeboard(.headline))
                     .foregroundStyle(Color.lifeboard.textPrimary)
-                    .lineLimit(2)
+                    .frame(width: 44, height: 44)
+                    .background(Color.lifeboard.surfaceSecondary.opacity(0.72), in: Circle())
             }
-
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+            Text("Habit")
+                .font(.lifeboard(.headline))
+                .foregroundStyle(Color.lifeboard.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: spacing.s8)
-
-            if viewModel.isPreparingEditorData {
-                ProgressView()
-                    .controlSize(.small)
-                    .accessibilityLabel("Loading")
-            }
-            AutosaveWhisper(state: viewModel.autosaveState)
+            saveStatus
         }
+    }
+
+    private var saveStatus: some View {
+        HabitSaveStatus(isLoading: viewModel.isPreparingEditorData, state: viewModel.autosaveState)
     }
 
     /// Streak and the last 7 days, this month, the calendar, weekdays, best and
@@ -147,7 +147,6 @@ struct HabitDetailScreen: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: spacing.s16) {
             heroCard
-            HabitPauseReceiptBar(model: timeOff)
             autosaveFailureBanner
             numbers
             detailReveal
@@ -474,7 +473,7 @@ extension HabitDetailScreen {
     /// asking first.
     private func showArchived() {
         notifyMutation()
-        snackbar = SnackbarData(
+        archiveReceipt = SnackbarData(
             message: String(localized: "Archived \u{201C}\(viewModel.row.title)\u{201D}"),
             actions: viewModel.canRestoreFromArchive ? [
                 SnackbarAction(title: "Undo") {
@@ -486,7 +485,7 @@ extension HabitDetailScreen {
 
     private func showRestored() {
         notifyMutation()
-        snackbar = SnackbarData(message: String(localized: "Habit restored"))
+        archiveReceipt = SnackbarData(message: String(localized: "Habit restored"))
     }
 
     private func notifyMutation() {

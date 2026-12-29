@@ -27,6 +27,7 @@ public struct SectionHeader<Trailing: View>: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.sectionTitlesOnScenery) private var onScenery
+    @Environment(\.sceneryIsUnderPaper) private var isUnderPaper
     @Environment(\.lifeBoardAtmosphereSnapshot) private var sky
 
     public init(
@@ -42,7 +43,7 @@ public struct SectionHeader<Trailing: View>: View {
     }
 
     public var body: some View {
-        let inverse = onScenery && AtmosphereDescriptor.usesInverseHeaderInk(for: sky.phase)
+        let inverse = onScenery && isUnderPaper == false && AtmosphereDescriptor.usesInverseHeaderInk(for: sky.phase)
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))

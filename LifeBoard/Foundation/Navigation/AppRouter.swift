@@ -54,7 +54,7 @@ public enum AppRoute: Codable, Hashable, Sendable {
     case fasting
     case insightEvidence(UUID?)
     case healthInsight(HealthInsightDomain)
-    case settings
+    case settings, search
     case settingsDetail(SettingsDetailRoute)
     case tokenGallery
     case referenceDashboard
@@ -98,7 +98,7 @@ public enum AppRoute: Codable, Hashable, Sendable {
 
     public var screenMode: ScreenMode {
         switch self {
-        case .settings, .settingsDetail, .tokenGallery, .referenceDashboard:
+        case .settings, .settingsDetail, .search, .tokenGallery, .referenceDashboard:
             .utility
         case .weeklyReview:
             // The ritual brings its own footer actions. As a pushed detail the

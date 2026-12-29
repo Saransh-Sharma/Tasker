@@ -113,8 +113,10 @@ final class HabitBoardUITests: BaseUITest {
 
         firstRow.tap()
 
-        XCTAssertTrue(app.staticTexts["Drink water after breakfast"].waitForExistence(timeout: 5), "Habit detail should show the tapped habit title")
-        XCTAssertTrue(app.textFields["Habit title"].waitForExistence(timeout: 3), "Habit detail should expose the always-editable title field")
+        // The name shows once, in the field that edits it.
+        let title = app.textFields["Habit title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Habit detail should expose the always-editable title field")
+        XCTAssertEqual(title.value as? String, "Drink water after breakfast", "Habit detail should show the tapped habit title")
     }
 
     func testHabitDetailShowsSquareTappableDayCells() throws {

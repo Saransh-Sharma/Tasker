@@ -47,7 +47,6 @@ struct SleepLastNightCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .featureHeaderArtwork(.sleep)
         .lifeBoardHeroSurface(palette: DaypartTokens.appearancePalette(
             for: preferences.resolvedDaypart(), colorScheme: colorScheme
         ))

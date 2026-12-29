@@ -106,6 +106,7 @@ extension PlanDayTimeCanvas {
                     ),
                     onOpenTask: onOpenTask
                 )
+                    .planProposalOrigin(id: entry.commitment.id)
                     .offset(
                         x: column(entry.lane).x,
                         y: yPosition(entry.commitment.startAt) - cluster.top
@@ -113,6 +114,7 @@ extension PlanDayTimeCanvas {
             }
             ForEach(cluster.blocks) { entry in
                 blockCard(entry.block, width: column(entry.lane).width)
+                    .planProposalOrigin(id: entry.block.id.uuidString)
                     .offset(
                         x: column(entry.lane).x,
                         y: yPosition(entry.block.startAt) - cluster.top

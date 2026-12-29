@@ -79,7 +79,7 @@ final class PlanStore {
     private(set) var workingProfile: WorkingHoursProfile?
     private var calendarContext = PlanningCalendarContext(authorization: .notDetermined)
     private var hasCalendarCache = false
-    private var calendar: Calendar
+    var calendar: Calendar
     private var pendingRepairSelection: (
         proposal: PlanRepairProposal,
         action: PlanRepairAction
@@ -1050,7 +1050,7 @@ extension PlanStore {
                 let snapshot = makeDaySnapshot(for: day)
                 return PlanWeekDaySummary(
                     day: day,
-                    capacity: snapshot.capacity,
+                    capacity: SlippingDay.budget(for: snapshot, openTasks: tasks, now: Date(), calendar: calendar),
                     mustDoCount: snapshot.plannedTasks.filter { $0.metadata.commitmentLevel == .mustDo }.count,
                     deadlineCount: snapshot.plannedTasks.filter { task in
                         guard let due = task.dueDate, let end = dayEnd(day) else { return false }

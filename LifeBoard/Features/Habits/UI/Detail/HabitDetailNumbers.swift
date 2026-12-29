@@ -54,3 +54,20 @@ struct HabitNumberRow: View {
         .lifeBoardMotion(.contentInsertion, value: value)
     }
 }
+
+/// "Saving…" and "Saved", in the page's header or its navigation bar.
+struct HabitSaveStatus: View {
+    let isLoading: Bool
+    let state: TaskDetailAutosaveState
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if isLoading {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel("Loading")
+            }
+            AutosaveWhisper(state: state)
+        }
+    }
+}

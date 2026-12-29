@@ -68,6 +68,7 @@ struct EvaDestination: View {
                 .environment(LLMRuntimeCoordinator.shared.evaluator)
                 .environment(\.evaAuthorizedEvidenceContext, evidenceContext)
                 .environment(\.evaEvidenceOpenAction, EvaEvidenceOpenAction(open: openEvidence))
+                .environment(\.evaProposalDayNavigation, EvaProposalDayNavigation(router: router))
                 .modelContainer(container)
             )
         }

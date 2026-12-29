@@ -13,6 +13,11 @@ struct LifeManagementView: View {
 
     @State var selectedHabitRow: HabitLibraryRow?
 
+    /// A pause with an end is kept with the days off, so a row alone cannot say it.
+    @State var habitPauses: [UUID: HabitPauseState] = [:]
+
+    @Environment(\.habitTimeOff) var habitTimeOff
+
     @Environment(\.lifeboardLayoutClass) var layoutClass
 
     @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
@@ -22,6 +27,12 @@ struct LifeManagementView: View {
     }
 
     var body: some View {
+        screen.onReceive(NotificationCenter.default.publisher(for: .homeHabitMutation)) { _ in
+            Task { await loadHabitPauses() }
+        }
+    }
+
+    private var screen: some View {
         Group {
             if layoutClass.isPad {
                 splitBrowser
@@ -55,6 +66,7 @@ struct LifeManagementView: View {
         .lifeboardSnackbar($viewModel.snackbar)
         .task {
             viewModel.loadIfNeeded()
+            await loadHabitPauses()
         }
         .refreshable {
             viewModel.reload()

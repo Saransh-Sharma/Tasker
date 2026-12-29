@@ -137,6 +137,9 @@ struct EvaTaskCardSnapshot: Codable, Equatable, Hashable {
     var scheduledStartAt: Date?
     var scheduledEndAt: Date?
     var estimatedDuration: TimeInterval?
+    /// When the task was last written, on a "before" only. Every edit stamps
+    /// it, a change of planning day included. `nil` on cards saved earlier.
+    var updatedAt: Date?
 }
 
 struct EvaProposalCard: Identifiable, Codable, Equatable, Hashable, Sendable {

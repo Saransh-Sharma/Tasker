@@ -1,3 +1,4 @@
+import LifeBoardDomain
 import SwiftUI
 import UIKit
 
@@ -10,6 +11,8 @@ struct PlanRootView: View {
     private let makeInboxTaskEditor: @MainActor () -> AddTaskViewModel
     private let onOpenTask: (UUID) -> Void
     private let onOpenProject: (UUID) -> Void
+    private let onNewTask: (() -> Void)?
+    private let taskPane: (@MainActor (UUID) -> AnyView)?
     private let taskBatchCoordinator: TaskBatchMutationCoordinator
     private let projectTemplateService: ProjectTemplateInstantiationService
     private let projectRepository: any ProjectRepositoryProtocol
@@ -45,6 +48,7 @@ struct PlanRootView: View {
     @State private var showsWorkingHours = false
     @State private var showsTaskLibrary = false
     @State private var showsProjectTemplates = false
+    @State private var showsProjects = false
     @State private var showsMakeItFitToday = false
     @State private var projectTemplateReceipt: ProjectTemplateCreationReceipt?
     @State var projectTemplateError: String?
@@ -61,11 +65,28 @@ struct PlanRootView: View {
     @State private var focusReflectionEnergy = 3
     @State private var focusReflectionNote = ""
     @State private var pendingFocusSetup: FocusSetupContext?
+    @State private var focusEndAlarm = FocusEndAlarmOption()
     @State private var pendingFocusEndOutcome: FocusCompletionOutcome?
     @Environment(PresentationPreferences.self) private var preferences
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.lifeBoardAtmosphereIsHosted) private var atmosphereIsHosted
     @Environment(\.lifeBoardRootActivity) private var rootActivity
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var paneSelection = PlanPaneSelection()
+    @State private var contentWidth: CGFloat = 0
+    private static let sideMargin: CGFloat = 20
+
+    private var sidePane: PlanSidePane? {
+        PlanSidePane.resolve(
+            lens: lens,
+            fits: PlanPaneLayout.sidePaneFits(
+                contentWidth: contentWidth,
+                isRegular: horizontalSizeClass == .regular,
+                isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+            ),
+            selectedTaskID: paneSelection.taskID
+        )
+    }
 
     init(
         dependencies: PlanFeatureDependencies,
@@ -80,7 +101,11 @@ struct PlanRootView: View {
         // passing it.
         onReviewCapture: @escaping (InboxItem) -> Void = { _ in },
         onOpenTask: @escaping (UUID) -> Void = { _ in },
-        onOpenProject: @escaping (UUID) -> Void = { _ in }
+        onOpenProject: @escaping (UUID) -> Void = { _ in },
+        onNewTask: (() -> Void)? = nil,
+        /// The shell's task screen, to sit beside the day on a wide window.
+        /// Without it a task opens as its own screen at every width.
+        taskPane: (@MainActor (UUID) -> AnyView)? = nil
     ) {
         let repository = dependencies.planningRepository
         _store = State(initialValue: PlanStore(
@@ -91,7 +116,8 @@ struct PlanRootView: View {
                 mutations: repository
             ),
             taskDefinitionRepository: dependencies.taskDefinitionRepository,
-            focusCommands: dependencies.focusCommands
+            focusCommands: dependencies.focusCommands,
+            calendar: XPCalculationService.weekCalendar(startingOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
         ))
         _inboxStore = State(
             initialValue: InboxStore(
@@ -116,6 +142,8 @@ struct PlanRootView: View {
         self.makeInboxTaskEditor = makeInboxTaskEditor ?? { dependencies.makeInboxTaskEditor() }
         self.onOpenTask = onOpenTask
         self.onOpenProject = onOpenProject
+        self.onNewTask = onNewTask
+        self.taskPane = taskPane
         taskBatchCoordinator = dependencies.taskBatchMutationCoordinator
         projectTemplateService = dependencies.projectTemplateInstantiationService
         projectRepository = dependencies.projectRepository
@@ -130,7 +158,7 @@ struct PlanRootView: View {
     // structs. Each group is applied by its own generic function so the solver
     // sees four small expressions instead of one 120-line one.
     var body: some View {
-        withAlerts(withSheets(withLifecycle(chrome)))
+        withAlerts(withSheets(withLifecycle(withProjects(chrome))))
     }
 
     private var chrome: some View {
@@ -154,7 +182,7 @@ struct PlanRootView: View {
                 .ignoresSafeArea(edges: .top)
             }
 
-            PlanRootScrollContainer(fillsHeight: usesTimeline) {
+            PlanRootScrollContainer(fillsHeight: usesTimeline || sidePane != nil) {
                 VStack(spacing: 16) {
                     HStack(spacing: 8) {
                         LensPicker(
@@ -168,6 +196,7 @@ struct PlanRootView: View {
                         PlanActionsMenu(
                             onStartFocus: startFocusSession,
                             onNewProjectFromTemplate: { showsProjectTemplates = true },
+                            onOpenProjects: { showsProjects = true },
                             onAskEva: lens == .day ? onAskEva : nil,
                             onEditWorkingHours: lens == .day ? { showsWorkingHours = true } : nil,
                             showsZoom: usesTimeline
@@ -211,18 +240,15 @@ struct PlanRootView: View {
                             focusReflectionNote: $focusReflectionNote,
                             onAskEva: onAskEva,
                             onMakeItFit: { showsMakeItFitToday = true },
-                            onOpenTask: onOpenTask,
-                            onOpenOverdueRescue: onOpenOverdueRescue
+                            onOpenTask: openFromDay,
+                            onOpenOverdueRescue: onOpenOverdueRescue,
+                            sidePane: sidePane,
+                            paneSelection: paneSelection,
+                            taskPane: taskPane,
+                            onOpenFullTask: onOpenTask,
+                            focusedTaskID: $focusedWeekTaskID
                         )
-                    case .week:
-                        PlanWeekSection(
-                            store: store,
-                            lens: $lens,
-                            focusedWeekTaskID: $focusedWeekTaskID,
-                            onOpenTask: onOpenTask,
-                            onOpenWeeklyPlanner: onOpenWeeklyPlanner,
-                            onOpenWeeklyReview: onOpenWeeklyReview
-                        )
+                    case .week: weekContent
                     case .backlog:
                         PlanBacklogSection(
                             store: store,
@@ -242,9 +268,10 @@ struct PlanRootView: View {
                         )
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, usesTimeline ? 8 : 40)
+                .padding(.horizontal, Self.sideMargin)
+                .padding(.bottom, usesTimeline || sidePane != nil ? 8 : 40)
             }
+            .background { shortcuts }
             .planMoveSheet(store: store)
             // Outside the Move sheet, which offers "First 10 minutes".
             .environment(\.homeStartFocus, quickFocus)
@@ -255,6 +282,83 @@ struct PlanRootView: View {
             // on pushed Plan routes, which have no shared root header).
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("foundation.plan.scroll")
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 - Self.sideMargin * 2 }
+    }
+}
+
+// MARK: - Two panes on a wide window
+
+extension PlanRootView {
+    @ViewBuilder
+    private var weekContent: some View {
+        let isBesideBacklog = sidePane == .backlog
+        let week = PlanWeekSection(
+            store: store,
+            lens: $lens,
+            focusedWeekTaskID: $focusedWeekTaskID,
+            onOpenTask: onOpenTask,
+            onOpenWeeklyPlanner: onOpenWeeklyPlanner,
+            onOpenWeeklyReview: onOpenWeeklyReview,
+            isBesideBacklog: isBesideBacklog
+        )
+        if isBesideBacklog {
+            HStack(alignment: .top, spacing: PlanPaneLayout.spacing) {
+                PlanWeekBacklogPane(store: store, focusedTaskID: $focusedWeekTaskID) { backlogRow($0) }
+                ScrollView { week.padding(.bottom, 40) }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Week")
+            }
+        } else {
+            week
+        }
+    }
+
+    /// The week's row menu, not Backlog's: selecting and deleting belong to the
+    /// lens that shows their bar and their Undo.
+    private func backlogRow(_ task: PlanningTaskSummary) -> some View {
+        PlanTaskCard(
+            store: store,
+            task: task,
+            lens: .week,
+            selectedTaskIDs: $selectedTaskIDs,
+            pendingBacklogDeletionTaskIDs: $pendingBacklogDeletionTaskIDs,
+            showsBacklogDeletionConfirmation: $showsBacklogDeletionConfirmation,
+            pendingFocusSetup: $pendingFocusSetup,
+            onOpenTask: onOpenTask
+        )
+    }
+
+    private func openFromDay(_ id: UUID) {
+        if sidePane != nil, taskPane != nil {
+            paneSelection.open(id)
+        } else {
+            onOpenTask(id)
+        }
+    }
+
+    private var shortcuts: some View {
+        PlanKeyboardShortcuts(
+            isActive: rootActivity.performsContinuousWork,
+            moveTargets: PlanPaneLayout.moveTargets(
+                lens: lens,
+                sidePane: sidePane,
+                focusedTaskID: focusedWeekTaskID,
+                selectedTaskIDs: selectedTaskIDs
+            ),
+            onNewTask: onNewTask,
+            onMoved: { if lens == .backlog { selectedTaskIDs.removeAll() } }
+        )
+        // The editor in the pane reads its task once, so it follows what Plan
+        // and other tabs saved since.
+        .onChange(of: store.lastMutationReceiptID) { _, _ in
+            paneSelection.planDidChange(openTaskIDs: Set(store.tasks.map(\.id)))
+        }
+        .onChange(of: store.tasks) { _, tasks in
+            paneSelection.tasksDidLoad(Set(tasks.map(\.id)))
+        }
+        .onChange(of: rootActivity.isSelected) { _, isSelected in
+            if isSelected { paneSelection.reloadEditor() }
         }
     }
 }
@@ -290,6 +394,13 @@ extension PlanRootView {
             onOpenFocus(session.id)
             return true
         }
+    }
+
+    private func withProjects<Content: View>(_ content: Content) -> some View {
+        content.projectsSheet(
+            isPresented: $showsProjects, repository: projectRepository, templates: projectTemplateService, tasks: store.tasks,
+            onCreated: { projectTemplateReceipt = $0 }, onOpenProject: onOpenProject
+        )
     }
 
     private func withLifecycle<Content: View>(_ content: Content) -> some View {
@@ -394,6 +505,7 @@ extension PlanRootView {
                     onCancel: { pendingFocusSetup = nil },
                     onStart: { mode, intention in
                         pendingFocusSetup = nil
+                        let ringsAtEnd = focusEndAlarm.isOn && mode.initialTargetDuration > 0
                         Task {
                             let started = await store.startFocus(
                                 taskID: context.taskID,
@@ -409,11 +521,15 @@ extension PlanRootView {
                             // after the store confirms the session exists, never
                             // for a start that failed. Unscoped sessions open too.
                             guard started, let session = store.activeFocusSession else { return }
+                            if ringsAtEnd { await FocusNotificationFallbackCoordinator.shared.ringAtEnd(of: session.id) }
                             Haptic.commit.play()
                             onOpenFocus(session.id)
                         }
                     }
                 )
+                .environment(\.focusEndAlarmOption, focusEndAlarm)
+                // Chosen for one session at a time.
+                .onAppear { focusEndAlarm = FocusEndAlarmOption() }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let receipt = projectTemplateReceipt {

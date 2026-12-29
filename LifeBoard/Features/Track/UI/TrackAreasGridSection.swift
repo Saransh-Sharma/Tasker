@@ -15,6 +15,7 @@ struct TrackAreasGridSection: View {
 
     /// Facts whose records Track's own store does not hold.
     @State private var loadedFacts: [TrackArea: String] = [:]
+    @Environment(\.habitTimeOff) private var habitTimeOff
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var areas: [TrackArea] {
@@ -52,6 +53,7 @@ struct TrackAreasGridSection: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("track.areas")
         .task(id: store.snapshot.generatedAt) { await loadFacts() }
+        .onReceive(NotificationCenter.default.publisher(for: .homeHabitMutation)) { _ in Task { await loadFacts() } }
     }
 
     private func facts(at now: Date) -> [TrackArea: String] {
@@ -64,13 +66,8 @@ struct TrackAreasGridSection: View {
         ))
         facts[.mood] = store.checkIns.first.map { MoodStore.fact($0, now: now) }
         facts[.health] = TrackAreaFacts.row(TrackTodayRows.health(healthStore, now: now))
-        facts[.habitSettings] = TrackAreaFacts.habitSettings(grades: store.snapshot.habitGrades.compactMap(\.grade))
         facts[.starterPacks] = TrackAreaFacts.starterPacks(
             installed: store.starterPackInstallations.filter { $0.removedAt == nil }.count
-        )
-        facts[.habits] = TrackAreaFacts.habits(
-            activeCount: store.snapshot.habitGrades.count,
-            bestCurrentStreak: store.snapshot.habitGrades.map(\.streak).max() ?? 0
         )
         facts[.routines] = TrackAreaFacts.row(
             TrackTodayRows.routines(due: store.snapshot.dueRoutines, all: store.routines)
@@ -86,6 +83,16 @@ struct TrackAreasGridSection: View {
         let today = calendar.startOfDay(for: now)
         let available = Set(areas)
         var loaded: [TrackArea: String] = [:]
+        // Pauses are kept with the days off, not on the habits, so the grades
+        // count a paused habit like any other.
+        let habitGrades = store.snapshot.habitGrades
+        let timeOff = try? await habitTimeOff?.summary(now: now, calendar: calendar)
+        loaded[.habits] = TrackAreaFacts.habits(
+            activeCount: timeOff.map { $0.habits - $0.paused } ?? habitGrades.count,
+            pausedCount: timeOff?.paused ?? 0,
+            bestCurrentStreak: habitGrades.map(\.streak).max() ?? 0
+        )
+        loaded[.habitSettings] = timeOff.flatMap { TrackAreaFacts.habitSettings(paused: $0.paused, daysOff: $0.daysOff) }
         if available.contains(.nutrition),
            let logs = try? await nutritionRepository.logs(
                from: today, to: calendar.date(byAdding: .day, value: 1, to: today)

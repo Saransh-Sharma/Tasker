@@ -17,9 +17,11 @@ extension DayCloseRoute {
     // MARK: - Facts
 
     private var factText: String {
-        DayCloseHeader.text(
-            done: store.ribbon?.summary.completedCount,
-            left: store.alreadyClosed ? 0 : store.remainingCount,
+        let tasks = store.taskFacts
+        return DayCloseHeader.text(
+            done: tasks.done,
+            left: tasks.left,
+            moved: tasks.moved,
             focusMinutes: store.ribbon?.summary.focusedMinutes,
             habits: habits
         ) ?? String(localized: "Nothing planned")
@@ -289,7 +291,7 @@ extension DayCloseRoute {
             VStack(spacing: 8) {
                 if case let .recoverableFailure(failure) = store.applyPhase { supportLine(failure.message) }
                 CommitControl(
-                    title: String(localized: "Close the day"),
+                    title: store.closeTitle,
                     runningTitle: String(localized: "Closing…"),
                     successTitle: String(localized: "Day closed"),
                     phase: store.applyPhase,

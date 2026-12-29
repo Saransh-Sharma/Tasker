@@ -4,7 +4,7 @@ private struct WeeklyPlannerLoadState: Sendable {
     var snapshot: WeeklyPlanSnapshot?
     var habits: [HabitLibraryRow] = []
     var projects: [Project] = []
-    var capacity = 3
+    var capacity = 3, templateIDs: Set<UUID> = []
     var openTasks: [TaskDefinition] = []
 }
 
@@ -288,7 +288,7 @@ public final class WeeklyPlannerViewModel: ObservableObject {
         group.enter()
         projectRepository.fetchCustomProjects { result in
             if case .success(let projects) = result {
-                accumulator.update { $0.projects = projects.filter { !$0.isArchived } }
+                accumulator.update { $0.projects = projects.filter { !$0.isArchived }; $0.templateIDs = Set(projects.filter(ProjectTemplateUseCase.isTemplate).map(\.id)) }
             } else if case .failure(let error) = result {
                 accumulator.record(error)
             }
@@ -331,7 +331,7 @@ public final class WeeklyPlannerViewModel: ObservableObject {
                 self.availableProjects = loadState.projects
                 self.estimatedCapacity = loadState.capacity
                 self.initialSnapshot = loadState.snapshot
-                self.allOpenTasks = loadState.openTasks.sorted(by: self.taskSort)
+                self.allOpenTasks = loadState.openTasks.filter { !loadState.templateIDs.contains($0.projectID) }.sorted(by: self.taskSort)
                 self.currentStep = .direction
                 self.lastTriageDecision = nil
 

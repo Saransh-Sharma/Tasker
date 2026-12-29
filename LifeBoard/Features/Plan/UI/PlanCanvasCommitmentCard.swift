@@ -54,10 +54,14 @@ struct PlanCanvasCommitmentCard: View {
             height: height,
             alignment: .topLeading
         )
+        // The tint lies on the card, not in place of it: over the night lake a
+        // 20% wash left dark ink on dark water.
         .background(
-            conflict
-                ? Color(SemanticColorTokens.foundationApricotAccent).opacity(0.20)
-                : Color(SemanticColorTokens.foundationSurfaceRecessed),
+            Color(SemanticColorTokens.foundationApricotAccent).opacity(conflict ? 0.20 : 0),
+            in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+        )
+        .background(
+            Color(SemanticColorTokens.foundationSurfaceRecessed),
             in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         )
         .overlay { RoundedRectangle(cornerRadius: Radius.field, style: .continuous).stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1) }

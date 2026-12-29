@@ -266,7 +266,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
         try await fetchPlanningTasks(includeCompleted: false)
     }
 
-    public func fetchPlanningTasks(includeCompleted: Bool) async throws -> [PlanningTaskSummary] {
+    func fetchPlanningTasks(includeCompleted: Bool, inTemplate templateID: UUID?) async throws -> [PlanningTaskSummary] {
         try await read { context in
             let taskRequest = NSFetchRequest<NSManagedObject>(entityName: "TaskDefinition")
             var predicates: [NSPredicate] = [
@@ -282,7 +282,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
             if includeCompleted == false {
                 predicates.insert(NSPredicate(format: "isComplete == NO"), at: 0)
             }
-            taskRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+            taskRequest.predicate = try ProjectTemplateTasks.scoping(NSCompoundPredicate(andPredicateWithSubpredicates: predicates), toTemplate: templateID, in: context)
             taskRequest.sortDescriptors = [
                 NSSortDescriptor(key: "dueDate", ascending: true),
                 NSSortDescriptor(key: "sortOrder", ascending: true),

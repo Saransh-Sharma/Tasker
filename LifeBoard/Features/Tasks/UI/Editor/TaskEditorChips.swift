@@ -243,6 +243,7 @@ private struct TaskEditorReminderPicker: View {
 /// Project, its section, and the life area.
 private struct TaskEditorPlacePicker: View {
     @Bindable var editor: TaskEditorStore
+    @Environment(\.projectDoor) private var projectDoor
 
     private var sections: [TaskerProjectSection] {
         editor.sections.filter { $0.projectID == editor.draft.projectID }
@@ -257,6 +258,15 @@ private struct TaskEditorPlacePicker: View {
                     }
                 }
                 .labelsHidden()
+            }
+            if let projectDoor, editor.draft.projectID != ProjectConstants.inboxProjectID {
+                Button("Open project", systemImage: "folder") {
+                    Haptic.pick.play()
+                    Task { await projectDoor.open(editor.draft.projectID) }
+                }
+                .lifeboardFont(.buttonSmall)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("task.editor.project.open")
             }
             TaskEditorNameField(
                 prompt: "New project",

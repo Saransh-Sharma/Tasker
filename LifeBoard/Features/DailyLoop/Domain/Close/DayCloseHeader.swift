@@ -6,7 +6,7 @@ struct DayHabitTally: Equatable, Sendable {
     var due: Int
 }
 
-/// "5 done · 4 left · 1h 40m focus · 2 of 3 habits".
+/// "5 done · 4 left · 2 moved · 1h 40m focus · 2 of 3 habits".
 ///
 /// A fact that is unknown, or zero, is left out: a row of zeros says nothing
 /// about a day. `nil` when nothing is left to say.
@@ -14,12 +14,14 @@ enum DayCloseHeader {
     static func text(
         done: Int?,
         left: Int,
+        moved: Int = 0,
         focusMinutes: Int?,
         habits: DayHabitTally?
     ) -> String? {
         var facts: [String] = []
         if let done, done > 0 { facts.append(String(localized: "\(done) done")) }
         if left > 0 { facts.append(String(localized: "\(left) left")) }
+        if moved > 0 { facts.append(String(localized: "\(moved) moved")) }
         if let focusMinutes, focusMinutes > 0 {
             facts.append(String(localized: "\(compact(minutes: focusMinutes)) focus"))
         }

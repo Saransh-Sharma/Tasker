@@ -8,6 +8,9 @@ struct PlanWeekSection: View {
     let onOpenTask: (UUID) -> Void
     let onOpenWeeklyPlanner: () -> Void
     let onOpenWeeklyReview: () -> Void
+    /// The backlog is on screen beside the week, whose board then takes two
+    /// rows: every day stays in view to drop on.
+    var isBesideBacklog = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -24,11 +27,11 @@ struct PlanWeekSection: View {
         horizontalSizeClass == .regular && dynamicTypeSize.isAccessibilitySize == false && voiceOverEnabled == false
     }
 
-    /// True only when the seven flexible columns are on screen, since only
+    /// True only when the board's flexible columns are on screen, since only
     /// they list each day's tasks. `boardWidth` is last measured while the
     /// board was mounted, so it is gated on the board being in use at all.
     private var showsTasksInColumns: Bool {
-        usesSevenDayBoard && boardWidth >= Self.minimumFlexibleBoardWidth
+        usesSevenDayBoard && (isBesideBacklog || boardWidth >= Self.minimumFlexibleBoardWidth)
     }
 
     var body: some View {
@@ -59,18 +62,11 @@ struct PlanWeekSection: View {
                     // but a 13-inch in landscape scrolled the week sideways
                     // with the indicator hidden. Below 7 × 120 it still scrolls.
                     Group {
-                        if showsTasksInColumns {
+                        if isBesideBacklog {
+                            twoRowBoard(snapshot.days)
+                        } else if showsTasksInColumns {
                             HStack(alignment: .top, spacing: 12) {
-                                ForEach(snapshot.days) { day in
-                                    // Each day's work sits in its own column,
-                                    // so the week reads as a board and a task
-                                    // moves by dragging it to another day.
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        dayCard(day)
-                                        dayColumnTasks(day)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .top)
-                                }
+                                ForEach(snapshot.days) { dayColumn($0) }
                             }
                             .padding(.vertical, 4)
                         } else {
@@ -124,6 +120,33 @@ struct PlanWeekSection: View {
             }
         }
         .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
+        // Today counts from now, so the week is counted when it is shown.
+        .task { await store.load() }
+    }
+
+    private func twoRowBoard(_ days: [PlanWeekDaySummary]) -> some View {
+        VStack(spacing: 16) {
+            ForEach(PlanPaneLayout.boardRows(days), id: \.first?.id) { row in
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(row) { dayColumn($0) }
+                    // The short row keeps the full row's column width.
+                    ForEach(row.count..<PlanPaneLayout.boardColumns, id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// Each day's work sits in its own column, so the week reads as a board and
+    /// a task moves by dragging it to another day.
+    private func dayColumn(_ day: PlanWeekDaySummary) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            dayCard(day)
+            dayColumnTasks(day)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private func open(_ day: PlanningDay) {

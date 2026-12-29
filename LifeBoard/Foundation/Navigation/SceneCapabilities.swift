@@ -32,6 +32,7 @@ extension View {
             .environment(\.finishedTaskReader, TaskCompletionDayReader(tasks: scene.tasks))
             .environment(\.focusTasks, FocusTaskCapability(completeTask: scene.coordinator.completeTaskDefinition, tasks: scene.tasks))
             .environment(\.weeklyFlow, scene.weeklyFlow)
+            .environment(\.search, SearchCapability { SearchLiveSources.service(coordinator: scene.coordinator, container: scene.planning.container, records: scene.moods) })
             .environment(\.habitDaysOffWriter, HabitDaysOffWriter(repository: CoreDataTrackFoundationRepository(container: scene.planning.container)))
             .environment(\.habitTimeOff, HabitTimeOffStore(habits: scene.coordinator.recomputeHabitStreaks.habitRepository, daysOff: HabitDaysOffWriter(repository: CoreDataTrackFoundationRepository(container: scene.planning.container)), pauseHabit: scene.coordinator.pauseHabit, recount: scene.coordinator.recomputeHabitStreaks))
     }

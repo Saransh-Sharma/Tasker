@@ -645,13 +645,7 @@ final class HomeSearchState: ObservableObject {
     }
 
     func recordRecentSearch(_ text: String) {
-        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard normalized.isEmpty == false else { return }
-        recentSearches.removeAll { $0.caseInsensitiveCompare(normalized) == .orderedSame }
-        recentSearches.insert(normalized, at: 0)
-        if recentSearches.count > 5 {
-            recentSearches.removeLast(recentSearches.count - 5)
-        }
+        recentSearches = SearchRecents.adding(text, to: recentSearches)
     }
 
     func setStatus(_ status: HomeSearchStatusFilter) {

@@ -332,12 +332,21 @@ struct HomeDayMarks: Equatable {
     var isClosed = false
     var openedAt: Date?
     var closedAt: Date?
+    /// How many tasks the day was started with; `nil` before it is started.
+    var startedCount: Int?
 
     /// The time an applied receipt was applied; an undone one has no time.
     static func appliedAt(source: String, in records: [PlanningReceiptRecord]) -> Date? {
+        newest(source: source, in: records)?.effectiveAt
+    }
+
+    static func startedCount(source: String, in records: [PlanningReceiptRecord]) -> Int? {
+        newest(source: source, in: records)?.receipt.plannedTaskCount
+    }
+
+    private static func newest(source: String, in records: [PlanningReceiptRecord]) -> PlanningReceiptRecord? {
         records
             .filter { $0.receipt.source == source && $0.state == .applied }
-            .map { $0.appliedAt ?? $0.receipt.createdAt }
-            .max()
+            .max { $0.effectiveAt < $1.effectiveAt }
     }
 }

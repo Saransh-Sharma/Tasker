@@ -292,6 +292,7 @@ extension TaskRouteView {
             .padding(.bottom, 70)
         }
         .background { FeatureScenicCanvas(.tasks) }
+        .environment(\.projectDoor, ProjectDoor(router: router) { await store.flushAutosave() })
     }
 
     private func commitCompletion(_ isComplete: Bool) {

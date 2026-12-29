@@ -52,6 +52,14 @@ enum SettingsFacts {
         }
     }
 
+    /// Which reminders quiet hours do not hold. Only the task and summary
+    /// scheduler reads them.
+    static func quietHoursFooter(holdsTaskAlerts: Bool, holdsDailySummaries: Bool) -> String {
+        holdsTaskAlerts || holdsDailySummaries
+            ? String(localized: "Habit, tracker, fasting, focus and medicine reminders still arrive.")
+            : String(localized: "Quiet hours don’t apply to any notifications yet.")
+    }
+
     static func memory(count: Int) -> String {
         count == 0 ? String(localized: "No memories") : String(localized: "\(count) saved")
     }

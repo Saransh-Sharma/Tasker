@@ -60,8 +60,7 @@ struct RoutinesDestinationView: View {
             .padding(.bottom, 40)
         }
         .background { FeatureScenicCanvas(.routines) }
-        .navigationTitle(navigationTitle)
-        .navigationBarTitleDisplayMode(.inline)
+        .titleShownInContent(navigationTitle)
         .accessibilityIdentifier("track.routines.destination")
         .task { await store.load() }
         .sheet(isPresented: $showsComposer, onDismiss: { editingRoutine = nil }) {
@@ -127,10 +126,7 @@ struct RoutinesDestinationView: View {
         Group {
             RoutineArchiveReceiptBar(store: store)
             HStack(alignment: .top, spacing: 12) {
-                Text(collectionHeading)
-                    .font(Typography.screenTitle())
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                SceneryTitle(collectionHeading)
                 Spacer(minLength: 8)
                 Button("Add routine", systemImage: "plus") {
                     editingRoutine = nil
@@ -141,7 +137,6 @@ struct RoutinesDestinationView: View {
                 .fixedSize()
                 .frame(minHeight: 44)
             }
-            .featureHeaderArtwork(.routines)
 
             if let run = store.activeRoutineRun {
                 Button {
@@ -201,7 +196,26 @@ struct RoutinesDestinationView: View {
 
     private func routineDetail(_ routine: RoutineDefinition) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(routine.title).font(Typography.screenTitle())
+            SceneryTitle(routine.title)
+            routineSummaryCard(routine)
+
+            Text("Steps").font(Typography.sectionTitle())
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(routine.steps.sorted(by: { $0.ordinal < $1.ordinal })) { step in
+                    RoutineStepSummaryRow(step: step)
+                }
+            }
+            .trackClayCard()
+
+            Text("History").font(Typography.sectionTitle())
+            routineHistory(routine)
+        }
+    }
+
+    /// The facts and the actions, on clay: the sky behind them is dark at
+    /// night and pale by day.
+    private func routineSummaryCard(_ routine: RoutineDefinition) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(routine.factLine)
                 if let schedule = store.routineSchedules.first(where: { $0.routineID == routine.id }) {
@@ -241,16 +255,15 @@ struct RoutinesDestinationView: View {
                     Label("More", systemImage: "ellipsis.circle").frame(minHeight: 44)
                 }
             }
+        }
+        .trackClayCard()
+    }
 
-            Text("Steps").font(Typography.sectionTitle())
-            ForEach(routine.steps.sorted(by: { $0.ordinal < $1.ordinal })) { step in
-                RoutineStepSummaryRow(step: step)
-            }
-
-            Text("History").font(Typography.sectionTitle())
-            let history = store.routineRuns
-                .filter { $0.routineID == routine.id }
-                .sorted { $0.startedAt > $1.startedAt }
+    private func routineHistory(_ routine: RoutineDefinition) -> some View {
+        let history = store.routineRuns
+            .filter { $0.routineID == routine.id }
+            .sorted { $0.startedAt > $1.startedAt }
+        return VStack(alignment: .leading, spacing: 8) {
             if history.isEmpty {
                 Text("No runs yet")
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
@@ -260,6 +273,7 @@ struct RoutinesDestinationView: View {
                 }
             }
         }
+        .trackClayCard()
     }
 
     private var isDaypartFocus: Bool {

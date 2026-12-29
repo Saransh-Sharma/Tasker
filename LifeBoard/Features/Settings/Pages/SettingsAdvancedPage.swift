@@ -51,6 +51,7 @@ struct SettingsAdvancedPage: View {
                     action: viewModel.copyCalendarDiagnostics
                 )
             }
+            .settingsRowTarget("settings.calendarDiagnostics.copyButton")
             .enhancedStaggeredAppearance(index: 2)
             #endif
         }

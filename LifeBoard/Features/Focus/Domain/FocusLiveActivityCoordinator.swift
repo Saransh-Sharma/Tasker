@@ -12,15 +12,18 @@ enum FocusNotificationFallbackDecision: Equatable {
 /// Every running countdown gets an end alert. A Live Activity shows the time
 /// left but makes no sound, so relying on it let sessions end unnoticed.
 /// A Pomodoro announces its own phases, including the last, so it gets this
-/// one only when no phase is left to announce.
+/// one only when no phase is left to announce. An alarm set for the end takes
+/// its place, so the phone never alerts twice.
 enum FocusEndAlertPolicy {
     static func decision(
         for session: FocusSessionV2,
         now: Date,
         notificationsAuthorized: Bool,
-        phaseAlerts: [FocusPomodoroNotificationPlan.Alert] = []
+        phaseAlerts: [FocusPomodoroNotificationPlan.Alert] = [],
+        alarmIsSet: Bool = false
     ) -> FocusNotificationFallbackDecision {
         guard notificationsAuthorized,
+              alarmIsSet == false,
               session.state == .running,
               phaseAlerts.isEmpty else { return .cancel }
         let remaining = session.targetDuration - session.focusedDuration(at: now)
@@ -141,6 +144,10 @@ actor FocusNotificationFallbackCoordinator {
     private let center: UNUserNotificationCenter
     /// The last session synchronized, so a reminder the budget deferred can be rebuilt.
     private var latest: (session: FocusSessionV2, title: String)?
+    private let alarm: FocusEndAlarm
+    /// The last change to the alarm. The next one waits for it, so a pause
+    /// can never be overtaken by the start before it.
+    private var alarmChange: Task<Bool, Never>?
 
     func reschedule() async -> Bool {
         guard let latest else { return false }
@@ -148,8 +155,34 @@ actor FocusNotificationFallbackCoordinator {
         return true
     }
 
-    init(center: UNUserNotificationCenter = .current()) {
+    init(center: UNUserNotificationCenter = .current(), alarm: FocusEndAlarm = FocusEndAlarm()) {
         self.center = center
+        self.alarm = alarm
+    }
+
+    /// Turns on "Alarm at end" for a session that has just started.
+    func ringAtEnd(of sessionID: UUID) async {
+        FocusEndAlarmChoice.turnOn(for: sessionID)
+        guard latest?.session.id == sessionID else { return }
+        _ = await reschedule()
+    }
+
+    /// True when an alarm covers the end of this session.
+    private func synchronizeAlarm(for session: FocusSessionV2, title: String, now: Date) async -> Bool {
+        guard FocusEndAlarmChoice.isOn(for: session.id) else { return false }
+        if session.state == .ended { FocusEndAlarmChoice.clear() }
+        return await changeAlarm { await $0.synchronize(session, title: title, now: now) }
+    }
+
+    private func changeAlarm(_ change: @escaping @Sendable (FocusEndAlarm) async -> Bool) async -> Bool {
+        let previous = alarmChange
+        let alarm = alarm
+        let next = Task {
+            _ = await previous?.value
+            return await change(alarm)
+        }
+        alarmChange = next
+        return await next.value
     }
 
     func synchronize(
@@ -158,6 +191,9 @@ actor FocusNotificationFallbackCoordinator {
         now: Date = Date()
     ) async {
         latest = (session, title)
+        let alarmIsSet = await synchronizeAlarm(for: session, title: title, now: now)
+        // A newer change arrived meanwhile and does the rest.
+        guard latest?.session == session else { return }
         let settings = await center.notificationSettings()
         let authorized = switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral: true
@@ -176,7 +212,10 @@ actor FocusNotificationFallbackCoordinator {
         var phaseAlerts: [FocusPomodoroNotificationPlan.Alert] = []
         if authorized, session.state == .running {
             let companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now)
-            phaseAlerts = FocusPomodoroNotificationPlan.alerts(for: companion, now: now)
+            phaseAlerts = FocusEndAlertPolicy.phaseAlerts(
+                FocusPomodoroNotificationPlan.alerts(for: companion, now: now),
+                alarmIsSet: alarmIsSet
+            )
             await schedule(phaseAlerts, for: session, prefix: phasePrefix, now: now)
         }
 
@@ -184,7 +223,8 @@ actor FocusNotificationFallbackCoordinator {
             for: session,
             now: now,
             notificationsAuthorized: authorized,
-            phaseAlerts: phaseAlerts
+            phaseAlerts: phaseAlerts,
+            alarmIsSet: alarmIsSet
         ) else { return }
 
         let content = UNMutableNotificationContent()
@@ -245,6 +285,13 @@ actor FocusNotificationFallbackCoordinator {
 
     func cancelAll() async {
         latest = nil
+        if let sessionID = FocusEndAlarmChoice.sessionID() {
+            FocusEndAlarmChoice.clear()
+            _ = await changeAlarm {
+                await $0.scheduler.cancel(id: sessionID)
+                return false
+            }
+        }
         await NotificationGate.shared.cancelAll(owner: .focus)
     }
 

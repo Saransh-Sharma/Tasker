@@ -34,7 +34,7 @@ extension PlanDayTimeCanvas {
         let inset = PlanCanvasColumns.labelInset(windowTop: yPosition(window.startAt), cards: cards)
         return freeWindowLabel(window)
             // A 12% sage wash over the scene is not a surface; see the ruler.
-            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
             .padding(.horizontal, 8)
             .padding(.top, inset)
             .frame(width: width, height: windowHeight(window), alignment: .topLeading)

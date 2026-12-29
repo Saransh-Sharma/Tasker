@@ -1,9 +1,9 @@
 import Foundation
 import LifeBoardContracts
 
-/// Posted when the person records the day's first kind of commitment: a
-/// habit completed (or a clean day kept), or a capture committed from the
-/// composer. `FirstLightGate` decides whether this one is the *first* today.
+/// Posted when the person completes something: a habit done (or a clean day
+/// kept) or a task. Never when they create or log. `FirstLightGate` decides
+/// whether this one is the *first* today.
 extension Notification.Name {
     static let lifeboardDailyCommitment = Notification.Name("LifeBoardDailyCommitment")
     /// The gate was claimed: the surface that recorded the commitment runs
@@ -13,22 +13,16 @@ extension Notification.Name {
 
 /// Who recorded a daily commitment. The shell forwards this on
 /// `.lifeboardFirstLightFired`, so only the surface that crossed the boundary
-/// runs the sweep: a composer capture used to light every habit tile on Home.
+/// runs the sweep.
 enum FirstLightCommitment {
     static let sourceKey = "source"
-    /// A per-commit token, for a surface that needs to know the claim was its own.
-    static let tokenKey = "token"
 
-    enum Source: String {
-        case habit, task, composer
+    enum Source: String, CaseIterable {
+        case habit, task
     }
 
     static func source(of notification: Notification) -> Source? {
         (notification.userInfo?[sourceKey] as? String).flatMap(Source.init(rawValue:))
-    }
-
-    static func token(of notification: Notification) -> String? {
-        notification.userInfo?[tokenKey] as? String
     }
 }
 

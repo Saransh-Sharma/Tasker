@@ -67,6 +67,30 @@ final class PlanBacklogFilterTests: XCTestCase {
         }
     }
 
+    private func matching(_ context: BacklogContextFilter, own: PlanningContext = .neutral, place: String?) -> Bool {
+        let id = UUID()
+        let task = PlanningTaskSummary(
+            id: id, title: "Write spec",
+            metadata: PlanningTaskMetadata(taskID: id, planningContext: own), locationContext: place
+        )
+        return BacklogFilters(context: context).matches(task)
+    }
+
+    func testContextFilterReadsTheTasksOwnContext() {
+        XCTAssertTrue(matching(.work, place: "office"))
+        XCTAssertFalse(matching(.neutral, place: "office"))
+        XCTAssertFalse(matching(.work, place: "home"))
+        XCTAssertTrue(matching(.personal, place: "home"))
+        XCTAssertTrue(matching(.neutral, place: "anywhere"))
+        XCTAssertTrue(matching(.neutral, place: nil))
+        XCTAssertTrue(matching(.all, place: "office"))
+    }
+
+    func testContextSetInTheBacklogWins() {
+        XCTAssertTrue(matching(.work, own: .work, place: "home"))
+        XCTAssertFalse(matching(.personal, own: .work, place: "home"))
+    }
+
     func testRowSaysTodayOnlyWhereDaysAreMixed() {
         XCTAssertEqual(fact(start: date(24), due: date(24)), "Today")
         XCTAssertEqual(fact(planned: date(24), minutes: 25), "Today · 25 min")

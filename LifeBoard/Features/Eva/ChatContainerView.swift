@@ -82,6 +82,7 @@ struct ChatContainerView: View {
         }
         .task {
             openReadmeScreenshotThreadIfNeeded()
+            if let thread = EvaProposalDayReturn.shared.takeThread(in: modelContext) { currentThread = thread }
         }
     }
 

@@ -38,6 +38,7 @@ struct PlanDayTimeCanvas: View {
     @State var viewport = PlanCanvasViewport()
     @State var openTime: PlanOpenTimeDraft?
     @Environment(PlanCanvasDrag.self) var drag: PlanCanvasDrag?
+    @Environment(\.planProposalPreview) var proposalPreview
     /// The ruler's text line, which grows with the text size.
     @ScaledMetric(relativeTo: .caption2) var rulerRowHeight: CGFloat = 16
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -69,6 +70,15 @@ struct PlanDayTimeCanvas: View {
                         await Task.yield()
                         withAnimation(MotionProfile.route.animation(reduceMotion: reduceMotion)) {
                             reader.scrollTo("canvas.initial", anchor: PlanCanvasGeometry.initialAnchor(isToday: isToday))
+                        }
+                    }
+                    .onChange(of: proposalSpans.map(\.start).min()) { _, first in
+                        guard first != nil else { return }
+                        Task {
+                            await Task.yield()
+                            withAnimation(MotionProfile.route.animation(reduceMotion: reduceMotion)) {
+                                reader.scrollTo("canvas.initial", anchor: PlanCanvasGeometry.initialAnchor(isToday: true))
+                            }
                         }
                     }
                     .simultaneousGesture(daySwipe)
@@ -126,6 +136,10 @@ struct PlanDayTimeCanvas: View {
             freeWindowLayer(width: width)
             pastFocusLayer(width: width)
             clusterLayer(width: width)
+            PlanProposalGhostLayer(
+                width: width, rulerWidth: rulerWidth, cards: drawnCards,
+                yPosition: { yPosition($0) }, blockHeight: { blockHeight(from: $0, to: $1) }
+            )
             dropGhostLayer(width: width)
             if isToday { nowLineLayer(width: width) }
         }
@@ -179,8 +193,27 @@ struct PlanDayTimeCanvas: View {
     }
 
     private var initialScrollY: CGFloat {
-        yPosition(isToday ? Date() : snapshot.workingIntervals.first?.start ?? timelineStart)
+        let opening = proposalSpans.map(\.start).min()
+            ?? (isToday ? todaysOpening : snapshot.workingIntervals.first?.start ?? timelineStart)
+        // Never past the last hour line: the marker is content, and one below
+        // the day scrolled the canvas to empty space.
+        return min(yPosition(opening), timelineHeight)
     }
+
+    private var todaysOpening: Date {
+        let items = columnItems.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) } + pastFocusSpans
+        let drawn = DateInterval(start: timelineStart, duration: TimeInterval(hourSpan) * 3_600)
+        return PlanCanvasGeometry.openingTime(
+            now: Date(),
+            items: items,
+            openTime: snapshot.freeWindows.map { DateInterval(start: $0.startAt, end: max($0.startAt, $0.endAt)) },
+            within: drawn,
+            hourHeight: hourHeight
+        )
+    }
+
+    /// The hours a previewed proposal needs drawn.
+    private var proposalSpans: [DateInterval] { proposalPreview?.spans ?? [] }
 
     private func nonworkingLayer(width: CGFloat) -> some View {
         let span = DateInterval(start: timelineStart, duration: TimeInterval(hourSpan) * 3_600)
@@ -226,12 +259,17 @@ struct PlanDayTimeCanvas: View {
     }
 
     private var overloadBand: DateInterval? {
-        PlanCanvasGeometry.overloadBand(working: snapshot.workingIntervals, overload: snapshot.capacity.overloadDuration)
+        PlanCanvasGeometry.overloadBand(
+            working: snapshot.workingIntervals,
+            overload: snapshot.capacity.overloadDuration,
+            midnight: Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? .distantFuture
+        )
     }
 
+    private var dayStart: Date { snapshot.day.startDate() ?? Calendar.current.startOfDay(for: Date()) }
+
     var timelineStart: Date {
-        let base = snapshot.day.startDate() ?? Calendar.current.startOfDay(for: Date())
-        return Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: base) ?? base
+        Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: dayStart) ?? dayStart
     }
 
     /// Where a drop at `y` lands; the ghost shows the same time.
@@ -249,22 +287,17 @@ struct PlanDayTimeCanvas: View {
     /// Today's canvas always reaches the present, so "now" is on it.
     private var nowAnchor: [Date] { isToday ? [Date()] : [] }
 
-    var startHour: Int {
-        let dates = displayCommitments.map(\.startAt) + snapshot.blocks.map(\.startAt) + snapshot.freeWindows.map(\.startAt) + snapshot.workingIntervals.map(\.start) + nowAnchor
-            + pastFocusSpans.map(\.start)
-        guard let first = dates.min() else { return 8 }
-        return max(0, Calendar.current.component(.hour, from: first) - 2)
+    var startHour: Int { drawnHours.lowerBound }
+
+    private var drawnHours: ClosedRange<Int> {
+        let starts = displayCommitments.map(\.startAt) + snapshot.blocks.map(\.startAt) + snapshot.freeWindows.map(\.startAt) + snapshot.workingIntervals.map(\.start) + nowAnchor
+            + pastFocusSpans.map(\.start) + proposalSpans.map(\.start)
+        let ends = displayCommitments.map(\.endAt) + snapshot.blocks.map(\.endAt) + snapshot.freeWindows.map(\.endAt) + snapshot.workingIntervals.map(\.end) + nowAnchor
+            + [overloadBand?.end].compactMap { $0 } + pastFocusSpans.map(\.end) + proposalSpans.map(\.end)
+        return PlanCanvasGeometry.hourRange(starts: starts, ends: ends, day: dayStart)
     }
 
-    private var endHour: Int {
-        let dates = displayCommitments.map(\.endAt) + snapshot.blocks.map(\.endAt) + snapshot.freeWindows.map(\.endAt) + snapshot.workingIntervals.map(\.end) + nowAnchor
-            + [overloadBand?.end].compactMap { $0 } + pastFocusSpans.map(\.end)
-        guard let last = dates.max() else { return 18 }
-        let components = Calendar.current.dateComponents([.hour, .minute], from: last)
-        return min(24, max(startHour + 4, (components.hour ?? 17) + ((components.minute ?? 0) > 0 ? 2 : 1)))
-    }
-
-    var hourSpan: Int { max(4, endHour - startHour) }
+    var hourSpan: Int { drawnHours.count - 1 }
     var timelineHeight: CGFloat { CGFloat(hourSpan) * hourHeight + 1 }
 
     /// How far a block may travel, in minutes, before it would leave the drawn

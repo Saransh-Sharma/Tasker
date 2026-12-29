@@ -62,7 +62,9 @@ public struct CaptureToInboxIntent: AppIntent {
 /// It used to run `CaptureToInboxIntent` with empty text. Control Center can't
 /// ask for a value, so the intent's "What do you want to capture?" prompt had
 /// nowhere to appear and the tap did nothing useful. Opening the composer lets
-/// the person type or dictate with the full keyboard.
+/// the person type or dictate with the full keyboard. Add Task (Siri, Shortcuts,
+/// Spotlight) can ask, so it saves in place and answers with Undo; this control
+/// keeps opening the app.
 @available(iOS 18.0, *)
 struct OpenCaptureControlIntent: AppIntent {
     static let title: LocalizedStringResource = "Capture"
