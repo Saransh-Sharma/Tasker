@@ -83,32 +83,36 @@ struct MedicationComposer: View {
             identifier: "track.medication.composer",
             onConfirm: commit
         ) {
-            MedicationIdentitySection(
-                name: $name,
-                form: $form,
-                dosage: $dosage,
-                instructions: $instructions
-            )
-            MedicationActiveDatesSection(
-                hasStartDate: $hasStartDate,
-                startDate: $startDate,
-                hasEndDate: $hasEndDate,
-                endDate: $endDate
-            )
-            MedicationRefillSection(
-                refillEnabled: $refillEnabled,
-                refillQuantity: $refillQuantity,
-                refillRemaining: $refillRemaining,
-                refillThreshold: $refillThreshold,
-                recordsLastRefill: $recordsLastRefill,
-                lastRefilledAt: $lastRefilledAt
-            )
-            MedicationScheduleSection(
-                windowStart: $windowStart,
-                windowEnd: $windowEnd,
-                weekdays: $weekdays,
-                reminderEnabled: $reminderEnabled
-            )
+            // One child for the scaffold's lazy stack. As four, their heights
+            // were estimated and the form could scroll past its last section.
+            VStack(alignment: .leading, spacing: 20) {
+                MedicationIdentitySection(
+                    name: $name,
+                    form: $form,
+                    dosage: $dosage,
+                    instructions: $instructions
+                )
+                MedicationActiveDatesSection(
+                    hasStartDate: $hasStartDate,
+                    startDate: $startDate,
+                    hasEndDate: $hasEndDate,
+                    endDate: $endDate
+                )
+                MedicationRefillSection(
+                    refillEnabled: $refillEnabled,
+                    refillQuantity: $refillQuantity,
+                    refillRemaining: $refillRemaining,
+                    refillThreshold: $refillThreshold,
+                    recordsLastRefill: $recordsLastRefill,
+                    lastRefilledAt: $lastRefilledAt
+                )
+                MedicationScheduleSection(
+                    windowStart: $windowStart,
+                    windowEnd: $windowEnd,
+                    weekdays: $weekdays,
+                    reminderEnabled: $reminderEnabled
+                )
+            }
         }
     }
 
@@ -256,11 +260,8 @@ private struct MedicationScheduleSection: View {
     }
 }
 
-/// Weekdays as clay chips.
-///
-/// The previous row painted a bare `Capsule` behind selected days, so selection
-/// was carried by tint alone — invisible under Differentiate Without Colour.
-/// Clay depth carries it here instead.
+/// Weekdays as chips, selected the way the habit form selects them. Raised clay
+/// against a clay well was too close in tone to read as on or off.
 private struct MedicationWeekdayRail: View {
     @Binding var weekdays: Set<Int>
 
@@ -278,19 +279,20 @@ private struct MedicationWeekdayRail: View {
                     } label: {
                         Text(Calendar.current.veryShortStandaloneWeekdaySymbols[weekday - 1])
                             .font(.lifeboard(isOn ? .bodyStrong : .body))
-                            .foregroundStyle(Color(isOn
-                                ? SemanticColorTokens.inkPrimary
-                                : SemanticColorTokens.inkSecondary))
+                            .foregroundStyle(isOn ? Color.lifeboard.accentOnPrimary : Color.lifeboard.textSecondary)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .lifeBoardClaySurface(
-                                isOn ? .raised : .well,
-                                cornerRadius: Radius.pill
-                            )
+                            .background(isOn ? Color.lifeboard.accentPrimary : Color.lifeboard.surfaceSecondary, in: Capsule())
+                            .overlay {
+                                Capsule().stroke(
+                                    isOn ? Color.lifeboard.accentRing : Color.lifeboard.strokeHairline.opacity(0.7),
+                                    lineWidth: 1
+                                )
+                            }
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Calendar.current.weekdaySymbols[weekday - 1])
-                    .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
             .lifeBoardMotion(.selection, value: weekdays)

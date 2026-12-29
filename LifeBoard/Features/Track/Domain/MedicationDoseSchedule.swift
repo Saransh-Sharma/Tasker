@@ -23,17 +23,35 @@ enum MedicationDoseSchedule {
         return [dose]
     }
 
-    /// The first scheduled dose at or after `date`, within a week.
+    /// The first scheduled dose at or after `date`, within a week, that
+    /// `existing` does not already hold.
     static func nextDose(
         for schedule: MedicationScheduleValue,
         of medication: MedicationDefinitionValue,
         after date: Date,
+        existing: [MedicationEventValue] = [],
         calendar: Calendar = .current
     ) -> MedicationEventValue? {
         (0..<8).lazy
             .compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: date)) }
             .compactMap { scheduledDose(for: schedule, of: medication, on: $0, calendar: calendar) }
-            .first { $0.scheduledAt >= date }
+            .first { dose in
+                dose.scheduledAt >= date && existing.contains { fills($0, dose, calendar: calendar) } == false
+            }
+    }
+
+    /// "Next dose 8:00 AM tomorrow". A date, not a weekday, once a week away.
+    static func nextDoseText(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let days = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)
+        ).day ?? 0
+        switch days {
+        case ...0: return String(localized: "Next dose \(time)")
+        case 1: return String(localized: "Next dose \(time) tomorrow")
+        case 2..<7: return String(localized: "Next dose \(time) \(date.formatted(.dateTime.weekday(.wide)))")
+        default: return String(localized: "Next dose \(time), \(date.formatted(.dateTime.day().month(.abbreviated)))")
+        }
     }
 
     /// A dose the person can still log. A snoozed dose is not open until its

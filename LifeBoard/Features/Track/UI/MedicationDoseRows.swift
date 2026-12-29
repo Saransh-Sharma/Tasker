@@ -12,7 +12,8 @@ struct MedicationDoseRows: View {
         let doses = store.openDoses(for: medication.id)
         VStack(alignment: .leading, spacing: 12) {
             if doses.isEmpty {
-                Label("No dose due", systemImage: "checkmark.circle")
+                let next = store.nextDoseText(for: medication)
+                Label(next ?? String(localized: "No dose due"), systemImage: next == nil ? "checkmark.circle" : "clock")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color(SemanticColorTokens.foundationSageInk))
             } else {

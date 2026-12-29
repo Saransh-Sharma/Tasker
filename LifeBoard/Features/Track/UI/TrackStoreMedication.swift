@@ -37,6 +37,16 @@ extension TrackStore {
             .sorted { $0.scheduledAt > $1.scheduledAt }
     }
 
+    /// When the next dose is, for a medication with nothing to log now.
+    func nextDoseText(for medication: MedicationDefinitionValue, now: Date = Date()) -> String? {
+        medicationSchedules
+            .filter { $0.medicationID == medication.id }
+            .compactMap { MedicationDoseSchedule.nextDose(for: $0, of: medication, after: now, existing: medicationEvents) }
+            .map(\.scheduledAt)
+            .min()
+            .map { MedicationDoseSchedule.nextDoseText($0, now: now) }
+    }
+
     func saveMedication(
         _ medication: MedicationDefinitionValue,
         schedule: MedicationScheduleValue
