@@ -72,10 +72,19 @@ enum PlanCanvasGeometry {
         }
     }
 
-    /// Today opens with now a third of the way down; other days open at their
-    /// first item, at the top.
+    /// Today opens with now in the canvas's upper third, one past hour above
+    /// it; other days open at their first item, at the top.
     static func initialAnchor(isToday: Bool) -> UnitPoint {
-        isToday ? UnitPoint(x: 0.5, y: 0.33) : .top
+        isToday ? UnitPoint(x: 0.5, y: 0.2) : .top
+    }
+
+    /// How far an hour label steps aside for the now pill: up when its hour is
+    /// before now, down when after. The hour's line stays where it is.
+    static func hourLabelShift(labelY: CGFloat, nowY: CGFloat?, clearance: CGFloat) -> CGFloat {
+        guard let nowY else { return 0 }
+        let gap = labelY - nowY
+        guard abs(gap) < clearance else { return 0 }
+        return (gap < 0 ? -clearance : clearance) - gap
     }
 
     /// "7:25": no leading zero, no AM/PM (the ruler beside it already says).

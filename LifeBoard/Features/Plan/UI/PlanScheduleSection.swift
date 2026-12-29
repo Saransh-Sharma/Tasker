@@ -12,6 +12,7 @@ struct PlanScheduleSection: View {
     @Binding var scheduleGrouping: PlanScheduleGrouping
     @Binding var showsBlockComposer: Bool
     @Binding var pendingFocusSetup: FocusSetupContext?
+    @Environment(\.homeStartFocus) private var startFocusNow
 
     var body: some View {
         // Restated from the root's `LazyVStack(spacing: 16)`, which no longer
@@ -58,7 +59,7 @@ struct PlanScheduleSection: View {
 
     /// The commitments + blocks merged and chronologically ordered.
     private var scheduledEntries: [PlanScheduledEntry] {
-        let entries = snapshot.commitments.map(PlanScheduledEntry.commitment)
+        let entries = snapshot.commitmentsWithoutBlocks.map(PlanScheduledEntry.commitment)
             + snapshot.blocks.map(PlanScheduledEntry.block)
         return entries.sorted { $0.startAt < $1.startAt }
     }
@@ -261,6 +262,14 @@ struct PlanScheduleSection: View {
         .accessibilityIdentifier("plan.nextCommitment")
     }
 
+    private func startFocus(_ block: InternalTimeBlock) {
+        if let taskID = block.taskID, let startFocusNow {
+            Task { _ = await startFocusNow.start(taskID, PlanQuickFocus.hint(for: block)) }
+        } else {
+            pendingFocusSetup = PlanQuickFocus.setup(for: block)
+        }
+    }
+
     private func blockCard(_ block: InternalTimeBlock) -> some View {
         HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 4).fill(Color(SemanticColorTokens.foundationApricotAccent).opacity(0.72)).frame(width: 6)
@@ -272,13 +281,7 @@ struct PlanScheduleSection: View {
             Spacer()
             Menu {
                 Button("Start focus", systemImage: "timer") {
-                    pendingFocusSetup = .init(
-                        taskID: block.taskID,
-                        timeBlockID: block.id,
-                        title: block.title,
-                        suggestedDuration: block.duration,
-                        subtaskID: nil
-                    )
+                    startFocus(block)
                 }
                 Button("Add 15 min", systemImage: "plus") { Task { await store.resizeBlock(block, minutesDelta: 15) } }
                 Button("Remove 15 min", systemImage: "minus") { Task { await store.resizeBlock(block, minutesDelta: -15) } }

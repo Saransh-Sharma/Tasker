@@ -749,6 +749,16 @@
 		A3100000000000000000AB63 /* HomeReplanCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB62 /* HomeReplanCommands.swift */; };
 		A3100000000000000000AB65 /* MoveScenarioSettling.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB64 /* MoveScenarioSettling.swift */; };
 		A3100000000000000000AB67 /* MoveShellReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB66 /* MoveShellReceipt.swift */; };
+		A3100000000000000000AB7D /* PlanBlocksFollowTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB7C /* PlanBlocksFollowTasks.swift */; };
+		A3100000000000000000AB7F /* PlanStoreMoves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB7E /* PlanStoreMoves.swift */; };
+		A3100000000000000000AB81 /* PlanBlockHoldGesture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB80 /* PlanBlockHoldGesture.swift */; };
+		A3100000000000000000AB83 /* PlanCanvasBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB82 /* PlanCanvasBlock.swift */; };
+		A3100000000000000000AB85 /* PlanCanvasColumns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB84 /* PlanCanvasColumns.swift */; };
+		A3100000000000000000AB87 /* PlanDayTimeCanvasRuler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB86 /* PlanDayTimeCanvasRuler.swift */; };
+		A3100000000000000000AB89 /* PlanMoveRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB88 /* PlanMoveRequest.swift */; };
+		A3100000000000000000AB8B /* PlanQuickFocus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB8A /* PlanQuickFocus.swift */; };
+		A3100000000000000000AB8D /* PlanWeekDayList.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB8C /* PlanWeekDayList.swift */; };
+		A3100000000000000000AB8F /* PlanWeekLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB8E /* PlanWeekLayout.swift */; };
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000223 /* LifeBoardTokenBridge.swift */; };
 		A31000000000000000000226 /* TokenBridgeEquivalenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */; };
 		A31000000000000000000228 /* AccessibilityContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000227 /* AccessibilityContractTests.swift */; };
@@ -954,6 +964,11 @@
 		A3100000000000000000AB77 /* RescueMoveDeadlineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB76 /* RescueMoveDeadlineTests.swift */; };
 		A3100000000000000000AB79 /* TaskEditorMoveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB78 /* TaskEditorMoveTests.swift */; };
 		A3100000000000000000AB7B /* MoveTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB7A /* MoveTestSupport.swift */; };
+		A3100000000000000000AB91 /* PlanBacklogFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB90 /* PlanBacklogFilterTests.swift */; };
+		A3100000000000000000AB93 /* PlanBlocksFollowTasksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB92 /* PlanBlocksFollowTasksTests.swift */; };
+		A3100000000000000000AB95 /* PlanCanvasColumnsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB94 /* PlanCanvasColumnsTests.swift */; };
+		A3100000000000000000AB97 /* PlanCapacityShortLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB96 /* PlanCapacityShortLabelTests.swift */; };
+		A3100000000000000000AB99 /* PlanDecisionPriorityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AB98 /* PlanDecisionPriorityTests.swift */; };
 		A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095C /* SetupCenterFocusTests.swift */; };
 		A3100000000000000000095F /* SetupCenterSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000095E /* SetupCenterSections.swift */; };
 		A31000000000000000000961 /* SetupCenterHealthDisclosureSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */; };
@@ -2272,6 +2287,16 @@
 		A3100000000000000000AB62 /* HomeReplanCommands.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeReplanCommands.swift; path = LifeBoard/Features/Tasks/Domain/HomeReplanCommands.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB64 /* MoveScenarioSettling.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveScenarioSettling.swift; path = LifeBoard/Features/Tasks/Move/Support/MoveScenarioSettling.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB66 /* MoveShellReceipt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveShellReceipt.swift; path = LifeBoard/Features/Tasks/Move/Support/MoveShellReceipt.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB7C /* PlanBlocksFollowTasks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanBlocksFollowTasks.swift; path = LifeBoard/Features/Plan/Domain/PlanBlocksFollowTasks.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB7E /* PlanStoreMoves.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanStoreMoves.swift; path = LifeBoard/Features/Plan/Domain/PlanStoreMoves.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB80 /* PlanBlockHoldGesture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanBlockHoldGesture.swift; path = LifeBoard/Features/Plan/UI/PlanBlockHoldGesture.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB82 /* PlanCanvasBlock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasBlock.swift; path = LifeBoard/Features/Plan/UI/PlanCanvasBlock.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB84 /* PlanCanvasColumns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasColumns.swift; path = LifeBoard/Features/Plan/UI/PlanCanvasColumns.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB86 /* PlanDayTimeCanvasRuler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanDayTimeCanvasRuler.swift; path = LifeBoard/Features/Plan/UI/PlanDayTimeCanvasRuler.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB88 /* PlanMoveRequest.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanMoveRequest.swift; path = LifeBoard/Features/Plan/UI/PlanMoveRequest.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB8A /* PlanQuickFocus.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanQuickFocus.swift; path = LifeBoard/Features/Plan/UI/PlanQuickFocus.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB8C /* PlanWeekDayList.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanWeekDayList.swift; path = LifeBoard/Features/Plan/UI/PlanWeekDayList.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB8E /* PlanWeekLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanWeekLayout.swift; path = LifeBoard/Features/Plan/UI/PlanWeekLayout.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000223 /* LifeBoardTokenBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeBoardTokenBridge.swift; path = LifeBoard/DesignSystem/TokenBridge.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000225 /* TokenBridgeEquivalenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenBridgeEquivalenceTests.swift; sourceTree = "<group>"; };
 		A31000000000000000000227 /* AccessibilityContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityContractTests.swift; sourceTree = "<group>"; };
@@ -2477,6 +2502,11 @@
 		A3100000000000000000AB76 /* RescueMoveDeadlineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RescueMoveDeadlineTests.swift; path = LifeBoardTests/RescueMoveDeadlineTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB78 /* TaskEditorMoveTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskEditorMoveTests.swift; path = LifeBoardTests/TaskEditorMoveTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AB7A /* MoveTestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MoveTestSupport.swift; path = LifeBoardTests/TestSupport/MoveTestSupport.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB90 /* PlanBacklogFilterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanBacklogFilterTests.swift; path = LifeBoardTests/PlanBacklogFilterTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB92 /* PlanBlocksFollowTasksTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanBlocksFollowTasksTests.swift; path = LifeBoardTests/PlanBlocksFollowTasksTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB94 /* PlanCanvasColumnsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasColumnsTests.swift; path = LifeBoardTests/PlanCanvasColumnsTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB96 /* PlanCapacityShortLabelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCapacityShortLabelTests.swift; path = LifeBoardTests/PlanCapacityShortLabelTests.swift; sourceTree = SOURCE_ROOT; };
+		A3100000000000000000AB98 /* PlanDecisionPriorityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanDecisionPriorityTests.swift; path = LifeBoardTests/PlanDecisionPriorityTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095C /* SetupCenterFocusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterFocusTests.swift; path = LifeBoardTests/SetupCenterFocusTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000095E /* SetupCenterSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterSections.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SetupCenterHealthDisclosureSheet.swift; path = LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -4419,6 +4449,16 @@
 				A31000000000000000000514 /* LifeBoardValueControls.swift */,
 				A31000000000000000000501 /* LifeBoardAtmosphereSlider.swift */,
 				A31000000000000000000223 /* LifeBoardTokenBridge.swift */,
+				A3100000000000000000AB8E /* PlanWeekLayout.swift */,
+				A3100000000000000000AB8C /* PlanWeekDayList.swift */,
+				A3100000000000000000AB8A /* PlanQuickFocus.swift */,
+				A3100000000000000000AB88 /* PlanMoveRequest.swift */,
+				A3100000000000000000AB86 /* PlanDayTimeCanvasRuler.swift */,
+				A3100000000000000000AB84 /* PlanCanvasColumns.swift */,
+				A3100000000000000000AB82 /* PlanCanvasBlock.swift */,
+				A3100000000000000000AB80 /* PlanBlockHoldGesture.swift */,
+				A3100000000000000000AB7E /* PlanStoreMoves.swift */,
+				A3100000000000000000AB7C /* PlanBlocksFollowTasks.swift */,
 				A3100000000000000000AB66 /* MoveShellReceipt.swift */,
 				A3100000000000000000AB64 /* MoveScenarioSettling.swift */,
 				A3100000000000000000AB62 /* HomeReplanCommands.swift */,
@@ -4602,6 +4642,11 @@
 				A31000000000000000000960 /* SetupCenterHealthDisclosureSheet.swift */,
 				A3100000000000000000095E /* SetupCenterSections.swift */,
 				A3100000000000000000095C /* SetupCenterFocusTests.swift */,
+				A3100000000000000000AB98 /* PlanDecisionPriorityTests.swift */,
+				A3100000000000000000AB96 /* PlanCapacityShortLabelTests.swift */,
+				A3100000000000000000AB94 /* PlanCanvasColumnsTests.swift */,
+				A3100000000000000000AB92 /* PlanBlocksFollowTasksTests.swift */,
+				A3100000000000000000AB90 /* PlanBacklogFilterTests.swift */,
 				A3100000000000000000AB7A /* MoveTestSupport.swift */,
 				A3100000000000000000AB78 /* TaskEditorMoveTests.swift */,
 				A3100000000000000000AB76 /* RescueMoveDeadlineTests.swift */,
@@ -6745,6 +6790,16 @@
 		AD4A00000000000000000481 /* EvaAppliedRunHistorySheet.swift in Sources */,
 		AD4A00000000000000000483 /* EvaRitualRoutes.swift in Sources */,
 		A31000000000000000000224 /* LifeBoardTokenBridge.swift in Sources */,
+		A3100000000000000000AB8F /* PlanWeekLayout.swift in Sources */,
+		A3100000000000000000AB8D /* PlanWeekDayList.swift in Sources */,
+		A3100000000000000000AB8B /* PlanQuickFocus.swift in Sources */,
+		A3100000000000000000AB89 /* PlanMoveRequest.swift in Sources */,
+		A3100000000000000000AB87 /* PlanDayTimeCanvasRuler.swift in Sources */,
+		A3100000000000000000AB85 /* PlanCanvasColumns.swift in Sources */,
+		A3100000000000000000AB83 /* PlanCanvasBlock.swift in Sources */,
+		A3100000000000000000AB81 /* PlanBlockHoldGesture.swift in Sources */,
+		A3100000000000000000AB7F /* PlanStoreMoves.swift in Sources */,
+		A3100000000000000000AB7D /* PlanBlocksFollowTasks.swift in Sources */,
 		A3100000000000000000AB67 /* MoveShellReceipt.swift in Sources */,
 		A3100000000000000000AB65 /* MoveScenarioSettling.swift in Sources */,
 		A3100000000000000000AB63 /* HomeReplanCommands.swift in Sources */,
@@ -7137,6 +7192,11 @@
 				A91F8E162F44420100AB11C1 /* LifeManagementFeatureTests.swift in Sources */,
 				A1F0D0B52F5A100100ABC001 /* AppOnboardingTests.swift in Sources */,
 				A3100000000000000000095D /* SetupCenterFocusTests.swift in Sources */,
+				A3100000000000000000AB99 /* PlanDecisionPriorityTests.swift in Sources */,
+				A3100000000000000000AB97 /* PlanCapacityShortLabelTests.swift in Sources */,
+				A3100000000000000000AB95 /* PlanCanvasColumnsTests.swift in Sources */,
+				A3100000000000000000AB93 /* PlanBlocksFollowTasksTests.swift in Sources */,
+				A3100000000000000000AB91 /* PlanBacklogFilterTests.swift in Sources */,
 				A3100000000000000000AB7B /* MoveTestSupport.swift in Sources */,
 				A3100000000000000000AB79 /* TaskEditorMoveTests.swift in Sources */,
 				A3100000000000000000AB77 /* RescueMoveDeadlineTests.swift in Sources */,

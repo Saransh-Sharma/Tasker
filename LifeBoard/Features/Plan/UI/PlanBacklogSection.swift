@@ -52,7 +52,6 @@ struct PlanBacklogSection: View {
                                 PlanTaskCard(
                                     store: store,
                                     task: task,
-                                    planned: task.metadata.planningDay != nil,
                                     lens: lens,
                                     selectedTaskIDs: $selectedTaskIDs,
                                     pendingBacklogDeletionTaskIDs: $pendingBacklogDeletionTaskIDs,
@@ -97,24 +96,11 @@ struct PlanBacklogSection: View {
         backlogProjectFilter = .all
     }
 
+    /// Search, then one wrapping line of controls: the filter menu, the filters
+    /// in force, and the way into every task list. Five menus that each said
+    /// "All …" pushed the first task below the middle of the screen.
     private var backlogControls: some View {
-        VStack(spacing: 12) {
-            Button {
-                showsTaskLibrary = true
-            } label: {
-                HStack {
-                    Label("Task lists", systemImage: "checklist")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens all task lists")
-            .accessibilityIdentifier("plan.taskLibrary.open")
-
+        VStack(alignment: .leading, spacing: 8) {
             TextField("Search backlog", text: $backlogSearch, prompt: Text("Search backlog").foregroundColor(Color(SemanticColorTokens.inkSecondary)))
                 .textFieldStyle(.plain)
                 // Clay well, not the system rounded border: that drew a pure white
@@ -123,71 +109,91 @@ struct PlanBacklogSection: View {
                 .frame(minHeight: 44)
                 .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                 .accessibilityIdentifier("plan.backlog.search")
-            ScrollView(.horizontal) {
-                HStack {
-                Menu(backlogContextFilter.rawValue) {
-                    Picker("Context", selection: $backlogContextFilter) {
-                        ForEach(BacklogContextFilter.allCases) { Text($0.rawValue).tag($0) }
+            OptionFlow(spacing: 8) {
+                filterMenu
+                ForEach(activeFilters) { filter in
+                    Button {
+                        Haptic.pick.play()
+                        remove(filter.kind)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(filter.title)
+                            Image(systemName: "xmark").imageScale(.small).accessibilityHidden(true)
+                        }
                     }
+                    .accessibilityLabel("Remove filter \(filter.title)")
+                    .accessibilityIdentifier("plan.backlog.filter.remove.\(filter.kind.rawValue)")
                 }
-                Menu(backlogReadinessFilter.rawValue) {
-                    Picker("Readiness", selection: $backlogReadinessFilter) {
-                        ForEach(BacklogReadinessFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                }
-                Menu(backlogEnergyFilter.rawValue) {
-                    Picker("Energy", selection: $backlogEnergyFilter) {
-                        ForEach(BacklogEnergyFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                }
-                Menu(backlogDurationFilter.title) {
-                    Picker("Duration", selection: $backlogDurationFilter) {
-                        ForEach(BacklogDurationFilter.allCases) { Text($0.title).tag($0) }
-                    }
-                }
-                Menu(backlogProjectFilter.rawValue) {
-                    Picker("Project", selection: $backlogProjectFilter) {
-                        ForEach(BacklogProjectFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                }
-                if !selectedTaskIDs.isEmpty {
-                    Button("Clear") { selectedTaskIDs.removeAll() }
-                }
-                }
+                Button("Task lists", systemImage: "checklist") { showsTaskLibrary = true }
+                    .accessibilityHint("Opens all task lists")
+                    .accessibilityIdentifier("plan.taskLibrary.open")
             }
-            .scrollIndicators(.hidden)
-            .font(.subheadline)
             .buttonStyle(.lifeBoardChip)
-            .tint(Color(SemanticColorTokens.inkPrimary))
+            .lifeBoardMotion(.localState, value: activeFilters)
         }
         .padding(12)
         .background(Color(SemanticColorTokens.foundationSurfaceRecessed), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
     }
 
+    private var filterMenu: some View {
+        Menu("Filter", systemImage: "line.3.horizontal.decrease") {
+            Group {
+                Picker("Context", selection: $backlogContextFilter) {
+                    ForEach(BacklogContextFilter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Picker("Readiness", selection: $backlogReadinessFilter) {
+                    ForEach(BacklogReadinessFilter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Picker("Energy", selection: $backlogEnergyFilter) {
+                    ForEach(BacklogEnergyFilter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Picker("Duration", selection: $backlogDurationFilter) {
+                    ForEach(BacklogDurationFilter.allCases) { Text($0.title).tag($0) }
+                }
+                Picker("Project", selection: $backlogProjectFilter) {
+                    ForEach(BacklogProjectFilter.allCases) { Text($0.rawValue).tag($0) }
+                }
+            }
+            // Each shows as one row with its current choice.
+            .pickerStyle(.menu)
+        }
+        .accessibilityIdentifier("plan.backlog.filter")
+    }
+
+    private var activeFilters: [BacklogActiveFilter] {
+        BacklogActiveFilter.active(
+            context: backlogContextFilter,
+            readiness: backlogReadinessFilter,
+            energy: backlogEnergyFilter,
+            duration: backlogDurationFilter,
+            project: backlogProjectFilter
+        )
+    }
+
+    private func remove(_ kind: BacklogActiveFilter.Kind) {
+        switch kind {
+        case .context: backlogContextFilter = .all
+        case .readiness: backlogReadinessFilter = .all
+        case .energy: backlogEnergyFilter = .all
+        case .duration: backlogDurationFilter = .all
+        case .project: backlogProjectFilter = .all
+        }
+    }
+
     private var bulkActionBar: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("\(selectedTaskIDs.count) selected").font(.subheadline.weight(.semibold))
+            HStack(spacing: 8) {
+                Text("\(selectedTaskIDs.count) selected").font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                Button("Clear") { selectedTaskIDs.removeAll() }
+                    .buttonStyle(.plain)
+                    .lifeboardFont(.buttonSmall)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
             ScrollView(.horizontal) {
                 HStack {
-                    Button("Plan today", systemImage: "calendar") {
-                        store.previewBulkPlan(
-                            selectedTaskIDs,
-                            on: PlanningDay(date: Date())
-                        )
-                        selectedTaskIDs.removeAll()
-                    }
-                    Button(DecisionDestination.someday.title, systemImage: DecisionDestination.someday.systemImage) {
-                        runBulk { await store.bulkUpdate($0, disposition: .someday) }
-                    }
-                    Button("Waiting", systemImage: "hourglass") {
-                        runBulk { await store.bulkUpdate($0, availability: .waiting) }
-                    }
-                    Button("Paused", systemImage: "pause.circle") {
-                        runBulk { await store.bulkUpdate($0, availability: .paused) }
-                    }
-                    Button("Archive", systemImage: "archivebox") {
-                        runBulk { await store.bulkUpdate($0, disposition: .archived) }
-                    }
+                    PlanMoveButton(taskIDs: Array(selectedTaskIDs)) { selectedTaskIDs.removeAll() }
                     Button("Delete", systemImage: "trash", role: .destructive) {
                         pendingBacklogDeletionTaskIDs = selectedTaskIDs
                         showsBacklogDeletionConfirmation = true

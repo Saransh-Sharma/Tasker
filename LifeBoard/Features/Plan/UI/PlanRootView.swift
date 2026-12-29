@@ -19,7 +19,16 @@ struct PlanRootView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     private var usesTimeline: Bool {
-        lens == .day && dayPresentation == .canvas && !dynamicTypeSize.isAccessibilitySize && !voiceOverEnabled
+        lens == .day && !showsAgenda
+    }
+    private var showsAgenda: Bool {
+        dayPresentation == .agenda || dynamicTypeSize.isAccessibilitySize || voiceOverEnabled
+    }
+    /// Make it fit works on today. The agenda shows it on its capacity card, so
+    /// the header offers it on the canvas only.
+    private var offersMakeItFit: Bool {
+        V2FeatureFlags.evaMakeItFitTodayV1Enabled && !showsAgenda
+            && store.selectedDay.isSameDay(as: PlanningDay(date: Date()))
     }
     @State var store: PlanStore
     @State private var inboxStore: InboxStore
@@ -153,21 +162,25 @@ struct PlanRootView: View {
                         )
                         PlanActionsMenu(
                             onStartFocus: startFocusSession,
-                            onNewProjectFromTemplate: { showsProjectTemplates = true }
+                            onNewProjectFromTemplate: { showsProjectTemplates = true },
+                            onAskEva: lens == .day ? onAskEva : nil,
+                            onEditWorkingHours: lens == .day ? { showsWorkingHours = true } : nil
                         )
                     }
 
-                    PlanOrientationBar(
-                        store: store,
-                        lens: lens,
-                        onEditWorkingHours: { showsWorkingHours = true },
-                        onAskEva: onAskEva,
-                        presentation: .init(
-                            showsAgenda: dayPresentation == .agenda || dynamicTypeSize.isAccessibilitySize || voiceOverEnabled,
-                            isForced: dynamicTypeSize.isAccessibilitySize || voiceOverEnabled,
-                            toggle: { dayPresentation = dayPresentation == .canvas ? .agenda : .canvas }
+                    if PlanOrientationBar.isShown(on: lens) {
+                        PlanOrientationBar(
+                            store: store,
+                            lens: lens,
+                            onEditWorkingHours: { showsWorkingHours = true },
+                            onMakeItFit: offersMakeItFit ? { showsMakeItFitToday = true } : nil,
+                            presentation: .init(
+                                showsAgenda: showsAgenda,
+                                isForced: dynamicTypeSize.isAccessibilitySize || voiceOverEnabled,
+                                toggle: { dayPresentation = dayPresentation == .canvas ? .agenda : .canvas }
+                            )
                         )
-                    )
+                    }
 
                     switch lens {
                     case .inbox: inboxContent
@@ -222,6 +235,8 @@ struct PlanRootView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, usesTimeline ? 8 : 40)
             }
+            .environment(\.homeStartFocus, quickFocus)
+            .planMoveSheet(store: store)
             .refreshable { await store.load() }
             .lifeBoardReportsComposerScroll()
             // A containing element: without it this identifier is stamped onto
@@ -245,6 +260,25 @@ extension PlanRootView {
             suggestedDuration: 25 * 60,
             subtaskID: nil
         )
+    }
+
+    /// One tap from a task or block to a running session, the way Home's Now
+    /// card starts one. A start that fails raises Plan's alert.
+    private var quickFocus: HomeStartFocusAction {
+        HomeStartFocusAction { taskID, hint in
+            let started = await store.startFocus(
+                taskID: taskID,
+                timeBlockID: hint?.timeBlockID,
+                targetDuration: hint?.duration ?? PlanQuickFocus.defaultDuration
+            )
+            guard started, let session = store.activeFocusSession else {
+                Haptic.fail.play()
+                return false
+            }
+            Haptic.commit.play()
+            onOpenFocus(session.id)
+            return true
+        }
     }
 
     private func withLifecycle<Content: View>(_ content: Content) -> some View {
@@ -278,6 +312,16 @@ extension PlanRootView {
                 Task { await store.rollToToday() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .foundationDomainMaintenanceCommitted)) { _ in
+                guard rootActivity.performsContinuousWork else { return }
+                Task { await store.load() }
+            }
+            // The Inbox writes tasks outside `store`. Its receipt id changes with
+            // every decision and every Undo, after the write has landed.
+            .onChange(of: inboxStore.lastSummaryID) { _, _ in
+                Task { await store.load() }
+            }
+            // A task deleted, moved or edited on another screen.
+            .onReceive(NotificationCenter.default.publisher(for: .homeTaskMutation).receive(on: RunLoop.main)) { _ in
                 guard rootActivity.performsContinuousWork else { return }
                 Task { await store.load() }
             }
@@ -453,7 +497,7 @@ private struct PlanRootScrollContainer<Content: View>: View {
     @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
     var body: some View {
         if fillsHeight {
-            // Scrolling roots let content pass under the floating composer and
+            // Scrolling lenses let content pass under the floating composer and
             // dock; a fixed-height day cannot scroll out from under them, so it
             // stops above that chrome instead (and the drawer stays reachable).
             VStack(spacing: 0) {
@@ -462,6 +506,9 @@ private struct PlanRootScrollContainer<Content: View>: View {
             }
         } else {
             ScrollView { content() }
+                // The shell's inset stops at the navigation stack, so the last
+                // row's "…" came to rest under the composer.
+                .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: shellBottomClearance) }
         }
     }
 }

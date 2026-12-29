@@ -67,6 +67,7 @@ final class PlanStore {
 
     private let planningRepository: any PlanningRepository & PlanningProjectionRepository & PlanningMutationRepository & FocusExecutionCoordinator
     private let blockRepository: any InternalTimeBlockRepository
+    @ObservationIgnored let moveTasks: MoveTaskUseCase?
     private let calendarRepository: any PlanningCalendarContextRepository
     private let repairService: any PlanRepairService
     private let scenarioCoordinator: (any PlanningScenarioCoordinating)?
@@ -81,10 +82,6 @@ final class PlanStore {
     private var pendingRepairSelection: (
         proposal: PlanRepairProposal,
         action: PlanRepairAction
-    )?
-    private var pendingMultiItemSelection: (
-        taskIDs: Set<UUID>,
-        day: PlanningDay
     )?
 
     init(
@@ -101,6 +98,7 @@ final class PlanStore {
     ) {
         self.planningRepository = planningRepository
         self.blockRepository = blockRepository
+        moveTasks = (planningRepository as? any MoveTaskProviding)?.moveTasks
         self.calendarRepository = calendarRepository
         self.repairService = repairService
         self.scenarioCoordinator = scenarioCoordinator
@@ -141,7 +139,6 @@ final class PlanStore {
             minimumViableDaySelection = selection
         }
         pendingRepairSelection = nil
-        pendingMultiItemSelection = nil
         pendingScenario = MinimumViableDayScenarioBuilder.make(
             from: daySnapshot,
             selection: minimumViableDaySelection
@@ -159,7 +156,6 @@ final class PlanStore {
         scenarioRefreshResult = nil
         minimumViableDaySelection = .init()
         pendingRepairSelection = nil
-        pendingMultiItemSelection = nil
     }
 
     func clearReceipt() {
@@ -183,12 +179,13 @@ final class PlanStore {
         defer { isApplyingScenario = false }
         do {
             let repairSelection = pendingRepairSelection
-            let receipt = try await scenarioCoordinator.apply(pendingScenario)
+            var scenario = pendingScenario
+            scenario.proposedMutations += try await blocksFollowing(scenario.proposedMutations)
+            let receipt = try await scenarioCoordinator.apply(scenario)
             record(receipt.id, .applied(pendingScenario))
             self.pendingScenario = nil
             scenarioRefreshResult = nil
             pendingRepairSelection = nil
-            pendingMultiItemSelection = nil
             if repairSelection?.action == .resume {
                 let proposal = repairSelection?.proposal
                 let targetTask = proposal?.taskID.flatMap(task(for:))
@@ -404,63 +401,6 @@ final class PlanStore {
         }
     }
 
-    func previewBulkPlan(_ taskIDs: Set<UUID>, on day: PlanningDay) {
-        guard let scenario = multiItemScenario(taskIDs: taskIDs, day: day) else {
-            return
-        }
-        pendingRepairSelection = nil
-        pendingMultiItemSelection = (taskIDs, day)
-        pendingScenario = scenario
-        scenarioRefreshResult = nil
-    }
-
-    private func multiItemScenario(
-        taskIDs: Set<UUID>,
-        day: PlanningDay
-    ) -> PlanningScenario? {
-        guard let snapshot = daySnapshot, taskIDs.isEmpty == false else { return nil }
-        let selectedTasks = tasks.filter { taskIDs.contains($0.id) }
-        guard selectedTasks.count == taskIDs.count else { return nil }
-        let values = selectedTasks.map { task -> PlanningTaskMetadata in
-            var metadata = task.metadata
-            metadata.planningDay = day
-            metadata.updatedAt = Date()
-            return metadata
-        }
-        let beforeByID = Dictionary(
-            uniqueKeysWithValues: selectedTasks.map { ($0.id, $0.metadata) }
-        )
-        let mutations = values.compactMap { after -> PlanMutation? in
-            guard let before = beforeByID[after.taskID] else { return nil }
-            return .saveTaskMetadata(before: before, after: after)
-        }
-        var preview = snapshot
-        applyPreview(.batch(mutations), to: &preview)
-        return PlanningScenario(
-            source: .multiItemReschedule,
-            receiptSource: "plan.bulk",
-            touchedRecords: selectedTasks.map {
-                PlanningTouchedRecord(
-                    kind: "task",
-                    recordID: $0.id,
-                    version: $0.metadata.updatedAt
-                )
-            },
-            proposedMutations: mutations,
-            diff: selectedTasks.map {
-                PlanningScenarioDiff(
-                    title: $0.title,
-                    before: $0.metadata.planningDay.map(Self.dayLabel) ?? String(localized: "Unscheduled"),
-                    after: Self.dayLabel(day)
-                )
-            },
-            preview: preview,
-            validationIssues: mutations.isEmpty
-                ? [String(localized: "Pick a task to reschedule.")]
-                : []
-        )
-    }
-
     func bulkUpdate(
         _ taskIDs: Set<UUID>,
         planningDay: PlanningDay? = nil,
@@ -552,7 +492,6 @@ final class PlanStore {
         guard action != .askEva else { return }
         guard let scenario = repairScenario(proposal, action: action) else { return }
         pendingRepairSelection = (proposal, action)
-        pendingMultiItemSelection = nil
         pendingScenario = scenario
         scenarioRefreshResult = nil
     }
@@ -998,11 +937,7 @@ extension PlanStore {
                         commandID: commandID
                     ).session
                 case .resume:
-                    updated = try await focusCommands.resume(
-                        sessionID: session.id,
-                        at: occurredAt,
-                        commandID: commandID
-                    ).session
+                    updated = try await focusCommands.resume(sessionID: session.id, at: occurredAt, commandID: commandID).session
                 case .end(let outcome):
                     pendingFocusReflection = try await focusCommands.end(
                         sessionID: session.id,
@@ -1014,6 +949,8 @@ extension PlanStore {
                         throw FocusSessionCommandError.sessionNotFound(session.id)
                     }
                     updated = ended
+                case .extend:
+                    updated = try await focusCommands.extend(sessionID: session.id, at: occurredAt, commandID: commandID).session
                 }
             } else {
                 updated = try await planningRepository.handle(.init(
@@ -1065,6 +1002,7 @@ extension PlanStore {
         case .pause: "paused"
         case .resume: "resumed"
         case .end(let outcome): "ended_\(outcome.rawValue)"
+        case .extend: "extended"
         }
         normalizedEvents.append(NormalizedLifeEventProjector().event(
             sourceID: session.id,
@@ -1284,13 +1222,7 @@ extension PlanStore {
                 pendingRepairSelection.proposal,
                 action: pendingRepairSelection.action
             )
-        case .multiItemReschedule:
-            guard let pendingMultiItemSelection else { return nil }
-            return multiItemScenario(
-                taskIDs: pendingMultiItemSelection.taskIDs,
-                day: pendingMultiItemSelection.day
-            )
-        case .manual:
+        case .manual, .multiItemReschedule:
             return nil
         case .dayClose, .dayOpen:
             // Plan cannot rebuild either ritual: their selections live in the
@@ -1540,15 +1472,11 @@ extension PlanStore {
         return WorkingHoursProfile(name: "LifeBoard default", intervalsByWeekday: intervals, bufferDuration: 30 * 60)
     }
 
-    private static func dayLabel(_ day: PlanningDay) -> String {
-        "\(day.year)-\(day.month)-\(day.day)"
-    }
-
     @discardableResult
     private func commit(
         _ mutation: PlanMutation, source: String, summary: String, says copy: PlanReceipt.Copy? = nil
     ) async throws -> UUID {
-        let receipt = try await planningRepository.prepare(mutation, source: source, summary: summary)
+        let receipt = try await planningRepository.prepare(try await withItsBlocks(mutation), source: source, summary: summary)
         try await planningRepository.apply(receiptID: receipt.id)
         record(receipt.id, copy)
         normalizedEvents.append(NormalizedLifeEventProjector().event(
@@ -1565,7 +1493,7 @@ extension PlanStore {
     }
 
     /// The one place the latest change and the words for it are set.
-    private func record(_ id: UUID?, _ copy: PlanReceipt.Copy?) {
+    func record(_ id: UUID?, _ copy: PlanReceipt.Copy?) {
         lastMutationReceiptID = id
         receipt = id.flatMap { id in copy.map { PlanReceipt(id: id, copy: $0) } }
         backlogDeletionUndoState = nil
@@ -1601,4 +1529,26 @@ extension PlanStore {
         if let blockID = session.timeBlockID, let title = allBlocks.first(where: { $0.id == blockID })?.title { return title }
         return "Focus session"
     }
+}
+
+extension PlanStore {
+    /// One change and one Undo for a task, its deadline and its time blocks.
+    private func withItsBlocks(_ mutation: PlanMutation) async throws -> PlanMutation {
+        let blocks = try await blocksFollowing([mutation])
+        return blocks.isEmpty ? mutation : .batch([mutation] + blocks)
+    }
+
+    private func blocksFollowing(_ mutations: [PlanMutation]) async throws -> [PlanMutation] {
+        if let moveTasks { return try await moveTasks.consequences(of: mutations) }
+        let now = Date()
+        guard let range = PlanBlocksFollowTasks.searchRange(for: mutations, now: now, calendar: calendar) else { return [] }
+        let blocks = try await blockRepository.fetchTimeBlocks(from: range.start, to: range.end)
+        return PlanBlocksFollowTasks.mutations(following: mutations, blocks: blocks, now: now, calendar: calendar)
+    }
+}
+
+extension PlanStore {
+    /// Adds five minutes to the running session.
+    @discardableResult
+    func extendFocus() async -> Bool { await sendFocusCommand(.extend) }
 }

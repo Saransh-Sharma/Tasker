@@ -32,12 +32,28 @@ final class PlanCanvasOpenTaskTests: XCTestCase {
 
     func testReleasingAHoldIsNotATapButTheNextTouchIs() {
         var touch = PlanBlockTouch()
-        XCTAssertTrue(touch.isTap)
-        touch.began()
+        XCTAssertTrue(touch.takesTap(at: at(9)))
         touch.held()
-        XCTAssertFalse(touch.isTap)
-        touch.began()
-        XCTAssertTrue(touch.isTap)
+        touch.released(at: at(9))
+        XCTAssertFalse(touch.takesTap(at: at(9)), "The release itself")
+        XCTAssertTrue(touch.takesTap(at: at(9, 1)))
+    }
+
+    func testALostReleaseCostsOneTapNotAll() {
+        var touch = PlanBlockTouch()
+        touch.held()
+        XCTAssertFalse(touch.takesTap(at: at(9)))
+        XCTAssertTrue(touch.takesTap(at: at(9, 1)))
+    }
+
+    func testADropIsDrawnUntilTheStorePublishesIt() {
+        let block = InternalTimeBlock(title: "Focus", startAt: at(9), endAt: at(10))
+        let edit = PlanBlockEdit(block, startMinutes: 30, endMinutes: 30)
+        XCTAssertTrue(edit.applies(to: block))
+        var published = block
+        published.startAt = at(9, 30)
+        published.endAt = at(10, 30)
+        XCTAssertFalse(edit.applies(to: published), "Else the move would be drawn twice")
     }
 
     func testShortBlocksHideTheirGrips() {

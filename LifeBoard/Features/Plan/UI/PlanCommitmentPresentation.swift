@@ -49,11 +49,57 @@ extension InternalTimeBlock {
 /// Tells a tap on a block from the release that ends a hold: both reach the
 /// tap handler, and only the first may open the task.
 struct PlanBlockTouch: Equatable {
-    private(set) var isTap = true
+    private(set) var isHolding = false
+    private var releasedAt: Date?
 
-    mutating func began() { isTap = true }
-    mutating func held() { isTap = false }
+    mutating func held() { isHolding = true }
+
+    mutating func released(at now: Date) {
+        isHolding = false
+        releasedAt = now
+    }
+
+    /// A tap while still "holding" means the release was never reported. It is
+    /// that release, so it opens nothing, and the next tap works.
+    mutating func takesTap(at now: Date) -> Bool {
+        guard isHolding == false else {
+            released(at: now)
+            return false
+        }
+        return releasedAt.map { now.timeIntervalSince($0) > 0.3 } ?? true
+    }
 
     /// Below the minimum touch size, two grips and a title cannot share a block.
     static func showsGrips(height: Double) -> Bool { height >= 44 }
+}
+
+/// A block drawn away from where the store has it, in minutes per edge.
+///
+/// It remembers the times it was measured from: once the store publishes new
+/// ones it no longer applies, so the change is never drawn twice.
+struct PlanBlockEdit: Equatable {
+    let startMinutes: Int
+    let endMinutes: Int
+    private let startAt: Date
+    private let endAt: Date
+
+    init(_ block: InternalTimeBlock, startMinutes: Int, endMinutes: Int) {
+        self.startMinutes = startMinutes
+        self.endMinutes = endMinutes
+        startAt = block.startAt
+        endAt = block.endAt
+    }
+
+    func applies(to block: InternalTimeBlock) -> Bool {
+        block.startAt == startAt && block.endAt == endAt
+    }
+}
+
+extension PlanDaySnapshot {
+    /// A fixed block is listed both as a commitment and as a block. Drawing both
+    /// put it on the day twice, side by side with itself.
+    var commitmentsWithoutBlocks: [PlanningFixedCommitment] {
+        let blockIDs = Set(blocks.map(\.id.uuidString))
+        return commitments.filter { $0.source != .internalBlock || blockIDs.contains($0.id) == false }
+    }
 }

@@ -1,16 +1,35 @@
 import SwiftUI
 
 extension PlanDayTimeCanvas {
-    /// Every scheduled thing on the spine, as intervals the lane resolver can
-    /// pack. Commitments and blocks share one lane space because they overlap
-    /// each other, not just their own kind.
-    private var lanePlacements: [String: PlanTimelineLaneResolver.Placement] {
-        let items = displayCommitments.map {
-            PlanTimelineLaneResolver.Item(id: "commitment:\($0.id)", start: $0.startAt, end: $0.endAt)
+    /// Every scheduled thing on the spine. Commitments and blocks share one set
+    /// of columns because they overlap each other, not just their own kind.
+    var columnItems: [PlanCanvasColumns.Item] {
+        displayCommitments.map {
+            PlanCanvasColumns.Item(id: "commitment:\($0.id)", title: $0.title, start: $0.startAt, end: $0.endAt)
         } + snapshot.blocks.map {
-            PlanTimelineLaneResolver.Item(id: "block:\($0.id.uuidString)", start: $0.startAt, end: $0.endAt)
+            PlanCanvasColumns.Item(id: "block:\($0.id.uuidString)", title: $0.title, start: $0.startAt, end: $0.endAt)
         }
-        return PlanTimelineLaneResolver.placements(for: items)
+    }
+
+    private var lanePlacements: [String: PlanTimelineLaneResolver.Placement] {
+        // The shortest card plus the gap under it, in time.
+        let shortest = TimeInterval((shortestCardHeight + cardGap) / hourHeight * 3_600)
+        return PlanCanvasColumns.placements(for: columnItems, shortestDrawn: shortest)
+    }
+
+    /// The vertical span each card covers on screen.
+    var drawnCards: [ClosedRange<CGFloat>] {
+        columnItems.map { item in
+            let top = yPosition(item.start)
+            return top...(top + blockHeight(from: item.start, to: item.end))
+        }
+    }
+
+    /// Open time is drawn as long as it is. The cards' minimum height would
+    /// push a short gap under the next block.
+    func windowHeight(_ window: FreeWindow) -> CGFloat {
+        let hours = PlanCanvasGeometry.wallClockHours(from: window.startAt, to: window.endAt)
+        return max(12, CGFloat(max(0, hours)) * hourHeight - cardGap)
     }
 
     /// One horizontally scrollable strip per overlapping cluster.
@@ -53,21 +72,27 @@ extension PlanDayTimeCanvas {
                 spacing: laneSpacing,
                 height: cluster.height
             ) {
-                clusterLanes(cluster, laneWidth: metrics.laneWidth)
+                clusterLanes(cluster, contentWidth: contentWidth)
             }
             .accessibilityLabel("\(cluster.laneCount) overlapping blocks")
         } else {
-            clusterLanes(cluster, laneWidth: metrics.laneWidth)
+            clusterLanes(cluster, contentWidth: contentWidth)
                 .frame(width: contentWidth, height: cluster.height, alignment: .topLeading)
         }
     }
 
-    private func clusterLanes(_ cluster: TimelineCluster, laneWidth: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+    private func clusterLanes(_ cluster: TimelineCluster, contentWidth: CGFloat) -> some View {
+        func column(_ lane: Int) -> PlanCanvasColumns.Frame {
+            PlanCanvasColumns.frame(
+                lane: lane, laneCount: cluster.laneCount, availableWidth: contentWidth, spacing: laneSpacing
+            )
+        }
+        let last = column(cluster.laneCount - 1)
+        return ZStack(alignment: .topLeading) {
             ForEach(cluster.commitments) { entry in
                 PlanCanvasCommitmentCard(
                     commitment: entry.commitment,
-                    width: laneWidth,
+                    width: column(entry.lane).width,
                     height: blockHeight(from: entry.commitment.startAt, to: entry.commitment.endAt),
                     conflict: conflicts(
                         start: entry.commitment.startAt,
@@ -78,22 +103,19 @@ extension PlanDayTimeCanvas {
                     onOpenTask: onOpenTask
                 )
                     .offset(
-                        x: CGFloat(entry.lane) * (laneWidth + laneSpacing),
+                        x: column(entry.lane).x,
                         y: yPosition(entry.commitment.startAt) - cluster.top
                     )
             }
             ForEach(cluster.blocks) { entry in
-                blockCard(entry.block, width: laneWidth)
+                blockCard(entry.block, width: column(entry.lane).width)
                     .offset(
-                        x: CGFloat(entry.lane) * (laneWidth + laneSpacing),
+                        x: column(entry.lane).x,
                         y: yPosition(entry.block.startAt) - cluster.top
                     )
             }
         }
-        .frame(
-            width: CGFloat(cluster.laneCount) * laneWidth + CGFloat(max(0, cluster.laneCount - 1)) * laneSpacing,
-            alignment: .topLeading
-        )
+        .frame(width: last.x + last.width, alignment: .topLeading)
     }
 
     private func blockCard(_ block: InternalTimeBlock, width: CGFloat) -> some View {
@@ -121,9 +143,9 @@ extension PlanDayTimeCanvas {
                 },
                 minuteBounds: minuteBounds(for: block),
                 boundaryDates: boundaryDates(excluding: block.id),
-                move: { moveBlock(block, $0) },
+                move: { await moveBlock(block, $0) },
                 resize: { resizeBlock(block, $0) },
-                resizeEdges: { resizeBlockEdges(block, $0, $1) },
+                resizeEdges: { await resizeBlockEdges(block, $0, $1) },
                 split: { splitBlock(block) },
                 delete: { deleteBlock(block) },
                 focus: { startFocus(block) },
@@ -218,9 +240,8 @@ extension PlanDayTimeCanvas {
                 HStack(spacing: 0) {
                     // Hour and minute only: "7:19 PM" wraps inside the ruler, and
                         // the ruler beside it already says which half of the day.
-                        // A filled pill, not bare text: within ten minutes of
-                        // the hour the ruler's own label sat behind "9:05" and
-                        // read as a doubled "9". The pill occludes it.
+                        // A nearby hour label steps aside for the pill
+                        // (`hourLabelShift`); it never sits behind it.
                         Text(PlanCanvasGeometry.nowLabel(context.date))
                         .lifeboardFont(.caption2)
                         .fontWeight(.semibold)
@@ -228,6 +249,7 @@ extension PlanDayTimeCanvas {
                         .foregroundStyle(Color.lifeboard(.textInverse))
                         .padding(.horizontal, 4)
                         .background(Color(SemanticColorTokens.foundationApricotInk), in: Capsule())
+                        .fixedSize()
                         .frame(width: rulerWidth - 4, alignment: .trailing)
                         .padding(.trailing, 4)
                     Circle()
@@ -240,7 +262,8 @@ extension PlanDayTimeCanvas {
                         .fill(Color(SemanticColorTokens.foundationApricotInk))
                         .frame(width: max(0, width - rulerWidth - 7), height: 1.5)
                 }
-                .offset(y: y - 6)
+                .frame(height: rulerRowHeight)
+                .offset(y: y - rulerRowHeight / 2)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Now, \(context.date.formatted(date: .omitted, time: .shortened))")

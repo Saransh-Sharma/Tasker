@@ -22,6 +22,10 @@ struct TaskExecutionLibraryView: View {
     @State private var batchReceipt: TaskBatchReceipt?
     @State private var batchError: String?
     @State private var destructiveMutation: TaskBatchMutation?
+    @State private var showsMove = false
+    /// The newest move. A batch change replaces it, and it replaces theirs.
+    @State private var moveResult: MoveResult?
+    @Environment(\.moveTasks) private var moves
 
     var body: some View {
         List(selection: $selectedTaskIDs) {
@@ -116,11 +120,20 @@ struct TaskExecutionLibraryView: View {
                     sectionsByProjectID: sectionsByProjectID,
                     isApplyingBatch: isApplyingBatch,
                     applyBatch: applyBatch,
+                    move: { showsMove = true },
                     destructiveMutation: $destructiveMutation
                 )
             } else if let batchReceipt {
-                batchUndoBar(batchReceipt)
+                undoBar(receiptSummary(batchReceipt)) { undoBatch(batchReceipt) }
+            } else if let moveResult, let message = moveResult.receiptText {
+                undoBar(message) { undoMove(moveResult) }
             }
+        }
+        .moveSheet(taskIDs: selectedTaskIDs.sorted { $0.uuidString < $1.uuidString }, isPresented: $showsMove) { result in
+            moveResult = result
+            batchReceipt = nil
+            selectedTaskIDs.removeAll()
+            Task { await store.load() }
         }
         .task {
             async let loadTasks: Void = store.load()
@@ -216,15 +229,15 @@ struct TaskExecutionLibraryView: View {
         }
     }
 
-    private func batchUndoBar(_ receipt: TaskBatchReceipt) -> some View {
+    private func undoBar(_ message: String, undo: @escaping () -> Void) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(Color(SemanticColorTokens.foundationSageInk))
-            Text(receiptSummary(receipt))
+            Text(message)
                 .font(.subheadline)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             Spacer()
-            Button("Undo") { undoBatch(receipt) }
+            Button("Undo", action: undo)
                 .font(.subheadline.weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
                 .disabled(isApplyingBatch)
@@ -266,6 +279,7 @@ struct TaskExecutionLibraryView: View {
                     )
                 )
                 batchReceipt = receipt
+                moveResult = nil
                 selectedTaskIDs.removeAll()
                 await store.load()
             } catch {
@@ -285,6 +299,20 @@ struct TaskExecutionLibraryView: View {
                 await store.load()
             } catch {
                 batchError = error.localizedDescription
+            }
+            isApplyingBatch = false
+        }
+    }
+
+    private func undoMove(_ result: MoveResult) {
+        guard let moves, isApplyingBatch == false else { return }
+        isApplyingBatch = true
+        Task {
+            if await moves.undo(result) {
+                moveResult = nil
+                await store.load()
+            } else {
+                batchError = String(localized: "Couldn’t undo. Try again.")
             }
             isApplyingBatch = false
         }

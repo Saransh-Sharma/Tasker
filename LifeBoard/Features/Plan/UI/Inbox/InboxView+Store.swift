@@ -29,6 +29,7 @@ final class InboxStore {
 
     private var commitUndoState: CommitUndoState?
     private var mergeUndoState: InboxMergeReceipt?
+    private var moveUndoState: MoveResult?
     /// The merged task's planning before the merge: `TaskDefinition` does not
     /// carry the planned day, so the merge receipt cannot restore it.
     private var mergePlanningUndo: PlanningTaskMetadata?
@@ -41,6 +42,7 @@ final class InboxStore {
     private let planningRepository: any PlanningRepository
     private let mutationRepository: any PlanningMutationRepository
     private let commitCoordinator: InboxCommitCoordinator?
+    private let moveTasks: MoveTaskUseCase?
     private let captureQueue: InboxCaptureQueueAccess
 
     init(
@@ -53,6 +55,7 @@ final class InboxStore {
         self.reader = reader
         self.planningRepository = planningRepository
         self.mutationRepository = mutationRepository
+        moveTasks = (mutationRepository as? any MoveTaskProviding)?.moveTasks
         self.commitCoordinator = commitCoordinator
         self.captureQueue = captureQueue
     }
@@ -83,8 +86,10 @@ final class InboxStore {
         switch mutation.planMutation(resolve: { byID[$0] }) {
         case .success(let planMutation):
             do {
+                // The deadline and time blocks go along, on the same receipt.
+                let consequences = try await moveTasks?.consequences(of: [planMutation]) ?? []
                 let receipt = try await mutationRepository.prepare(
-                    planMutation,
+                    consequences.isEmpty ? planMutation : .batch([planMutation] + consequences),
                     source: "inbox.triage",
                     summary: mutation.summary
                 )
@@ -92,6 +97,7 @@ final class InboxStore {
                 lastReceipt = receipt
                 commitUndoState = nil
                 mergeUndoState = nil
+                moveUndoState = nil
                 lastSummary = mutation.summary
                 await load()
             } catch {
@@ -108,7 +114,33 @@ final class InboxStore {
         }
     }
 
+    /// The Move sheet already saved this; the Inbox shows it and owns its Undo.
+    func adoptMove(_ result: MoveResult) async {
+        guard result.receiptID != nil, let text = result.receiptText else { return }
+        moveUndoState = result
+        commitUndoState = nil
+        mergeUndoState = nil
+        lastReceipt = nil
+        mutationError = nil
+        lastSummary = text
+        await load()
+    }
+
     func undoLast() async {
+        if let moveUndoState, let moveTasks {
+            isMutating = true
+            mutationError = nil
+            defer { isMutating = false }
+            do {
+                try await moveTasks.undo(moveUndoState)
+                self.moveUndoState = nil
+                lastSummary = nil
+                await load()
+            } catch {
+                mutationError = String(localized: "Couldn’t undo. Try again.")
+            }
+            return
+        }
         if let mergeUndoState, let commitCoordinator {
             isMutating = true
             mutationError = nil
@@ -219,6 +251,7 @@ final class InboxStore {
     private func recordFiling(_ mutation: InboxTriageMutation, of capture: PendingCapture, summary: String) {
         commitUndoState = CommitUndoState(mutation: mutation, capture: capture)
         mergeUndoState = nil
+        moveUndoState = nil
         lastReceipt = nil
         lastSummary = summary
     }
@@ -270,6 +303,7 @@ final class InboxStore {
             mergeUndoState = try await commitCoordinator.merge(request, with: duplicate.origin)
             mergePlanningUndo = planningBefore
             commitUndoState = nil
+            moveUndoState = nil
             lastReceipt = nil
             lastSummary = String(localized: "Merged")
             await load()
@@ -360,7 +394,9 @@ final class InboxStore {
             among: items.filter { $0.id != item.id }
         )
     }
+}
 
+extension InboxStore {
     /// Removes an unreviewed capture from the App Group queue.
     ///
     /// Returns the capture it removed so the caller can offer Undo. Nothing

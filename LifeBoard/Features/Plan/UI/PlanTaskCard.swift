@@ -9,24 +9,16 @@ import UIKit
 struct PlanTaskCard: View {
     let store: PlanStore
     let task: PlanningTaskSummary
-    let planned: Bool
     let lens: PlanLens
     @Binding var selectedTaskIDs: Set<UUID>
     @Binding var pendingBacklogDeletionTaskIDs: Set<UUID>
     @Binding var showsBacklogDeletionConfirmation: Bool
     @Binding var pendingFocusSetup: FocusSetupContext?
     let onOpenTask: (UUID) -> Void
-
-    private var metadataLine: String {
-        var values: [String] = [task.estimatedDuration.map(PlanSectionCopy.duration) ?? "No estimate"]
-        if let due = task.dueDate { values.append("Due \(due.formatted(date: .abbreviated, time: .omitted))") }
-        if task.metadata.availability != .actionable { values.append(task.metadata.availability.displayName) }
-        if !task.dependenciesReady { values.append("Waiting on another task") }
-        return values.joined(separator: " · ")
-    }
+    @Environment(\.homeStartFocus) private var startFocusNow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
             if V2FeatureFlags.lifeBoardDailyLoopV1Enabled {
                 // `tasks` comes from `fetchOpenPlanningTasks()`, so a row on
@@ -66,11 +58,20 @@ struct PlanTaskCard: View {
                                 .background(Color(SemanticColorTokens.foundationApricotAccent).opacity(0.22), in: Capsule())
                         }
                     }
-                    Text(metadataLine)
-                        .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    if let fact = PlanTaskFact.text(for: task, namesToday: lens == .backlog) {
+                        Text(fact)
+                            .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    }
                 }
+                // The row's full height: a tap just above or below the words
+                // landed on nothing.
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
+                // On the label, not the row: around the row, their presses
+                // competed with this button for every tap.
+                .draggable(task.id.uuidString)
+                .contextMenu { taskActions }
             }
             .buttonStyle(.plain)
             .hoverEffect(.highlight)
@@ -88,75 +89,45 @@ struct PlanTaskCard: View {
             }
             if let suggestion = store.calibrationSuggestions[task.id] {
                 PlanCalibrationSuggestionRow(store: store, suggestion: suggestion)
+                    .padding(.bottom, 12)
             }
         }
         // An open row, not a card. DESIGN.md reserves cards for one decision,
         // one summary, or one independently movable widget; a task row is none
         // of those, and a ten-task day rendered as ten raised cards leaves no
         // canvas at all — the exact "card wall" the redesign calls out.
-        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // `.foundationClayCard()` used to supply both the hit region and the
-        // full-width frame that `.draggable` and the day canvas's drop targets
-        // depend on. Without a surface behind it, the row has to say so itself
-        // or dragging only starts from the glyphs.
-        .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Color(SemanticColorTokens.foundationHairline))
                 .frame(height: 1)
         }
-        .draggable(task.id.uuidString)
         // Pairs with the `lifeBoardZoomDestination` already on the canonical task
         // route, so opening a task grows out of the card you tapped rather than
         // sliding in from the edge as an unrelated screen.
         .lifeBoardTransitionSource("route.task.\(task.id.uuidString)")
-        // The "…" menu's actions on right-click and long-press too: on a Mac or
-        // an iPad with a trackpad, a secondary click on the row did nothing.
-        .contextMenu { taskActions }
-    }
-
-    private var tomorrow: PlanningDay {
-        let calendar = Calendar.current
-        let start = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
-        return PlanningDay(date: start)
-    }
-
-    private var isPlannedForTomorrow: Bool {
-        task.metadata.planningDay == tomorrow
     }
 
     @ViewBuilder
     private var taskActions: some View {
+        if let startFocusNow {
+            Button("Start focus", systemImage: "timer") {
+                Task { _ = await startFocusNow.start(task.id, PlanQuickFocus.hint(for: task)) }
+            }
+        }
         if lens == .backlog {
             Button(selectedTaskIDs.contains(task.id) ? "Deselect" : "Select", systemImage: selectedTaskIDs.contains(task.id) ? "checkmark.circle.fill" : "circle") {
                 if selectedTaskIDs.contains(task.id) { selectedTaskIDs.remove(task.id) }
                 else { selectedTaskIDs.insert(task.id) }
             }
         }
-        Button(planned ? "Remove from day" : "Plan for this day", systemImage: "calendar") {
-            Task { await store.updateTask(task, planningDay: planned ? nil : store.selectedDay) }
-        }
-        // Reschedule to tomorrow in two taps: the menu, then this.
-        if isPlannedForTomorrow == false {
-            Button(DecisionDestination.tomorrow.title, systemImage: DecisionDestination.tomorrow.systemImage) {
-                Task {
-                    await store.updateTask(task, planningDay: tomorrow)
-                }
-            }
-        }
+        PlanMoveButton(taskIDs: [task.id])
         Button(task.metadata.commitmentLevel == .mustDo ? "Make standard" : "Mark must do", systemImage: "exclamationmark.circle") {
             Task { await store.updateTask(task, preserveDay: true, commitment: task.metadata.commitmentLevel == .mustDo ? .standard : .mustDo) }
         }
-        Button("Waiting", systemImage: "hourglass") { Task { await store.updateTask(task, preserveDay: true, availability: .waiting) } }
-        Button("Paused", systemImage: "pause.circle") { Task { await store.updateTask(task, preserveDay: true, availability: .paused) } }
         if task.metadata.unscheduledDisposition == .archived {
             Button("Restore to inbox", systemImage: "tray.and.arrow.up") {
                 Task { await store.bulkUpdate([task.id], disposition: .inbox) }
-            }
-        } else {
-            Button("Archive", systemImage: "archivebox") {
-                Task { await store.bulkUpdate([task.id], disposition: .archived) }
             }
         }
         if lens == .backlog {
@@ -166,17 +137,53 @@ struct PlanTaskCard: View {
                 showsBacklogDeletionConfirmation = true
             }
         }
-        Button("Start focus", systemImage: "timer") {
+        Button("Focus options…", systemImage: "slider.horizontal.3") {
             Haptic.settle.play()
-            pendingFocusSetup = .init(
-                taskID: task.id,
-                timeBlockID: nil,
-                title: task.title,
-                suggestedDuration: task.estimatedDuration ?? 25 * 60,
-                subtaskID: nil
-            )
+            pendingFocusSetup = PlanQuickFocus.setup(for: task)
         }
     }
 }
 
-// MARK: - Week lens
+/// The fact under a task's title in Plan: `RowFact`, plus the two things only
+/// Plan's lists have to say. At most two facts.
+enum PlanTaskFact {
+    /// - Parameter namesToday: true where the list mixes days (Backlog), so work
+    ///   planned for today says so. `RowFact` leaves it out for today's lists.
+    static func text(
+        for task: PlanningTaskSummary,
+        namesToday: Bool,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String? {
+        var facts = RowFact.text(for: task, now: now, calendar: calendar)?
+            .components(separatedBy: RowFact.separator) ?? []
+        if namesToday, isUntimedToday(task, now: now, calendar: calendar) {
+            facts.insert(String(localized: "Today"), at: 0)
+        } else if namesToday, isOnlyDueToday(task, calendar: calendar, now: now) {
+            facts.append(String(localized: "due today"))
+        }
+        // Why it cannot start yet outranks how long it takes.
+        if let reason = holdReason(task) { facts.insert(reason, at: 0) }
+        return facts.isEmpty ? nil : facts.prefix(2).joined(separator: RowFact.separator)
+    }
+
+    private static func holdReason(_ task: PlanningTaskSummary) -> String? {
+        if task.dependenciesReady == false { return String(localized: "Waiting on another task") }
+        return task.metadata.availability == .actionable ? nil : task.metadata.availability.displayName
+    }
+
+    /// No day of its own and a date-only deadline of today. `RowFact` adds a
+    /// deadline that has a time.
+    private static func isOnlyDueToday(_ task: PlanningTaskSummary, calendar: Calendar, now: Date) -> Bool {
+        PlanDayProjectionInputs.effectivePlanningDay(for: task, calendar: calendar) == nil
+            && task.dueDate == calendar.startOfDay(for: now)
+    }
+
+    private static func isUntimedToday(_ task: PlanningTaskSummary, now: Date, calendar: Calendar) -> Bool {
+        guard let day = PlanDayProjectionInputs.effectivePlanningDay(for: task, calendar: calendar)?
+            .startDate(calendar: calendar), calendar.isDate(day, inSameDayAs: now) else { return false }
+        guard let start = task.scheduledStartAt, calendar.isDate(start, inSameDayAs: now) else { return true }
+        // Stored with only a due day: the start is that same midnight.
+        return start == task.dueDate && start == calendar.startOfDay(for: start)
+    }
+}
