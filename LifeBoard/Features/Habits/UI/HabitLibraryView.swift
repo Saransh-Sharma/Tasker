@@ -25,7 +25,8 @@ struct HabitLibraryView: View {
     @Environment(\.habitViewModelFactory) private var habitViewModelFactory
     enum PresentationStyle { case modal, pushed }
 
-    @ObservedObject var viewModel: HabitLibraryViewModel
+    /// Owned: a route rebuilds this screen on every redraw above it.
+    @StateObject var viewModel: HabitLibraryViewModel
     let presentationStyle: PresentationStyle
     @State private var selectedRow: HabitLibraryRow?
     @State private var selectedFilter: HabitLibraryFilter = .active
@@ -39,8 +40,11 @@ struct HabitLibraryView: View {
     private var spacing: SemanticSpacingTokens { tokens.spacing }
     private var corner: CornerTokens { tokens.corner }
 
-    init(viewModel: HabitLibraryViewModel, presentationStyle: PresentationStyle = .modal) {
-        self.viewModel = viewModel
+    init(
+        viewModel: @autoclosure @escaping () -> HabitLibraryViewModel,
+        presentationStyle: PresentationStyle = .modal
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel())
         self.presentationStyle = presentationStyle
     }
 

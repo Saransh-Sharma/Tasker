@@ -461,7 +461,8 @@ struct HabitBoardScreen: View {
     @Environment(\.habitViewModelFactory) private var habitViewModelFactory
     enum PresentationStyle { case modal, pushed }
 
-    @ObservedObject var viewModel: HabitBoardViewModel
+    /// Owned: a route rebuilds this screen on every redraw above it.
+    @StateObject var viewModel: HabitBoardViewModel
     let presentationStyle: PresentationStyle
     let onManageHabits: () -> Void
     @State private var selectedHabitRow: HabitLibraryRow?
@@ -485,11 +486,10 @@ struct HabitBoardScreen: View {
     }
 
     init(
-        viewModel: HabitBoardViewModel,
-        presentationStyle: PresentationStyle = .modal,
+        viewModel: @autoclosure @escaping () -> HabitBoardViewModel, presentationStyle: PresentationStyle = .modal,
         onManageHabits: @escaping () -> Void
     ) {
-        self.viewModel = viewModel
+        _viewModel = StateObject(wrappedValue: viewModel())
         self.presentationStyle = presentationStyle
         self.onManageHabits = onManageHabits
     }

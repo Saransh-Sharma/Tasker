@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import LifeBoard
 
@@ -162,6 +163,33 @@ final class HabitBoardViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.errorMessage)
     }
 
+    /// The route builds the screen inline, so every redraw of the stack above it
+    /// offers a new view model. Taking one leaves a board that never loads.
+    func testBoardKeepsItsHabitsWhenItsParentRedraws() {
+        let repository = HabitBoardReadRepositoryStub()
+        repository.libraryRows = [makeLibraryRow(habitID: UUID(), title: "Hydrate", isPaused: false)]
+        let parent = RedrawingParentState()
+        parent.make = {
+            HabitBoardViewModel(
+                getHabitLibraryUseCase: GetHabitLibraryUseCase(readRepository: repository),
+                getHabitHistoryUseCase: GetHabitHistoryUseCase(readRepository: repository)
+            )
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = UIHostingController(rootView: RedrawingParent(state: parent))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        waitUntil(timeout: 5) { parent.made.last?.boardRows.isEmpty == false }
+
+        for tick in 1...3 {
+            parent.tick = tick
+            waitUntil(timeout: 5) { parent.drawnTick == tick }
+        }
+
+        XCTAssertEqual(parent.made.count, 1, "A redraw replaced the loaded board")
+        XCTAssertEqual(parent.made.last?.boardRows.map(\.title), ["Hydrate"])
+    }
+
     private func makeViewModel(endingOn: Date = Date()) -> HabitBoardViewModel {
         let repository = HabitBoardReadRepositoryStub()
         return HabitBoardViewModel(
@@ -237,6 +265,36 @@ final class HabitBoardViewModelTests: XCTestCase {
             expectation.fulfill()
         }
         wait(for: [expectation], timeout: timeout)
+    }
+}
+
+@MainActor
+private final class RedrawingParentState: ObservableObject {
+    @Published var tick = 0
+    var drawnTick = 0
+    var made: [HabitBoardViewModel] = []
+    var make: () -> HabitBoardViewModel = { fatalError("Set before drawing") }
+
+    func next() -> HabitBoardViewModel {
+        let viewModel = make()
+        made.append(viewModel)
+        return viewModel
+    }
+
+    func draw() -> Int {
+        drawnTick = tick
+        return tick
+    }
+}
+
+private struct RedrawingParent: View {
+    @ObservedObject var state: RedrawingParentState
+
+    var body: some View {
+        VStack {
+            Text(verbatim: "\(state.draw())")
+            HabitBoardScreen(viewModel: state.next(), presentationStyle: .pushed, onManageHabits: {})
+        }
     }
 }
 
