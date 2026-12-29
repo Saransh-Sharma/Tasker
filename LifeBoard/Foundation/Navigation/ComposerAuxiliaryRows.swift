@@ -70,8 +70,8 @@ struct ComposerInterpretationRow: View {
     let interpretation: ComposerInterpretation
     let onAccept: () -> Void
     let edits: CaptureEdits
+    @Binding var picker: ComposerPickerFocus
     let onClear: (ComposerChipItem) -> Void
-    let onPick: (CaptureValueChange) -> Void
     let onDismiss: () -> Void
 
     var body: some View {
@@ -111,8 +111,8 @@ struct ComposerInterpretationRow: View {
                     ComposerInterpretationChips(
                         interpretation: interpretation,
                         edits: edits,
-                        onClear: onClear,
-                        onPick: onPick
+                        picker: $picker,
+                        onClear: onClear
                     )
                     .padding(.bottom, 8)
                 }
@@ -295,7 +295,7 @@ enum CaptureHighlightMapper {
 
     static func kind(for kind: CaptureTokenPiece.Kind) -> CaptureHighlight.Kind {
         switch kind {
-        case .date: .date
+        case .date, .deadline: .date
         case .time, .reminder: .time
         case .duration: .duration
         case .repeatPattern: .repeatPattern

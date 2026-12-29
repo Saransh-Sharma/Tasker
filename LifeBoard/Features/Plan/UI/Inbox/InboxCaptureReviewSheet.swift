@@ -182,19 +182,20 @@ struct InboxCaptureReviewSheet: View {
             Toggle("Include date", isOn: Binding(
                 get: { draft.reviewedDate != nil },
                 set: { includesDate in
-                    draft.reviewedDate = includesDate ? (draft.reviewedDate ?? item.capturedAt) : nil
-                    if includesDate == false { draft.isAllDay = false }
+                    if includesDate {
+                        draft.reviewedDate = draft.reviewedDate ?? item.capturedAt
+                    } else {
+                        (draft.plannedDate, draft.dueDate, draft.isAllDay) = (nil, nil, false)
+                    }
                 }
             ))
             if draft.reviewedDate != nil {
-                DatePicker(
-                    draft.dueDate == nil ? "Date" : "Due",
-                    selection: Binding(
-                        get: { draft.reviewedDate ?? item.capturedAt },
-                        set: { draft.reviewedDate = $0 }
-                    ),
-                    displayedComponents: draft.isAllDay ? .date : [.date, .hourAndMinute]
-                )
+                if let planned = draft.plannedDate {
+                    datePicker("Date", selection: planned, isDayOnly: draft.isAllDay) { draft.plannedDate = $0 }
+                }
+                if let due = draft.dueDate {
+                    datePicker("Due", selection: due, isDayOnly: isDueDayOnly(due)) { draft.dueDate = $0 }
+                }
                 Toggle("All day", isOn: $draft.isAllDay)
             }
 
@@ -241,6 +242,25 @@ struct InboxCaptureReviewSheet: View {
         }
     }
 
+    private func datePicker(
+        _ title: LocalizedStringKey,
+        selection: Date,
+        isDayOnly: Bool,
+        onChange: @escaping (Date) -> Void
+    ) -> some View {
+        DatePicker(
+            title,
+            selection: Binding(get: { selection }, set: onChange),
+            displayedComponents: isDayOnly ? .date : [.date, .hourAndMinute]
+        )
+    }
+
+    /// "All day" describes the planned day; beside one, a deadline at midnight
+    /// is a day without a time.
+    private func isDueDayOnly(_ due: Date) -> Bool {
+        draft.plannedDate == nil ? draft.isAllDay : Calendar.current.startOfDay(for: due) == due
+    }
+
     @ViewBuilder
     private var duplicateSection: some View {
         Section("Possible duplicate") {
@@ -262,8 +282,12 @@ struct InboxCaptureReviewSheet: View {
             if let destination = mergeDestination, let selectedDuplicate {
                 comparisonRow(
                     "Date",
-                    existing: Self.dateDescription(destination.dueDate ?? destination.plannedDate, isAllDay: destination.isAllDay),
-                    reviewed: Self.dateDescription(draft.reviewedDate, isAllDay: draft.isAllDay)
+                    existing: InboxDateFacts(
+                        planned: destination.plannedDate, due: destination.dueDate, isAllDay: destination.isAllDay
+                    ).text ?? String(localized: "Not set"),
+                    reviewed: InboxDateFacts(
+                        planned: draft.plannedDate, due: draft.dueDate, isAllDay: draft.isAllDay
+                    ).text ?? String(localized: "Not set")
                 )
                 comparisonRow(
                     "Project",
@@ -363,11 +387,6 @@ struct InboxCaptureReviewSheet: View {
                 day: Calendar.current.component(.day, from: Date())
             )))
         ]
-    }
-
-    private static func dateDescription(_ date: Date?, isAllDay: Bool) -> String {
-        guard let date else { return "Not set" }
-        return date.formatted(date: .abbreviated, time: isAllDay ? .omitted : .shortened)
     }
 }
 

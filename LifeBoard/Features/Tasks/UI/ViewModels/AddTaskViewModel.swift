@@ -297,6 +297,7 @@ public final class AddTaskViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var suggestionTask: Task<Void, Never>?
     private var suggestionRequestToken = UUID()
+    private var askedSuggestionTitle: String?
     private var pendingPrefillTemplate: AddTaskPrefillTemplate?
     /// Capture tokens that name a project or tags, held until those lists load.
     private var pendingCaptureProjectName: String?
@@ -461,6 +462,7 @@ public final class AddTaskViewModel: ObservableObject {
         pendingCaptureProjectName = projectName.isEmpty ? nil : projectName
         pendingCaptureTagNames = parsed.tags
         resolvePendingCaptureSelections()
+        applyCaptureDeadline(parsed)
     }
 
     /// What the title field would mean if saved now ("Call mom tomorrow 3pm
@@ -484,7 +486,7 @@ public final class AddTaskViewModel: ObservableObject {
         let raw = taskName
         let schedule = (hasExplicitSchedule, scheduledStartAt, plannedDate)
         applyCaptureSeed(parsed, rawText: raw, calendar: calendar)
-        if parsed.dueDate == nil, parsed.repeatPattern == nil || schedule.2 != nil {
+        if parsed.plannedDay == nil, parsed.repeatPattern == nil || schedule.2 != nil {
             hasExplicitSchedule = schedule.0
             scheduledStartAt = schedule.1
             plannedDate = schedule.2
@@ -1053,17 +1055,26 @@ extension AddTaskViewModel {
         }
     }
 
-    /// Executes requestAISuggestionIfNeeded.
+    /// Asks Eva about the title. The only path that may send it: typing gets a
+    /// suggestion worked out on this device and nothing leaves the phone.
     @MainActor
-    private func requestAISuggestionIfNeeded(for taskName: String) {
+    func askForSuggestion() {
+        requestAISuggestionIfNeeded(for: taskName, asksEva: true)
+    }
+
+    @MainActor
+    private func requestAISuggestionIfNeeded(for taskName: String, asksEva: Bool = false) {
         guard V2FeatureFlags.assistantCopilotEnabled, let aiSuggestionService else {
             aiSuggestion = nil
             isGeneratingSuggestion = false
             aiSuggestionIsRefined = false
             return
         }
-        suggestionTask?.cancel()
         let normalized = taskName.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The typing debounce can land after a request for the same title.
+        guard asksEva || normalized != askedSuggestionTitle else { return }
+        askedSuggestionTitle = asksEva ? normalized : nil
+        suggestionTask?.cancel()
         guard normalized.count > 5 else {
             if aiSuggestion != nil {
                 logWarning(
@@ -1100,17 +1111,9 @@ extension AddTaskViewModel {
             )
         }
 
-        guard isAISuggestionRefinementReady() else {
+        guard asksEva, isAISuggestionRefinementReady() else {
             isGeneratingSuggestion = false
             aiSuggestionIsRefined = false
-            logWarning(
-                event: "assistant_refine_deferred",
-                message: "Add-task suggestion refine skipped until AI runtime is warm",
-                fields: [
-                    "surface": "add_task",
-                    "reason": "runtime_not_ready"
-                ]
-            )
             return
         }
 

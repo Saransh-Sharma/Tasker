@@ -239,7 +239,8 @@ final class TaskCaptureParserTests: XCTestCase {
     func testDailyAndWeekdaysAndBiweekly() {
         XCTAssertEqual(parse("vitamins daily").repeatPattern, .daily)
         XCTAssertEqual(parse("standup weekdays").repeatPattern, .weekdays)
-        XCTAssertEqual(parse("payroll every 2 weeks").repeatPattern, .biweekly(.allDays))
+        // Names its day, so the chip no longer lists all seven.
+        XCTAssertEqual(parse("payroll every 2 weeks").repeatPattern, .biweekly(.wednesday))
     }
 
     /// An interval with no representable pattern is left alone rather than

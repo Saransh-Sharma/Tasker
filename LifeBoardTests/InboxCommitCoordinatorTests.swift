@@ -1064,6 +1064,22 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         XCTAssertNil(request.dueDate)
     }
 
+    /// "By" and "due" set the deadline; the planned day beside it is kept.
+    func testReviewedRequestKeepsAPlanAndADeadline() {
+        let both = TaskCaptureParser.parse("draft report today by tomorrow")
+        let request = InboxCaptureCommitRequest.reviewed(captureID: UUID(), parsed: both, fallbackTitle: "raw")
+        XCTAssertEqual(request.title, "draft report")
+        XCTAssertNotNil(request.plannedDate)
+        XCTAssertEqual(request.plannedDate, both.plannedDay)
+        XCTAssertEqual(request.dueDate, both.deadline)
+        XCTAssertNotEqual(request.plannedDate, request.dueDate)
+
+        let due = TaskCaptureParser.parse("draft report by tomorrow")
+        let deadlineOnly = InboxCaptureCommitRequest.reviewed(captureID: UUID(), parsed: due, fallbackTitle: "raw")
+        XCTAssertNil(deadlineOnly.plannedDate)
+        XCTAssertEqual(deadlineOnly.dueDate, due.deadline)
+    }
+
     func testReviewedRequestFallsBackWhenTheParsedTitleIsEmpty() {
         let parsed = ParsedCapture(cleanTitle: "   ", dueDate: nil, isAllDay: false, matchedText: nil)
         let request = InboxCaptureCommitRequest.reviewed(

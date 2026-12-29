@@ -14,7 +14,7 @@ enum ComposerChipItem: Identifiable, Equatable {
     var id: String {
         switch self {
         case .value(let field, _), .unset(let field): field.rawValue
-        case .gap(let gap): gap.field.rawValue
+        case .gap(let gap): gap.id
         case .word(let chip): "word.\(chip.label)"
         }
     }
@@ -49,7 +49,7 @@ extension ComposerInterpretation {
     var taskText: String? { taskDraft?.text }
 }
 
-/// Every chip, on as many lines as it takes, and the open chip’s picker below.
+/// Every chip, on as many lines as it takes.
 /// At accessibility sizes one label can fill the row, so each chip gets its own
 /// line and may wrap.
 ///
@@ -58,36 +58,24 @@ extension ComposerInterpretation {
 struct ComposerInterpretationChips: View {
     let interpretation: ComposerInterpretation
     let edits: CaptureEdits
+    /// The picker sits elsewhere: under the field in the composer.
+    @Binding var picker: ComposerPickerFocus
     let onClear: (ComposerChipItem) -> Void
-    let onPick: (CaptureValueChange) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The words behind each changed chip; a chip’s `id` is new every time.
     @State private var changedWords: Set<[String]> = []
-    @State private var openField: CaptureValueField?
-    /// The chip the person just set. Its new value is not news to them.
-    @State private var editedField: CaptureValueField?
 
     var body: some View {
         let items = ComposerChipItem.items(for: interpretation, edits: edits)
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(OptionFlow(spacing: 8))
-        VStack(alignment: .leading, spacing: 8) {
-            layout {
-                ForEach(items) { chip(for: $0) }
-            }
-            if let openField, let parsed = interpretation.taskCapture, items.contains(where: { $0.field == openField }) {
-                ComposerValuePicker(field: openField, parsed: parsed) { change, isFinished in
-                    editedField = openField
-                    if isFinished { self.openField = nil }
-                    onPick(change)
-                }
-                .id(openField)
-                .transition(.opacity)
-            }
+        layout {
+            ForEach(items) { chip(for: $0) }
         }
         .lifeBoardMotion(.localState, value: changedWords)
-        .lifeBoardMotion(.cardReflow, value: openField)
+        // Typing takes the chips away for a moment; the picker goes with them.
+        .onDisappear { picker = ComposerPickerFocus() }
         .onChange(of: interpretation.chips) { old, new in announceChanges(from: old, to: new) }
         .task(id: changedWords) {
             guard changedWords.isEmpty == false else { return }
@@ -119,7 +107,7 @@ struct ComposerInterpretationChips: View {
                 onEdit: { toggle(gap.field) },
                 onClear: { clear(item) }
             )
-            .accessibilityIdentifier("lifeThread.interpretation.gap.\(gap.field.rawValue)")
+            .accessibilityIdentifier("lifeThread.interpretation.gap.\(gap.id)")
         case .word(let chip):
             ComposerWordChip(chip: chip) {
                 Haptic.pick.play()
@@ -129,18 +117,17 @@ struct ComposerInterpretationChips: View {
     }
 
     private func toggle(_ field: CaptureValueField) {
-        openField = openField == field ? nil : field
+        picker.open = picker.open == field ? nil : field
     }
 
     private func clear(_ item: ComposerChipItem) {
-        editedField = nil
-        openField = nil
+        picker = ComposerPickerFocus()
         onClear(item)
     }
 
     private func announceChanges(from old: [InterpretationChip], to new: [InterpretationChip]) {
         let changed = InterpretationChip.changed(from: old, to: new)
-            .filter { $0.valueField == nil || $0.valueField != editedField }
+            .filter { $0.valueField == nil || $0.valueField != picker.edited }
         guard changed.isEmpty == false else { return }
         changedWords = Set(changed.map(\.sourceTexts))
         // High priority: focus moves off the removed chip at the same time.
@@ -204,6 +191,7 @@ extension CaptureGap {
         switch self {
         case .repeatPattern: String(localized: "Repeat not set")
         case .reminder: String(localized: "Reminder not set")
+        case .repeatEnd: String(localized: "No end date")
         }
     }
 }

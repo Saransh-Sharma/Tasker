@@ -7,7 +7,7 @@ import Foundation
 public struct CaptureDismissal: Codable, Hashable, Sendable {
     /// One chip's worth of meaning: a date and its time are dismissed together.
     public enum Field: String, Codable, Hashable, Sendable {
-        case when, duration, repeatPattern, priority, project, tag, context, reminder
+        case when, duration, repeatPattern, priority, project, tag, context, reminder, deadline
 
         init(_ kind: CaptureTokenPiece.Kind) {
             switch kind {
@@ -19,6 +19,16 @@ public struct CaptureDismissal: Codable, Hashable, Sendable {
             case .tag: self = .tag
             case .context: self = .context
             case .reminder: self = .reminder
+            case .deadline: self = .deadline
+            }
+        }
+
+        init(_ field: CaptureValueField) {
+            switch field {
+            case .when: self = .when
+            case .reminder: self = .reminder
+            case .duration: self = .duration
+            case .repeatPattern: self = .repeatPattern
             }
         }
     }
@@ -34,8 +44,10 @@ public struct CaptureDismissal: Codable, Hashable, Sendable {
         now: Date = Date(),
         calendar: Calendar = .current
     ) {
+        // "3-4pm" is both a time and a length; the chip says which one it is.
+        let shown = chip.valueField.map { Field($0) }
         let claimed = TaskCaptureParser.pieces(text, now: now, calendar: calendar)
-            .filter { chip.sourceTexts.contains($0.text) }
+            .filter { chip.sourceTexts.contains($0.text) && (shown == nil || Field($0.kind) == shown) }
         guard let first = claimed.first else { return nil }
         field = Field(first.kind)
         words = claimed.map { Self.normalized($0.text) }

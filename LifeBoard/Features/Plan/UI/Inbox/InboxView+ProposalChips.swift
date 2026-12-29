@@ -1,5 +1,33 @@
 import SwiftUI
 
+/// The day to do a capture and the day it is due, in the composer's chip words.
+/// Both show whenever both will be saved.
+struct InboxDateFacts: Equatable {
+    let planned: String?
+    let due: String?
+
+    /// `isAllDay` describes the planned day, or the deadline when it is alone.
+    init(planned: Date?, due: Date?, isAllDay: Bool, now: Date = Date(), calendar: Calendar = .current) {
+        self.planned = planned.map {
+            InterpretationChip.whenLabel($0, isAllDay: isAllDay, now: now, calendar: calendar)
+        }
+        self.due = due.map { due in
+            let isDayOnly = calendar.startOfDay(for: due) == due || (planned == nil && isAllDay)
+            return InterpretationChip.deadlineLabel(due, isAllDay: isDayOnly, now: now, calendar: calendar)
+        }
+    }
+
+    init(_ parsed: ParsedCapture, now: Date = Date(), calendar: Calendar = .current) {
+        self.init(planned: parsed.plannedDay, due: parsed.deadline, isAllDay: parsed.isAllDay, now: now, calendar: calendar)
+    }
+
+    /// "Tomorrow · Due Fri", or nil without a date.
+    var text: String? {
+        let facts = [planned, due].compactMap { $0 }
+        return facts.isEmpty ? nil : facts.joined(separator: RowFact.separator)
+    }
+}
+
 extension InboxView {
     /// The title as it would be filed: the parser strips the date phrase, so
     /// showing the raw text next to a date chip would misrepresent what filing
@@ -19,16 +47,11 @@ extension InboxView {
         // A single HStack of up to six chips truncates at accessibility text
         // sizes, and DESIGN.md's rule is to stack metadata before truncating
         // content that carries meaning.
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                if let due = parsed.dueDate {
-                    chip(
-                        parsed.isAllDay
-                            ? due.formatted(date: .abbreviated, time: .omitted)
-                            : due.formatted(date: .abbreviated, time: .shortened),
-                        symbol: "calendar"
-                    )
-                }
+        let dates = InboxDateFacts(parsed)
+        return VStack(alignment: .leading, spacing: 4) {
+            OptionFlow(spacing: 8) {
+                if let planned = dates.planned { chip(planned, symbol: "calendar") }
+                if let due = dates.due { chip(due, symbol: "calendar.badge.exclamationmark") }
                 if let duration = parsed.duration {
                     chip(Self.durationLabel(duration), symbol: "timer")
                 }
@@ -71,9 +94,9 @@ extension InboxView {
     /// most: none of it has been applied yet.
     private static func proposalAccessibilityLabel(_ parsed: ParsedCapture) -> String {
         var parts: [String] = []
-        if let due = parsed.dueDate {
-            parts.append("date \(due.formatted(date: .abbreviated, time: parsed.isAllDay ? .omitted : .shortened))")
-        }
+        let dates = InboxDateFacts(parsed)
+        if let planned = dates.planned { parts.append("date \(planned)") }
+        if let due = dates.due { parts.append(due) }
         if let duration = parsed.duration { parts.append("duration \(durationLabel(duration))") }
         if parsed.repeatPattern != nil { parts.append("repeating") }
         if let priority = parsed.priority { parts.append("priority \(priority.displayName)") }

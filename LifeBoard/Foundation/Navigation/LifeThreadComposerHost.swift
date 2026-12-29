@@ -39,6 +39,10 @@ struct LifeThreadComposerHost: View {
     /// Set when the microphone or speech permission is off: the alert offers
     /// Settings, where it can be turned back on, instead of a dead-end OK.
     @State private var dictationDeniedMessage: String?
+    @State var valuePicker = ComposerPickerFocus()
+    @State var batchReview: CaptureBatchReview?
+    /// A list the person chose not to split. Sending it again sends it whole.
+    @State var unsplitText: String?
 
     /// The field goes quiet while a submit is working or dictation owns the text.
     private var composerFieldIsEnabled: Bool {
@@ -133,12 +137,14 @@ extension LifeThreadComposerHost {
                                     Haptic.fail.play()
                                     router.shellReceipt = ShellReceipt(
                                         message: String(localized: "Couldn\u{2019}t undo that. Try again."),
+                                        destination: receipt.destination,
                                         undo: receipt.undo
                                     )
                                 }
                             }
                         }
                     },
+                    destination: receipt.destination,
                     onDismiss: { router.shellReceipt = nil }
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -180,21 +186,25 @@ extension LifeThreadComposerHost {
                 }
             }
 
-            if let interpretation = composer.interpretation, showsInterpretationRow {
-                ComposerInterpretationRow(
-                    interpretation: interpretation,
-                    onAccept: {
-                        // Accepting the row is a send, and sending ends editing.
-                        lifeThreadComposerIsFocused = false
-                        let resolution = interpretation.resolution
-                        composer.dismissInterpretation()
-                        handleLifeThreadResolution(resolution, router: router)
-                    },
-                    edits: composer.captureEdits,
-                    onClear: { composer.clear($0) },
-                    onPick: { composer.choose($0) },
-                    onDismiss: { composer.dismissInterpretation() }
-                )
+            splitOffer
+
+            if let interpretation = composer.interpretation, showsInterpretationRow, pendingLines == nil {
+                ComposerFittingScroll {
+                    ComposerInterpretationRow(
+                        interpretation: interpretation,
+                        onAccept: {
+                            // Accepting the row is a send, and sending ends editing.
+                            lifeThreadComposerIsFocused = false
+                            let resolution = interpretation.resolution
+                            composer.dismissInterpretation()
+                            handleLifeThreadResolution(resolution, router: router)
+                        },
+                        edits: composer.captureEdits,
+                        picker: $valuePicker,
+                        onClear: { composer.clear($0) },
+                        onDismiss: { composer.dismissInterpretation() }
+                    )
+                }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
@@ -479,6 +489,15 @@ extension LifeThreadComposerHost {
             .matchedGeometryEffect(id: "foundation.composer.capsule", in: composerMorph)
             .lifeBoardGlassIdentity(.capture)
             }
+
+            openValuePicker
+        }
+        .sheet(item: $batchReview, onDismiss: { unsplitText = composer.draftText }) { review in
+            CaptureBatchSheet(review: review) { await addBatch($0) }
+        }
+        // Dictated words are read like typed ones once they are in the field.
+        .onChange(of: composer.state) { previous, next in
+            if previous == .dictating, next == .focused { liveResolveComposerIntent(router: router) }
         }
         .animation(MotionProfile.controlMorph.animation(reduceMotion: reduceMotion), value: composer.state)
         .lifeBoardMotion(.controlMorph, value: presentation)

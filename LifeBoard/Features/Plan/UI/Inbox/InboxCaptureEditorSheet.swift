@@ -29,16 +29,31 @@ struct InboxCaptureEditorSheet: View {
     private static func seed(_ viewModel: AddTaskViewModel, with item: InboxItem) -> AddTaskViewModel {
         let parsed = TaskCaptureParser.parse(item.title, now: item.capturedAt)
         viewModel.applyCaptureSeed(parsed, rawText: item.title)
-        // A deadline already gone by would block saving, so that day stays a
+        // A deadline already gone by would block saving, so that day becomes a
         // plan the person can see and move.
-        if let date = parsed.dueDate,
-           date >= Calendar.current.startOfDay(for: Date()),
-           InboxCaptureDayRule.saysDeadline(item.title) {
-            viewModel.setAnytime(on: nil)
-            viewModel.dueDate = date
-            viewModel.taskName = InboxCaptureDayRule.withoutDeadlineWord(viewModel.taskName)
+        if let deadline = parsed.deadline, deadline < Calendar.current.startOfDay(for: Date()) {
+            viewModel.dueDate = nil
+            viewModel.setAnytime(on: parsed.plannedDay ?? deadline)
         }
         return viewModel
+    }
+}
+
+/// What the Inbox says once a capture is filed: "Filed · Tomorrow".
+enum InboxFilingReceipt {
+    static func message(
+        planned: Date?,
+        due: Date?,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String {
+        if let planned {
+            return String(localized: "Filed · \(PlanReceipt.dayName(planned, now: now, calendar: calendar))")
+        }
+        if let due {
+            return String(localized: "Filed · Due \(PlanReceipt.dayName(due, now: now, calendar: calendar))")
+        }
+        return String(localized: "Filed")
     }
 }
 

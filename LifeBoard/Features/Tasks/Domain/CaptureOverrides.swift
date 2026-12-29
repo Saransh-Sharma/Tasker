@@ -39,7 +39,7 @@ enum CaptureRepeatChoice: Hashable, CaseIterable, Sendable {
         case .weekdays: .weekdays
         case .weekly: .weekly(.init(dayOf: day, calendar: calendar))
         // The same rule "every 2 weeks" writes when it is typed.
-        case .everyTwoWeeks: .biweekly(.allDays)
+        case .everyTwoWeeks: .biweekly(.init(dayOf: day, calendar: calendar))
         case .monthly: .monthly(.onDate(calendar.component(.day, from: day)))
         }
     }
@@ -138,6 +138,9 @@ struct CaptureOverrides: Equatable, Sendable {
     func applied(to parsed: ParsedCapture, now: Date = Date(), calendar: Calendar = .current) -> ParsedCapture {
         guard isEmpty == false else { return parsed }
         let when = resolvedWhen(parsed, now: now, calendar: calendar)
+        let picked = repeats?.value.pattern(on: when.date ?? now, calendar: calendar)
+        // A picked rule that can stop on the typed last day does.
+        let ending = parsed.unkeptRepeatEnd.flatMap { picked?.ending(on: $0) }
         var capture = ParsedCapture(
             cleanTitle: parsed.cleanTitle,
             dueDate: when.date,
@@ -147,20 +150,24 @@ struct CaptureOverrides: Equatable, Sendable {
             projectName: parsed.projectName,
             tags: parsed.tags,
             context: parsed.context,
-            repeatPattern: repeats?.value.pattern(on: when.date ?? now, calendar: calendar) ?? parsed.repeatPattern,
+            repeatPattern: ending ?? picked ?? parsed.repeatPattern,
             priority: parsed.priority,
             wantsReminder: reminder.map { $0.value.lead != nil } ?? parsed.wantsReminder
         )
         capture.reminderLead = reminder?.value.lead ?? parsed.reminderLead
         capture.dismissals = parsed.dismissals
+        capture.unkeptRepeatEnd = ending == nil ? parsed.unkeptRepeatEnd : nil
+        capture.deadline = parsed.deadline
+        // A picked day is a plan beside the deadline.
+        capture.isDeadlineOnly = contains(.when) ? nil : parsed.isDeadlineOnly
         return capture
     }
 
     private func resolvedWhen(_ parsed: ParsedCapture, now: Date, calendar: Calendar) -> (date: Date?, isAllDay: Bool) {
         guard day != nil || time != nil else { return (parsed.dueDate, parsed.isAllDay) }
-        let typedTime = parsed.isAllDay ? nil : parsed.dueDate.map { CaptureClockTime($0, calendar: calendar) }
+        let typedTime = parsed.isAllDay ? nil : parsed.plannedDay.map { CaptureClockTime($0, calendar: calendar) }
         let clock = time?.value ?? typedTime
-        guard let base = day?.value ?? parsed.dueDate else {
+        guard let base = day?.value ?? parsed.plannedDay else {
             // A time alone is the next one to come, as when it is typed.
             guard let today = clock?.on(now, calendar: calendar) else { return (nil, false) }
             return (today > now ? today : calendar.date(byAdding: .day, value: 1, to: today), false)

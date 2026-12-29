@@ -1653,14 +1653,14 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
             pieces.filter { kinds.contains($0.kind) }.map(\.text)
         }
         var chips: [InterpretationChip] = []
-        if let date = parsed.dueDate {
+        if let date = parsed.plannedDay {
             chips.append(.init(
                 label: whenLabel(date, isAllDay: parsed.isAllDay, now: now, calendar: calendar),
                 systemImage: "calendar",
                 sourceTexts: texts(.date, .time)
             ))
         }
-        if let reminder = parsed.reminderDate(now: now, calendar: calendar) { chips.append(.reminder(reminder, texts(.reminder), now, calendar)) }
+        chips += deadlineAndReminder(parsed, deadline: texts(.deadline), reminder: texts(.reminder), now, calendar)
         if let duration = parsed.duration {
             let minutes = max(1, Int((duration / 60).rounded()))
             let label = minutes < 60
@@ -1671,7 +1671,7 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
             chips.append(.init(label: label, systemImage: "timer", sourceTexts: texts(.duration)))
         }
         if let repeatPattern = parsed.repeatPattern {
-            chips.append(.init(label: repeatPattern.displayName, systemImage: "repeat", sourceTexts: texts(.repeatPattern)))
+            chips.append(.init(label: repeatPattern.captureName, systemImage: "repeat", sourceTexts: texts(.repeatPattern)))
         }
         if let priority = parsed.priority {
             chips.append(.init(label: priority.displayName, systemImage: "flag", sourceTexts: texts(.priority)))

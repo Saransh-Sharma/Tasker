@@ -133,7 +133,7 @@ extension TaskCaptureParser {
 /// composer shows each as a chip; removing it clears the value, not the words.
 public struct CaptureTokenPiece: Equatable, Hashable, Sendable {
     public enum Kind: String, Equatable, Hashable, Sendable {
-        case date, time, duration, repeatPattern, priority, project, tag, context, reminder
+        case date, time, duration, repeatPattern, priority, project, tag, context, reminder, deadline
     }
 
     public let kind: Kind

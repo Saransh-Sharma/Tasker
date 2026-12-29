@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The open chip’s choices, inline above the keyboard. Nothing here takes the
-/// keyboard away from the draft.
+/// The open chip’s choices, inline. Nothing here takes the keyboard away from
+/// the draft.
 struct ComposerValuePicker: View {
     let field: CaptureValueField
     let parsed: ParsedCapture
@@ -30,7 +30,7 @@ struct ComposerValuePicker: View {
     }
 
     private var repeatOptions: some View {
-        let day = parsed.dueDate ?? Date()
+        let day = parsed.plannedDay ?? Date()
         return OptionFlow(spacing: 8) {
             ForEach(CaptureRepeatChoice.allCases, id: \.self) { choice in
                 CaptureOptionButton(title: choice.name, isSelected: choice.pattern(on: day) == parsed.repeatPattern) {

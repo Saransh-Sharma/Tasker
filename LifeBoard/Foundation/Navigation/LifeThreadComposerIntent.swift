@@ -26,7 +26,7 @@ extension LifeThreadComposerHost {
         composer.dismissClarification()
         // Don't interpret while recording — the composer text is volatile
         // (live transcript) and the user can't yet act on an interpretation
-        // row. Resolution runs once on stop, via `submitLifeThreadComposer`.
+        // row. Resolution runs once dictation has put its text in the field.
         guard dictationController.isRecording == false else { return }
         let text = composer.draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else {
@@ -140,6 +140,11 @@ extension LifeThreadComposerHost {
     }
 
     func handleLifeThreadResolution(_ resolution: LifeThreadIntentResolution, router: AppRouter) {
+        // Tasks on lines of their own are reviewed as a list, not saved as one.
+        if let lines = pendingLines, resolution.mayBeSeveralTasks {
+            reviewBatch(lines)
+            return
+        }
         switch resolution {
         case .answer(let request):
             if ComposerPlainPhraseChoice.consumeAsk(request.prompt) == false,
@@ -311,6 +316,7 @@ extension LifeThreadComposerHost {
                 title: title,
                 scheduledStartAt: viewModel.scheduledStartAt,
                 dueDate: viewModel.plannedDate,
+                deadline: viewModel.dueDate,
                 repeats: viewModel.repeatPattern,
                 reminderAt: viewModel.hasReminder ? viewModel.reminderTime : nil
             )

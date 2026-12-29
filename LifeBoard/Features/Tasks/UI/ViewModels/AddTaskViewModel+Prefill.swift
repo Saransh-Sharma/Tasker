@@ -322,3 +322,13 @@ extension AddTaskViewModel {
         return String(localized: "Reminder \(when)")
     }
 }
+
+extension AddTaskViewModel {
+    /// Puts "by Friday" in the deadline. A date that is only a deadline is not
+    /// also a day to do the task.
+    func applyCaptureDeadline(_ parsed: ParsedCapture) {
+        guard let deadline = parsed.deadline else { return }
+        if parsed.isDeadlineOnly == true { setAnytime(on: nil) }
+        dueDate = deadline
+    }
+}

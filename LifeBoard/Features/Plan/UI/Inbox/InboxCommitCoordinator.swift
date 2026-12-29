@@ -67,15 +67,12 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
     }
 
     public init(captureID: UUID, parsed: ParsedCapture, fallbackTitle: String) {
-        // `fallbackTitle` is the raw capture, the only place "by" and "due" survive.
-        let isDeadline = parsed.dueDate != nil && InboxCaptureDayRule.saysDeadline(fallbackTitle)
-        let cleanTitle = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        let parsedTitle = isDeadline ? InboxCaptureDayRule.withoutDeadlineWord(cleanTitle) : cleanTitle
+        let parsedTitle = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         self.init(
             captureID: captureID,
             title: parsedTitle.isEmpty ? fallbackTitle : parsedTitle,
-            plannedDate: isDeadline ? nil : parsed.dueDate,
-            dueDate: isDeadline ? parsed.dueDate : nil,
+            plannedDate: parsed.plannedDay,
+            dueDate: parsed.deadline,
             isAllDay: parsed.isAllDay,
             estimatedDuration: parsed.duration,
             repeatPattern: parsed.repeatPattern,

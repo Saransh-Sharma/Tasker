@@ -29,7 +29,7 @@ struct TaskEssentials: View {
         // One chip fills a line at accessibility sizes, so each gets its own.
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(OptionFlow(spacing: 8))
+            : AnyLayout(FullWidthOptionFlow())
         VStack(alignment: .leading, spacing: 12) {
             layout {
                 ValueChip(label: String(localized: "Time"), state: .filled(timeText), systemImage: "clock", onEdit: onEditTime)
@@ -120,7 +120,7 @@ private struct DurationPicker: View {
                 .font(.lifeboard(.callout).weight(.semibold))
                 .foregroundStyle(Color.lifeboard(.textPrimary))
 
-            OptionFlow(spacing: 8) {
+            FullWidthOptionFlow() {
                 ForEach(presets, id: \.minutes) { preset in
                     AddTaskMetadataChip(
                         icon: "timer",
@@ -202,5 +202,24 @@ private struct DurationPicker: View {
 
     private static func durationLabel(_ duration: TimeInterval) -> String {
         LifeBoardDuration.text(minutes: max(1, Int((duration / 60).rounded())))
+    }
+}
+
+/// `OptionFlow`, taking the whole width it is offered.
+///
+/// On its own it is as wide as its widest row. That leaves no slack, so rounding
+/// could wrap the row’s last chip when placed, one line more than was measured,
+/// and the next section was drawn over it.
+private struct FullWidthOptionFlow: Layout {
+    private var flow: OptionFlow { OptionFlow(spacing: 8) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = flow.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
+        guard let width = proposal.width, width.isFinite else { return size }
+        return CGSize(width: max(width, size.width), height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        flow.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
     }
 }

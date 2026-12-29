@@ -46,6 +46,14 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
     public var reminderLead: TimeInterval?
     /// Values the person removed. Their words are still in `cleanTitle`.
     public var dismissals: [CaptureDismissal]?
+    /// The latest day, from "by Friday" or "due Friday".
+    public var deadline: Date?
+    /// True when a deadline is the only date named. `dueDate` then repeats it,
+    /// for readers that know one date; `plannedDay` is nil.
+    public var isDeadlineOnly: Bool?
+    /// From "every monday until Aug 3": a last day the saved rule has nowhere to
+    /// keep. The repeat is set without it, and `CaptureGap` says so.
+    public var unkeptRepeatEnd: Date?
 
     public init(
         cleanTitle: String,
@@ -72,6 +80,9 @@ public struct ParsedCapture: Codable, Equatable, Hashable, Sendable {
         self.priority = priority
         self.wantsReminder = wantsReminder
     }
+
+    /// The day to do it, as opposed to the day it is due.
+    public var plannedDay: Date? { isDeadlineOnly == true ? nil : dueDate }
 
     /// Whether anything at all was recognized. Used to decide whether a review
     /// chip row is worth showing.
@@ -124,13 +135,28 @@ public enum TaskCaptureParser {
         var matchedPieces: [(Range<String.Index>, String)] = []
         let dismissed = CaptureDismissal.active(dismissals, in: raw, now: now, calendar: calendar)
         var keptRanges: [Range<String.Index>] = []
+        // What is still to be read. Quoted words belong to the title, and words
+        // already claimed are hidden from the passes that follow. Hiding keeps
+        // the length, so UTF-16 ranges carry over to `trimmed`.
+        let unquoted = hidingQuotes(in: trimmed)
+        var text = unquoted
 
-        /// Claims a range unless it collides with one already taken. Ordering
-        /// below is therefore precedence: the first pass to claim a substring
-        /// owns it. Dismissed words stay in the title, and no later pass may
-        /// read them: "every monday" must not come back as a Monday due date.
-        func claim(_ range: Range<String.Index>, as kind: CaptureTokenPiece.Kind) -> Bool {
-            guard (removalRanges + keptRanges).contains(where: { $0.overlaps(range) }) == false else { return false }
+        func hideClaimed() {
+            text = masking((removalRanges + keptRanges).map { NSRange($0, in: trimmed) }, in: unquoted, with: claimedMark)
+        }
+
+        /// Leaves the words in the title and keeps later passes off them.
+        func keep(_ range: Range<String.Index>) {
+            if let range = Range(NSRange(range, in: text), in: trimmed) { keptRanges.append(range) }
+        }
+
+        /// Claims a range of `text` unless it collides with one already taken.
+        /// Ordering below is therefore precedence: the first pass to claim a
+        /// substring owns it. Dismissed words stay in the title, and no later
+        /// pass may read them: "every monday" must not come back as a Monday.
+        func claim(_ textRange: Range<String.Index>, as kind: CaptureTokenPiece.Kind) -> Bool {
+            guard let range = Range(NSRange(textRange, in: text), in: trimmed),
+                  (removalRanges + keptRanges).contains(where: { $0.overlaps(range) }) == false else { return false }
             if dismissed.contains(where: { $0.covers(kind, String(trimmed[range])) }) {
                 keptRanges.append(range)
                 return false
@@ -143,54 +169,104 @@ public enum TaskCaptureParser {
 
         // 0) "Remind me to…" asks for an alert; it is not part of the title.
         //    "Remind Sam about Friday" is a task about Sam and stays whole.
-        let wantsReminder = reminderRange(in: trimmed).map { claim($0, as: .reminder) } ?? false
+        let wantsReminder = reminderRange(in: text).map { claim($0, as: .reminder) } ?? false
+        hideClaimed()
 
         // 1) Explicit tokens. First because they are unambiguous punctuation the
         //    user typed deliberately, and because `@place` must be claimed before
         //    anything else can look at an `@`.
-        var tokens = tokenMatches(in: trimmed)
+        var tokens = tokenMatches(in: text)
         tokens.tags = tokens.tags.filter { claim($0.range, as: .tag) }
         tokens.project = tokens.project.flatMap { claim($0.range, as: .project) ? $0 : nil }
         tokens.context = tokens.context.flatMap { claim($0.range, as: .context) ? $0 : nil }
+        hideClaimed()
 
         // 2) Recurrence, before the date pass: "every monday" would otherwise be
         //    consumed by the weekday matcher and become a one-off due date, which
         //    silently turns a repeating commitment into a single task.
-        var recurrenceMatch = everyRecurrenceMatch(in: trimmed).flatMap { claim($0.range, as: .repeatPattern) ? $0 : nil }
+        var repeats: TaskRepeatPattern?
+        var unkeptRepeatEnd: Date?
+        if let match = everyRecurrenceMatch(in: text) {
+            if let end = repeatEnd(in: text, after: match.range, now: now, calendar: calendar) {
+                if let bounded = match.pattern.ending(on: end.day) {
+                    let isRead = claim(match.range, as: .repeatPattern)
+                    repeats = claim(end.range, as: .repeatPattern) && isRead ? bounded : nil
+                } else {
+                    // This rule cannot hold an end. The repeat is set, and the
+                    // end stays in the title, where it can still be read.
+                    if claim(match.range, as: .repeatPattern) { (repeats, unkeptRepeatEnd) = (match.pattern, end.day) }
+                    keep(end.range)
+                }
+            } else if match.needsEnd == false, claim(match.range, as: .repeatPattern) {
+                repeats = match.pattern
+            }
+        }
+        hideClaimed()
 
         // 3) Duration, before the date pass so "for 45 min" cannot be misread by
         //    the "in N units" instant rule. The two are genuinely different
         //    claims: when it is due versus how long it takes.
-        let durationMatch = firstDurationMatch(in: trimmed).flatMap { claim($0.range, as: .duration) ? $0 : nil }
+        let durationMatch = firstDurationMatch(in: text).flatMap { claim($0.range, as: .duration) ? $0 : nil }
 
         // 4) Priority.
-        let priorityMatch = firstPriorityMatch(in: trimmed).flatMap { claim($0.range, as: .priority) ? $0 : nil }
+        let priorityMatch = firstPriorityMatch(in: text).flatMap { claim($0.range, as: .priority) ? $0 : nil }
+        hideClaimed()
 
-        // 5) Date phrase (relative words, weekdays, "in N units", or absolute via NSDataDetector).
-        var dateMatch = firstDateMatch(in: trimmed, now: now, calendar: calendar)
+        // 5) "By Friday" and "due Friday" are the latest day, not the day to do
+        //    it. Before the date pass, which would read "Friday" as a plan.
+        var deadline: (dueDate: Date?, isAllDay: Bool) = (nil, false)
+        if let match = deadlineMatch(in: text, readsTimeAlone: repeats == nil, now: now, calendar: calendar) {
+            let due = resolveDueDate(date: match.date, time: match.time, now: now, calendar: calendar)
+            if due.dueDate != nil, claim(match.range, as: .deadline) { deadline = due }
+        }
+        hideClaimed()
+
+        // 6) "3-4pm" is a start and a length. "Tom" is looked for first, while
+        //    the time after it can still be seen.
+        let shortDay = shortDayMatch(in: text, now: now, calendar: calendar)
+        let shortDayRange = shortDay.map { NSRange($0.range, in: text) }
+        let rangeMatch = timeRangeMatch(in: text)
+        var span: TimeRangeMatch?
+        var spanWords: String?
+        if let rangeMatch, claim(rangeMatch.range, as: .time) {
+            span = rangeMatch
+            spanWords = matchedPieces.last?.1.trimmingCharacters(in: .whitespaces)
+        }
+        hideClaimed()
+        let spanLength = durationMatch == nil ? span?.length : nil
+        let readsSpanLength = spanWords.map { words in dismissed.contains { $0.covers(.duration, words) } == false } ?? false
+
+        // 7) Date phrase (relative words, weekdays, "in N units", or absolute via NSDataDetector).
+        var dateMatch = firstDateMatch(in: text, now: now, calendar: calendar)
+        if dateMatch == nil, let shortDay, let range = shortDayRange.flatMap({ Range($0, in: text) }) {
+            dateMatch = DateMatch(phrase: shortDay.phrase, range: range)
+        }
         if let resolved = dateMatch, claim(resolved.range, as: .date) == false { dateMatch = nil }
+        hideClaimed()
 
-        // 6) Time phrase — only if it doesn't overlap anything already claimed.
-        var timeMatch = firstTimeMatch(in: trimmed)
+        // 8) Time phrase. An instant ("in 2 hours") already has its time.
+        var timeMatch = span == nil && dateMatch?.isInstant != true ? firstTimeMatch(in: text) : nil
         if let resolved = timeMatch, claim(resolved.range, as: .time) == false { timeMatch = nil }
+        hideClaimed()
 
-        // 7) "daily" or "weekly" as the last word. After every other pass, so
+        // 9) "daily" or "weekly" as the last word. After every other pass, so
         //    "vitamins daily 9am" still ends in "daily".
-        if recurrenceMatch == nil {
-            recurrenceMatch = trailingRecurrenceMatch(in: trimmed, ignoring: removalRanges + keptRanges)
-                .flatMap { claim($0.range, as: .repeatPattern) ? $0 : nil }
+        if repeats == nil, let match = trailingRecurrenceMatch(in: text), claim(match.range, as: .repeatPattern) {
+            repeats = match.pattern
         }
 
         // Resolve the final due date from the date/time parts.
+        var clock: (hour: Int, minute: Int)?
+        if let span { clock = (span.hour, span.minute) } else if let timeMatch { clock = (timeMatch.hour, timeMatch.minute) }
         var resolution = resolveDueDate(
             date: dateMatch?.phrase,
-            time: timeMatch.map { ($0.hour, $0.minute) },
+            time: clock,
             now: now,
             calendar: calendar
         )
         // "Every monday 9am" starts on a Monday, not on the next 9:00.
-        if dateMatch == nil, let due = resolution.dueDate, let pattern = recurrenceMatch?.pattern {
-            resolution.dueDate = pattern.firstOccurrence(onOrAfter: due, calendar: calendar)
+        if dateMatch == nil, let due = resolution.dueDate, let repeats {
+            resolution.dueDate = repeats.firstOccurrence(onOrAfter: due, calendar: calendar)
         }
 
         // A date phrase that matched but could not be resolved into an instant
@@ -198,10 +274,14 @@ public enum TaskCaptureParser {
         // user those words. Give them back rather than stripping text and having
         // no date to show for it.
         if resolution.dueDate == nil {
-            let dateRanges = [dateMatch?.range, timeMatch?.range].compactMap { $0 }
-            removalRanges.removeAll { range in dateRanges.contains { $0 == range } }
-            matchedPieces.removeAll { piece in dateRanges.contains { $0 == piece.0 } }
+            func isDate(_ range: Range<String.Index>) -> Bool {
+                pieceKinds[range] == .date || pieceKinds[range] == .time
+            }
+            removalRanges.removeAll(where: isDate)
+            matchedPieces.removeAll { isDate($0.0) }
         }
+        let isDeadlineOnly = resolution.dueDate == nil && deadline.dueDate != nil
+        if isDeadlineOnly { resolution = deadline }
 
         let strippedCandidate = strippedTitle(from: trimmed, removing: removalRanges)
         // If stripping consumed the entire input, what looked like metadata was
@@ -213,8 +293,11 @@ public enum TaskCaptureParser {
 
         let orderedPieces = matchedPieces
             .sorted { $0.0.lowerBound < $1.0.lowerBound }
-            .compactMap { piece in
-                pieceKinds[piece.0].map { kind in
+            .flatMap { piece -> [CaptureTokenPiece] in
+                // "3-4pm" is two values: when, and how long.
+                let isSpan = pieceKinds[piece.0] == .time && spanLength != nil && readsSpanLength
+                let kinds = [pieceKinds[piece.0], isSpan ? .duration : nil].compactMap { $0 }
+                return kinds.map { kind in
                     let base = raw.range(of: trimmed)?.lowerBound ?? raw.startIndex
                     let offset = raw[..<base].utf16.count
                     let range = NSRange(piece.0, in: trimmed)
@@ -236,39 +319,41 @@ public enum TaskCaptureParser {
             dueDate: resolution.dueDate,
             isAllDay: resolution.dueDate == nil ? false : resolution.isAllDay,
             matchedText: matchedText.isEmpty ? nil : matchedText,
-            duration: durationMatch?.seconds,
+            duration: durationMatch?.seconds ?? (readsSpanLength ? spanLength : nil),
             projectName: tokens.project?.value,
             tags: tokens.tagValues,
             context: tokens.context?.value,
-            repeatPattern: recurrenceMatch?.pattern
+            repeatPattern: repeats?
                 .repeating(on: resolution.dueDate ?? plannedDay ?? now, calendar: calendar),
             priority: priorityMatch?.priority,
             wantsReminder: wantsReminder ? true : nil
         )
         capture.dismissals = dismissed.isEmpty ? nil : dismissed
+        capture.deadline = deadline.dueDate
+        capture.isDeadlineOnly = isDeadlineOnly ? true : nil
+        capture.unkeptRepeatEnd = unkeptRepeatEnd
         return (capture, orderedPieces)
     }
 
     // MARK: - Date resolution
 
-    private enum DatePhrase {
+    enum DatePhrase {
         case day(Date)          // a calendar day, all-day unless a time is also present
         case instant(Date)      // a precise instant (e.g. "in 2 hours") — time already known
         case eveningDay(Date)   // "tonight" — this day, default evening time unless time given
     }
 
-    private struct DateMatch {
+    struct DateMatch {
         let phrase: DatePhrase
         let range: Range<String.Index>
+
+        var isInstant: Bool {
+            if case .instant = phrase { return true }
+            return false
+        }
     }
 
-    private struct TimeMatch {
-        let hour: Int
-        let minute: Int
-        let range: Range<String.Index>
-    }
-
-    private static func resolveDueDate(
+    static func resolveDueDate(
         date: DatePhrase?,
         time: (hour: Int, minute: Int)?,
         now: Date,
@@ -302,9 +387,9 @@ public enum TaskCaptureParser {
 
     // MARK: - Date matching
 
-    private static func firstDateMatch(in text: String, now: Date, calendar: Calendar) -> DateMatch? {
-        // "in N days/weeks/hours/minutes"
-        if let m = regexMatch(#"\b(?:in)\s+(\d{1,3})\s+(day|days|week|weeks|hour|hours|min|mins|minute|minutes)\b"#, in: text),
+    static func firstDateMatch(in text: String, now: Date, calendar: Calendar) -> DateMatch? {
+        // "in N days/weeks/months/hours/minutes"
+        if let m = regexMatch(#"\b(?:in)\s+(\d{1,3})\s+(day|days|week|weeks|month|months|hour|hours|min|mins|minute|minutes)\b"#, in: text),
            let value = Int(captured(m.groups, 1, in: text) ?? "") {
             let unit = (captured(m.groups, 2, in: text) ?? "").lowercased()
             switch unit {
@@ -314,6 +399,8 @@ public enum TaskCaptureParser {
                 if let d = calendar.date(byAdding: .minute, value: value, to: now) { return DateMatch(phrase: .instant(d), range: m.range) }
             case "week", "weeks":
                 if let d = calendar.date(byAdding: .day, value: value * 7, to: now) { return DateMatch(phrase: .day(d), range: m.range) }
+            case "month", "months":
+                if let d = calendar.date(byAdding: .month, value: value, to: now) { return DateMatch(phrase: .day(d), range: m.range) }
             default:
                 if let d = calendar.date(byAdding: .day, value: value, to: now) { return DateMatch(phrase: .day(d), range: m.range) }
             }
@@ -365,7 +452,7 @@ public enum TaskCaptureParser {
         return nil
     }
 
-    private static func weekdayIndex(for word: String) -> Int? {
+    static func weekdayIndex(for word: String) -> Int? {
         // Gregorian: 1 = Sunday ... 7 = Saturday
         switch word {
         case "sunday", "sun": return 1
@@ -433,91 +520,6 @@ public enum TaskCaptureParser {
         return remainder.isEmpty
     }
 
-    // MARK: - Time matching
-
-    private static func firstTimeMatch(in text: String) -> TimeMatch? {
-        // 12-hour with meridiem: "3pm", "3:30 pm", "at 3pm"
-        if let m = regexMatch(#"\b(?:at|by|@)?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b"#, in: text),
-           let rawHour = Int(captured(m.groups, 1, in: text) ?? "") {
-            let minute = Int(captured(m.groups, 2, in: text) ?? "") ?? 0
-            let meridiem = (captured(m.groups, 3, in: text) ?? "").lowercased()
-            var hour = rawHour % 12
-            if meridiem == "pm" { hour += 12 }
-            if (0...23).contains(hour), (0...59).contains(minute) {
-                return TimeMatch(hour: hour, minute: minute, range: m.range)
-            }
-        }
-        // 24-hour explicit: "15:00", "at 9:30"
-        if let m = regexMatch(#"\b(?:at|by|@)?\s*(\d{1,2}):(\d{2})\b"#, in: text),
-           let hour = Int(captured(m.groups, 1, in: text) ?? ""),
-           let minute = Int(captured(m.groups, 2, in: text) ?? ""),
-           (0...23).contains(hour), (0...59).contains(minute) {
-            return TimeMatch(hour: hour, minute: minute, range: m.range)
-        }
-        // "noon" / "midday" / "midnight"
-        if let m = regexMatch(#"\b(?:noon|midday)\b"#, in: text) {
-            return TimeMatch(hour: 12, minute: 0, range: m.range)
-        }
-        if let m = regexMatch(#"\bmidnight\b"#, in: text) {
-            return TimeMatch(hour: 0, minute: 0, range: m.range)
-        }
-        // Bare "at H" with no meridiem — heuristic: 1–6 → afternoon/evening, 7–11 → morning, 12 → noon.
-        if let m = regexMatch(#"\b(?:at|@)\s*(\d{1,2})\b"#, in: text),
-           let rawHour = Int(captured(m.groups, 1, in: text) ?? "") {
-            let hour: Int
-            switch rawHour {
-            case 1...6: hour = rawHour + 12
-            case 7...11: hour = rawHour
-            case 12: hour = 12
-            case 0: hour = 0
-            case 13...23: hour = rawHour
-            default: return nil
-            }
-            return TimeMatch(hour: hour, minute: 0, range: m.range)
-        }
-        return nil
-    }
-
-    // MARK: - Duration
-
-    private struct DurationMatch {
-        let seconds: TimeInterval
-        let range: Range<String.Index>
-    }
-
-    /// Estimated effort, always introduced by "for".
-    ///
-    /// The keyword is required rather than inferred. A bare "45 min" in a
-    /// capture is far more often part of the thing being described ("45 min
-    /// yoga video") than an estimate, and guessing wrong writes a number into a
-    /// field the user never filled in.
-    private static func firstDurationMatch(in text: String) -> DurationMatch? {
-        // "for 1h30" / "for 1h 30m" — the trailing "m" is optional, because
-        // "1h30" is the commonest spelling and requiring it silently dropped the
-        // whole match rather than the minutes.
-        if let m = regexMatch(#"\bfor\s+(\d{1,2})\s*h(?:ours?|rs?)?\s*(\d{1,2})\s*(?:m(?:in(?:ute)?s?)?)?\b"#, in: text),
-           let hours = Int(captured(m.groups, 1, in: text) ?? ""),
-           let minutes = Int(captured(m.groups, 2, in: text) ?? ""),
-           minutes < 60 {
-            return DurationMatch(seconds: TimeInterval(hours * 3600 + minutes * 60), range: m.range)
-        }
-        // "for 2 hours" / "for 2h"
-        if let m = regexMatch(#"\bfor\s+(\d{1,2})(?:\.(\d))?\s*h(?:ours?|rs?)?\b"#, in: text),
-           let hours = Int(captured(m.groups, 1, in: text) ?? "") {
-            let tenths = Int(captured(m.groups, 2, in: text) ?? "") ?? 0
-            return DurationMatch(seconds: TimeInterval(hours * 3600 + tenths * 360), range: m.range)
-        }
-        // "for 45 minutes" / "for 45m"
-        if let m = regexMatch(#"\bfor\s+(\d{1,3})\s*m(?:in(?:ute)?s?)?\b"#, in: text),
-           let minutes = Int(captured(m.groups, 1, in: text) ?? ""), minutes > 0 {
-            return DurationMatch(seconds: TimeInterval(minutes * 60), range: m.range)
-        }
-        return nil
-    }
-
-    // MARK: - Priority
-
-    /// `!high` / `!max` / `!low` / `!none`, or `p1`–`p4` with p1 the highest.
     // MARK: - Regex helpers
 
     struct RegexMatch {
@@ -532,6 +534,15 @@ public enum TaskCaptureParser {
               let range = Range(match.range, in: text) else { return nil }
         let groups = (0..<match.numberOfRanges).map { match.range(at: $0) }
         return RegexMatch(range: range, groups: groups)
+    }
+
+    static func allRegexMatches(_ pattern: String, in text: String) -> [RegexMatch] {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)).compactMap { match in
+            Range(match.range, in: text).map { range in
+                RegexMatch(range: range, groups: (0..<match.numberOfRanges).map { match.range(at: $0) })
+            }
+        }
     }
 
     static func captured(_ groups: [NSRange], _ index: Int, in text: String) -> String? {

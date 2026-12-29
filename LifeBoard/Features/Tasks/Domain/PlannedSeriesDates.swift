@@ -83,7 +83,9 @@ enum PlannedSeriesDates {
         }
     }
 
-    private static func dates(
+    /// Every day the rule falls on after `anchor`, up to `horizon` and up to its
+    /// own last day.
+    static func dates(
         _ pattern: TaskRepeatPattern,
         after anchor: Date,
         through horizon: Date,
@@ -100,7 +102,17 @@ enum PlannedSeriesDates {
                       let days = calendar.dateComponents([.day], from: firstWeek, to: week).day else { return false }
                 return days % 14 == 0
             }
-        case .daily, .weekdays, .monthly, .yearly, .custom:
+        case .monthly(.onWeekday), .monthly(.lastWeekday):
+            // `nextOccurrence` has no answer for "the 3rd Friday".
+            return steps(after: anchor, through: horizon) { cursor in
+                calendar.date(byAdding: .day, value: 1, to: cursor)
+                    .flatMap { pattern.nextNamedDay(onOrAfter: $0, calendar: calendar) }
+            }
+        case .custom(let rule):
+            let dates = steps(pattern, after: anchor, through: horizon)
+            guard let end = rule.endDate else { return dates }
+            return dates.filter { calendar.startOfDay(for: $0) <= calendar.startOfDay(for: end) }
+        case .daily, .weekdays, .monthly, .yearly:
             return steps(pattern, after: anchor, through: horizon)
         }
     }
@@ -116,13 +128,17 @@ enum PlannedSeriesDates {
     }
 
     private static func steps(_ pattern: TaskRepeatPattern, after anchor: Date, through horizon: Date) -> [Date] {
+        steps(after: anchor, through: horizon) { pattern.nextOccurrence(after: $0) }
+    }
+
+    private static func steps(after anchor: Date, through horizon: Date, next: (Date) -> Date?) -> [Date] {
         var dates: [Date] = []
         var cursor = anchor
         while dates.count < maximumSteps,
-              let next = pattern.nextOccurrence(after: cursor),
-              next > cursor, next <= horizon {
-            dates.append(next)
-            cursor = next
+              let date = next(cursor),
+              date > cursor, date <= horizon {
+            dates.append(date)
+            cursor = date
         }
         return dates
     }
