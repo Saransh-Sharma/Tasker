@@ -2,87 +2,6 @@ import Foundation
 import Combine
 import SwiftUI
 
-public enum AddHabitKind: String, CaseIterable, Identifiable, Sendable {
-    case positive
-    case negative
-
-    public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .positive: return String(localized: "Build")
-        case .negative: return String(localized: "Quit")
-        }
-    }
-
-    var iconSupportKey: String {
-        switch self {
-        case .positive: return "positive"
-        case .negative: return "negative"
-        }
-    }
-}
-
-public enum AddHabitTrackingMode: String, CaseIterable, Identifiable {
-    case dailyCheckIn
-    case lapseOnly
-
-    public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .dailyCheckIn: return String(localized: "Daily check-in")
-        case .lapseOnly: return String(localized: "Log slips only")
-        }
-    }
-}
-
-public struct AddHabitPrefillTemplate: Equatable {
-    public let title: String
-    public let notes: String?
-    public let lifeAreaID: UUID?
-    public let projectID: UUID?
-    public let kind: AddHabitKind
-    public let trackingMode: AddHabitTrackingMode
-    public let cadence: HabitCadenceDraft
-    public let iconSymbolName: String?
-    public let reminderWindowStart: String?
-    public let reminderWindowEnd: String?
-    /// A colour seed; `nil` keeps whatever the form has (or draws one).
-    public let colorHex: String?
-    /// The real target ("8 glasses", "20 min"); `nil` falls back to the
-    /// kind's default, a check-in for build habits and avoidance for quit ones.
-    public let target: HabitTarget?
-
-    public init(
-        title: String,
-        notes: String? = nil,
-        lifeAreaID: UUID? = nil,
-        projectID: UUID? = nil,
-        kind: AddHabitKind = .positive,
-        trackingMode: AddHabitTrackingMode = .dailyCheckIn,
-        cadence: HabitCadenceDraft = .daily(),
-        iconSymbolName: String? = nil,
-        reminderWindowStart: String? = nil,
-        reminderWindowEnd: String? = nil,
-        colorHex: String? = nil,
-        target: HabitTarget? = nil
-    ) {
-        self.title = title
-        self.notes = notes
-        self.lifeAreaID = lifeAreaID
-        self.projectID = projectID
-        self.kind = kind
-        self.trackingMode = trackingMode
-        self.cadence = cadence
-        self.colorHex = colorHex
-        self.target = target
-        self.iconSymbolName = iconSymbolName
-        self.reminderWindowStart = reminderWindowStart
-        self.reminderWindowEnd = reminderWindowEnd
-    }
-}
-
 @MainActor
 public final class AddHabitViewModel: ObservableObject {
     private struct IconSearchCacheKey: Equatable {
@@ -112,6 +31,7 @@ public final class AddHabitViewModel: ObservableObject {
     @Published public var iconSearchQuery: String = ""
     @Published public var selectedIconSymbolName: String?
     @Published public var selectedColorHex: String = ""
+    @Published var daysOff: Set<PlanningDay> = []
 
     private let createHabitUseCase: CreateHabitUseCase
     private let manageLifeAreasUseCase: ManageLifeAreasUseCase
@@ -119,6 +39,7 @@ public final class AddHabitViewModel: ObservableObject {
     private let iconCatalog: HabitIconCatalog
     private var cancellables = Set<AnyCancellable>()
     private var hasLoadedOnce = false
+    private var createWhenLoaded: (@Sendable (Result<HabitDefinitionRecord, Error>) -> Void)?
     private var iconOptionsCache: (key: IconSearchCacheKey, options: [HabitIconOption])?
     private var pristineKind: AddHabitKind = .positive
     private var pristineTrackingMode: AddHabitTrackingMode = .dailyCheckIn
@@ -184,12 +105,12 @@ public final class AddHabitViewModel: ObservableObject {
         }
     }
 
+    /// A name is enough: `createHabit` fills in the area, waiting for the
+    /// areas to load if it has to.
     public var canSubmit: Bool {
         habitName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-            && selectedLifeAreaID != nil
             && reminderWindowValidationError == nil
             && isSaving == false
-            && isLoading == false
     }
 
     public var reminderWindowValidationError: String? {
@@ -248,6 +169,7 @@ public final class AddHabitViewModel: ObservableObject {
             || selectedIconSymbolName != pristineIconSymbolName
             || selectedColorHex.trimmingCharacters(in: .whitespacesAndNewlines) != pristineColorHex
             || iconSearchQuery.trimmingCharacters(in: .whitespacesAndNewlines) != pristineQuery
+            || daysOff.isEmpty == false
     }
 
     public var currentHabitType: String {
@@ -325,6 +247,11 @@ public final class AddHabitViewModel: ObservableObject {
             }
             self.normalizeSelection()
             self.capturePristineState()
+            if let waiting = self.createWhenLoaded {
+                self.createWhenLoaded = nil
+                self.isSaving = false
+                self.createHabit(completion: waiting)
+            }
         }
     }
 
@@ -365,19 +292,25 @@ public final class AddHabitViewModel: ObservableObject {
             completion(.failure(error))
             return
         }
-        guard let lifeAreaID = selectedLifeAreaID else {
-            let error = validationError(String(localized: "Choose an area."))
-            errorMessage = error.localizedDescription
-            completion(.failure(error))
-            return
-        }
         if let reminderWindowValidationError {
             let error = validationError(reminderWindowValidationError)
             errorMessage = error.localizedDescription
             completion(.failure(error))
             return
         }
-
+        guard let lifeAreaID = selectedLifeAreaID ?? lifeAreas.first?.id else {
+            if isLoading || hasLoadedOnce == false {
+                isSaving = true
+                createWhenLoaded = completion
+                loadIfNeeded()
+                return
+            }
+            let error = validationError(String(localized: "Choose an area."))
+            errorMessage = error.localizedDescription
+            completion(.failure(error))
+            return
+        }
+        selectedLifeAreaID = lifeAreaID
         normalizeSelection()
         normalizeProjectSelection()
         isSaving = true
@@ -388,11 +321,7 @@ public final class AddHabitViewModel: ObservableObject {
         if selectedColorHex.nilIfBlank == nil {
             selectedColorHex = randomColorHex()
         }
-        let normalizedStart = reminderWindowStart.nilIfBlank?.normalizedHHmm
-        let normalizedEnd = reminderWindowEnd.nilIfBlank?.normalizedHHmm
         let icon = resolvedCreateIconMetadata()
-        var reviewedTargetConfig = targetConfig
-        reviewedTargetConfig.notes = habitNotes.nilIfBlank
         let request = CreateHabitRequest(
             title: trimmedName,
             lifeAreaID: lifeAreaID,
@@ -401,14 +330,14 @@ public final class AddHabitViewModel: ObservableObject {
             trackingMode: selectedTrackingMode == .dailyCheckIn ? .dailyCheckIn : .lapseOnly,
             icon: icon,
             colorHex: HexColor.normalized(selectedColorHex.nilIfBlank),
-            targetConfig: reviewedTargetConfig,
+            targetConfig: draft.targetConfigToSave,
             metricConfig: HabitMetricConfig(
                 unitLabel: nil,
                 showNotesOnCompletion: habitNotes.nilIfBlank != nil
             ),
             cadence: selectedCadence,
-            reminderWindowStart: normalizedStart,
-            reminderWindowEnd: normalizedEnd
+            reminderWindowStart: HabitRuntimeSupport.normalizeHHmm(reminderWindowStart),
+            reminderWindowEnd: HabitRuntimeSupport.normalizeHHmm(reminderWindowEnd)
         )
         createHabitUseCase.execute(request: request) { [weak self] result in
             Task { @MainActor [weak self] in
@@ -439,6 +368,7 @@ public final class AddHabitViewModel: ObservableObject {
             notes: template.notes,
             target: template.target ?? (template.kind == .negative ? .avoidance : .binary)
         )
+        if let timesAWeek = template.timesAWeek { targetConfig.setPeriodGoal(count: timesAWeek, period: .week) }
         reminderWindowStart = template.reminderWindowStart ?? ""
         reminderWindowEnd = template.reminderWindowEnd ?? ""
         selectedColorHex = template.colorHex ?? ""
@@ -461,6 +391,7 @@ public final class AddHabitViewModel: ObservableObject {
         reminderWindowStart = ""
         reminderWindowEnd = ""
         iconSearchQuery = ""
+        daysOff = []
         selectedIconSymbolName = nil
         selectedColorHex = randomColorHex()
         normalizeSelection()
@@ -559,10 +490,7 @@ public final class AddHabitViewModel: ObservableObject {
     }
 
     private func repairReminderWindowEndIfNeeded() {
-        guard let startMinutes = reminderWindowStart.nilIfBlank?.normalizedHHmm?.minutesSinceMidnight else { return }
-        let endMinutes = reminderWindowEnd.nilIfBlank?.normalizedHHmm?.minutesSinceMidnight
-        guard endMinutes == nil || (endMinutes ?? 0) <= startMinutes else { return }
-        reminderWindowEnd = HabitReminderWindowPickerCodec.hhmm(minutesSinceMidnight: min(startMinutes + 60, (23 * 60) + 59))
+        reminderWindowEnd = HabitReminderWindowPickerCodec.repairedEnd(start: reminderWindowStart, end: reminderWindowEnd)
     }
 
     private func validationError(_ message: String) -> NSError {
@@ -573,213 +501,6 @@ public final class AddHabitViewModel: ObservableObject {
         )
     }
 
-}
-
-fileprivate func habitReminderWindowValidationError(start: String?, end: String?) -> String? {
-    let normalizedStart = start?.normalizedHHmm
-    let normalizedEnd = end?.normalizedHHmm
-    if start != nil, normalizedStart == nil {
-        return String(localized: "Choose a start time.")
-    }
-    if end != nil, normalizedEnd == nil {
-        return String(localized: "Choose an end time.")
-    }
-    if let startMinutes = normalizedStart?.minutesSinceMidnight,
-       let endMinutes = normalizedEnd?.minutesSinceMidnight,
-       endMinutes <= startMinutes {
-        return String(localized: "End time must be after start.")
-    }
-    return nil
-}
-
-fileprivate enum HabitReminderWindowPickerCodec {
-    static func date(fromHHmm value: String, fallbackMinutes: Int) -> Date {
-        let minutes = value.nilIfBlank?.normalizedHHmm?.minutesSinceMidnight ?? fallbackMinutes
-        let clampedMinutes = max(0, min(minutes, (23 * 60) + 59))
-        let calendar = Calendar.current
-        return calendar.date(
-            bySettingHour: clampedMinutes / 60,
-            minute: clampedMinutes % 60,
-            second: 0,
-            of: calendar.startOfDay(for: Date())
-        ) ?? Date()
-    }
-
-    static func hhmm(from date: Date) -> String {
-        let calendar = Calendar.current
-        let hour = calendar.component(.hour, from: date)
-        let minute = calendar.component(.minute, from: date)
-        return String(format: "%02d:%02d", hour, minute)
-    }
-
-    static func hhmm(minutesSinceMidnight minutes: Int) -> String {
-        let clampedMinutes = max(0, min(minutes, (23 * 60) + 59))
-        return String(format: "%02d:%02d", clampedMinutes / 60, clampedMinutes % 60)
-    }
-}
-
-private extension String {
-    var nilIfBlank: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
-    var normalizedHHmm: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        let parts = trimmed.split(separator: ":")
-        guard parts.count == 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]),
-              (0...23).contains(hour),
-              (0...59).contains(minute) else {
-            return nil
-        }
-        return String(format: "%02d:%02d", hour, minute)
-    }
-
-    var minutesSinceMidnight: Int? {
-        guard let normalizedHHmm else { return nil }
-        let parts = normalizedHHmm.split(separator: ":")
-        guard parts.count == 2,
-              let hour = Int(parts[0]),
-              let minute = Int(parts[1]) else {
-            return nil
-        }
-        return (hour * 60) + minute
-    }
-}
-
-@MainActor
-public final class HabitLibraryViewModel: ObservableObject {
-    @Published public private(set) var rows: [HabitLibraryRow] = []
-    @Published public private(set) var isLoading = false
-    @Published public private(set) var errorMessage: String?
-
-    private let getHabitLibraryUseCase: GetHabitLibraryUseCase
-    private var hasLoadedOnce = false
-
-    public init(getHabitLibraryUseCase: GetHabitLibraryUseCase) {
-        self.getHabitLibraryUseCase = getHabitLibraryUseCase
-    }
-
-    public var activeRows: [HabitLibraryRow] {
-        rows.filter { !$0.isArchived && !$0.isPaused }
-    }
-
-    public var pausedRows: [HabitLibraryRow] {
-        rows.filter { !$0.isArchived && $0.isPaused }
-    }
-
-    public var archivedRows: [HabitLibraryRow] {
-        rows.filter(\.isArchived)
-    }
-
-    public func loadIfNeeded() {
-        guard hasLoadedOnce == false else { return }
-        hasLoadedOnce = true
-        refresh()
-    }
-
-    public func refresh() {
-        isLoading = true
-        errorMessage = nil
-        getHabitLibraryUseCase.execute(includeArchived: true) { [weak self] result in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.isLoading = false
-                switch result {
-                case .success(let rows):
-                    self.rows = rows
-                case .failure(let error):
-                    self.errorMessage = error.localizedDescription
-                }
-            }
-        }
-    }
-
-    public func clearError() {
-        errorMessage = nil
-    }
-}
-
-public struct HabitEditorDraft: Equatable {
-    public var title: String
-    public var notes: String
-    public var kind: AddHabitKind
-    public var trackingMode: AddHabitTrackingMode
-    public var cadence: HabitCadenceDraft
-    public var targetConfig: HabitTargetConfig
-    public var lifeAreaID: UUID?
-    public var projectID: UUID?
-    public var reminderWindowStart: String
-    public var reminderWindowEnd: String
-    public var iconSearchQuery: String
-    public var selectedIconSymbolName: String?
-    public var colorHex: String
-
-    public init(row: HabitLibraryRow) {
-        title = row.title
-        notes = row.notes ?? ""
-        kind = row.kind == .positive ? .positive : .negative
-        trackingMode = row.trackingMode == .dailyCheckIn ? .dailyCheckIn : .lapseOnly
-        cadence = row.cadence
-        targetConfig = row.targetConfig ?? HabitTargetConfig(
-            notes: row.notes,
-            target: row.kind == .negative ? .avoidance : .binary
-        )
-        lifeAreaID = row.lifeAreaID
-        projectID = row.projectID
-        reminderWindowStart = row.reminderWindowStart ?? ""
-        reminderWindowEnd = row.reminderWindowEnd ?? ""
-        iconSearchQuery = ""
-        selectedIconSymbolName = row.icon?.symbolName
-        colorHex = row.colorHex ?? ""
-    }
-
-    public var hasReminderWindow: Bool {
-        reminderWindowStart.nilIfBlank != nil || reminderWindowEnd.nilIfBlank != nil
-    }
-
-    public var reminderWindowStartPickerDate: Date {
-        get {
-            HabitReminderWindowPickerCodec.date(fromHHmm: reminderWindowStart, fallbackMinutes: 9 * 60)
-        }
-        set {
-            reminderWindowStart = HabitReminderWindowPickerCodec.hhmm(from: newValue)
-            repairReminderWindowEndIfNeeded()
-        }
-    }
-
-    public var reminderWindowEndPickerDate: Date {
-        get {
-            HabitReminderWindowPickerCodec.date(fromHHmm: reminderWindowEnd, fallbackMinutes: 17 * 60)
-        }
-        set {
-            reminderWindowEnd = HabitReminderWindowPickerCodec.hhmm(from: newValue)
-        }
-    }
-
-    public mutating func ensureReminderWindowDefaults() {
-        if reminderWindowStart.nilIfBlank == nil {
-            reminderWindowStart = "09:00"
-        }
-        if reminderWindowEnd.nilIfBlank == nil {
-            reminderWindowEnd = "17:00"
-        }
-        repairReminderWindowEndIfNeeded()
-    }
-
-    public mutating func clearReminderWindow() {
-        reminderWindowStart = ""
-        reminderWindowEnd = ""
-    }
-
-    private mutating func repairReminderWindowEndIfNeeded() {
-        guard let startMinutes = reminderWindowStart.nilIfBlank?.normalizedHHmm?.minutesSinceMidnight else { return }
-        let endMinutes = reminderWindowEnd.nilIfBlank?.normalizedHHmm?.minutesSinceMidnight
-        guard endMinutes == nil || (endMinutes ?? 0) <= startMinutes else { return }
-        reminderWindowEnd = HabitReminderWindowPickerCodec.hhmm(minutesSinceMidnight: min(startMinutes + 60, (23 * 60) + 59))
-    }
 }
 
 @MainActor
@@ -818,9 +539,16 @@ public final class HabitDetailViewModel: ObservableObject {
     @Published public private(set) var isPreparingEditorData = false
     @Published public private(set) var isSaving = false
     @Published public private(set) var errorMessage: String?
-    @Published public private(set) var mutationFeedback: HabitDetailMutationFeedback?
     /// What the last log saved, until it is undone or dismissed.
     @Published var logReceipt: HabitLogReceipt?
+    /// The streak's own days and the planned days off. The screen reads both
+    /// and the calendar draws them.
+    var streakReading: HabitStreakReading? {
+        didSet { if streakReading != oldValue { updateCalendarViewState() } }
+    }
+    var timeOff: HabitResiliencePolicy? {
+        didSet { if timeOff != oldValue { updateCalendarViewState() } }
+    }
     @Published private(set) var todayAmount: Double = 0
     @Published public var autosaveState: TaskDetailAutosaveState = .idle
     @Published public var isEditing = false
@@ -966,7 +694,7 @@ public final class HabitDetailViewModel: ObservableObject {
         getHabitHistoryUseCase.execute(
             habitIDs: [row.habitID],
             endingOn: Date(),
-            dayCount: HabitDetailCalendarBuilder.historyDayCount
+            dayCount: HabitDetailCalendarBuilder.dayCount(createdAt: row.createdAt, now: Date())
         ) { result in
             Task { @MainActor in
                 defer { group.leave() }
@@ -1311,94 +1039,13 @@ public final class HabitDetailViewModel: ObservableObject {
         )
     }
 
-    public func mutateDay(
-        _ cell: HabitDetailDayCell,
-        completion: (@MainActor @Sendable (Bool) -> Void)? = nil
-    ) {
-        guard cell.isInteractive,
-              let request = HabitDetailCalendarBuilder.nextMutation(for: row, state: cell.state) else {
-            completion?(false)
-            return
-        }
-
-        flushPendingAutosave { [weak self] didFlush in
-            guard let self, didFlush else {
-                completion?(false)
-                return
-            }
-            self.performDayMutation(cell: cell, request: request, completion: completion)
-        }
-    }
-
-    private func performDayMutation(
-        cell: HabitDetailDayCell,
-        request: HabitDetailDayMutationRequest,
-        completion: (@MainActor @Sendable (Bool) -> Void)?
-    ) {
-        guard isSaving == false else {
-            completion?(false)
-            return
-        }
-
-        let mutationFeedback = HabitDetailCalendarBuilder.mutationFeedback(
-            for: request,
-            row: row,
-            date: cell.date
-        )
-        isSaving = true
-        errorMessage = nil
-
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            // Read before the write: Undo puts back exactly this.
-            let before = HabitLogSnapshot(
-                day: cell.date,
-                state: cell.state.logged,
-                amount: await self.logHabitAmountUseCase?.currentAmount(habitID: self.row.habitID, on: cell.date) ?? 0
-            )
-            self.write(request, on: cell.date) { [weak self] result in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    switch result {
-                    case .success:
-                        self.mutationFeedback = mutationFeedback
-                        self.logReceipt = HabitLogReceipt(
-                            habitID: self.row.habitID, message: mutationFeedback.message,
-                            before: before, amount: before.amount, countsNow: false
-                        )
-                        self.refreshReadOnlyData {
-                            self.finishExplicitMutation()
-                            completion?(true)
-                        }
-                    case .failure(let error):
-                        self.isSaving = false
-                        self.errorMessage = error.localizedDescription
-                        completion?(false)
-                    }
-                }
-            }
-        }
-    }
-
-    private func write(
-        _ request: HabitDetailDayMutationRequest,
-        on date: Date,
-        completion: @escaping @Sendable (Result<Void, Error>) -> Void
-    ) {
-        switch request {
-        case .resolve(let action):
-            resolveHabitOccurrenceUseCase.execute(habitID: row.habitID, action: action, on: date, completion: completion)
-        case .reset:
-            resetHabitOccurrenceUseCase.execute(habitID: row.habitID, on: date, completion: completion)
-        }
+    /// Writes one answer for one day, today or earlier.
+    func set(_ option: HabitDayOption, on day: Date) async -> Bool {
+        await save { logger, row in try await logger.set(option, of: row, on: day) }
     }
 
     public func clearError() {
         errorMessage = nil
-    }
-
-    public func clearMutationFeedback() {
-        mutationFeedback = nil
     }
 
     private func updateCalendarViewState(referenceDate: Date = Date()) {
@@ -1406,7 +1053,11 @@ public final class HabitDetailViewModel: ObservableObject {
             row: row,
             marks: historyMarks,
             referenceDate: referenceDate,
-            isSmallToday: isSmallAmountToday
+            dayCount: HabitDetailCalendarBuilder.dayCount(createdAt: row.createdAt, now: referenceDate),
+            isSmallToday: isSmallAmountToday,
+            streak: streakReading,
+            timeOff: timeOff,
+            calendar: .habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
         )
     }
 
@@ -1491,9 +1142,7 @@ public final class HabitDetailViewModel: ObservableObject {
 
 extension HabitDetailViewModel {
     private func makeUpdateRequest() -> UpdateHabitRequest {
-        var reviewedTargetConfig = draft.targetConfig
-        reviewedTargetConfig.notes = draft.notes.nilIfBlank
-        return UpdateHabitRequest(
+        UpdateHabitRequest(
             id: row.habitID,
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             lifeAreaID: draft.lifeAreaID,
@@ -1503,11 +1152,12 @@ extension HabitDetailViewModel {
             trackingMode: draft.trackingMode == .dailyCheckIn ? .dailyCheckIn : .lapseOnly,
             icon: selectedIconOption.map { HabitIconMetadata(symbolName: $0.symbolName, categoryKey: $0.categoryKey) },
             colorHex: HexColor.normalized(draft.colorHex.nilIfBlank),
-            targetConfig: reviewedTargetConfig,
+            targetConfig: draft.targetConfigToSave,
             metricConfig: HabitMetricConfig(unitLabel: nil, showNotesOnCompletion: draft.notes.nilIfBlank != nil),
             cadence: draft.cadence,
-            reminderWindowStart: draft.reminderWindowStart.nilIfBlank?.normalizedHHmm,
-            reminderWindowEnd: draft.reminderWindowEnd.nilIfBlank?.normalizedHHmm,
+            // Empty turns the reminder off; nil would leave the saved one on.
+            reminderWindowStart: HabitRuntimeSupport.normalizeHHmm(draft.reminderWindowStart) ?? "",
+            reminderWindowEnd: HabitRuntimeSupport.normalizeHHmm(draft.reminderWindowEnd) ?? "",
             notes: draft.notes.nilIfBlank
         )
     }
@@ -1595,5 +1245,12 @@ extension HabitDetailViewModel {
         if isProjectValid == false {
             draft.projectID = nil
         }
+    }
+}
+
+private extension String {
+    var nilIfBlank: String? {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

@@ -326,6 +326,7 @@ struct HabitBoardScreen: View {
     let onManageHabits: () -> Void
     @State private var selectedHabitRow: HabitLibraryRow?
     @State private var amountEntry: HabitAmountEntryContext?
+    @State var showsNewHabit = false
     @State private var containerWidth: CGFloat = 0
     @State private var mode: HabitBoardMode = .week
     @State private var grouping: HabitBoardGrouping = .timeOfDay
@@ -365,6 +366,17 @@ struct HabitBoardScreen: View {
     }
 
     private var content: some View {
+        board
+            .habitLogReceipt($viewModel.logReceipt, clearsShell: presentationStyle == .pushed) { await viewModel.undo($0) }
+            .sheet(isPresented: $showsNewHabit) {
+                HabitBoardNewHabitSheet { created in
+                    showsNewHabit = false
+                    if created { viewModel.refresh() }
+                }
+            }
+    }
+
+    private var board: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing.s16) {
                 lensBar
@@ -410,7 +422,6 @@ struct HabitBoardScreen: View {
         .onChange(of: mode) { _, newValue in
             if newValue == .graph { viewModel.loadGraphIfNeeded() }
         }
-        .habitLogReceipt($viewModel.logReceipt) { await viewModel.undo($0) }
         .sheet(item: $selectedHabitRow) { row in
             HabitDetailScreen(
                 viewModel: habitViewModelFactory.makeHabitDetailViewModel(row: row),
@@ -427,16 +438,30 @@ struct HabitBoardScreen: View {
     /// Day / Week / Graph lens picker plus the Group-by menu — the parity control
     /// row. Regular-glass chrome per DESIGN.md; group-by only applies to Day/Graph.
     private var lensBar: some View {
-        HStack(spacing: spacing.s12) {
-            HabitBoardModeSelector(mode: $mode, namespace: modeNamespace, reduceMotion: reduceMotion)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if mode != .week {
-                HabitBoardGroupMenu(grouping: $grouping)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: spacing.s8) {
+                lensSelector
+                Spacer(minLength: 0)
+                groupMenu
+            }
+            VStack(alignment: .leading, spacing: spacing.s8) {
+                ScrollView(.horizontal, showsIndicators: false) { lensSelector }
+                groupMenu
             }
         }
         .lifeBoardMotion(.selection, value: mode)
+    }
+
+    private var lensSelector: some View {
+        HabitBoardModeSelector(mode: $mode, namespace: modeNamespace, reduceMotion: reduceMotion)
+    }
+
+    @ViewBuilder
+    private var groupMenu: some View {
+        if mode != .week {
+            HabitBoardGroupMenu(grouping: $grouping)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
+        }
     }
 
     @ViewBuilder
@@ -665,10 +690,10 @@ private struct HabitBoardPinnedRowView: View {
                 Text(row.title)
                     .font(.lifeboard(.caption1).weight(.medium))
                     .foregroundStyle(Color.lifeboard.textPrimary)
-                    .lineLimit(2, reservesSpace: true)
+                    // As many lines as the row is tall.
                     .truncationMode(.tail)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: layoutMetrics.rowHeight, alignment: .leading)
                     .accessibilityIdentifier(HabitBoardAccessibilityID.pinnedTitle(row.habitID))
             }
             .frame(width: layoutMetrics.leadingRailWidth, alignment: .leading)
@@ -965,9 +990,12 @@ private struct HabitBoardModeSelector: View {
                         Text(candidate.title)
                             .font(.lifeboard(.caption1).weight(.semibold))
                     }
+                    // A lens name is one word and stays on one line.
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(isSelected ? Color.lifeboard.textPrimary : Color.lifeboard.textSecondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 44)
                     .background {
                         if isSelected {
                             Capsule(style: .continuous)
@@ -1014,9 +1042,10 @@ private struct HabitBoardGroupMenu: View {
                     .font(.lifeboard(.caption1).weight(.semibold))
                     .lineLimit(1)
             }
+            .fixedSize()
             .foregroundStyle(Color.lifeboard.textPrimary)
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .background(
                 Capsule(style: .continuous)
                     .fill(Color.lifeboard.surfacePrimary)

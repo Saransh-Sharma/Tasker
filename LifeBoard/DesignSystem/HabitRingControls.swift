@@ -12,7 +12,7 @@ struct HabitRingActions: ViewModifier {
     func body(content: Content) -> some View {
         content.accessibilityActions {
             if logs {
-                if isComplete == false || reading.isCheckIn == false {
+                if isComplete == false {
                     Button("Log") { run(.tap) }
                 }
                 if isComplete == false, reading.isCheckIn == false {
@@ -39,20 +39,49 @@ struct HabitRingActions: ViewModifier {
 /// VoiceOver's swipe up and down, for amounts only: a check-in has no steps.
 struct HabitRingAdjustment: ViewModifier {
     let isEnabled: Bool
-    let step: (Int) -> Void
+    /// True for up.
+    let step: (Bool) -> Void
 
     func body(content: Content) -> some View {
         if isEnabled {
             content.accessibilityAdjustableAction { direction in
                 switch direction {
-                case .increment: step(1)
-                case .decrement: step(-1)
+                case .increment: step(true)
+                case .decrement: step(false)
                 @unknown default: break
                 }
             }
         } else {
             content
         }
+    }
+}
+
+/// Keyboard and pointer: Return is a tap; ⌥Return finishes, as a hold no mouse
+/// or keyboard can make would; ↑/↓ step an amount by one.
+struct HabitRingKeyboard: ViewModifier {
+    let isEnabled: Bool
+    let logs: Bool
+    let tap: () -> Void
+    let finish: () -> Void
+    /// Nil for a check-in, which has no steps.
+    let step: ((Bool) -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(isEnabled)
+            .onKeyPress(.return, phases: .down) { press in
+                if press.modifiers.contains(.option), logs { finish() } else { tap() }
+                return .handled
+            }
+            .onKeyPress(.upArrow) { run(up: true) }
+            .onKeyPress(.downArrow) { run(up: false) }
+    }
+
+    private func run(up: Bool) -> KeyPress.Result {
+        guard logs, let step else { return .ignored }
+        step(up)
+        return .handled
     }
 }
 
@@ -71,14 +100,16 @@ struct HabitRingAdjustment: ViewModifier {
 struct HabitRingHoldGesture: ViewModifier {
     let isPressOnly: Bool
     let isEnabled: Bool
-    let began: () -> Void
+    /// Given the moment the finger went down, not the moment it was noticed.
+    let began: (Date) -> Void
     let changed: (CGPoint, CGPoint) -> Void
     /// True when the finger lifted, false when the touch was taken away.
     let ended: (Bool) -> Void
     let tap: () -> Void
 
     @State private var pressTask: Task<Void, Never>?
-    @GestureState private var isHolding = false
+    @State private var touchDown: Date?
+    @GestureState private var isTouching = false
 
     func body(content: Content) -> some View {
         if isPressOnly {
@@ -95,13 +126,15 @@ struct HabitRingHoldGesture: ViewModifier {
                         pressTask?.cancel()
                         pressTask = nil
                         guard pressing else {
-                            ended(true)
+                            finishPress()
                             return
                         }
                         guard isEnabled else { return }
+                        let start = Date()
+                        touchDown = start
                         pressTask = Task { @MainActor in
                             try? await Task.sleep(for: .seconds(HabitRingGeometry.holdDelay))
-                            if Task.isCancelled == false { began() }
+                            if Task.isCancelled == false { began(start) }
                         }
                     }
                 )
@@ -116,12 +149,14 @@ struct HabitRingHoldGesture: ViewModifier {
                 .simultaneousGesture(
                     LongPressGesture(minimumDuration: HabitRingGeometry.holdDelay, maximumDistance: 12)
                         .sequenced(before: DragGesture(minimumDistance: 0))
-                        .updating($isHolding) { phase, holding, _ in
-                            if case .second(true, _) = phase { holding = true }
-                        }
+                        .updating($isTouching) { _, touching, _ in touching = true }
                         .onChanged { phase in
+                            let start = touchDown ?? Date()
+                            touchDown = start
                             guard isEnabled, case .second(true, let drag) = phase else { return }
-                            began()
+                            // Without a report of the touch itself, the hold
+                            // was recognised this long after it.
+                            began(min(start, Date().addingTimeInterval(-HabitRingGeometry.holdDelay)))
                             if let drag { changed(drag.startLocation, drag.location) }
                         }
                         .onEnded { _ in ended(true) },
@@ -129,9 +164,19 @@ struct HabitRingHoldGesture: ViewModifier {
                 )
                 // `onEnded` stays silent when a scroll takes the touch away;
                 // the gesture state still resets.
-                .onChange(of: isHolding) { _, holding in
-                    if holding == false { ended(false) }
+                .onChange(of: isTouching) { _, touching in
+                    guard touching == false else { return }
+                    touchDown = nil
+                    ended(false)
                 }
         }
+    }
+
+    /// A busy main thread can deliver the lift before the hold was noticed.
+    /// It was still a hold.
+    private func finishPress() {
+        if let touchDown, Date().timeIntervalSince(touchDown) >= HabitRingGeometry.holdDelay { began(touchDown) }
+        touchDown = nil
+        ended(true)
     }
 }

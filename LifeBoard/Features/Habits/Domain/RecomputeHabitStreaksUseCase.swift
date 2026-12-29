@@ -70,7 +70,7 @@ public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
                 }
                 let calendar = Calendar.habitWeek(weekStartsOn: self.weekStartsOn())
                 let earliest = filteredHabits
-                    .map { calendar.startOfDay(for: $0.createdAt) }
+                    .map { HabitRunBuilder.readStart(createdAt: $0.createdAt, calendar: calendar) }
                     .min() ?? calendar.startOfDay(for: referenceDate)
                 let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: referenceDate)) ?? referenceDate
                 self.occurrenceRepository.fetchInRange(start: earliest, end: end) { occurrencesResult in

@@ -213,9 +213,8 @@ enum HabitLogEvent: Equatable {
         }
     }
 
-    /// One day is not a streak worth naming.
     private static func streakNote(_ streak: Int?) -> String? {
-        guard let streak, streak >= 2 else { return nil }
+        guard let streak, streak >= 1 else { return nil }
         return HomeHabitCopy.streakAccessibility(streak)
     }
 

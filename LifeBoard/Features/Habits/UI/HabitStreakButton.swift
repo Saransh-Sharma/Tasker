@@ -8,6 +8,8 @@ struct HabitStreakButton: View {
     let row: HabitLibraryRow
     /// A change here means a day was logged, so the covers are read again.
     let history: [HabitDayMark]
+    /// The screen's calendar draws the same reading.
+    var onRead: (HabitStreakReading?) -> Void = { _ in }
 
     private struct Version: Equatable {
         let habitID: UUID
@@ -46,6 +48,7 @@ struct HabitStreakButton: View {
         .task(id: Version(habitID: row.habitID, streak: row.currentStreak, history: history)) {
             // Without it the line leaves the covers out; the sheet can retry.
             reading = try? await reader?.reading(for: row.habitID)
+            onRead(reading)
         }
     }
 

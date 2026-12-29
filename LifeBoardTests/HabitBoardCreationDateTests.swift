@@ -19,8 +19,11 @@ final class HabitBoardCreationDateTests: XCTestCase {
     func testADayLoggedBeforeCreationStillShows() {
         let cells = cells(created: day(5), marks: [mark(2, .success), mark(3, .none)])
 
+        // The habit began on the first day logged, so a gap after it is a day
+        // not logged. It was drawn as a day still to come.
+        XCTAssertEqual(cells[0].state, .future)
         XCTAssertEqual(cells[1].state, .done(depth: 1))
-        XCTAssertEqual(cells[2].state, .future)
+        XCTAssertEqual(cells[2].state, .missed)
     }
 
     func testWithoutACreationDateNothingChanges() {

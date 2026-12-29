@@ -27,8 +27,16 @@ enum HabitBoardPresentationBuilder {
         }
     }
 
-    /// Days before `createdAt` are drawn like days still to come: the habit was
-    /// not there to be done. A day logged back then still shows.
+    /// The day a habit began: the day it was made, or an earlier one that was
+    /// logged. A gap after that is a day not logged, not a day before it began.
+    static func firstDay(createdAt: Date?, marks: [HabitDayMark], calendar: Calendar) -> Date? {
+        guard let createdAt else { return nil }
+        let firstLogged = marks.filter { $0.state != .none && $0.state != .future }.map(\.date).min()
+        return calendar.startOfDay(for: min(createdAt, firstLogged ?? createdAt))
+    }
+
+    /// Days before the habit began are drawn like days still to come: it was
+    /// not there to be done.
     static func buildCells(
         marks: [HabitDayMark],
         cadence: HabitCadenceDraft,
@@ -47,7 +55,7 @@ enum HabitBoardPresentationBuilder {
         })
         let endDay = calendar.startOfDay(for: referenceDate)
         let startDay = calendar.date(byAdding: .day, value: -(dayCount - 1), to: endDay) ?? endDay
-        let firstDay = createdAt.map { calendar.startOfDay(for: $0) }
+        let firstDay = firstDay(createdAt: createdAt, marks: marks, calendar: calendar)
 
         var preliminary = (0..<dayCount).compactMap { offset -> HabitBoardCell? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: startDay) else { return nil }

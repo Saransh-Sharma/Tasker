@@ -17,6 +17,26 @@ enum HabitRunBuilder {
         return periodicRun(days, goal: goal, policy: policy, referenceDate: referenceDate, calendar: calendar)
     }
 
+    /// How long before it was made a habit can have been logged: the months
+    /// habit detail shows of a new habit.
+    private static let backfillDays = 120
+
+    /// Where to start reading the days of a habit made on `createdAt`.
+    static func readStart(createdAt: Date, calendar: Calendar) -> Date {
+        let created = calendar.startOfDay(for: createdAt)
+        return calendar.date(byAdding: .day, value: -backfillDays, to: created) ?? created
+    }
+
+    /// The days since the habit began: the day it was made, or an earlier one
+    /// that was logged. The board's rule (`firstDay`), for stored days.
+    private static func sinceStart(
+        of habit: HabitDefinitionRecord, _ occurrences: [OccurrenceDefinition], calendar: Calendar
+    ) -> [OccurrenceDefinition] {
+        let firstLogged = occurrences.filter { $0.state != .pending }.map(HabitRuntimeSupport.occurrenceDate).min()
+        let start = calendar.startOfDay(for: min(habit.createdAt, firstLogged ?? habit.createdAt))
+        return occurrences.filter { HabitRuntimeSupport.occurrenceDate($0) >= start }
+    }
+
     private static func entries(_ days: [(date: Date, day: HabitRunDay)], calendar: Calendar) -> [HabitRun.Entry] {
         days.map { .init(number: HabitRun.dayNumber(for: $0.date, calendar: calendar), day: $0.day) }
     }
@@ -32,7 +52,7 @@ enum HabitRunBuilder {
         let today = calendar.startOfDay(for: referenceDate)
         let target = habit.targetConfig.flatMap { HabitAmountRule.target(for: $0.effectiveTarget) }
         let minimum = habit.targetConfig?.minimumTarget.flatMap { HabitAmountRule.target(for: $0) }
-        let latest = Dictionary(grouping: occurrences) {
+        let latest = Dictionary(grouping: sinceStart(of: habit, occurrences, calendar: calendar)) {
             calendar.startOfDay(for: HabitRuntimeSupport.occurrenceDate($0))
         }
         .compactMapValues { entries in

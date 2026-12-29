@@ -87,14 +87,15 @@ enum HabitStreakLines {
                 id: first,
                 label: day(reading.date(of: first), calendar: reading.calendar),
                 marks: days,
-                spoken: String(localized: "\(span(days, reading: reading)): \(counts(days))")
+                spoken: String(localized: "\(span(days, reading: reading)): \(counts(days.map(\.mark)))")
             )
         }
     }
 
-    private static func counts(_ days: [HabitRunDayMark]) -> String {
+    /// "6 done, 2 covered, 2 not logged".
+    static func counts(_ marks: [HabitDayMarkKind]) -> String {
         let parts = HabitDayMarkKind.allCases.compactMap { mark -> String? in
-            let count = days.filter { $0.mark == mark }.count
+            let count = marks.filter { $0 == mark }.count
             guard count > 0 else { return nil }
             return switch mark {
             case .done: String(localized: "\(count) done")

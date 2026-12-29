@@ -51,7 +51,7 @@ struct HabitRunReader: Sendable {
         let habits = all.filter { wanted.contains($0.id) }
         let calendar = Calendar.habitWeek(weekStartsOn: weekStartsOn())
         let today = calendar.startOfDay(for: now)
-        guard let earliest = habits.map({ calendar.startOfDay(for: $0.createdAt) }).min() else { return [:] }
+        guard let earliest = habits.map({ HabitRunBuilder.readStart(createdAt: $0.createdAt, calendar: calendar) }).min() else { return [:] }
         let end = calendar.date(byAdding: .day, value: 1, to: today) ?? now
         let stored = try await value { occurrenceRepository.fetchInRange(start: earliest, end: end, completion: $0) }
         let history = Dictionary(grouping: stored.filter { $0.sourceType == .habit }, by: \.sourceID)

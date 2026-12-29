@@ -3,8 +3,9 @@ import LifeBoardDomain
 
 /// What a touch on a habit's ring does, on every surface.
 ///
-/// - Tap: done for a yes/no habit, one step for an amount. A done yes/no habit
-///   taps back to not done.
+/// - Tap: done for a yes/no habit, one step for an amount. Once the target is
+///   reached a tap takes back: not done, or the last step. Only a typed amount
+///   goes past the target.
 /// - Hold: finish. The fill rises to a notch at the small version; letting go
 ///   there logs small, holding on logs the whole target, and letting go before
 ///   the notch logs nothing.
@@ -44,7 +45,9 @@ enum HabitRingGesture {
         let isComplete = reading.saved >= reading.target
         switch touch {
         case .tap:
-            guard reading.isCheckIn else { return .step(.add(reading.step)) }
+            guard reading.isCheckIn else {
+                return step(up: isComplete == false, on: reading).map(Result.step) ?? .nothing
+            }
             return isComplete ? .notDone(.set(0)) : .done(.set(reading.target))
         case .hold(let fill):
             guard isComplete == false else { return .nothing }
@@ -52,6 +55,19 @@ enum HabitRingGesture {
             if let small = reading.small, let notch = notch(on: reading), fill >= notch { return .small(.set(small)) }
             return .nothing
         }
+    }
+
+    /// One step either way: never past the target, never below nothing.
+    static func step(up: Bool, on reading: Reading) -> HabitAmountChange? {
+        guard up else { return reading.saved > 0 ? .add(-reading.step) : nil }
+        guard reading.saved < reading.target else { return nil }
+        return reading.saved + reading.step > reading.target ? .set(reading.target) : .add(reading.step)
+    }
+
+    /// What a finger down for this long has filled. Counted from touch-down, so
+    /// a slow frame or a late callback never makes the hold longer.
+    static func fill(heldFor elapsed: TimeInterval, on reading: Reading) -> Double {
+        fill(at: HabitRingGeometry.holdProgress(elapsed: elapsed) ?? 0, notch: notch(on: reading))
     }
 
     /// How far the fill has to rise to reach the small version. Nil once the

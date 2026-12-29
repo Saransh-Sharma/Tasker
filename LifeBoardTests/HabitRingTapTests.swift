@@ -21,7 +21,27 @@ final class HabitRingTapTests: XCTestCase {
 
     func testAmountAdvancesOneStep() {
         XCTAssertEqual(HabitRingGesture.result(.tap, on: water(3)), .step(.add(1)))
-        XCTAssertEqual(HabitRingGesture.result(.tap, on: water(8)), .step(.add(1)), "Extra effort is kept, never taken back")
+    }
+
+    /// At the target a tap takes the last step back, so it never reads "9 of 8".
+    func testATapNeverGoesPastTheTarget() {
+        XCTAssertEqual(HabitRingGesture.result(.tap, on: water(8)), .step(.add(-1)))
+        XCTAssertEqual(HabitRingGesture.result(.tap, on: water(7.5)), .step(.set(8)))
+        XCTAssertNil(HabitRingGesture.step(up: true, on: water(8)))
+        XCTAssertEqual(HabitRingGesture.step(up: false, on: water(9)), .add(-1), "A typed amount can go past it")
+        XCTAssertNil(HabitRingGesture.step(up: false, on: water(0)))
+    }
+
+    /// From touch-down: a hold at 0.25 s, small by 0.6 s, full by 1 s.
+    func testAHoldFinishesWithinASecond() {
+        XCTAssertEqual(HabitRingGeometry.holdDelay, 0.25)
+        for small in [2.0, 4, 7] {
+            let reading = water(0, small: small)
+            XCTAssertEqual(HabitRingGesture.result(.hold(fill: HabitRingGesture.fill(heldFor: 0.3, on: reading)), on: reading), .nothing)
+            XCTAssertEqual(HabitRingGesture.result(.hold(fill: HabitRingGesture.fill(heldFor: 0.6, on: reading)), on: reading), .small(.set(small)))
+            XCTAssertEqual(HabitRingGesture.result(.hold(fill: HabitRingGesture.fill(heldFor: 1, on: reading)), on: reading), .done(.set(8)))
+        }
+        XCTAssertEqual(HabitRingGesture.fill(heldFor: 1, on: checkIn(done: false)), 1)
     }
 
     func testHoldPastTheNotchLogsFull() {

@@ -131,12 +131,12 @@ struct HabitLogMenu: View {
 
     @ViewBuilder
     private var amountActions: some View {
+        let leadsWithSmall = model.leadVersion() == .small
+        if leadsWithSmall { logSmall }
         if let onEnterAmount {
             Button("Enter amount…", systemImage: "number", action: onEnterAmount)
         }
-        if let small = model.smallAmount, model.amount < small {
-            Button("Log small", systemImage: "leaf") { log(.set(small)) }
-        }
+        if leadsWithSmall == false { logSmall }
         // A press and hold is a gesture a mouse or a keyboard cannot make.
         if let goal = model.goal, model.amount < goal {
             Button("Finish", systemImage: "checkmark.circle") { log(.set(goal)) }
@@ -145,6 +145,13 @@ struct HabitLogMenu: View {
             Button("Undo last step", systemImage: "arrow.uturn.backward") {
                 log(.add(-HabitAmountRule.step(for: target)))
             }
+        }
+    }
+
+    @ViewBuilder
+    private var logSmall: some View {
+        if let small = model.smallAmount, model.amount < small {
+            Button("Log small", systemImage: "leaf") { log(.set(small)) }
         }
     }
 
@@ -176,25 +183,40 @@ struct HabitLogReceiptBar: View {
 
 extension View {
     /// Shows a habit log's receipt above this view's bottom edge.
-    func habitLogReceipt(_ receipt: Binding<HabitLogReceipt?>, undo: @escaping (HabitLogReceipt) async -> Bool) -> some View {
-        modifier(HabitLogReceiptPresenter(receipt: receipt, undo: undo))
+    /// `clearsShell` for a pushed screen, which the composer and dock float
+    /// over; a sheet covers them.
+    func habitLogReceipt(
+        _ receipt: Binding<HabitLogReceipt?>,
+        clearsShell: Bool,
+        undo: @escaping (HabitLogReceipt) async -> Bool
+    ) -> some View {
+        modifier(HabitLogReceiptPresenter(receipt: receipt, clearsShell: clearsShell, undo: undo))
     }
 }
 
 private struct HabitLogReceiptPresenter: ViewModifier {
     @Binding var receipt: HabitLogReceipt?
+    let clearsShell: Bool
     let undo: (HabitLogReceipt) async -> Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
 
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let receipt {
-                    HabitLogReceiptBar(receipt: receipt, undo: undo, onDismiss: { self.receipt = nil })
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                VStack(spacing: 0) {
+                    if let receipt {
+                        HabitLogReceiptBar(receipt: receipt, undo: undo, onDismiss: { self.receipt = nil })
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 8)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    // The shell's inset stops at the navigation stack. Kept
+                    // without a receipt too, so the last card scrolls clear.
+                    Color.clear
+                        .frame(height: clearsShell ? shellBottomClearance : 0)
+                        .allowsHitTesting(false)
                 }
             }
             .animation(InteractionMotion.sheetRise(reduceMotion: reduceMotion), value: receipt == nil)

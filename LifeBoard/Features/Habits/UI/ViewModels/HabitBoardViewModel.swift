@@ -35,6 +35,9 @@ public final class HabitBoardViewModel: ObservableObject {
     private let graphSpan = 182
     private var latestHistoryByHabitID: [UUID: [HabitDayMark]] = [:]
     private var refreshGeneration = 0
+    /// Longest streak first when the board opens, then fixed: a log changes a
+    /// streak, and rows must not move under the finger that made it.
+    private var rowOrder: [UUID] = []
 
     /// Library row backing a board/graph row, for group-by and scope resolution.
     public func libraryRow(for habitID: UUID) -> HabitLibraryRow? {
@@ -222,7 +225,7 @@ public final class HabitBoardViewModel: ObservableObject {
         errorMessage = nil
         hasLoadedGraph = false
 
-        getHabitLibraryUseCase.execute(includeArchived: false) { [weak self] result in
+        getHabitLibraryUseCase.executeActive { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 guard generation == self.refreshGeneration else { return }
@@ -230,8 +233,7 @@ public final class HabitBoardViewModel: ObservableObject {
                 case .failure(let error):
                     self.isLoading = false
                     self.errorMessage = error.localizedDescription
-                case .success(let rows):
-                    let activeRows = rows.filter { !$0.isArchived && !$0.isPaused }
+                case .success(let activeRows):
                     self.libraryRows = activeRows
                     self.loadTodayAmounts(for: activeRows)
                     self.loadHistory(for: activeRows, generation: generation)
@@ -346,15 +348,17 @@ public final class HabitBoardViewModel: ObservableObject {
         let calendar = self.calendar
         let window = self.window
         let today = HabitBoardWindow(endingOn: window.today, now: window.today, calendar: calendar)
+        let ranked = libraryRows.sorted(by: HabitBoardPresentationBuilder.boardOrder).map(\.habitID)
+        rowOrder = HomeHabitsTodayOrder.merged(rowOrder, with: ranked)
+        let rowOrder = self.rowOrder
         func rows(in window: HabitBoardWindow) -> [HabitBoardRowPresentation] {
-            libraryRows.map { row in
+            HomeHabitsTodayOrder.stable(libraryRows.map { row in
                 HabitBoardPresentationBuilder.row(
                     for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
                     window: window, dayCount: max(historySpan, viewportColumnCount),
                     visibleCount: viewportColumnCount, calendar: calendar
                 )
-            }
-            .sorted(by: HabitBoardPresentationBuilder.boardOrder)
+            }, order: rowOrder)
         }
 
         boardRows = rows(in: window)

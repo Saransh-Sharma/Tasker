@@ -266,7 +266,8 @@ public extension HabitDefinitionRecord {
                 return
             }
             targetConfigData = try? JSONEncoder().encode(newValue)
-            switch newValue.effectiveTarget {
+            // The columns hold the rule; a day's own amount is only in the data above.
+            switch newValue.ruleTarget {
             case let .quota(count, period):
                 quotaTargetCount = count
                 quotaPeriodRaw = period.rawValue
@@ -280,7 +281,7 @@ public extension HabitDefinitionRecord {
                 quotaPeriodRaw = nil
                 timedTargetSeconds = nil
             }
-            minimumTargetData = newValue.minimumTarget.flatMap {
+            minimumTargetData = newValue.storedMinimum.flatMap {
                 try? JSONEncoder().encode($0)
             }
         }

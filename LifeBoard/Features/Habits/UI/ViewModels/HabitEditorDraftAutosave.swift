@@ -21,6 +21,7 @@ extension HabitEditorDraft {
         // The target's own notes are a copy of the habit's, written on save.
         let targetChanged = targetConfig.effectiveTarget != old.targetConfig.effectiveTarget
             || targetConfig.minimumTarget != old.targetConfig.minimumTarget
+            || targetConfig.ruleTarget != old.targetConfig.ruleTarget
         return title != old.title || notes != old.notes || targetChanged ? true : nil
     }
 }

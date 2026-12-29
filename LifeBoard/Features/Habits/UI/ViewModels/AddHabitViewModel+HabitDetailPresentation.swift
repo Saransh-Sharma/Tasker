@@ -27,8 +27,17 @@ extension HabitDetailViewModel {
         }
     }
 
-    public var detailCalendarHelperText: String {
-        calendarViewState.helperText
+    /// What tapping a day offers.
+    func dayOptions(for cell: HabitDetailDayCell) -> [HabitDayOption] {
+        HabitDayOption.options(for: row, isToday: cell.isToday, logsAmounts: todayTarget != nil)
+    }
+
+    /// "2 of 3 this week" for a weekly or monthly goal.
+    var periodProgress: HomeHabitCopy.PeriodProgress? {
+        guard let goal = HabitPeriodGoal(row.targetConfig) else { return nil }
+        let calendar = Calendar.habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
+        let done = goal.daysDone(in: historyMarks, on: Date(), calendar: calendar)
+        return .init(text: goal.progressText(done: done), isMet: done >= goal.count)
     }
 
     public var availableIconOptions: [HabitIconOption] {

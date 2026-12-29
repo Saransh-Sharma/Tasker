@@ -613,8 +613,8 @@ public final class UpdateHabitUseCase: @unchecked Sendable {
                     templateID: templateID,
                     habitID: habit.id,
                     cadence: cadence ?? .daily(),
-                    windowStart: reminderWindow.start ?? existing?.windowStart,
-                    windowEnd: reminderWindow.end ?? existing?.windowEnd,
+                    windowStart: reminderWindow.start ?? (reminderWindowStart == nil ? existing?.windowStart : nil), // "" turns it off
+                    windowEnd: reminderWindow.end ?? (reminderWindowEnd == nil ? existing?.windowEnd : nil),
                     anchorAt: existing?.anchorAt ?? updatedAt,
                     isActive: habit.isPaused == false && habit.isArchived == false
                 )

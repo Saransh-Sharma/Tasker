@@ -64,7 +64,7 @@ extension HabitBoardPresentationBuilder {
     }
 
     /// Longest streak first, then by name.
-    static func boardOrder(_ lhs: HabitBoardRowPresentation, _ rhs: HabitBoardRowPresentation) -> Bool {
+    static func boardOrder(_ lhs: HabitLibraryRow, _ rhs: HabitLibraryRow) -> Bool {
         if lhs.currentStreak != rhs.currentStreak { return lhs.currentStreak > rhs.currentStreak }
         return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
     }

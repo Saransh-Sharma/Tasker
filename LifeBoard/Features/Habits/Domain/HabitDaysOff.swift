@@ -19,3 +19,19 @@ private extension PlanningDay {
 
     func isSameDate(as other: PlanningDay) -> Bool { dateOrder == other.dateOrder }
 }
+
+/// Stores the days off picked for a habit that has just been created.
+struct HabitDaysOffWriter: Sendable {
+    let repository: any TrackFoundationRepository
+
+    /// Writes nothing when no day was picked. Trying again after a failure
+    /// updates the same policy rather than adding a second one.
+    func save(_ days: Set<PlanningDay>, for habitID: UUID) async throws {
+        guard days.isEmpty == false else { return }
+        let stored = try await repository.fetchHabitResiliencePolicies().first { $0.habitID == habitID }
+        var policy = stored ?? HabitResiliencePolicy(habitID: habitID)
+        policy.offDays.formUnion(days)
+        policy.updatedAt = Date()
+        try await repository.saveHabitResiliencePolicy(policy)
+    }
+}

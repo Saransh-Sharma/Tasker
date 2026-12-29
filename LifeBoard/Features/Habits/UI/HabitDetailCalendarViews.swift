@@ -1,8 +1,9 @@
+import LifeBoardDomain
 import SwiftUI
 
-private enum HabitCalendarMetrics {
+enum HabitDetailCalendarLayoutMetrics {
     static let columnCount = 7
-    static let cellSpacing: CGFloat = 3
+    static let cellSpacing: CGFloat = 0
     static let minimumCellSide: CGFloat = 44
     static let maximumCellSide: CGFloat = 52
 
@@ -18,147 +19,149 @@ private enum HabitCalendarMetrics {
     }
 }
 
-enum HabitDetailCalendarLayoutMetrics {
-    static let columnCount = HabitCalendarMetrics.columnCount
-    static let cellSpacing = HabitCalendarMetrics.cellSpacing
-    static let minimumCellSide = HabitCalendarMetrics.minimumCellSide
-    static let maximumCellSide = HabitCalendarMetrics.maximumCellSide
-
-    static func cellSide(for availableWidth: CGFloat) -> CGFloat {
-        HabitCalendarMetrics.cellSide(for: availableWidth)
-    }
-
-    static func requiredWidth(for availableWidth: CGFloat) -> CGFloat {
-        HabitCalendarMetrics.requiredWidth(for: availableWidth)
-    }
-}
-
+/// The calendar, a month at a time. Tapping a day offers its answers.
 struct HabitCalendarSection: View {
     let row: HabitLibraryRow
-    let viewState: HabitDetailCalendarViewState
-    let helperText: String
-    let isLoading: Bool
+    let months: [HabitMonthPage]
     let isSaving: Bool
-    let onTapDay: (HabitDetailDayCell) -> Void
+    let options: (HabitDetailDayCell) -> [HabitDayOption]
+    let onPick: (HabitDayOption, HabitDetailDayCell) -> Void
 
-    @Environment(\.lifeboardLayoutClass) private var layoutClass
-    @Environment(\.lifeboardTokens) private var tokens
-    private var spacing: SemanticSpacingTokens { tokens.spacing }
+    @State private var month: Date?
+    @State private var width: CGFloat = 0
+
+    private var side: CGFloat { HabitDetailCalendarLayoutMetrics.cellSide(for: width) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing.s12) {
-            Text(helperText)
-                .font(.lifeboard(.callout))
-                .foregroundStyle(Color.lifeboard.textSecondary)
+        if let page = months.showing(month) {
+            VStack(alignment: .leading, spacing: 8) {
+                header(page)
+                // Scrolls only where seven 44-point days do not fit.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    grid(page).frame(minWidth: width)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .accessibilityIdentifier(HabitDetailAccessibilityID.grid)
+            }
+        }
+    }
+
+    private func header(_ page: HabitMonthPage) -> some View {
+        HStack(spacing: 8) {
+            Text(page.title)
+                .lifeboardFont(.headline)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(HabitDetailAccessibilityID.helperText)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("habitDetail.month")
+            Spacer(minLength: 8)
+            turn(-1, symbol: "chevron.left", label: "Previous month", identifier: "habitDetail.month.previous")
+            turn(1, symbol: "chevron.right", label: "Next month", identifier: "habitDetail.month.next")
+        }
+    }
 
-            GeometryReader { proxy in
-                let availableWidth = max(proxy.size.width, HabitCalendarMetrics.requiredWidth(for: 0))
-                let gridWidth = HabitCalendarMetrics.requiredWidth(for: availableWidth)
-                let cellSide = HabitCalendarMetrics.cellSide(for: availableWidth)
+    private func turn(_ offset: Int, symbol: String, label: LocalizedStringKey, identifier: String) -> some View {
+        let target = months.month(offset, from: month)
+        return Button {
+            Haptic.pick.play()
+            month = target
+        } label: {
+            Image(systemName: symbol)
+                .lifeboardFont(.headline)
+                .foregroundStyle(target == nil ? Color.lifeboard(.textTertiary) : Color.lifeboard(.textPrimary))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(target == nil)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
 
-                VStack(alignment: .leading, spacing: spacing.s8) {
-                    weekdayHeader(cellSide: cellSide)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: spacing.s8) {
-                            ForEach(viewState.weeks) { week in
-                                VStack(alignment: .leading, spacing: spacing.s4) {
-                                    if let monthLabel = week.monthLabel {
-                                        Text(monthLabel)
-                                            .font(.lifeboard(.callout).weight(.semibold))
-                                            .foregroundStyle(Color.lifeboard.textSecondary)
-                                    }
-
-                                    HStack(spacing: HabitCalendarMetrics.cellSpacing) {
-                                        ForEach(week.cells) { cell in
-                                            HabitCalendarDayCell(row: row, cell: cell, side: cellSide, isSaving: isSaving) {
-                                                onTapDay(cell.cell)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        .frame(width: gridWidth, alignment: .leading)
-                    }
-                    .accessibilityIdentifier(HabitDetailAccessibilityID.grid)
+    private func grid(_ page: HabitMonthPage) -> some View {
+        VStack(spacing: 4) {
+            HStack(spacing: HabitDetailCalendarLayoutMetrics.cellSpacing) {
+                ForEach(page.weekdays.indices, id: \.self) { index in
+                    Text(page.weekdays[index])
+                        .lifeboardFont(.meta)
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                        .frame(width: side)
                 }
             }
-            .frame(height: gridHeight)
-
-            if isLoading {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Loading…")
-                        .font(.lifeboard(.callout))
-                        .foregroundStyle(Color.lifeboard.textSecondary)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .accessibilityHidden(true)
+            ForEach(Array(stride(from: 0, to: page.leadingBlanks + page.days.count, by: 7)), id: \.self) { start in
+                HStack(spacing: HabitDetailCalendarLayoutMetrics.cellSpacing) {
+                    ForEach(start..<(start + 7), id: \.self) { slot in
+                        place(slot - page.leadingBlanks, on: page)
+                    }
                 }
             }
         }
-        .padding(2)
     }
 
-    private var gridHeight: CGFloat {
-        let weekCount = max(viewState.weeks.count, 1)
-        let monthLabelCount = viewState.weeks.reduce(0) { $0 + ($1.monthLabel == nil ? 0 : 1) }
-        return 20 + spacing.s8 + (CGFloat(weekCount) * HabitCalendarMetrics.maximumCellSide) + (CGFloat(max(weekCount - 1, 0)) * spacing.s8) + (CGFloat(monthLabelCount) * (22 + spacing.s4))
+    @ViewBuilder
+    private func place(_ index: Int, on page: HabitMonthPage) -> some View {
+        if page.days.indices.contains(index) {
+            day(page.days[index])
+        } else {
+            Color.clear.frame(width: side, height: side)
+        }
     }
 
-    private func weekdayHeader(cellSide: CGFloat) -> some View {
-        HStack(spacing: HabitCalendarMetrics.cellSpacing) {
-            ForEach(Array(Calendar.current.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                Text(symbol)
-                    .font(.lifeboard(.meta).weight(.semibold))
-                    .foregroundStyle(Color.lifeboard.textSecondary)
-                    .frame(width: cellSide, alignment: .center)
-            }
+    @ViewBuilder
+    private func day(_ day: HabitMonthPage.Day) -> some View {
+        if let cell = day.cell {
+            HabitCalendarDayMenu(
+                row: row, cell: cell, side: side, isSaving: isSaving,
+                options: cell.cell.isInteractive ? options(cell.cell) : [],
+                onPick: { onPick($0, cell.cell) }
+            )
+        } else {
+            HabitCalendarDayFace(
+                number: String(day.number), mark: day.mark, line: .none, isToday: false,
+                tint: Color.lifeboard(.textTertiary), lineTint: .clear, side: side
+            )
+            .accessibilityHidden(true)
         }
     }
 }
 
-private struct HabitCalendarDayCell: View {
+private struct HabitCalendarDayMenu: View {
     let row: HabitLibraryRow
     let cell: HabitDetailCalendarCellViewState
     let side: CGFloat
     let isSaving: Bool
-    let action: () -> Void
+    let options: [HabitDayOption]
+    let onPick: (HabitDayOption) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                ZStack {
-                    HabitDayLineShape(line: cell.line, tint: HabitEverydayPalette.familyPreview(colorFamily))
-                    HabitDayMarkGlyph(kind: cell.mark, tint: tint, side: 20)
-                }
-                Text(cell.dayNumber)
-                    .lifeboardFont(.caption2)
-                    .fontWeight(cell.cell.isToday ? .semibold : .regular)
-                    .monospacedDigit()
-                    .foregroundStyle(cell.cell.isToday ? Color.lifeboard.textPrimary : Color.lifeboard.textSecondary)
-            }
-            // A seventh of a phone is all a day has. VoiceOver reads the date.
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .frame(width: side, height: side)
-            .overlay {
-                if cell.cell.isToday {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Color.lifeboard.accentPrimary, lineWidth: 1.5)
+        Menu {
+            ForEach(options) { option in
+                Button {
+                    onPick(option)
+                } label: {
+                    Label(
+                        option.title(for: row.kind),
+                        systemImage: option.isCurrent(state: cell.cell.state, mark: cell.mark) ? "checkmark" : option.symbol
+                    )
                 }
             }
-            .contentShape(Rectangle())
+        } label: {
+            HabitCalendarDayFace(
+                number: cell.dayNumber, mark: cell.mark, line: cell.line, isToday: cell.cell.isToday,
+                tint: tint, lineTint: HabitEverydayPalette.familyPreview(colorFamily), side: side
+            )
         }
         .buttonStyle(.plain)
-        .disabled(!cell.cell.isInteractive || isSaving)
-        .accessibilityElement(children: .ignore)
-        .accessibilityIdentifier(cell.accessibilityIdentifier)
+        .disabled(options.isEmpty || isSaving)
         .accessibilityLabel("\(row.title), \(cell.accessibilityLabel)")
         .accessibilityValue(cell.accessibilityValue)
         .accessibilityHint(cell.accessibilityHint)
-        .accessibilityAddTraits(cell.cell.isInteractive ? .isButton : .isStaticText)
+        .accessibilityIdentifier(cell.accessibilityIdentifier)
     }
 
     private var colorFamily: HabitColorFamily {
@@ -167,5 +170,39 @@ private struct HabitCalendarDayCell: View {
 
     private var tint: Color {
         HabitEverydayPalette.depthColor(for: colorFamily, depth: max(1, min(cell.streakDepth ?? 1, 8)), colorScheme: colorScheme)
+    }
+}
+
+private struct HabitCalendarDayFace: View {
+    let number: String
+    let mark: HabitDayMarkKind
+    let line: HabitDayLine
+    let isToday: Bool
+    let tint: Color
+    let lineTint: Color
+    let side: CGFloat
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ZStack {
+                HabitDayLineShape(line: line, tint: lineTint)
+                HabitDayMarkGlyph(kind: mark, tint: tint, side: 20)
+            }
+            Text(verbatim: number)
+                .lifeboardFont(.caption2)
+                .fontWeight(isToday ? .semibold : .regular)
+                .monospacedDigit()
+                .foregroundStyle(isToday ? Color.lifeboard(.textPrimary) : Color.lifeboard(.textSecondary))
+        }
+        // A seventh of a phone is all a day has. VoiceOver reads the date.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .frame(width: side, height: side)
+        .overlay {
+            if isToday {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.lifeboard(.accentPrimary), lineWidth: 1.5)
+            }
+        }
+        .contentShape(Rectangle())
     }
 }

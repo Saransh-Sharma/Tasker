@@ -10,7 +10,7 @@ public struct HabitPeriodGoal: Equatable, Sendable {
 
     /// Nil for daily habits and daily amounts.
     public init?(_ config: HabitTargetConfig?) {
-        guard case let .quota(count, period) = config?.effectiveTarget, period != .day, count > 0 else { return nil }
+        guard let (count, period) = config?.periodGoal, count > 0 else { return nil }
         self.count = count
         self.period = period
     }

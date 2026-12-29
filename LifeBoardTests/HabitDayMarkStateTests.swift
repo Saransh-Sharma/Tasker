@@ -89,6 +89,16 @@ final class HabitDayMarkStateTests: XCTestCase {
         XCTAssertEqual(cells[day(4)]?.accessibilityValue, "Covered, streak kept")
     }
 
+    func testAGapAfterTheFirstLogIsNotLogged() {
+        let cells = HabitBoardPresentationBuilder.buildCells(
+            marks: [mark(2, .success), mark(4, .success)], cadence: .daily(), referenceDate: day(6), dayCount: 6,
+            createdAt: day(6), calendar: calendar
+        )
+        XCTAssertEqual(cells.map { $0.markKind(now: day(6), calendar: calendar) }, [
+            .notStarted, .done, .notLogged, .done, .notLogged, .openToday
+        ])
+    }
+
     func testTheLinePassesThroughCoversAndStopsAtADayNotLogged() {
         let lines = HabitDayLine.lines(through: [.done, .covered, .small, .notLogged, .done, .dayOff, .openToday])
         XCTAssertEqual(lines, [

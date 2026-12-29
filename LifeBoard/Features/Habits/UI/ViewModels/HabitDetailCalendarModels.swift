@@ -67,8 +67,9 @@ public struct HabitDetailCalendarWeekViewState: Identifiable, Equatable {
 }
 
 public struct HabitDetailCalendarViewState: Equatable {
-    public let helperText: String
     public let weeks: [HabitDetailCalendarWeekViewState]
+    /// The same days by month, oldest first.
+    let months: [HabitMonthPage]
     public let summaryMetrics: HabitDetailCalendarSummaryMetrics
 }
 
@@ -94,32 +95,5 @@ public struct HabitDetailCalendarSummaryMetrics: Equatable {
     public var completionRateDisplay: String {
         guard scheduledElapsedCount > 0 else { return "0%" }
         return "\(Int((completionRate * 100).rounded()))%"
-    }
-}
-
-enum HabitDetailDayMutationRequest: Equatable {
-    case resolve(HabitOccurrenceAction)
-    case reset
-}
-
-public enum HabitDetailMutationFeedbackHaptic: Equatable, Sendable {
-    case selection
-    case success
-    case warning
-}
-
-public struct HabitDetailMutationFeedback: Equatable, Identifiable, Sendable {
-    public let id: UUID
-    public let message: String
-    public let haptic: HabitDetailMutationFeedbackHaptic
-
-    public init(
-        id: UUID = UUID(),
-        message: String,
-        haptic: HabitDetailMutationFeedbackHaptic
-    ) {
-        self.id = id
-        self.message = message
-        self.haptic = haptic
     }
 }

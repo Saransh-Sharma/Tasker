@@ -64,6 +64,12 @@ final class HabitLogReceiptTests: XCTestCase {
         XCTAssertTrue(receipt.countsNow)
     }
 
+    func testTheFirstDayIsAStreakOfOne() async throws {
+        let (fixture, row) = makeFixture(today: .pending)
+        let receipt = try await unwrap(fixture.logger.log(row, change: .set(1)))
+        XCTAssertEqual(receipt.message, "Read done · 1-day streak")
+    }
+
     func testASmallDayAndAStepSayWhatTheyAre() async throws {
         let (fixture, row) = makeFixture(config: water, today: .pending, doneBefore: 1)
 

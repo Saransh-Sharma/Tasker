@@ -71,7 +71,7 @@ enum HabitHistoryRecovery {
     /// Weekly goals have no missed days, and an every-few-days schedule cannot
     /// be replayed reliably, so only their completions come back.
     private static func marksGaps(for habit: HabitDefinitionRecord, cadence: HabitCadenceDraft) -> Bool {
-        if case let .quota(_, period) = habit.targetConfig?.effectiveTarget, period != .day { return false }
+        if habit.targetConfig?.periodGoal != nil { return false }
         if case .interval = cadence { return false }
         return true
     }

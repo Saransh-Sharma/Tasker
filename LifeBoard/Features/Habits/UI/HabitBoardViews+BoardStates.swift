@@ -62,10 +62,12 @@ extension HabitBoardScreen {
                 .font(.lifeboard(.headline))
                 .foregroundStyle(Color.lifeboard.textPrimary)
 
-            Button("Manage habits") {
-                openManageHabitsFromBoard()
+            Button("New habit") {
+                Haptic.pick.play()
+                showsNewHabit = true
             }
             .buttonStyle(.lifeBoardPrimaryCompact)
+            .frame(minHeight: 44)
             .accessibilityIdentifier(HabitBoardAccessibilityID.createButton)
         }
         .frame(maxWidth: .infinity)
@@ -76,5 +78,22 @@ extension HabitBoardScreen {
 
     private func openManageHabitsFromBoard() {
         onManageHabits()
+    }
+}
+
+/// The habit composer over the board. It owns its draft, so opening it again
+/// starts fresh.
+struct HabitBoardNewHabitSheet: View {
+    /// True when a habit was created.
+    let onClose: (Bool) -> Void
+
+    @StateObject private var viewModel = HabitComposerViewModels.makeNew()
+
+    var body: some View {
+        AddHabitSheetView(
+            viewModel: viewModel,
+            onHabitCreated: { _ in onClose(true) },
+            onDismissWithoutHabit: { onClose(false) }
+        )
     }
 }

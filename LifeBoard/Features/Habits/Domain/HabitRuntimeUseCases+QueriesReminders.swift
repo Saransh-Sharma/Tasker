@@ -59,9 +59,37 @@ public final class GetHabitSignalsInRangeUseCase: @unchecked Sendable {
 
 public final class GetHabitLibraryUseCase: @unchecked Sendable {
     private let readRepository: HabitRuntimeReadRepositoryProtocol
+    private let policies: RecomputeHabitStreaksUseCase.PolicyReader?
 
-    public init(readRepository: HabitRuntimeReadRepositoryProtocol) {
+    public init(
+        readRepository: HabitRuntimeReadRepositoryProtocol,
+        policies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
+    ) {
         self.readRepository = readRepository
+        self.policies = policies
+    }
+
+    /// The habits that ask for something: not archived, not paused, and not in
+    /// a pause that ends by itself.
+    func executeActive(
+        now: Date = Date(),
+        completion: @escaping @Sendable (Result<[HabitLibraryRow], Error>) -> Void
+    ) {
+        let policies = policies
+        readRepository.fetchHabitLibrary(includeArchived: false) { result in
+            guard let policies, case .success(let rows) = result else {
+                completion(result.map { rows in rows.filter { $0.isArchived == false && $0.isPaused == false } })
+                return
+            }
+            Task {
+                // Unread pauses show a habit too many, which beats an empty list.
+                let stored = (try? await policies()) ?? []
+                let away = Set(stored.filter { $0.resumeDate(after: now) != nil }.map(\.habitID))
+                completion(.success(rows.filter {
+                    $0.isArchived == false && $0.isPaused == false && away.contains($0.habitID) == false
+                }))
+            }
+        }
     }
 
     public func execute(
@@ -214,17 +242,37 @@ public struct HabitReminderRequest: Equatable, Sendable {
 /// shape for habits.
 public enum HabitReminderPolicy {
     /// "Every N days" has no repeating trigger, so its next dates are planned
-    /// one by one and planned again whenever a habit changes or is logged.
+    /// one by one and planned again whenever a habit changes or is logged. So
+    /// are the reminders around a pause or a day off, which a repeating
+    /// trigger would fire through.
     static let datedReminderCount = 4
+    /// A day off nearer than this makes the reminders dated.
+    static let timeOffLookahead = 14
+    /// How far a dated reminder can be, so a long pause still has its first.
+    private static let furthestDay = 400
 
     public static func requests(
         for row: HabitLibraryRow,
+        policy: HabitResiliencePolicy? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [HabitReminderRequest] {
         guard row.isPaused == false, row.isArchived == false,
               let time = parseTime(row.reminderWindowStart) else { return [] }
         let prefix = "lifeboard.habit.\(row.habitID.uuidString)"
+        func dated(anchor: Date?) -> [HabitReminderRequest] {
+            dueDates(anchor: anchor, row: row, policy: policy, time: time, now: now, calendar: calendar)
+                .enumerated().map { index, date in
+                    .init(identifier: "\(prefix).next.\(index)", weekday: nil, hour: time.hour, minute: time.minute, date: date)
+                }
+        }
+        switch row.cadence {
+        case .daily, .weekly:
+            if hasTimeOffSoon(row, policy: policy, now: now, calendar: calendar) { return dated(anchor: nil) }
+        case .interval:
+            // Without its anchor the due days are a guess, and a guess nags.
+            return row.scheduleAnchor.map { dated(anchor: $0) } ?? []
+        }
         switch row.cadence {
         case .daily:
             return [.init(identifier: "\(prefix).daily", weekday: nil, hour: time.hour, minute: time.minute)]
@@ -232,22 +280,33 @@ public enum HabitReminderPolicy {
             return Set(daysOfWeek).filter { (1...7).contains($0) }.sorted().map {
                 .init(identifier: "\(prefix).\($0)", weekday: $0, hour: time.hour, minute: time.minute)
             }
-        case let .interval(days, _, _):
-            // Without its anchor the due days are a guess, and a guess nags.
-            guard let anchor = row.scheduleAnchor else { return [] }
-            return dueDates(every: days, anchor: anchor, row: row, time: time, now: now, calendar: calendar)
-                .enumerated().map { index, date in
-                    .init(identifier: "\(prefix).next.\(index)", weekday: nil, hour: time.hour, minute: time.minute, date: date)
-                }
+        case .interval:
+            return []
         }
     }
 
-    /// The next due days still worth a reminder. Today is left out once its
-    /// time has passed or the habit has been logged.
+    private static func hasTimeOffSoon(
+        _ row: HabitLibraryRow, policy: HabitResiliencePolicy?, now: Date, calendar: Calendar
+    ) -> Bool {
+        guard let policy else { return false }
+        let today = calendar.startOfDay(for: now)
+        return (0..<timeOffLookahead).contains { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return false }
+            return HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: row.cadence, calendar: calendar)
+                && isOff(day, policy: policy, calendar: calendar)
+        }
+    }
+
+    private static func isOff(_ day: Date, policy: HabitResiliencePolicy?, calendar: Calendar) -> Bool {
+        policy?.isDayOff(PlanningDay(date: day, timeZone: calendar.timeZone, calendar: calendar)) ?? false
+    }
+
+    /// The next due days still worth a reminder. Days off are left out, and so
+    /// is today once its time has passed or the habit has been logged.
     private static func dueDates(
-        every days: Int,
-        anchor: Date,
+        anchor: Date?,
         row: HabitLibraryRow,
+        policy: HabitResiliencePolicy?,
         time: (hour: Int, minute: Int),
         now: Date,
         calendar: Calendar
@@ -257,11 +316,11 @@ public enum HabitReminderPolicy {
             calendar.isDate($0.date, inSameDayAs: today) && $0.state != .none && $0.state != .future
         }
         var dates: [Date] = []
-        // One extra round, because today may be left out.
-        for offset in 0..<(max(1, days) * (datedReminderCount + 1)) where dates.count < datedReminderCount {
+        for offset in 0..<furthestDay where dates.count < datedReminderCount {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: row.cadence, anchor: anchor, calendar: calendar),
                   offset > 0 || isLoggedToday == false,
+                  isOff(day, policy: policy, calendar: calendar) == false,
                   let fireDate = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: day),
                   fireDate > now else { continue }
             dates.append(fireDate)
@@ -283,21 +342,6 @@ public enum HabitReminderPolicy {
               (0...23).contains(hour), (0...59).contains(minute) else { return nil }
         return (hour, minute)
     }
-
-    /// The habit name is the title; the body is the target ("Goal: 8 glasses
-    /// a day") or a plain line when there is no amount to show.
-    public static func body(for row: HabitLibraryRow) -> String {
-        let target = row.targetConfig?.effectiveTarget ?? (row.kind == .negative ? .avoidance : .binary)
-        switch target {
-        case .binary:
-            return String(localized: "Due today")
-        case .avoidance:
-            return String(localized: "Check in today")
-        case .quantitative, .quota, .timed:
-            let goal = HabitTemplateCatalog.summary(for: target)
-            return String(localized: "Goal: \(goal)")
-        }
-    }
 }
 
 /// Keeps pending habit notifications in step with the habit library: on launch
@@ -307,23 +351,34 @@ public actor HabitReminderCoordinator {
 
     private let center: UNUserNotificationCenter
     private var readRepository: (any HabitRuntimeReadRepositoryProtocol)?
-    private var observer: NSObjectProtocol?
+    private var policies: RecomputeHabitStreaksUseCase.PolicyReader?
+    private var observers: [NSObjectProtocol] = []
     private var scheduledHabitIDs: Set<UUID> = []
 
     public init(center: UNUserNotificationCenter = .current()) {
         self.center = center
     }
 
-    public func install(readRepository: any HabitRuntimeReadRepositoryProtocol) {
+    public func install(
+        readRepository: any HabitRuntimeReadRepositoryProtocol,
+        policies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
+    ) {
         self.readRepository = readRepository
-        if observer == nil {
-            observer = NotificationCenter.default.addObserver(
-                forName: .homeHabitMutation,
-                object: nil,
-                queue: nil
-            ) { [weak self] _ in
-                Task { await self?.reconcile(requestingPermission: true) }
-            }
+        self.policies = policies
+        if observers.isEmpty {
+            observers = [
+                NotificationCenter.default.addObserver(forName: .homeHabitMutation, object: nil, queue: nil) { [weak self] _ in
+                    Task { await self?.reconcile(requestingPermission: true) }
+                },
+                // Dated reminders run out, and a pause ends, as days go by.
+                NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: nil) { [weak self] _ in
+                    Task {
+                        await self?.reconcile(requestingPermission: false)
+                        // Left unopened, reminders keep their three days.
+                        await ReminderPause.shared.appStillAway()
+                    }
+                },
+            ]
         }
         Task { await reconcile(requestingPermission: false) }
     }
@@ -334,6 +389,21 @@ public actor HabitReminderCoordinator {
     /// provisional grant made every notification in the app arrive quietly.
     public func reconcile(requestingPermission: Bool) async {
         guard let readRepository else { return }
+        let timeOff: [UUID: HabitResiliencePolicy]
+        do {
+            timeOff = Dictionary(try await policies?().map { ($0.habitID, $0) } ?? []) { old, new in
+                old.updatedAt > new.updatedAt ? old : new
+            }
+        } catch {
+            // Without the pauses a paused habit would speak up. What is
+            // pending was right when it was scheduled, so it stays.
+            logWarning(
+                event: "habit_reminder_policy_read_failed",
+                message: "Kept habit reminders because pauses could not be read",
+                fields: ["error": error.localizedDescription]
+            )
+            return
+        }
         let rows: [HabitLibraryRow] = await withCheckedContinuation { continuation in
             readRepository.fetchHabitLibrary(includeArchived: true) { result in
                 continuation.resume(returning: (try? result.get()) ?? [])
@@ -342,8 +412,11 @@ public actor HabitReminderCoordinator {
         let previouslyScheduled = scheduledHabitIDs
         let staleIDs = Set(rows.map(\.habitID)).union(scheduledHabitIDs)
         let staleRequestIDs = staleIDs.flatMap(HabitReminderPolicy.identifiers(for:))
+            + LaterReminder.answeredHabitIDs(in: rows)
 
-        let wanted = rows.flatMap { row in HabitReminderPolicy.requests(for: row).map { (row, $0) } }
+        let wanted = rows.flatMap { row in
+            HabitReminderPolicy.requests(for: row, policy: timeOff[row.habitID]).map { (row, $0) }
+        }
         scheduledHabitIDs = Set(wanted.map(\.0.habitID))
         guard wanted.isEmpty == false else {
             return await NotificationGate.shared.remove(owner: .habits, ids: staleRequestIDs)
@@ -363,7 +436,8 @@ public actor HabitReminderCoordinator {
         for (row, request) in wanted {
             let content = UNMutableNotificationContent()
             content.title = row.title
-            content.body = HabitReminderPolicy.body(for: row)
+            content.body = HabitReminderFacts.body(for: row, isNextOnly: request.date != nil && request.identifier.hasSuffix(".next.0"))
+            content.categoryIdentifier = HabitReminderFacts.category(for: row).identifier
             content.sound = .default
             content.userInfo = ["habitID": row.habitID.uuidString]
             notifications.append(.init(

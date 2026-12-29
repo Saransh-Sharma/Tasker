@@ -87,6 +87,22 @@ private struct HabitBoardDayCard: View {
 
     private var accent: Color { HabitEverydayPalette.familyPreview(row.colorFamily) }
 
+    private var reading: String? {
+        guard let reading = model.reading, mark != .dayOff else { return nil }
+        return HomeHabitCopy.status(
+            kind: model.kind, isDoneToday: model.isDone, slippedToday: false, cleanDays: 0, amount: reading
+        )
+    }
+
+    private var streak: String? {
+        row.currentStreak > 0 ? HomeHabitCopy.streakAccessibility(row.currentStreak) : nil
+    }
+
+    /// "8 of 8 glasses · done", "Done · 12-day streak", "Open today".
+    private var fact: String {
+        reading ?? [mark.title, streak].compactMap { $0 }.joined(separator: RowFact.separator)
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             openButton
@@ -110,23 +126,20 @@ private struct HabitBoardDayCard: View {
                     Text(row.title)
                         .font(.lifeboard(.body).weight(.medium))
                         .foregroundStyle(Color.lifeboard.textPrimary)
-                        .lineLimit(2)
-                    if row.currentStreak > 0 {
-                        Text(HomeHabitCopy.streakAccessibility(row.currentStreak))
-                            .font(.lifeboard(.caption2))
+                    // Under the name, not beside it, so the name keeps the width.
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        HabitDayMarkGlyph(kind: mark, tint: accent, side: 14)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                        Text(fact)
+                            .font(.lifeboard(.caption1))
+                            .monospacedDigit()
                             .foregroundStyle(Color.lifeboard.textSecondary)
                     }
                 }
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
 
-                Spacer(minLength: 8)
-
-                HStack(spacing: 4) {
-                    HabitDayMarkGlyph(kind: mark, tint: accent, side: 14)
-                    Text(mark.title)
-                        .font(.lifeboard(.caption1).weight(.semibold))
-                        .foregroundStyle(Color.lifeboard.textSecondary)
-                }
+                Spacer(minLength: 0)
             }
             .padding(12)
             .background(HabitBoardFlatSurfaceBackground(cornerRadius: 16))
@@ -147,11 +160,7 @@ private struct HabitBoardDayCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.title)
-        .accessibilityValue(
-            row.currentStreak > 0
-                ? "\(mark.accessibilityText), \(HomeHabitCopy.streakAccessibility(row.currentStreak))"
-                : mark.accessibilityText
-        )
+        .accessibilityValue([mark.accessibilityText, reading, streak].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint("Opens habit")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("habitBoard.day.card.\(row.habitID.uuidString)")

@@ -193,7 +193,6 @@ struct HabitProgressRing: View {
     @State private var holdStartedAt: Date?
     @State private var holdTask: Task<Void, Never>?
     @State private var holdEndedAt = Date.distantPast
-    @State private var holdFill: Double = 0
     @State private var isScrubbing = false
     @State private var isCommitting = false
     @State private var bloomTrigger = 0
@@ -226,8 +225,8 @@ struct HabitProgressRing: View {
                     target: target,
                     unit: unit,
                     isTimed: isTimed,
-                    onStep: { delta in commit(.add(delta)) },
-                    step: step,
+                    canAdd: displayedValue < target,
+                    onStep: { step(up: $0) },
                     actions: actions
                 )
             } else {
@@ -288,7 +287,7 @@ struct HabitProgressRing: View {
         .modifier(HabitRingHoldGesture(
             isPressOnly: size == .card || size.supportsScrub == false,
             isEnabled: holdEnabled,
-            began: { if holdStartedAt == nil { beginHold() } },
+            began: { touchDown in if holdStartedAt == nil { beginHold(from: touchDown) } },
             changed: { start, location in continueHoldGesture(from: start, to: location, center: center, radius: radius) },
             ended: { released in endHold(released: released) },
             tap: { tap() }
@@ -311,23 +310,12 @@ struct HabitProgressRing: View {
         )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { tap() }
-        .modifier(HabitRingAdjustment(isEnabled: isCheckIn == false && tapBehavior.logs) { steps in
-            commit(.add(Double(steps) * step))
-        })
+        .modifier(HabitRingAdjustment(isEnabled: isCheckIn == false && tapBehavior.logs) { step(up: $0) })
         .modifier(actions)
-        // Keyboard and pointer: Return is a tap; ⌥Return finishes, as a hold
-        // no mouse or keyboard can make would; ↑/↓ step an amount by one.
-        .focusable(holdEnabled)
-        .onKeyPress(.return, phases: .down) { press in
-            if press.modifiers.contains(.option), tapBehavior.logs {
-                commit(.set(max(target, value)))
-            } else {
-                tap()
-            }
-            return .handled
-        }
-        .onKeyPress(.upArrow) { stepWithKeyboard(step) }
-        .onKeyPress(.downArrow) { stepWithKeyboard(-step) }
+        .modifier(HabitRingKeyboard(
+            isEnabled: holdEnabled, logs: tapBehavior.logs, tap: { tap() },
+            finish: { commit(.set(max(target, value))) }, step: isCheckIn ? nil : { step(up: $0) }
+        ))
         .hoverEffect(.highlight)
     }
 
@@ -343,10 +331,8 @@ struct HabitProgressRing: View {
         if isScrubbing { scrub(to: location, center: center) }
     }
 
-    private func stepWithKeyboard(_ delta: Double) -> KeyPress.Result {
-        guard isCheckIn == false, tapBehavior.logs else { return .ignored }
-        commit(.add(delta))
-        return .handled
+    private func step(up: Bool) {
+        if let change = HabitRingGesture.step(up: up, on: reading) { commit(change) }
     }
 
     private func tap() {
@@ -367,29 +353,26 @@ struct HabitProgressRing: View {
         }
     }
 
-    private func beginHold() {
-        holdStartedAt = Date()
-        holdFill = 0
+    private func beginHold(from touchDown: Date) {
+        holdStartedAt = touchDown
         Haptic.pick.play()
         let reading = reading
         guard reading.saved < reading.target, isCommitting == false else { return }
         let notch = HabitRingGesture.notch(on: reading)
-        let start = Date()
         holdTask?.cancel()
         holdTask = Task { @MainActor in
             var lastValue = reading.saved
+            var lastFill = 0.0
             while Task.isCancelled == false {
-                let elapsed = Date().timeIntervalSince(start) + HabitRingGeometry.holdDelay
-                let time = HabitRingGeometry.holdProgress(elapsed: elapsed) ?? 0
-                let fill = HabitRingGesture.fill(at: time, notch: notch)
+                let fill = HabitRingGesture.fill(heldFor: Date().timeIntervalSince(touchDown), on: reading)
                 let next = HabitRingGeometry.holdValue(progress: fill, saved: reading.saved, target: reading.target)
-                if let notch, holdFill < notch, fill >= notch {
+                if let notch, lastFill < notch, fill >= notch {
                     Haptic.threshold.play()
                 } else if HabitRingGeometry.detentsCrossed(from: lastValue, to: next, step: reading.step, target: reading.target) > 0 {
                     Haptic.pick.play()
                 }
                 lastValue = next
-                holdFill = fill
+                lastFill = fill
                 liveValue = next
                 if case .done(let change) = HabitRingGesture.result(.hold(fill: fill), on: reading) {
                     Haptic.threshold.play()
@@ -425,7 +408,7 @@ struct HabitProgressRing: View {
     /// `released` is false when the system took the touch away, for a scroll
     /// for example. Nothing is logged then.
     private func endHold(released: Bool) {
-        guard holdStartedAt != nil else { return }
+        guard let touchDown = holdStartedAt else { return }
         holdStartedAt = nil
         holdEndedAt = Date()
         if isScrubbing {
@@ -436,7 +419,8 @@ struct HabitProgressRing: View {
         guard let holdTask else { return }
         holdTask.cancel()
         self.holdTask = nil
-        if released, case .small(let change) = HabitRingGesture.result(.hold(fill: holdFill), on: reading) {
+        let fill = HabitRingGesture.fill(heldFor: holdEndedAt.timeIntervalSince(touchDown), on: reading)
+        if released, let change = HabitRingGesture.result(.hold(fill: fill), on: reading).change {
             commit(change, fromHold: true)
         } else {
             drain()
@@ -541,6 +525,11 @@ private struct HabitRingTrack: View {
             Circle()
                 .inset(by: lineWidth / 2)
                 .stroke(Color(SemanticColorTokens.foundationSurfaceRecessed), lineWidth: lineWidth)
+            // The recessed groove is close to the card's own colour, so the
+            // line an open task's circle uses says where the ring is.
+            Circle()
+                .inset(by: lineWidth / 2)
+                .stroke(Color(SemanticColorTokens.inkTertiary), lineWidth: max(1.5, lineWidth * 0.3))
             if let ghostFraction {
                 Circle()
                     .inset(by: lineWidth / 2)
@@ -569,8 +558,8 @@ private struct HabitRingTrack: View {
             }
             ForEach(ticks, id: \.self) { tick in
                 Circle()
-                    .fill(Color(tick <= fraction ? SemanticColorTokens.foundationSurfaceSolid : SemanticColorTokens.inkTertiary).opacity(0.7))
-                    .frame(width: lineWidth * 0.4, height: lineWidth * 0.4)
+                    .fill(Color(tick <= fraction ? SemanticColorTokens.foundationSurfaceSolid : SemanticColorTokens.inkTertiary).opacity(tick <= fraction ? 0.7 : 1))
+                    .frame(width: lineWidth * (tick <= fraction ? 0.4 : 0.8), height: lineWidth * (tick <= fraction ? 0.4 : 0.8))
                     .offset(y: -1)
                     .modifier(RingTickPlacement(fraction: tick, lineWidth: lineWidth))
             }
@@ -667,14 +656,15 @@ private struct HabitRingStepper: View {
     let target: Double
     let unit: String
     let isTimed: Bool
-    let onStep: (Double) -> Void
-    let step: Double
+    let canAdd: Bool
+    /// True for up.
+    let onStep: (Bool) -> Void
     let actions: HabitRingActions
 
     var body: some View {
         HStack(spacing: 12) {
             Button {
-                onStep(-step)
+                onStep(false)
             } label: {
                 Image(systemName: "minus").frame(width: 44, height: 44)
             }
@@ -686,10 +676,11 @@ private struct HabitRingStepper: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .modifier(actions)
             Button {
-                onStep(step)
+                onStep(true)
             } label: {
                 Image(systemName: "plus").frame(width: 44, height: 44)
             }
+            .disabled(canAdd == false)
             .accessibilityLabel("More \(title)")
         }
         .buttonStyle(.lifeBoardChip)

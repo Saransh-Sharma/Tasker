@@ -26,33 +26,6 @@ public struct HabitIconMetadata: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-public struct HabitTargetConfig: Codable, Equatable, Hashable, Sendable {
-    public var notes: String?
-    public var targetCountPerDay: Int?
-    public var target: HabitTarget?
-    public var minimumTarget: HabitTarget?
-
-    public init(
-        notes: String? = nil,
-        targetCountPerDay: Int? = nil,
-        target: HabitTarget? = nil,
-        minimumTarget: HabitTarget? = nil
-    ) {
-        self.notes = notes
-        self.targetCountPerDay = targetCountPerDay
-        self.target = target
-        self.minimumTarget = minimumTarget
-    }
-
-    public var effectiveTarget: HabitTarget {
-        if let target { return target }
-        if let targetCountPerDay, targetCountPerDay > 1 {
-            return .quota(count: targetCountPerDay, period: .day)
-        }
-        return .binary
-    }
-}
-
 public enum HabitQuotaPeriod: String, Codable, CaseIterable, Hashable, Sendable {
     case day
     case week
@@ -110,32 +83,6 @@ public enum HabitTargetValidationError: LocalizedError, Equatable, Sendable {
             String(localized: "The minimum must use the same kind of target.")
         case .minimumExceedsTarget:
             String(localized: "The minimum can’t be more than the target.")
-        }
-    }
-}
-
-public enum HabitTargetValidator {
-    public static func validate(_ config: HabitTargetConfig) -> HabitTargetValidationError? {
-        let target = config.effectiveTarget
-        guard target.isValid else { return .invalidTarget }
-        guard let minimum = config.minimumTarget else { return nil }
-        guard minimum.isValid else { return .invalidTarget }
-
-        switch (target, minimum) {
-        case (.binary, .binary), (.avoidance, .avoidance):
-            return nil
-        case let (.quantitative(targetValue, targetUnit), .quantitative(minimumValue, minimumUnit)):
-            guard targetUnit.caseInsensitiveCompare(minimumUnit) == .orderedSame else {
-                return .incompatibleMinimum
-            }
-            return minimumValue <= targetValue ? nil : .minimumExceedsTarget
-        case let (.quota(targetCount, targetPeriod), .quota(minimumCount, minimumPeriod)):
-            guard targetPeriod == minimumPeriod else { return .incompatibleMinimum }
-            return minimumCount <= targetCount ? nil : .minimumExceedsTarget
-        case let (.timed(targetSeconds), .timed(minimumSeconds)):
-            return minimumSeconds <= targetSeconds ? nil : .minimumExceedsTarget
-        default:
-            return .incompatibleMinimum
         }
     }
 }
