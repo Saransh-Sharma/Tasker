@@ -103,23 +103,10 @@ struct HabitDetailScreen: View {
             playMutationHaptic(feedback.haptic)
             viewModel.clearMutationFeedback()
         }
-        .onChange(of: viewModel.draft.title) { _, _ in scheduleAutosaveIfHydrated(debounced: true) }
-        .onChange(of: viewModel.draft.notes) { _, _ in scheduleAutosaveIfHydrated(debounced: true) }
-        .onChange(of: viewModel.draft.kind) { _, _ in
-            viewModel.normalizeDraftSelection()
-            scheduleAutosaveIfHydrated(debounced: false)
+        .onChange(of: viewModel.draft) { old, new in
+            if new.kind != old.kind || new.lifeAreaID != old.lifeAreaID { viewModel.normalizeDraftSelection() }
+            if let debounced = new.autosaveDebounce(since: old) { scheduleAutosaveIfHydrated(debounced: debounced) }
         }
-        .onChange(of: viewModel.draft.trackingMode) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
-        .onChange(of: viewModel.draft.cadence) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
-        .onChange(of: viewModel.draft.lifeAreaID) { _, _ in
-            viewModel.normalizeDraftSelection()
-            scheduleAutosaveIfHydrated(debounced: false)
-        }
-        .onChange(of: viewModel.draft.projectID) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
-        .onChange(of: viewModel.draft.reminderWindowStart) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
-        .onChange(of: viewModel.draft.reminderWindowEnd) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
-        .onChange(of: viewModel.draft.selectedIconSymbolName) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
-        .onChange(of: viewModel.draft.colorHex) { _, _ in scheduleAutosaveIfHydrated(debounced: false) }
         .lifeboardSnackbar($snackbar)
         .alert(
             "Couldn’t update habit",

@@ -302,12 +302,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                     )))
                     return
                 }
-                coordinator.resolveOccurrence.execute(
-                    id: command.occurrenceID,
-                    resolution: command.action == .complete ? .completed : .skipped,
-                    actor: .user,
-                    completion: completion
-                )
+                coordinator.resolveHabitOccurrence.execute(watchCommand: command, completion: completion)
             },
             resolveFasting: { command, completion in
                 guard V2FeatureFlags.trackBehaviorFlagshipV1Enabled else {

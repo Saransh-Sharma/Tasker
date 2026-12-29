@@ -87,7 +87,7 @@ enum HabitRunBuilder {
     }
 
     private static func isOff(_ date: Date, policy: HabitResiliencePolicy?, calendar: Calendar) -> Bool {
-        policy?.isIntentionalOffDay(PlanningDay(date: date, timeZone: calendar.timeZone, calendar: calendar)) ?? false
+        policy?.isDayOff(PlanningDay(date: date, timeZone: calendar.timeZone, calendar: calendar)) ?? false
     }
 
     private static func periodicRun(
@@ -133,7 +133,7 @@ enum HabitRunBuilder {
             case .partial: state = .small
             case .unresolved: state = .pending
             default:
-                if policy.isIntentionalOffDay(occurrence.day) { state = .off }
+                if policy.isDayOff(occurrence.day) { state = .off }
                 else { state = occurrence.day == today ? .pending : .notDone }
             }
             return .init(number: HabitRun.dayNumber(for: date, calendar: calendar), day: state)

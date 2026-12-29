@@ -158,7 +158,7 @@ public final class LogHabitAmountUseCase: @unchecked Sendable {
                 }
             } else if step.unresolve {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                    resetUseCase.execute(habitID: habitID, occurrenceID: resolvedID, on: date, mutationContext: mutationContext) {
+                    resetUseCase.execute(habitID: habitID, occurrenceID: resolvedID, on: date, mutationContext: mutationContext, keepsAmount: true) {
                         continuation.resume(with: $0)
                     }
                 }

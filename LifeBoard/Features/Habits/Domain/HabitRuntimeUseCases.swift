@@ -1793,6 +1793,46 @@ public final class ResolveHabitOccurrenceUseCase: @unchecked Sendable {
     }
 }
 
+extension ResolveHabitOccurrenceUseCase {
+    /// A log made on the Watch, taken down the same path as one made here, for
+    /// the day it was made: streaks, XP and open screens all follow.
+    func execute(
+        watchCommand command: BehaviorOccurrenceActionCommand,
+        completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    ) {
+        habitRepository.fetchByID(id: command.behaviorID) { habitResult in
+            switch habitResult {
+            case .failure(let error):
+                completion(.failure(error))
+            case .success(nil):
+                completion(.failure(HabitRuntimeError.habitNotFound))
+            case .success(let habit?):
+                self.occurrenceRepository.fetchByID(id: command.occurrenceID) { occurrenceResult in
+                    switch occurrenceResult {
+                    case .failure(let error):
+                        completion(.failure(error))
+                    case .success(let occurrence):
+                        if let state = occurrence?.state, state == .completed || state == .skipped {
+                            completion(.success(()))
+                            return
+                        }
+                        let done: HabitOccurrenceAction = habit.kind == .negative ? .abstained : .complete
+                        // A rebuilt schedule may have replaced the occurrence;
+                        // then that day's own one is found by date.
+                        self.execute(
+                            habitID: habit.id,
+                            occurrenceID: occurrence?.id,
+                            action: command.action == .complete ? done : .skip,
+                            on: command.createdAt,
+                            completion: completion
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let occurrenceRepository: OccurrenceRepositoryProtocol
@@ -1811,11 +1851,14 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
         self.gamificationEngine = gamificationEngine
     }
 
+    /// Puts a day back to not done, and its logged amount back to nothing.
+    /// `keepsAmount` is for a day that only fell below its target.
     public func execute(
         habitID: UUID,
         occurrenceID: UUID? = nil,
         on date: Date = Date(),
         mutationContext: HabitMutationContext? = nil,
+        keepsAmount: Bool = false,
         completion: @escaping @Sendable (Result<Void, Error>) -> Void
     ) {
         habitRepository.fetchByID(id: habitID) { result in
@@ -1843,7 +1886,7 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
                         resetOccurrence.updatedAt = Date()
                         let resetOccurrenceID = resetOccurrence.id
 
-                        self.occurrenceRepository.saveOccurrences([resetOccurrence]) { saveResult in
+                        self.save(resetOccurrence, keepsAmount: keepsAmount) { saveResult in
                             switch saveResult {
                             case .failure(let error):
                                 completion(.failure(error))
@@ -1883,6 +1926,22 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
                     }
                 }
             }
+        }
+    }
+
+    private func save(
+        _ occurrence: OccurrenceDefinition,
+        keepsAmount: Bool,
+        completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    ) {
+        occurrenceRepository.saveOccurrences([occurrence]) { result in
+            guard case .success = result, keepsAmount == false, occurrence.recordedValue != nil else {
+                completion(result)
+                return
+            }
+            self.occurrenceRepository.setRecordedValue(
+                occurrenceID: occurrence.id, value: nil, updatedAt: occurrence.updatedAt, completion: completion
+            )
         }
     }
 

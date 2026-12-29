@@ -369,13 +369,7 @@ final class WatchConnectivityCoordinator: NSObject, WCSessionDelegate, @unchecke
     }
 
     private func acceptBehaviorOccurrence(_ command: BehaviorOccurrenceActionCommand) {
-        guard command.expiresAt > Date() else { return }
-        guard TaskListWidgetSnapshot.load().behaviorOccurrences.contains(where: {
-            $0.occurrenceID == command.occurrenceID
-                && $0.behaviorID == command.behaviorID
-                && $0.result != .completed
-                && $0.result != .skipped
-        }) else { return }
+        guard command.isWorthApplying(given: TaskListWidgetSnapshot.load().behaviorOccurrences) else { return }
         lock.lock()
         let resolver = resolveBehaviorOccurrence
         lock.unlock()
