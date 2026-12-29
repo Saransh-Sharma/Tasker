@@ -66,7 +66,7 @@ struct HomeFocusNowWidget: View {
         Group {
             switch lifeOSStore.heroLoadState {
             case .loading: HomeHeroLoadingContent(palette: palette)
-            case .failed: HomeLoadFailureNotice(lifeOSStore: lifeOSStore, density: .compact).padding(14)
+            case .failed: HomeLoadFailureNotice(lifeOSStore: lifeOSStore, density: .compact).padding(16)
             case .loaded: focusCard(hero)
             }
         }

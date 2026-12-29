@@ -18,7 +18,7 @@ enum EvaJournalEvidence {
     /// The id `EvaAuthorizedEvidenceContext.citations(in:)` resolves: `LB-` and
     /// the first eight characters of the source's own id.
     static func reference(for dayID: UUID) -> String {
-        "LB-\(dayID.uuidString.prefix(8).uppercased())"
+        "LB-\(dayID.uuidString.prefix(8))"
     }
 
     /// Drops days the person told Eva not to use. Choices made while these
@@ -26,7 +26,7 @@ enum EvaJournalEvidence {
     static func permitted(_ matches: [Match], exclusions: EvaContextExclusionStore) -> [Match] {
         let category = EvaCloudContextSection.Category.journal.rawValue
         return matches.filter { match in
-            let legacyReference = "J-\(match.dayID.uuidString.prefix(8).uppercased())"
+            let legacyReference = "J-\(match.dayID.uuidString.prefix(8))"
             return exclusions.contains(category: category, sourceID: reference(for: match.dayID)) == false
                 && exclusions.contains(category: category, sourceID: legacyReference) == false
         }

@@ -198,7 +198,7 @@ struct HomeHabitsTodaySection: View {
             Haptic.pick.play()
             withAnimation(MotionProfile.localState.animation(reduceMotion: reduceMotion)) { showsNotDue.toggle() }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text("\(count) not due")
                     .lifeboardFont(.meta)
                 Image(systemName: "chevron.down")

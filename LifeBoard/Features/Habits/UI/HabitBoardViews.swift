@@ -876,7 +876,6 @@ private struct HabitBoardHeaderDayCell: View {
                 .monospacedDigit()
                 .lifeboardFont(.title3)
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
                 .foregroundStyle(day.isToday ? HabitEverydayPalette.todayStroke(colorScheme: colorScheme) : Color.lifeboard.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 28)
                 .background(todayBackground)
@@ -893,7 +892,7 @@ private struct HabitBoardHeaderDayCell: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         // Inside the row's height: padding added outside it pushed the month
         // above the scroll view, which clipped it.
-        .padding(.bottom, 6)
+        .padding(.bottom, 8)
         .frame(width: layoutMetrics.dayColumnWidth, height: layoutMetrics.headerHeight, alignment: .bottom)
         .background(headerBackground)
         .accessibilityElement(children: .ignore)
@@ -930,7 +929,6 @@ private struct HabitBoardHeaderDayCell: View {
                 .lifeboardFont(.caption1)
                 .foregroundStyle(Color.lifeboard.textSecondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
         } else {
             Color.clear
                 .frame(height: 13)

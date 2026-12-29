@@ -381,5 +381,13 @@
 # foundation.track.insights, foundation.journal.privacy, track.history.insights,
 # journal.privacy.eva, journal.dayFacts(.write), home.welcomeBack(.setAside,
 # .next, .close), plan.inbox.review.reminder. No identifier was renamed or removed.
-count=993
-sha256=64f2aff3d4a662742799988e964633ca3f4595c941f7ef30bc46c96fd089c47e
+# 2026-12-29  Wave 1 truth fixes: 993 -> 997. Five additions, one move.
+#   + "home.habitsToday.notDue"              the "3 not due" row under Habits today
+#   + "plan.canvas.task.\(taskID.uuidString)"  a timed task on the day canvas, now a button
+#   + "plan.repair.subject"                  the task a repair card is about
+#   + "plan.focus.moreTime"                  "+10 min" on Plan's finished focus card
+#   + "track.medication.receipt"             Taken / Skipped / Snoozed receipt
+#   ~ "home.habitsToday.row" is now passed to the row as `identifier:` so the
+#     due and not-due lists share one view; the resolved value is unchanged.
+count=997
+sha256=5b4ef6d85cf4bb29a4e420a2b9182bf1544ff5b9d7d6945854144c4b8fe558ab
