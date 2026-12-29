@@ -63,6 +63,8 @@ struct OverdueRescueDeckView: View {
                 deckContent(metrics: metrics, scrollFallback: true)
             }
         }
+        // The width offered, never the content's own.
+        .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGSize.self) { proxy in
             proxy.size
         } action: { newSize in
@@ -115,6 +117,10 @@ struct OverdueRescueDeckView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(width: min(metrics.containerSize.width + 34, metrics.cardWidth + 64), height: metrics.deckHeight)
+                // Wider than the screen on purpose, for the cards that lean out.
+                // Without a minimum it widened the whole column, header included,
+                // and the measured viewport with it.
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Rescue. Card \(viewModel.progressText). \(card.task.title). \(card.confidenceLabel). \(card.overdueText). Actions: \(viewModel.keepActionTitle), \(card.moveButtonTitle), Edit, Delete.")
                 .accessibilityIdentifier("home.rescue.card.\(card.id.uuidString)")

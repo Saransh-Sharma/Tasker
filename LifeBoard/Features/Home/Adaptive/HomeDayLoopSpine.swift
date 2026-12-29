@@ -5,7 +5,7 @@ import LifeBoardDomain
 struct HomeDayRitual: Equatable {
     let route: AppRoute
     let title: String
-    /// "3 picked", "4 left" or a time; `nil` when there is no number to give.
+    /// "3 picked", "7 tasks", "4 left" or a time; `nil` when there is no number to give.
     let fact: String?
     let symbol: String
     let isEvening: Bool
@@ -325,7 +325,7 @@ enum HomeDayLoopResolution {
             closedToday: closedToday,
             openedToday: openedToday,
             isMorningWindow: engine.isMorningPlanWindow(now, calendar: calendar),
-            isEveningWindow: engine.isEveningReviewWindow(now, calendar: calendar),
+            isEveningWindow: RitualWindow.current.isEvening(now, calendar: calendar),
             // Already filtered by `PlanDriftPolicy`: one slipped block is a
             // normal day and stays at 0, so this only rises when the day has a
             // shape worth looking at.
@@ -366,7 +366,7 @@ enum HomeDayLoopResolution {
         }
         let start = HomeDayRitual(
             route: .dayOpen(now), title: String(localized: "Start the day"),
-            fact: pickedCount > 0 ? String(localized: "\(pickedCount) picked") : nil,
+            fact: startFact(pickedCount: pickedCount, openCount: openCount),
             symbol: "sunrise", isEvening: false
         )
         switch stage {
@@ -394,6 +394,13 @@ enum HomeDayLoopResolution {
             fact: openCount > 0 ? String(localized: "\(openCount) left") : nil,
             symbol: "moon.stars", isEvening: stage == .close
         )
+    }
+
+    /// "3 picked" once any task is must-do, "7 tasks" before that.
+    private static func startFact(pickedCount: Int, openCount: Int) -> String? {
+        if pickedCount > 0 { return String(localized: "\(pickedCount) picked") }
+        guard openCount > 0 else { return nil }
+        return openCount == 1 ? String(localized: "1 task") : String(localized: "\(openCount) tasks")
     }
 
     /// From here the row offers the end of the day rather than its start.

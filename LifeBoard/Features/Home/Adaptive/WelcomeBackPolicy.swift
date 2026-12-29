@@ -4,8 +4,8 @@ import LifeBoardDomain
 /// What Home does for someone returning after a week or more.
 ///
 /// A long gap used to open on every task that had slipped by, which is the
-/// moment people close an app for good. Older tasks can be put away in one
-/// tap, with Undo, and the day starts with one small thing.
+/// moment people close an app for good. Older tasks can move to Someday in one
+/// tap, with Undo, and the next days start smaller (`EasingBack`).
 enum WelcomeBackPolicy {
     static let awayDays = 7
     /// A deadline this recent is still worth seeing.
@@ -15,17 +15,23 @@ enum WelcomeBackPolicy {
     private static let welcomeDayKey = "lifeboard.home.welcomeBackDay.v1"
 
     /// Notes this visit. True on the day someone comes back, until dismissed.
+    /// An absence too short for the card still starts `EasingBack`.
     static func recordVisit(now: Date = Date(), defaults: UserDefaults = .standard, calendar: Calendar = .current) -> Bool {
         let today = calendar.startOfDay(for: now)
-        if let last = defaults.object(forKey: lastVisitKey) as? Date,
-           let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last), to: today).day,
-           days >= awayDays {
-            defaults.set(today, forKey: welcomeDayKey)
-        }
-        defaults.set(now, forKey: lastVisitKey)
+        let last = defaults.object(forKey: lastVisitKey) as? Date
+        var daysAway = last.flatMap {
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: $0), to: today).day
+        } ?? 0
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_FORCE_WELCOME_BACK") { return true }
+        // The same path as a real return, so the forced card is the real card.
+        if ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_FORCE_WELCOME_BACK"),
+           (defaults.object(forKey: welcomeDayKey) as? Date) != today {
+            daysAway = max(daysAway, awayDays)
+        }
         #endif
+        if daysAway >= awayDays { defaults.set(today, forKey: welcomeDayKey) }
+        EasingBack(daysAway: daysAway, returning: now, calendar: calendar)?.begin(defaults: defaults)
+        defaults.set(now, forKey: lastVisitKey)
         return (defaults.object(forKey: welcomeDayKey) as? Date) == today
     }
 
@@ -49,9 +55,12 @@ enum WelcomeBackPolicy {
         }
     }
 
-    /// The shortest task left for today.
-    static func smallStep(in tasks: [PlanningTaskSummary]) -> PlanningTaskSummary? {
-        tasks.min { ($0.estimatedDuration ?? .greatestFiniteMagnitude) < ($1.estimatedDuration ?? .greatestFiniteMagnitude) }
+    /// The age of the oldest one, by its planned day or else its deadline.
+    static func oldestDays(in tasks: [PlanningTaskSummary], now: Date = Date(), calendar: Calendar = .current) -> Int? {
+        let days = tasks.compactMap { $0.metadata.planningDay?.startDate(calendar: calendar) ?? $0.dueDate }
+        return days.min().flatMap {
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: $0), to: calendar.startOfDay(for: now)).day
+        }
     }
 
     private static func isPast(_ task: PlanningTaskSummary, today: Date, calendar: Calendar) -> Bool {

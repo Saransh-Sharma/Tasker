@@ -113,6 +113,9 @@ struct HomeTasksCardContent<DateControls: View>: View {
                 titleLabel
                 if isExpanded {
                     dateControls
+                        // Its 44 pt target reaches past the row, so opening
+                        // the list does not push the title below the "…".
+                        .padding(.vertical, -12)
                 }
             }
 
@@ -123,6 +126,9 @@ struct HomeTasksCardContent<DateControls: View>: View {
                 }
             }
         }
+        // The tile's "…" is an overlay in this corner: 44 pt wide and 4 pt from
+        // the card's edge, over a header that starts 16 pt in.
+        .padding(.trailing, 40)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.widget.tasks")
     }

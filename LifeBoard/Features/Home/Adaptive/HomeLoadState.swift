@@ -36,10 +36,16 @@ extension HomeLifeOSProjectionStore {
     /// plan arrives, "nothing" is not known yet. Not tied to `isLoading`: a
     /// superseded first pass can publish tasks and Track but no plan, and the
     /// pass that follows it no longer counts as loading.
-    /// `load` reads once more while this holds, in case a write mid-read
-    /// rejected the plan.
     var isAwaitingFirstPlan: Bool {
         planningRepository != nil && planSnapshot == nil && loadFailed == false
+    }
+
+    /// Home's own load. One `load` is one read: a task saved during it rejects
+    /// the plan, so a Home with no plan yet asks once more, for a fresh read.
+    func loadForHome(isCurrent: @escaping @MainActor () -> Bool) async {
+        await load(isCurrent: isCurrent)
+        guard isAwaitingFirstPlan, isCurrent() else { return }
+        await load(isCurrent: isCurrent)
     }
 
     func heroLoadState(for now: HomeNow?) -> HomeLoadState {

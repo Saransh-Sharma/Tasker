@@ -40,7 +40,11 @@ final class DayCompassSnoozeStore: @unchecked Sendable {
             value: 1,
             to: calendar.startOfDay(for: now)
         ) ?? now.addingTimeInterval(24 * 60 * 60)
-        snooze(flow: flow, until: startOfTomorrow)
+        // The evening runs past midnight, and "Not tonight" covers all of it.
+        let end = flow == .eveningReview
+            ? RitualWindow.end(ofDayAt: now, calendar: calendar) ?? startOfTomorrow
+            : startOfTomorrow
+        snooze(flow: flow, until: end)
         if flow == .replan {
             userDefaults.set(Self.dayKey(for: now, calendar: calendar), forKey: Self.legacyNeedsReplanDismissedDayKey)
         }

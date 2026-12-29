@@ -1196,7 +1196,9 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                 bestStreak: row.bestStreak,
                 todayState: taskListWidgetHabitTodayState(row.state),
                 dueAt: row.dueAt,
-                week: taskListWidgetHabitWeek(from: row.last14Days, endingOn: day, calendar: calendar),
+                week: taskListWidgetHabitWeek(
+                    from: row.last14Days, cells: row.boardCellsCompact, endingOn: day,
+                    isSmallToday: row.state == .completedToday && amount.map { $0.current < $0.target } == true, calendar: calendar),
                 currentAmount: amount?.current,
                 targetValue: amount?.target,
                 targetUnit: amount?.unit,
@@ -1285,8 +1287,8 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
     }
 
     func taskListWidgetHabitWeek(
-        from marks: [HabitDayMark],
-        endingOn date: Date,
+        from marks: [HabitDayMark], cells: [HabitBoardCell] = [],
+        endingOn date: Date, isSmallToday: Bool = false,
         calendar: Calendar
     ) -> [TaskListWidgetHabitDay] {
         let days = (0..<7).compactMap { offset in
@@ -1294,10 +1296,13 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
         }
         return days.map { day in
             let mark = marks.first { calendar.isDate($0.date, inSameDayAs: day) }
+            let shown = cells.first { calendar.isDate($0.date, inSameDayAs: day) }?
+                .markKind(isSmall: isSmallToday && day == date, now: date, calendar: calendar)
             return TaskListWidgetHabitDay(
                 date: day,
                 dayKey: taskListWidgetHabitDayKey(day, calendar: calendar),
-                state: taskListWidgetHabitDayState(mark?.state, day: day, now: date, calendar: calendar)
+                state: taskListWidgetHabitDayState(mark?.state, day: day, now: date, calendar: calendar),
+                mark: shown.flatMap { TaskListWidgetHabitDayMark(rawValue: $0.rawValue) }
             )
         }
     }

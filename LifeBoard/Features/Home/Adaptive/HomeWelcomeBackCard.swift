@@ -1,113 +1,198 @@
 import SwiftUI
+import LifeBoardDomain
+import LifeBoardUI
 
-/// The first card on Home after a week or more away.
+/// After a week or more away: the tasks from earlier, one decision about all of
+/// them, and how long the days stay small. On the days after, only the last.
+///
+/// Always mounted, and draws nothing until it has something to say.
 struct HomeWelcomeBackCard: View {
     let lifeOSStore: HomeLifeOSProjectionStore
-    /// The task the Now card above already offers.
-    let nowTaskID: UUID?
-    let onOpenTask: (UUID) -> Void
+    /// The day of the return itself, until the card is answered.
+    let isReturnDay: Bool
+    let onOneByOne: () -> Void
     let onDismiss: () -> Void
-    @State private var setAsideCount: Int?
+    @AppStorage(EasingBack.storageKey) private var easingUntil: Double = 0
+    @Environment(\.habitRunReader) private var habitRunReader
+    @State private var movedCount: Int?
     @State private var receiptID = UUID()
     @State private var isWorking = false
+    @State private var isUndoing = false
+    @State private var habitLine: String?
+
+    private var content: WelcomeBackContent? {
+        // The agenda is the observed value; `planningTasks` is not.
+        _ = lifeOSStore.taskAgenda
+        let now = lifeOSStore.presentationDate
+        return .make(
+            hasLoadedTasks: lifeOSStore.hasLoadedCore,
+            isReturnDay: isReturnDay,
+            tasks: lifeOSStore.planningTasks,
+            easing: EasingBack(stored: easingUntil, now: now),
+            now: now
+        )
+    }
 
     var body: some View {
-        let older = WelcomeBackPolicy.olderTasks(in: lifeOSStore.planningTasks)
-        let olderIDs = Set(older.map(\.id))
-        let next = WelcomeBackPolicy.smallStep(in: lifeOSStore.taskAgenda.dueTasks.filter { olderIDs.contains($0.id) == false })
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Welcome back")
-                    .lifeboardFont(.sectionTitle)
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Button("Close", systemImage: "xmark", action: onDismiss)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    .frame(width: 44, height: 44)
-                    .accessibilityIdentifier("home.welcomeBack.close")
+        let content = self.content
+        if let movedCount {
+            VStack(alignment: .leading, spacing: 12) {
+                receipt(count: movedCount)
+                if let easing = content?.easing { card { easingRow(easing) } }
             }
-            if let setAsideCount {
-                ReceiptBar(
-                    ActionReceiptPresentation(id: receiptID, message: setAsideCount == 1
-                        ? String(localized: "1 task set aside")
-                        : String(localized: "\(setAsideCount) tasks set aside")),
-                    undo: {
-                        Task {
-                            if await lifeOSStore.undoSetAside() { self.setAsideCount = nil }
-                        }
-                    },
-                    onDismiss: onDismiss
-                )
-            } else if older.isEmpty == false {
-                Text(older.count == 1
-                    ? "1 task is from before. Set it aside and start small. It stays in Plan."
-                    : "\(older.count) tasks are from before. Set them aside and start small. They stay in Plan.")
+        } else if let content {
+            card {
+                if let title = content.title { offer(content, title: title) }
+                if isReturnDay, let habitLine {
+                    Text(habitLine)
+                        .lifeboardFont(.support)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("home.welcomeBack.habit")
+                }
+                if let easing = content.easing { easingRow(easing) }
+            }
+            .task(id: isReturnDay) { await loadHabitLine() }
+        }
+    }
+
+    private func card<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 12, content: rows)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home.welcomeBack")
+    }
+
+    // MARK: From earlier
+
+    @ViewBuilder
+    private func offer(_ content: WelcomeBackContent, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .lifeboardFont(.sectionTitle)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .accessibilityAddTraits(.isHeader)
+            if let fact = content.fact {
+                Text(fact)
                     .lifeboardFont(.support)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 12) {
-                    Button("Set aside") {
-                        guard isWorking == false else { return }
-                        isWorking = true
-                        Task {
-                            // Counted before the change; the list is empty after it.
-                            let count = older.count
-                            if await lifeOSStore.setAside(older) {
-                                Haptic.commit.play()
-                                receiptID = UUID()
-                                setAsideCount = count
-                            }
-                            isWorking = false
-                        }
-                    }
-                    .buttonStyle(.lifeBoardPrimaryCompact)
-                    .accessibilityIdentifier("home.welcomeBack.setAside")
-                    Button("Keep them", action: onDismiss)
-                        .buttonStyle(.lifeBoardChip)
-                }
-                .frame(minHeight: 44)
-                .disabled(isWorking)
-            } else if lifeOSStore.hasLoadedCore {
-                Text("Nothing to catch up on.")
-                    .lifeboardFont(.support)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            }
-            if let next, next.id != nowTaskID {
-                Button { onOpenTask(next.id) } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "leaf").foregroundStyle(Color(SemanticColorTokens.foundationSunInk))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Start with").lifeboardFont(.meta).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            Text(next.title).lifeboardFont(.bodyStrong).foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").foregroundStyle(Color(SemanticColorTokens.inkTertiary))
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.welcomeBack.next")
             }
         }
-        .padding(16)
-        .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home.welcomeBack")
+        .fixedSize(horizontal: false, vertical: true)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                moveButton
+                keepButton
+                oneByOneButton
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                moveButton
+                AdaptiveStack(spacing: 12) {
+                    keepButton
+                    oneByOneButton
+                }
+            }
+        }
+        .disabled(isWorking)
+    }
+
+    private var moveButton: some View {
+        Button("Move to Someday", action: moveToSomeday)
+            .buttonStyle(.lifeBoardPrimaryCompact)
+            .accessibilityIdentifier("home.welcomeBack.someday")
+    }
+
+    private var keepButton: some View {
+        Button("Keep", action: onDismiss)
+            .buttonStyle(.lifeBoardChip)
+            .accessibilityIdentifier("home.welcomeBack.keep")
+    }
+
+    private var oneByOneButton: some View {
+        Button("One by one", action: onOneByOne)
+            .buttonStyle(.lifeBoardChip)
+            .accessibilityHint("Opens Rescue")
+            .accessibilityIdentifier("home.welcomeBack.oneByOne")
+    }
+
+    private func moveToSomeday() {
+        guard isWorking == false else { return }
+        let older = WelcomeBackPolicy.olderTasks(in: lifeOSStore.planningTasks, now: lifeOSStore.presentationDate)
+        guard older.isEmpty == false else { return }
+        isWorking = true
+        Task {
+            if await lifeOSStore.setAside(older) {
+                Haptic.commit.play()
+                receiptID = UUID()
+                movedCount = older.count
+            } else {
+                Haptic.fail.play()
+            }
+            isWorking = false
+        }
+    }
+
+    private func receipt(count: Int) -> some View {
+        ReceiptBar(
+            ActionReceiptPresentation(id: receiptID, message: WelcomeBackContent.receipt(count: count)),
+            undo: {
+                isUndoing = true
+                Task {
+                    // Back to the offer; a failed undo keeps the receipt.
+                    if await lifeOSStore.undoSetAside() { movedCount = nil }
+                    isUndoing = false
+                }
+            },
+            onDismiss: {
+                // The bar also closes itself after Undo, before it has saved.
+                guard isUndoing == false else { return }
+                movedCount = nil
+                onDismiss()
+            }
+        )
+    }
+
+    // MARK: The days after
+
+    private func easingRow(_ easing: EasingBack) -> some View {
+        AdaptiveStack(spacing: 12) {
+            Text(easing.title())
+                .lifeboardFont(.support)
+                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Full day") {
+                Haptic.pick.play()
+                EasingBack.end()
+            }
+            .buttonStyle(.lifeBoardChip)
+            .accessibilityIdentifier("home.welcomeBack.fullDay")
+        }
+    }
+
+    private func loadHabitLine() async {
+        guard isReturnDay, let habitRunReader else { return }
+        // Without a reading there is no line, which is also the usual day.
+        habitLine = try? await WelcomeBackHabitLine.load(from: habitRunReader)
     }
 }
 
 extension AdaptiveHome {
-    /// Up on the day someone returns after a week or more.
-    @ViewBuilder func welcomeBackCard(nowTaskID: UUID?) -> some View {
-        if showsWelcomeBack, !store.isCustomizing {
+    /// The day someone returns after a week or more, and while days stay small.
+    @ViewBuilder func welcomeBackCard(nowTaskID _: UUID?) -> some View {
+        if !store.isCustomizing {
             HomeWelcomeBackCard(
                 lifeOSStore: lifeOSStore,
-                nowTaskID: nowTaskID,
-                onOpenTask: { router.navigate(.taskDetail($0), in: .home) },
+                isReturnDay: showsWelcomeBack,
+                onOneByOne: {
+                    if let homeOpenOverdueRescue {
+                        homeOpenOverdueRescue.open()
+                    } else {
+                        router.navigate(.weeklyPlanningWorkspace(.overdue), in: .plan)
+                    }
+                },
                 onDismiss: {
                     WelcomeBackPolicy.dismiss()
                     withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {

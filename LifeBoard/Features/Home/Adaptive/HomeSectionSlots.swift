@@ -7,6 +7,15 @@ import LifeBoardUI
 extension AdaptiveHome {
     // MARK: Lead
 
+    /// How far the day runs over, right under the header. Low Energy never
+    /// brings it up, and a closed day asks for nothing.
+    @ViewBuilder
+    func overrunSlot(_ context: HomeSlotContext) -> some View {
+        if context.stage != .rest, router.dashboardMode != .lowEnergy, store.isCustomizing == false {
+            HomeOverrunRow(lifeOSStore: lifeOSStore, router: router)
+        }
+    }
+
     /// The Now card (or the repair deck), the cards that follow it, and the
     /// day's ritual row.
     @ViewBuilder

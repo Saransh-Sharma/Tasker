@@ -33,7 +33,7 @@ struct HomeHabitCard: View {
             isDoneToday: model.isDone,
             slippedToday: model.slippedToday,
             cleanDays: model.streak,
-            amount: model.reading,
+            amount: model.leadReading(),
             period: period
         )
     }

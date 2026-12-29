@@ -104,26 +104,25 @@ struct HomeDayFacts: Equatable {
         )
     }
 
-    /// Today's open tasks: Home's own list plus tasks that only carry a time.
-    /// Work from earlier days has its own row and is not counted.
+    /// Today's open tasks, by the rule Start the day and Close the day use. The
+    /// plan adds none of its own.
     static func openTasks(
         in planningTasks: [PlanningTaskSummary],
         plan: PlanDaySnapshot?,
         now: Date,
         calendar: Calendar = .current
     ) -> [PlanningTaskSummary] {
-        let agenda = HomeTaskAgendaProjection.build(tasks: planningTasks, selectedDate: now, now: now, calendar: calendar)
-        let listed = Set(agenda.tasks.map(\.id))
-        let planned = Set((plan?.plannedTasks ?? []).map(\.id))
-        return agenda.dueTasks + planningTasks.filter { planned.contains($0.id) && listed.contains($0.id) == false }
+        TodaysOpenTasks.all(in: planningTasks, on: now, calendar: calendar)
     }
 }
 
 extension HomeLifeOSProjectionStore {
-    var openTasksToday: [PlanningTaskSummary] {
+    var openTasksToday: [PlanningTaskSummary] { openTasks(on: presentationDate) }
+
+    func openTasks(on day: Date) -> [PlanningTaskSummary] {
         // The agenda is the observed value; `planningTasks` is not.
         _ = taskAgenda
-        return HomeDayFacts.openTasks(in: planningTasks, plan: planSnapshot, now: presentationDate)
+        return TodaysOpenTasks.all(in: planningTasks, on: day)
     }
 
     /// `nil` before the first read, so the header never says a number it lacks.

@@ -1,25 +1,50 @@
 import SwiftUI
 import LifeBoardDomain
 
+/// The task card's "other days" control: the day it lists, opening a calendar.
+///
+/// Not a compact `DatePicker`, whose label always spells out the year.
 struct HomeTaskAgendaDatePicker: View {
     @Bindable var store: HomeLifeOSProjectionStore
+    @State private var showsCalendar = false
 
     var body: some View {
-        DatePicker(
-            "Task date",
-            selection: $store.taskAgendaDate,
-            displayedComponents: .date
-        )
-        .labelsHidden()
-        .datePickerStyle(.compact)
-        .frame(minHeight: 44)
+        Button {
+            Haptic.pick.play()
+            showsCalendar = true
+        } label: {
+            Text(Self.title(for: store.taskAgenda.selectedDate, now: store.presentationDate))
+                .lifeboardFont(.support)
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(Color(SemanticColorTokens.inkPrimary).opacity(0.08), in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .accessibilityLabel("Task date")
-        .accessibilityValue(
-            store.taskAgenda.selectedDate.formatted(
-                .dateTime.weekday(.wide).month(.wide).day().year()
-            )
-        )
+        .accessibilityValue(store.taskAgenda.selectedDate.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))
         .accessibilityIdentifier("home.tasks.datePicker")
+        .popover(isPresented: $showsCalendar) { calendar }
+        .onChange(of: store.taskAgendaDate) { _, _ in showsCalendar = false }
+    }
+
+    private var calendar: some View {
+        DatePicker("Task date", selection: $store.taskAgendaDate, displayedComponents: .date)
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            .frame(minWidth: 320)
+            .padding(12)
+            .presentationCompactAdaptation(.popover)
+    }
+
+    /// "Dec 29"; the year only when it is not this one.
+    nonisolated static func title(for date: Date, now: Date, calendar: Calendar = .current) -> String {
+        let style = Date.FormatStyle(
+            locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone
+        ).month(.abbreviated).day()
+        return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
     }
 }
 

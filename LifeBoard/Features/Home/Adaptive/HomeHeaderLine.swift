@@ -7,7 +7,8 @@ struct HomeHeaderLine: Equatable {
     var date: String
     var taskCount = 0
     var planned: TimeInterval = 0
-    /// Set only when the work left runs past the time left.
+    /// Set only when the work left runs past the time left. The header never
+    /// shows it; `HomeOverrunRow` does.
     var finish: Date?
     var now = Date()
     var calendar = Calendar.current
@@ -39,31 +40,56 @@ struct HomeHeaderLine: Equatable {
         )
     }
 
-    var text: String { [date, facts].compactMap { $0 }.joined(separator: RowFact.separator) }
+    /// What fits beside the header's buttons on a 393 pt phone, in characters
+    /// of the date line's font.
+    static let characterLimit = 33
 
-    /// Everything after the date, or `nil` when there is nothing to add.
-    var facts: String? { joined(planned: Self.compact(planned)) }
+    /// One line. The time goes first when room is short, then the count.
+    var text: String { text(limit: Self.characterLimit) }
 
-    var spokenFacts: String? { joined(planned: planned >= 60 ? LifeBoardDuration.text(seconds: planned) : nil) }
+    func text(limit: Int) -> String {
+        let candidates = [[date, tasksText, Self.compact(planned)], [date, tasksText]]
+            .map { $0.compactMap { $0 }.joined(separator: RowFact.separator) }
+        return candidates.first { $0.count <= limit } ?? date
+    }
 
-    private func joined(planned: String?) -> String? {
-        let parts = [tasksText, planned, finishText].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: RowFact.separator)
+    /// Everything after the date, longest first, for the row it gets to itself
+    /// at accessibility sizes.
+    var facts: [String] {
+        guard let tasksText else { return [Self.compact(planned)].compactMap { $0 } }
+        guard let time = Self.compact(planned) else { return [tasksText] }
+        return [tasksText + RowFact.separator + time, tasksText]
+    }
+
+    var spokenFacts: String {
+        [tasksText, planned >= 60 ? LifeBoardDuration.text(seconds: planned) : nil]
+            .compactMap { $0 }.joined(separator: RowFact.separator)
+    }
+
+    /// "Done by 9:40 PM", or "3h over" for the part that cannot be done today.
+    var overrunText: String? {
+        overrun { Self.compact($0) }
+    }
+
+    var spokenOverrun: String? {
+        overrun { LifeBoardDuration.text(seconds: $0) }
+    }
+
+    private func overrun(_ duration: (TimeInterval) -> String?) -> String? {
+        guard let finish else { return nil }
+        if let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)), finish > midnight {
+            return duration(finish.timeIntervalSince(midnight)).map { String(localized: "\($0) over") }
+        }
+        let time = finish.formatted(Date.FormatStyle(
+            date: .omitted, time: .shortened,
+            locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone
+        ))
+        return String(localized: "Done by \(time)")
     }
 
     private var tasksText: String? {
         guard taskCount > 0 else { return nil }
         return taskCount == 1 ? String(localized: "1 task") : String(localized: "\(taskCount) tasks")
-    }
-
-    private var finishText: String? {
-        guard let finish else { return nil }
-        guard calendar.isDate(finish, inSameDayAs: now) else { return String(localized: "done after midnight") }
-        let time = finish.formatted(Date.FormatStyle(
-            date: .omitted, time: .shortened,
-            locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone
-        ))
-        return String(localized: "done by \(time)")
     }
 
     /// "3h 10m", "3h", "45m": short enough to share a line with the date.
@@ -105,46 +131,21 @@ struct HomeHeaderFactsPublisher: ViewModifier {
     }
 }
 
-/// The facts beside the date. A day that runs over opens the day in Plan.
+/// The facts on the controls' row at accessibility sizes, where the date keeps
+/// a line of its own. One line: the time goes when it does not fit.
 struct HomeHeaderFactsView: View {
     let line: HomeHeaderLine
-    let router: AppRouter
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if let facts = line.facts {
-            if line.finish == nil {
-                text(facts)
-            } else {
-                Button {
-                    Haptic.pick.play()
-                    router.navigate(.planDay, in: .plan)
-                } label: {
-                    HStack(spacing: 4) {
-                        text(facts)
-                        Image(systemName: "chevron.right")
-                            .lifeboardFont(.caption2)
-                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(line.spokenFacts ?? facts)
-                .accessibilityHint("Opens today in Plan")
-                .accessibilityIdentifier("home.header.daySize")
+        if let whole = line.facts.first, let short = line.facts.last {
+            ViewThatFits(in: .horizontal) {
+                Text(whole)
+                Text(short)
             }
-        }
-    }
-
-    private func text(_ facts: String) -> some View {
-        // Beside the date the separator joins them; on its own row it would dangle.
-        Text(typeSize.isAccessibilitySize ? facts : "· \(facts)")
             .lifeboardFont(.support)
             .monospacedDigit()
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(line.spokenFacts ?? facts)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line.spokenFacts)
+        }
     }
 }

@@ -30,7 +30,6 @@ struct AdaptiveHome: View {
     @State var healthStore = HealthCoordinator.shared.connectionStore
     @State var selectedMood: JournalMood = .none
     @State var moodEnergy: Int?
-    @State var moodSaveError: String?
     @State var showsMoodDial = false
     @State var captureOrbState = CaptureOrbPresentationState()
     @State var contextReasonCandidate: HomeContextCandidate?
@@ -187,6 +186,7 @@ struct AdaptiveHome: View {
                     // The minute clock and habit loader must stay mounted when empty.
                     // Only visible sections add space below the lead.
                     VStack(alignment: .leading, spacing: 0) {
+                        overrunSlot(slots)
                         leadSlot(slots, leadsWithGettingStarted: leadsWithGettingStarted)
                         eventsSlot(slots)
                         tasksSlot(slots)
@@ -323,7 +323,7 @@ extension AdaptiveHome {
         _ request: AdaptiveHomeRefreshCoordinator.Request,
         generation: Int
     ) async {
-        await lifeOSStore.load(isCurrent: { refreshCoordinator.isCurrent(generation) })
+        await lifeOSStore.loadForHome(isCurrent: { refreshCoordinator.isCurrent(generation) })
         guard refreshCoordinator.isCurrent(generation) else { return }
         let permitsSensitive = permitsSensitiveHomeContent
         let mode = router.dashboardMode
@@ -526,7 +526,7 @@ extension AdaptiveHome {
 
     var activeDayRitual: HomeDayRitual? {
         let now = HomeReferenceClock.now
-        let open = lifeOSStore.hasLoadedCore ? lifeOSStore.openTasksToday : []
+        let open = lifeOSStore.hasLoadedCore ? lifeOSStore.openTasks(on: RitualWindow.day(for: now)) : []
         return HomeDayLoopResolution.ritual(
             for: dayLoopStage,
             marks: dayMarks,
@@ -543,7 +543,7 @@ extension AdaptiveHome {
     func refreshDayLoopStage() async {
         guard let planningRepository else { return }
         let now = HomeReferenceClock.now
-        let today = PlanningDay(date: now)
+        let today = PlanningDay(date: RitualWindow.day(for: now))
         let closeSource = DayCloseScenarioBuilder.receiptSource(for: today)
         let openSource = DayOpenScenarioBuilder.receiptSource(for: today)
         var marks = HomeDayMarks()

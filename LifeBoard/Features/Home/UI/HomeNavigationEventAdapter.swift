@@ -328,55 +328,9 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
         processPendingHabitAmountActions()
     }
 
-    /// A widget's "+1" or "done" lands here. Steps go through the amount use
-    /// case so crossing the target completes the habit exactly once; check-ins
-    /// resolve the day they were tapped, not the day the app was opened.
     private func processPendingHabitAmountActions() {
-        Task { @MainActor [habitActionDrain] in
-            guard await habitActionDrain.run() > 0 else { return }
-            TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "habit_widget_amount")
-            NotificationCenter.default.post(name: .homeHabitMutation, object: nil)
-        }
-    }
-
-    private lazy var habitActionDrain: HabitAmountActionDrain = makeHabitActionDrain()
-
-    private func makeHabitActionDrain() -> HabitAmountActionDrain {
         let coordinator = homeViewModel.useCaseCoordinator
-        return HabitAmountActionDrain(
-            read: { HabitAmountActionQueue.read() },
-            remove: { HabitAmountActionQueue.remove(ids: $0) },
-            apply: { await Self.apply($0, with: coordinator) }
-        )
-    }
-
-    private static func apply(
-        _ command: HabitAmountActionCommand,
-        with coordinator: UseCaseCoordinator
-    ) async -> HabitAmountActionDrain.Outcome {
-        do {
-            switch command.kind {
-            case .step:
-                _ = try await coordinator.logHabitAmount.execute(
-                    habitID: command.habitID, change: .add(command.delta), on: command.createdAt
-                )
-            case .complete, .abstain:
-                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                    coordinator.resolveHabitOccurrence.execute(
-                        habitID: command.habitID,
-                        action: command.kind == .abstain ? .abstained : .complete,
-                        on: command.createdAt
-                    ) { continuation.resume(with: $0) }
-                }
-            }
-            return .applied
-        } catch HabitRuntimeError.habitNotFound, HabitRuntimeError.occurrenceNotFound {
-            return .impossible
-        } catch is HabitAmountError {
-            return .impossible
-        } catch {
-            return .retryLater
-        }
+        Task { @MainActor [router] in await AppDelegate.applyHabitWidgetTaps(with: coordinator, router: router) }
     }
 
     private func processPendingBehaviorOccurrenceActionCommand() {

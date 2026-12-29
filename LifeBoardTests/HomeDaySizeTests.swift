@@ -29,8 +29,9 @@ final class HomeDaySizeTests: XCTestCase {
 
         let line = HomeHeaderLine(date: "Tue, Dec 29", taskCount: 12, planned: 340 * 60, finish: finish, now: at(16), calendar: calendar)
         // The formatter may use a narrow space before PM.
-        let text = line.text.replacingOccurrences(of: "\u{202F}", with: " ")
-        XCTAssertEqual(text, "Tue, Dec 29 · 12 tasks · 5h 40m · done by 9:40 PM")
+        XCTAssertEqual(line.overrunText?.replacingOccurrences(of: "\u{202F}", with: " "), "Done by 9:40 PM")
+        // The finish time has its own line; the date line never carries it.
+        XCTAssertEqual(line.text, "Tue, Dec 29 · 12 tasks · 5h 40m")
     }
 
     func testFitsShowsNoFinishTime() {
@@ -49,9 +50,10 @@ final class HomeDaySizeTests: XCTestCase {
     func testNoHoursSetMeansTheDayRunsToMidnight() {
         XCTAssertNil(HomeDaySize.finish(work: 3_600, workingIntervals: [], busy: [], now: at(20), calendar: calendar))
         let late = HomeDaySize.finish(work: 6 * 3_600, workingIntervals: [], busy: [], now: at(20), calendar: calendar)
+        // Four hours fit before midnight; the other two are what is over.
         XCTAssertEqual(
-            HomeHeaderLine(date: "Tue", planned: 6 * 3_600, finish: late, now: at(20), calendar: calendar).text,
-            "Tue · 6h · done after midnight"
+            HomeHeaderLine(date: "Tue", planned: 6 * 3_600, finish: late, now: at(20), calendar: calendar).overrunText,
+            "2h over"
         )
     }
 }
