@@ -7,6 +7,42 @@ import XCTest
 final class HabitWidgetTimelineTests: XCTestCase {
     private let now = Date()
 
+    func testHabitKeyRequiresAnExplicitEligibleCheckInToday() {
+        let id = UUID()
+        var item = TaskListWidgetHabitPrimary(habitID: id, title: "Walk", todayState: .due, isQuitHabit: false)
+        var snapshot = TaskListWidgetHabitSnapshot(date: now, updatedAt: now, today: [item])
+        XCTAssertEqual(snapshot.keyChoices(at: now).map(\.id), [id])
+        XCTAssertNil(snapshot.keyAction(for: UUID(), undo: nil, at: now))
+        XCTAssertTrue(snapshot.keyChoices(at: now.addingTimeInterval(90_000)).isEmpty)
+        item.isQuitHabit = true
+        snapshot.today = [item]
+        XCTAssertTrue(snapshot.keyChoices(at: now).isEmpty)
+        item.isQuitHabit = nil
+        snapshot.today = [item]
+        XCTAssertTrue(snapshot.keyChoices(at: now).isEmpty)
+        item.isQuitHabit = false
+        item.targetValue = 8
+        snapshot.today = [item]
+        XCTAssertTrue(snapshot.keyChoices(at: now).isEmpty)
+    }
+
+    func testHabitKeyCannotLogTwiceOrUndoADifferentTap() {
+        let id = UUID()
+        let item = TaskListWidgetHabitPrimary(habitID: id, title: "Walk", todayState: .due, isQuitHabit: false)
+        let stamp = Calendar.current.startOfDay(for: now).addingTimeInterval(3_600)
+        let snapshot = TaskListWidgetHabitSnapshot(date: stamp, updatedAt: stamp, today: [item])
+        let tap = tap(.complete, habitID: id, at: stamp.addingTimeInterval(1))
+        let displayed = snapshot.applying([tap])
+        let time = stamp.addingTimeInterval(2)
+        let undo = HabitWidgetUndo(tap: tap)
+        XCTAssertEqual(snapshot.keyAction(for: id, undo: nil, at: time), .log(stamp))
+        XCTAssertEqual(displayed.keyAction(for: id, undo: undo, at: time), .undo(tap.commandID))
+        XCTAssertNil(displayed.keyAction(for: id, undo: nil, at: time))
+        XCTAssertNil(displayed.keyAction(for: id, undo: undo, at: undo.expiresAt))
+        let other = HabitWidgetUndo(tap: self.tap(.complete, habitID: UUID(), at: time))
+        XCTAssertNil(displayed.keyAction(for: id, undo: other, at: time))
+    }
+
     func testUndoEntryExpiresAfterFiveMinutes() {
         let undo = HabitWidgetUndo(tap: tap(.complete, habitID: UUID(), at: now))
 

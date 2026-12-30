@@ -12,6 +12,7 @@ struct LifeBoardWidgetBundle: WidgetBundle {
         if #available(iOS 18.0, *) {
             CaptureControl()
             FocusControl()
+            HabitKeyControl()
         }
         FocusLiveActivityWidget()
         FastingLiveActivityWidget()

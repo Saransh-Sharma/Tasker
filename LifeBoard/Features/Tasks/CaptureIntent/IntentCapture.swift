@@ -145,29 +145,3 @@ struct IntentCapture {
         return ids
     }
 }
-
-extension IntentCapture {
-    /// Over the store the running app has open, so its screens see the change.
-    /// The system gives an intent about half a minute.
-    static func whenReady(timeout: Duration = .seconds(10)) async -> IntentCapture {
-        let queue = InboxCaptureQueueAccess()
-        guard await AppDelegate.readyWritableContainer(timeout: timeout) != nil else {
-            return IntentCapture(store: nil, queue: queue)
-        }
-        let root = CompositionRoot.shared
-        guard root.isConfiguredForRuntime, let tasks = root.taskDefinitionRepository,
-              let projects = root.projectRepository, let useCases = root.useCaseCoordinator else {
-            return IntentCapture(store: nil, queue: queue)
-        }
-        return IntentCapture(
-            store: Store(
-                tasks: tasks,
-                projects: projects,
-                manageTags: useCases.manageTags,
-                createTask: useCases.createTaskDefinition,
-                deleteTask: useCases.deleteTaskDefinition
-            ),
-            queue: queue
-        )
-    }
-}

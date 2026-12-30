@@ -1,4 +1,5 @@
 import CoreData
+import LifeBoardContracts
 import XCTest
 @testable import LifeBoard
 
@@ -429,5 +430,39 @@ private final class ShortcutProjectRepositoryStub: ProjectRepositoryProtocol, @u
 
     func isProjectNameAvailable(_ name: String, excludingId: UUID?, completion: @escaping @Sendable (Result<Bool, Error>) -> Void) {
         completion(.success(true))
+    }
+}
+
+@MainActor
+final class ShortcutNextTests: XCTestCase {
+    func testNowAnswerUsesTheSharedChoiceWithoutSpeakingNamesByDefault() throws {
+        let now = Date()
+        let task = NowSelector.TaskItem(id: UUID(), title: "Renew passport")
+        let event = NowSelector.Event(
+            id: "private", title: "Lunch", startAt: now.addingTimeInterval(1_860), endAt: now.addingTimeInterval(3_600)
+        )
+        let input = NowSelector.Input(events: [event], tasks: [task])
+        func answer(_ date: Date) -> ShortcutNext {
+            ShortcutNext(.init(now: date, choice: NowSelector.select(input, now: date)))
+        }
+        let initial = answer(now)
+        XCTAssertTrue(initial.title.contains(task.title))
+        XCTAssertFalse(initial.dialog.contains(task.title))
+        XCTAssertEqual(initial.url.absoluteString, "lifeboard://task/\(task.id.uuidString)")
+        let later = answer(now.addingTimeInterval(60))
+        XCTAssertEqual(later.url.absoluteString, "lifeboard://day")
+        XCTAssertFalse(later.dialog.contains(event.title))
+        XCTAssertNotEqual(later.url, initial.url)
+    }
+
+    func testFocusOpensItsExactSessionAndPrivateCareNeverLeavesTheApp() {
+        let now = Date()
+        let focus = NowSelector.Focus(sessionID: UUID(), taskID: UUID(), hasEnded: false)
+        let answer = ShortcutNext(.init(now: now, choice: .focusRunning(focus)))
+        XCTAssertEqual(answer.url.absoluteString, "lifeboard://focus/\(focus.sessionID.uuidString)")
+        let dose = ShortcutNext(.init(now: now, choice: .dose(.init(id: UUID(), scheduledAt: now))))
+        XCTAssertEqual(dose.url.absoluteString, "lifeboard://home")
+        XCTAssertEqual(dose.title, "Open LifeBoard")
+        XCTAssertEqual(dose.dialog, dose.title)
     }
 }

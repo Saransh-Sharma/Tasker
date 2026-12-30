@@ -238,11 +238,14 @@ public enum PendingCaptureInbox {
         var didWrite = false
         coordinator.coordinate(writingItemAt: url, options: .forMerging, error: &coordinationError) { coordinatedURL in
             var queue: [PendingCapture]
-            if let data = try? Data(contentsOf: coordinatedURL),
-               let decoded = try? JSONDecoder().decode([PendingCapture].self, from: data) {
-                queue = decoded
-            } else {
+            do {
+                let data = try Data(contentsOf: coordinatedURL)
+                queue = try JSONDecoder().decode([PendingCapture].self, from: data)
+            } catch CocoaError.fileReadNoSuchFile {
                 queue = []
+            } catch {
+                // Locked or corrupt is not an empty queue. Never overwrite the original.
+                return
             }
             mutation(&queue)
             didWrite = write(queue, to: coordinatedURL)
@@ -253,7 +256,11 @@ public enum PendingCaptureInbox {
     private static func write(_ queue: [PendingCapture], to url: URL) -> Bool {
         guard let data = try? JSONEncoder().encode(queue) else { return false }
         do {
+            #if os(iOS) || os(watchOS)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            #else
             try data.write(to: url, options: .atomic)
+            #endif
             return true
         } catch {
             return false

@@ -93,8 +93,9 @@ public extension HabitAmountActionQueue {
 
     /// Queues the opposite of the last tap, once, while Undo is offered. Never
     /// removes the tap: the app may be applying it at this moment.
-    static func undoLastTap(now: Date = Date()) {
-        guard let undo = HabitWidgetUndo.load(), undo.isOffered(at: now), append(undo.inverse(at: now)) else { return }
+    static func undoLastTap(now: Date = Date(), matching expectedID: UUID? = nil) {
+        guard let undo = HabitWidgetUndo.load(), expectedID == nil || undo.tap.commandID == expectedID,
+              undo.isOffered(at: now), append(undo.inverse(at: now)) else { return }
         HabitWidgetUndo.clear()
     }
 }
@@ -110,5 +111,44 @@ public enum HabitWidgetTimeline {
     public static func moments(now: Date, undo: HabitWidgetUndo?) -> [Moment] {
         guard let undo, undo.isOffered(at: now) else { return [Moment(date: now, undo: nil)] }
         return [Moment(date: now, undo: undo), Moment(date: undo.expiresAt, undo: nil)]
+    }
+}
+
+/// Only explicit positive, single-check habits can be bound to a control.
+/// An old snapshot with no privacy classification is not eligible.
+public enum HabitKeyAction: Equatable, Sendable {
+    public static let kind = "com.lifeboard.control.habit"
+
+    case log(Date)
+    case undo(UUID)
+
+    /// A tap on yesterday's control must never become a new log. A second
+    /// tap while the system is still redrawing cannot become an Undo.
+    public var token: String {
+        switch self {
+        case .log(let revision): "log.\(revision.timeIntervalSinceReferenceDate)"
+        case .undo(let id): "undo.\(id.uuidString)"
+        }
+    }
+}
+
+public extension TaskListWidgetHabitSnapshot {
+    func keyChoices(at now: Date, calendar: Calendar = .current) -> [TaskListWidgetHabitPrimary] {
+        guard calendar.isDate(date, inSameDayAs: now), calendar.isDate(updatedAt, inSameDayAs: now),
+              updatedAt <= now else { return [] }
+        return (today ?? []).filter {
+            $0.isQuitHabit == false && $0.targetValue == nil && $0.targetIsTimed != true
+                && [.due, .overdue, .completedToday].contains($0.todayState)
+        }
+    }
+
+    func keyAction(
+        for id: UUID, undo: HabitWidgetUndo?, at now: Date, calendar: Calendar = .current
+    ) -> HabitKeyAction? {
+        guard let item = keyChoices(at: now, calendar: calendar).first(where: { $0.habitID == id }) else { return nil }
+        if item.todayState != .completedToday { return .log(updatedAt) }
+        guard let undo, undo.tap.habitID == id, undo.tap.kind == .complete, undo.isOffered(at: now),
+              calendar.isDate(undo.tap.createdAt, inSameDayAs: now) else { return nil }
+        return .undo(undo.tap.commandID)
     }
 }
