@@ -110,7 +110,8 @@ enum BriefingBuilder {
         case .allDone(let count):
             return count > 0 ? line(.allDone(count), opens: BriefingDoor.close(input.now)) : nil
         case .nothingPlanned:
-            return nil
+            guard !input.held.isEmpty else { return nil }
+            return line(.tally([String(localized: "Pick what’s next")]), opens: BriefingDoor.day)
         }
     }
 

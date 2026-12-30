@@ -57,6 +57,10 @@ struct NowBriefingInput: Equatable, Sendable {
     var agenda: [BriefingItem] = []
     /// When the next booked time starts; `nil` when now is booked.
     var freeUntil: Date?
+    var ready: [PlanningTaskSummary] = []
+    var held: [PlanningTaskSummary] = []
+    var calendarFailed = false
+    var events: [NowSelector.Event] = []
 }
 
 struct WeekBriefingInput: Equatable, Sendable {
