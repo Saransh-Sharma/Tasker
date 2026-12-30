@@ -1047,7 +1047,6 @@
 		A3100000000000000000AEE7 /* CaptureReceiptSnippet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AEE6 /* CaptureReceiptSnippet.swift */; };
 		A3100000000000000000AEE9 /* IntentCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AEE8 /* IntentCapture.swift */; };
 		A3100000000000000000AEEB /* ProjectDoor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AEEA /* ProjectDoor.swift */; };
-		A3100000000000000000AEED /* ProjectTemplateTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AEEC /* ProjectTemplateTasks.swift */; };
 		A3100000000000000000AEEF /* MorningBriefLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AEEE /* MorningBriefLine.swift */; };
 		A3100000000000000000AEF1 /* MorningPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AEF0 /* MorningPlan.swift */; };
 		A3100000000000000000AF23 /* DayCloseStoreFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AF22 /* DayCloseStoreFacts.swift */; };
@@ -8173,7 +8172,6 @@
 		A3100000000000000000AF23 /* DayCloseStoreFacts.swift in Sources */,
 		A3100000000000000000AEF1 /* MorningPlan.swift in Sources */,
 		A3100000000000000000AEEF /* MorningBriefLine.swift in Sources */,
-		A3100000000000000000AEED /* ProjectTemplateTasks.swift in Sources */,
 		A3100000000000000000AEEB /* ProjectDoor.swift in Sources */,
 		A3100000000000000000AEE9 /* IntentCapture.swift in Sources */,
 		A3100000000000000000AEE7 /* CaptureReceiptSnippet.swift in Sources */,
