@@ -57,28 +57,46 @@ final class HomeCalendarModuleUITests: XCTestCase {
         )
     }
 
-    func testCalendarPermissionPlanOffersReadOnlyAccess() throws {
-        let app = launchApp(calendarMode: "permission")
-        XCTAssertTrue(HomePage(app: app).openRoot("plan"), "Plan should open from the root chrome")
-
-        let prompt = app.descendants(matching: .any)[AccessibilityIdentifiers.Plan.calendarNotRequested].firstMatch
-        XCTAssertTrue(prompt.waitForExistence(timeout: 10), "Plan should offer read-only calendar access when it has not been requested")
-        XCTAssertTrue(app.buttons["Allow"].waitForExistence(timeout: 3), "The calendar prompt should offer Allow")
+    func testCalendarPermissionPlanOffersSetupOnce() throws {
+        let app = launchApp(calendarMode: "permission", startInPlan: true)
+        let prompt = app.descendants(matching: .any)[AccessibilityIdentifiers.Plan.calendarSuggestion].firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Set up"].waitForExistence(timeout: 3))
+        let dismiss = app.buttons["Dismiss suggestion"]
+        XCTAssertTrue(dismiss.isHittable)
+        XCTAssertEqual(dismiss.label, "Dismiss suggestion")
+        XCTAssertGreaterThanOrEqual(dismiss.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44)
+        dismiss.tap()
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        XCTAssertFalse(prompt.exists)
+        let hidden = XCTAttachment(screenshot: app.screenshot())
+        hidden.name = "calendarDismissed"
+        hidden.lifetime = .keepAlways
+        add(hidden)
+        undo.tap()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 3))
+        XCTAssertTrue(dismiss.isHittable)
+        let restored = XCTAttachment(screenshot: app.screenshot())
+        restored.name = "calendarRestored"
+        restored.lifetime = .keepAlways
+        add(restored)
+        dismiss.tap()
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        XCTAssertFalse(prompt.exists)
+        XCTAssertTrue(HomePage(app: app).openRoot("home"))
+        XCTAssertFalse(prompt.waitForExistence(timeout: 2))
     }
 
-    func testCalendarDeniedPlanShowsSettingsRecovery() throws {
-        let app = launchApp(calendarMode: "denied")
-        XCTAssertTrue(HomePage(app: app).openRoot("plan"), "Plan should open from the root chrome")
-
-        let denied = app.descendants(matching: .any)[AccessibilityIdentifiers.Plan.calendarDenied].firstMatch
-        XCTAssertTrue(denied.waitForExistence(timeout: 10), "Plan should say calendar is off when access is denied")
-        XCTAssertTrue(
-            app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch.waitForExistence(timeout: 3),
-            "Denied calendar access should offer a way to Settings"
-        )
+    func testCalendarDeniedStaysQuietInPlan() throws {
+        let app = launchApp(calendarMode: "denied", startInPlan: true)
+        XCTAssertTrue(app.descendants(matching: .any)["plan.header"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.descendants(matching: .any)[AccessibilityIdentifiers.Plan.calendarSuggestion].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Allow"].exists)
     }
 
-    private func launchApp(calendarMode: String) -> XCUIApplication {
+    private func launchApp(calendarMode: String, startInPlan: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             XCUIApplication.LaunchArgumentKey.resetAppState.rawValue,
@@ -90,6 +108,7 @@ final class HomeCalendarModuleUITests: XCTestCase {
             XCUIApplication.LaunchArgumentKey.testCalendarStub.rawValue,
             "\(XCUIApplication.LaunchArgumentKey.testCalendarMode.rawValue):\(calendarMode)"
         ]
+        if startInPlan { app.launchArguments.append("-LIFEBOARD_INITIAL_DESTINATION=plan") }
         app.launch()
         return app
     }

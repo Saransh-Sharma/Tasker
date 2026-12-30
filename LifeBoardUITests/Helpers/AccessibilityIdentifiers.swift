@@ -52,8 +52,7 @@ enum AccessibilityIdentifiers {
         /// Opens the Overdue Rescue deck from Plan's day (`PlanDaySection`).
         static let openRescue = "plan.day.openRescue"
         static let inbox = "plan.inbox"
-        static let calendarNotRequested = "plan.calendar.notRequested"
-        static let calendarDenied = "plan.calendar.denied"
+        static let calendarSuggestion = "discovery.calendar"
         static let weekCompactList = "plan.week.compactList"
         static let weekSevenDayBoard = "plan.week.sevenDayBoard"
         /// Plan's lens picker: `Day`, `Week`, `Inbox`, `Backlog`.
