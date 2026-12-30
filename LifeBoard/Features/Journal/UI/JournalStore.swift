@@ -39,6 +39,7 @@ final class JournalStore {
     private(set) var allDays: [JournalDayValue] = []
     private(set) var draft: JournalDraftValue?
     private(set) var isLoading = false
+    private var reading = UUID()
     private(set) var searchState: JournalSearchState = .idle
     var reflectionReports: [WeeklyReflectionReport] = []
     var selectedReflectionID: UUID?
@@ -166,14 +167,22 @@ final class JournalStore {
 
     func load() async {
         observeReflectionInvalidationIfNeeded()
+        let request = UUID()
+        reading = request
         isLoading = true
-        defer { isLoading = false }
+        defer { if request == reading { isLoading = false } }
         do {
             let readAt = Date()
             async let todayValue = repository.fetchJournalDay(containing: readAt)
-            async let dayValues = repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
             async let draftValue = repository.fetchJournalDraft(dayID: nil)
-            let (fetchedToday, fetchedDays, fetchedDraft) = try await (todayValue, dayValues, draftValue)
+            let (fetchedToday, fetchedDraft) = try await (todayValue, draftValue)
+            guard request == reading, !Task.isCancelled else { return }
+            // Today's entry and draft need no full-library walk. Never reassign
+            // either after the person has started typing into this first frame.
+            today = fetchedToday.map { JournalMediaReconciler.reconcile($0).day }
+            draft = fetchedDraft
+            let fetchedDays = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+            guard request == reading, !Task.isCancelled else { return }
             // Repair and compare every day off the main actor: the walk
             // touches each day's blocks and media (photo payloads included)
             // and used to stall the first frame of the Journal.
@@ -191,17 +200,15 @@ final class JournalStore {
             repairedDays.reserveCapacity(repairs.count)
             var removedAudioPaths: [String] = []
             for repair in repairs {
+                guard request == reading, !Task.isCancelled else { return }
                 if repair.changed {
                     try await repository.saveJournalDay(repair.day)
                     removedAudioPaths += repair.removedAudio
                 }
                 repairedDays.append(repair.day)
             }
+            guard request == reading, !Task.isCancelled else { return }
             allDays = repairedDays
-            today = fetchedToday.flatMap { current in
-                repairedDays.first(where: { $0.id == current.id }) ?? JournalMediaReconciler.reconcile(current).day
-            }
-            draft = fetchedDraft
             let retainedAudioPaths = Set(
                 repairedDays.flatMap(\.media).compactMap { $0.kind == .audio ? $0.relativePath : nil }
                 + (fetchedDraft?.audioRelativePaths ?? [])

@@ -38,6 +38,7 @@ struct JournalTodayLens: View {
     @State private var showsPrompts = false
     @State private var writesAfterPrompts = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.journalDayFacts) private var factsSource
     @Environment(\.lifeBoardRootActivity) private var rootActivity
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,7 +100,7 @@ struct JournalTodayLens: View {
 
     private func card(_ state: JournalDayCardState) -> some View {
         let rows = state.rows(isEditing: isEditing)
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 8 : 12) {
             dateLine(state)
             if isPickingMood {
                 JournalMoodFaces(isSaving: isSavingMood, onPick: saveMood)
@@ -126,7 +127,8 @@ struct JournalTodayLens: View {
             if state.hasEntry, let chosenPrompt { promptLine(chosenPrompt) }
             writingLine(state)
         }
-        .padding(20)
+        .padding(.horizontal, 20)
+        .padding(.vertical, typeSize.isAccessibilitySize ? 8 : 20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .lifeBoardPaperCard()
         .lifeBoardMotion(.cardReflow, value: rows.count)
@@ -140,7 +142,8 @@ struct JournalTodayLens: View {
         HStack(alignment: .top, spacing: 4) {
             AdaptiveStack(spacing: 8, stackedSpacing: 4) {
                 HStack(spacing: 8) {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    Text(Date.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.headline)
                         .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                     JournalDayStar(isStarred: store.today?.isStarred == true)
@@ -161,14 +164,14 @@ struct JournalTodayLens: View {
 
     private func promptLine(_ prompt: JournalPrompt) -> some View {
         Text(prompt.title)
-            .font(.title2.weight(.semibold))
+            .font(.headline)
             .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("journal.today.prompt")
     }
 
     private func writingLine(_ state: JournalDayCardState) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 8 : 12) {
             TextField(
                 "Write…",
                 text: $text,
@@ -196,7 +199,7 @@ struct JournalTodayLens: View {
             }
             // On a written day, photo and recording live in the "…" menu.
             if state.hasEntry == false || isWriting || state.canSave {
-                OptionFlow(spacing: 8) {
+                OptionFlow(spacing: typeSize.isAccessibilitySize ? 16 : 8) {
                     if state.hasEntry == false {
                         chip("Voice", symbol: "waveform", action: onAddRecording)
                         chip("Photo", symbol: "photo", action: onAddPhoto)
@@ -211,6 +214,7 @@ struct JournalTodayLens: View {
     private func chip(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(title, systemImage: symbol) }
             .buttonStyle(.lifeBoardChip)
+            .boundedToScrollPort()
     }
 
     // MARK: Facts

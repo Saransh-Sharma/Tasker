@@ -43,15 +43,17 @@ final class SearchPrivacyTests: XCTestCase {
         XCTAssertTrue(results.showsLockedJournal)
     }
 
-    func testAnUnlockedJournalIsSearched() async throws {
-        let day = JournalDayValue(day: Date(), summary: "Bank day")
-        let service = SearchService(sources: [JournalSearchSource(find: { _ in [day] })])
+    func testUnlockedJournalIsADestinationOnly() async throws {
+        let service = SearchService(sources: [JournalSearchSource()])
         let results = await service.results(
             for: try SearchTestSupport.query("bank"), in: .more, isJournalLocked: { false }
         )
-        XCTAssertEqual(results.hits.map(\.title), ["Bank day"])
-        XCTAssertEqual(results.hits.first?.route, .journalDay(day.id))
+        XCTAssertTrue(results.hits.isEmpty)
         XCTAssertFalse(results.showsLockedJournal)
+        let navigation = await service.results(
+            for: try SearchTestSupport.query("Journal"), in: .more, isJournalLocked: { false }
+        )
+        XCTAssertEqual(navigation.hits.first?.route, .journalSearch)
     }
 
     func testALockedNoteIsNotMatchedOnItsTextOrTitle() async throws {

@@ -29,26 +29,14 @@ struct NoteSearchSource: SearchSource {
     }
 }
 
-/// Journal days. `SearchService` asks only while the journal is unlocked.
+/// Global search can open Journal. Only Journal's own library reads entries.
 struct JournalSearchSource: SearchSource {
     let kind = SearchKind.journal
-    let find: @Sendable (_ text: String) async throws -> [JournalDayValue]
 
     func hits(for query: SearchQuery) async throws -> [SearchHit] {
-        try await find(query.text).map { day in
-            let date = SearchFacts.date(day.day)
-            let title = day.summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let entries = day.blocks.filter {
-                $0.text?.isEmpty == false && JournalMoodReasons.isEncoded($0.text) == false
-            }
-            return SearchHit(
-                kind: .journal,
-                recordID: day.id.uuidString,
-                title: title.isEmpty ? date : title,
-                fact: title.isEmpty ? SearchFacts.entries(entries.count) : date,
-                rank: query.rank(title: title) ?? .body,
-                route: .journalDay(day.id)
-            )
-        }
+        let title = String(localized: "Journal")
+        guard let rank = query.rank(title: title) else { return [] }
+        return [SearchHit(kind: .journal, recordID: "library", title: title,
+                          fact: nil, rank: rank, route: .journalSearch)]
     }
 }

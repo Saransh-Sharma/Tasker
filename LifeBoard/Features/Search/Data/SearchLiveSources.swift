@@ -39,7 +39,7 @@ enum SearchLiveSources {
                 }
             ),
             MomentSearchSource(moments: { try await moments.moments(includeArchived: false) }),
-            JournalSearchSource(find: { try await records.fetchJournalDays(search: $0, starredOnly: false, mood: nil) }),
+            JournalSearchSource(),
             SettingSearchSource()
         ])
     }
