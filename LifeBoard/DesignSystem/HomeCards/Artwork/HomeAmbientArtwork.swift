@@ -18,6 +18,7 @@ extension View {
 struct FeatureScenicCanvas: View {
     let kind: DashboardWidgetKind
     @Environment(\.lifeBoardAtmosphereIsHosted) private var hosted
+    @Environment(\.lifeBoardAtmosphereSnapshot) private var sky
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var size
@@ -38,14 +39,10 @@ struct FeatureScenicCanvas: View {
                 if enabled && hosted {
                     // Reveal the live sky at the toolbar and ease into the
                     // reading plane. Keep the chart and input areas on paper.
-                    LinearGradient(stops: [
-                        .init(color: .black.opacity(dark ? 0.24 : 0.12), location: 0),
-                        .init(color: .black.opacity(dark ? 0.48 : 0.34), location: 0.15),
-                        .init(color: .black.opacity(0.78), location: 0.32),
-                        .init(color: .black.opacity(0.96), location: 0.54),
-                        .init(color: .black.opacity(0.86), location: 0.83),
-                        .init(color: .black.opacity(0.62), location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: SceneryPaper.featureStops(
+                        isDark: dark, isThick: SceneryPaper.isThick(phase: sky.phase, colorScheme: scheme)
+                    ).map { .init(color: .black.opacity($0.opacity), location: $0.location) },
+                                   startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 } else {
                     Rectangle().fill(.black).ignoresSafeArea()

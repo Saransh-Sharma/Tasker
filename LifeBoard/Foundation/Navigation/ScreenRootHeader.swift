@@ -133,6 +133,18 @@ struct ScreenRootHeader: View {
                     .accessibilityHint("Opens your chats")
                     .accessibilityIdentifier("foundation.openEva.\(destination.rawValue)")
                 }
+                Button {
+                    runtime.router.openSearch()
+                    Haptic.pick.play()
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .frame(width: 44, height: 44)
+                }
+                .modifier(RootHeaderControlSurface())
+                .keyboardShortcut("f", modifiers: .command)
+                .accessibilityLabel("Search")
+                .accessibilityIdentifier("foundation.search.\(destination.rawValue)")
                 Group {
                     if destination == .home {
                         Button {
