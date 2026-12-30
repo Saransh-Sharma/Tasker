@@ -165,7 +165,13 @@ final class TrackingJourneyUITests: XCTestCase {
         try tap("habitDetail.month.next")
         try eventually("Current month") { month.label == thisMonth }
         try tap("habitDetail.detailsDisclosure")
-        try tap("habitDetail.reminder")
+        let reminder = try reveal(id("habitDetail.reminder"), "Reminder switch")
+        let composer = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier IN %@", ["lifeThread.composer.orb", "home.lifeThread.composer"])
+        ).firstMatch
+        try required(composer, "Compact or expanded capture bar")
+        XCTAssertLessThanOrEqual(reminder.frame.maxY, composer.frame.minY, "Reminder must sit above Add")
+        reminder.tap()
         let clock = try required(id("habitDetail.reminder.time"), "Single reminder time")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "habitDetail.reminder.time").count, 1)
         XCTAssertFalse(clock.label.contains("—") || textContaining("–—").exists)

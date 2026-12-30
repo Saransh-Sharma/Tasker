@@ -16,17 +16,21 @@ struct HabitPageReceipts: ViewModifier {
     let clearsShell: Bool
     let undoLog: (HabitLogReceipt) async -> Bool
 
+    @Environment(\.lifeBoardShellBottomClearance) private var shellClearance
     @State private var latest: Kind?
 
     func body(content: Content) -> some View {
         let receipts = live
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                HabitReceiptInset(clearsShell: clearsShell) {
+                HabitReceiptInset(clearsShell: false) {
                     if let kind = Self.shown(live: receipts, latest: latest) { bar(kind) }
                 }
                 .lifeBoardMotion(.contentInsertion, value: receipts)
             }
+            // Limit the scroll viewport itself. A clear inset alone lets the
+            // floating composer cover a switch partway through the form.
+            .padding(.bottom, clearsShell ? shellClearance : 0)
             .onChange(of: receipts) { old, new in
                 latest = Self.newest(old: old, new: new) ?? latest
             }

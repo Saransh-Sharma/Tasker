@@ -205,7 +205,8 @@ public struct ValueDrum: View {
             .lifeboardValueDrumWarp(grip: grip, center: 0.5)
             .overlay { centreIndicator }
             .contentShape(Rectangle())
-            .gesture(scrub)
+            // A vertical swipe across the tape still scrolls the enclosing form.
+            .simultaneousGesture(scrub)
         }
         .frame(height: 64)
         .clipShape(RoundedRectangle(
@@ -246,9 +247,10 @@ public struct ValueDrum: View {
     }
 
     private var scrub: some Gesture {
-        DragGesture(minimumDistance: 4)
+        DragGesture(minimumDistance: 12)
             .onChanged { drag in
                 if dragStart == nil {
+                    guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
                     dragStart = value
                     grip = 1
                     isTyping = false
@@ -266,6 +268,7 @@ public struct ValueDrum: View {
                 tick(next)
             }
             .onEnded { _ in
+                guard dragStart != nil else { return }
                 value = ValueDrumGeometry.settled(value, range: range, step: step)
                 dragStart = nil
                 lastDetent = nil
