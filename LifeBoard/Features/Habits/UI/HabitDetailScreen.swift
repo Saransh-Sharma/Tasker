@@ -20,6 +20,7 @@ struct HabitDetailScreen: View {
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @State private var timeOff: HabitTimeOffModel
     @State private var showDetailReveal = false
+    @State private var pagePosition = ScrollPosition()
     @State private var showsMoreFields = false
     @State private var isInitialReadOnlyHydrationComplete = false
     @State private var isInitialEditorSupportHydrationComplete = false
@@ -101,6 +102,14 @@ struct HabitDetailScreen: View {
             .padding(.top, spacing.s12)
             .padding(.bottom, spacing.s32)
         }
+        .scrollPosition($pagePosition)
+        .onChange(of: showDetailReveal) { _, expanded in
+            guard expanded else { return }
+            // Bring the editor into view even when Details was near the dock.
+            withAnimation(MotionProfile.localState.animation(reduceMotion: reduceMotion)) {
+                pagePosition.scrollTo(id: HabitDetailAccessibilityID.detailsDisclosure, anchor: .top)
+            }
+        }
         .background(sunriseBackground)
         .toolbar {
             // Pushed, the bar already has Back and the title.
@@ -150,6 +159,7 @@ struct HabitDetailScreen: View {
             autosaveFailureBanner
             numbers
             detailReveal
+                .id(HabitDetailAccessibilityID.detailsDisclosure)
             HabitDetailStatusSection(
                 viewModel: viewModel, timeOff: timeOff, onToggled: notifyMutation,
                 onArchived: showArchived, onRestored: showRestored, onSlip: logSlip
