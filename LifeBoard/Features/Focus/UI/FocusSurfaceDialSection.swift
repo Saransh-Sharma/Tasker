@@ -28,25 +28,60 @@ struct FocusSurfaceDialSection: View {
     private var isTimeUp: Bool { session.isTimeUp(companion: store.focusCompanion) }
 
     private var stateLabel: String {
-        if settledAt != nil { return String(localized: "Saved") }
         if isTimeUp { return String(localized: "Focus done") }
         return session.state == .paused ? String(localized: "Paused") : String(localized: "In focus")
     }
 
-    private var isStill: Bool { settledAt != nil || session.state == .paused }
+    private var isStill: Bool { session.state == .paused }
 
     var body: some View {
+        Group {
+            if settledAt != nil {
+                savedTime
+            } else {
+                runningDial
+            }
+        }
+        .lifeboardCompletionBurst(trigger: completionTrigger)
+    }
+
+    /// Only show an elapsed value from the saved ending. Neither a ticking
+    /// timeline nor the target countdown belongs on the receipt.
+    private var savedTime: some View {
+        AdaptiveStack(spacing: 12) {
+            Label("Focus saved", systemImage: "checkmark.circle")
+                .lifeboardFont(.headline)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+            Spacer(minLength: 0)
+            if let duration = Self.savedDuration(session) {
+                Text(duration)
+                    .lifeboardFont(.title2)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lifeBoardClaySurface(.well, cornerRadius: Radius.card)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("focus.surface.savedTime")
+    }
+
+    nonisolated static func savedDuration(_ session: FocusSessionV2) -> String? {
+        guard session.state == .ended, session.endedAt != nil else { return nil }
+        return session.focusedTimeText
+    }
+
+    private var runningDial: some View {
         ActiveVisibleTimeline(every: 1) { context in
-            let date = settledAt ?? context.date
+            let date = context.date
             let display = FocusClock.display(
                 session: session,
                 companion: store.focusCompanion,
                 at: date
             )
             FocusDial(
-                // Persisted ending: the arc sweeps closed — the session is
-                // over — and the reflection below takes it from there.
-                progress: settledAt != nil || isTimeUp ? 1 : FocusClock.progress(
+                progress: isTimeUp ? 1 : FocusClock.progress(
                     session: session,
                     companion: store.focusCompanion,
                     at: date
@@ -70,7 +105,6 @@ struct FocusSurfaceDialSection: View {
         // saying the opposite of what the state is. DESIGN.md's Focus dial
         // contract permits exactly this, bounded by the ambient budget.
         .lifeBoardAmbientBreath(role: .activeMetric, intensity: isStill ? 0 : 1)
-        .lifeboardCompletionBurst(trigger: completionTrigger)
         .accessibilityIdentifier("focus.surface.dial")
     }
 

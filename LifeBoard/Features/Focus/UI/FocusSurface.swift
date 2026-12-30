@@ -45,12 +45,13 @@ struct FocusSurface: View {
     @State private var settledTaskTitle: String?
     /// The session as it was saved, because the store lets go of it.
     @State private var settledSession: FocusSessionV2?
+    @State private var settledOrigin: Destination?
     @State private var steps: [FocusStep] = []
     @Environment(\.focusTasks) private var focusTasks
     @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
 
     private var origin: Destination {
-        onReturn == nil ? .plan : FocusOrigin.origin(of: session.id)
+        settledOrigin ?? (onReturn == nil ? .plan : FocusOrigin.origin(of: session.id))
     }
 
     private var wayOut: FocusExit { FocusExit(origin: origin) }
@@ -142,6 +143,9 @@ struct FocusSurface: View {
                         }
                     )
 
+                    if settledAt == nil, let taskID = liveSession.taskID {
+                        FocusReturnLine(taskID: taskID).id(taskID)
+                    }
                     if settledAt == nil, steps.isEmpty == false, let focusTasks {
                         FocusStepsSection(steps: $steps, tasks: focusTasks)
                     }
@@ -320,6 +324,7 @@ struct FocusSurface: View {
     /// asks for was never on screen. It now settles in place and the person
     /// leaves when they are ready.
     private func handleCommitted(_ outcome: FocusCompletionOutcome) {
+        settledOrigin = origin
         settledTaskTitle = taskTitle
         settledSession = store.pendingFocusReflection.flatMap { receipt in
             receipt.sessionID == session.id ? session.settled(with: receipt) : nil

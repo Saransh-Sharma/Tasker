@@ -9,13 +9,16 @@ struct FocusFinishSection: View {
     let onMarkedDone: () -> Void
 
     @State private var note = ""
+    @State private var showNextStep = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isSaving: Bool { model.phase == .saving }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(model.question.title)
+            // The saved session above already shows the task and elapsed time.
+            Text("Is this task done?")
+                .accessibilityValue(Text(model.question.title))
                 .lifeboardFont(.headline)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                 .fixedSize(horizontal: false, vertical: true)
@@ -42,7 +45,7 @@ struct FocusFinishSection: View {
 
                 Button {
                     Task {
-                        if await model.keepOpen(note: note) { Haptic.settle.play() } else { Haptic.fail.play() }
+                        if await model.keepOpen(note: note, showNextStep: showNextStep) { Haptic.settle.play() } else { Haptic.fail.play() }
                     }
                 } label: {
                     oneLine(Text("Keep it open"))
@@ -60,6 +63,13 @@ struct FocusFinishSection: View {
                 .frame(minHeight: 44)
                 .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                 .accessibilityIdentifier("focus.finish.note")
+
+            if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Toggle("Show as next step", isOn: $showNextStep)
+                    .toggleStyle(.lifeBoardClay)
+                    .frame(minHeight: 44)
+                    .accessibilityHint("Shows on Home and in Focus if kept open")
+            }
 
             if let message = model.errorMessage {
                 Text(message)

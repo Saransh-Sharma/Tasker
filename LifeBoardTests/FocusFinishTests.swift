@@ -7,6 +7,16 @@ import LifeBoardDomain
 final class FocusFinishTests: XCTestCase {
     private let taskID = UUID()
 
+    func testOnlyExplicitNextStepsForThisTaskCanReturn() {
+        var session = FocusSessionV2(taskID: taskID, targetDuration: 900, state: .ended,
+                                     endedAt: Date(), outcome: .completed, reflection: "Check figures")
+        XCTAssertNil(FocusReturn.step(in: session, for: taskID, marked: UUID()))
+        XCTAssertNil(FocusReturn.step(in: session, for: UUID(), marked: session.id))
+        XCTAssertEqual(FocusReturn.step(in: session, for: taskID, marked: session.id), "Check figures")
+        session.reflection = "   "
+        XCTAssertNil(FocusReturn.step(in: session, for: taskID, marked: session.id))
+    }
+
     private func receipt(taskID: UUID?, outcome: FocusCompletionOutcome = .completed) -> FocusExecutionReceipt {
         let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
         return FocusExecutionReceipt(
@@ -47,6 +57,25 @@ final class FocusFinishTests: XCTestCase {
         XCTAssertTrue(reopened)
         XCTAssertEqual(repository.byID[taskID]?.isComplete, false)
         XCTAssertNil(repository.byID[taskID]?.dateCompleted)
+    }
+
+    func testOnlyOptedInNextStepsLeaveFocusAndCompletingTheTaskClearsTheLink() async throws {
+        let repository = InMemoryTaskDefinitionRepositoryStub(seed: [TaskDefinition(id: taskID, title: "Write spec")])
+        let key = FocusReturn.key(taskID)
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        let privateNote = try makeModel(repository) { _ in true }
+        let kept = await privateNote.keepOpen(note: "For me")
+        XCTAssertTrue(kept)
+        XCTAssertNil(UserDefaults.standard.string(forKey: key))
+        let publicStep = try makeModel(repository) { _ in true }
+        let resumed = await publicStep.keepOpen(note: "Check figures", showNextStep: true)
+        XCTAssertTrue(resumed)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: key), publicStep.question.sessionID.uuidString)
+        let completed = await FocusTaskCapability(
+            completeTask: CompleteTaskDefinitionUseCase(repository: repository), tasks: repository
+        ).setCompletion(taskID: taskID, to: true)
+        XCTAssertTrue(completed)
+        XCTAssertNil(UserDefaults.standard.string(forKey: key))
     }
 
     func testKeepItOpenLeavesTheTask() async throws {

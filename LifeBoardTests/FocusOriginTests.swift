@@ -27,6 +27,18 @@ final class FocusOriginTests: XCTestCase {
         XCTAssertEqual(FocusOrigin.returnTitle(FocusOrigin.origin(of: id, defaults: defaults)), "Back to Home")
     }
 
+    func testSavedStripShowsFocusedDurationExcludingPausesAndNeverTheTarget() {
+        let start = Date()
+        let session = FocusSessionV2(targetDuration: 1500, state: .running, startedAt: start)
+        XCTAssertNil(FocusSurfaceDialSection.savedDuration(session))
+        let receipt = FocusExecutionReceipt(
+            sessionID: session.id, taskID: nil, timeBlockID: nil, targetDuration: 1500,
+            actualFocusedDuration: 900, interruptionCount: 1, outcome: .completed,
+            energyAfter: nil, reflection: nil, startedAt: start, endedAt: start.addingTimeInterval(1200)
+        )
+        XCTAssertEqual(FocusSurfaceDialSection.savedDuration(session.settled(with: receipt)), LifeBoardDuration.text(seconds: 900))
+    }
+
     func testAnUnknownSessionGoesBackToPlan() {
         FocusOrigin.remember(.home, for: UUID(), defaults: defaults)
         XCTAssertEqual(FocusOrigin.returnTitle(FocusOrigin.origin(of: UUID(), defaults: defaults)), "Back to Plan")

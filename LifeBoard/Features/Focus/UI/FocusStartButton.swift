@@ -3,7 +3,7 @@ import SwiftUI
 /// A tap starts focus on the task at once; a hold opens the options sheet.
 /// VoiceOver reaches the sheet through the "Focus options" action.
 struct FocusStartButton<Label: View>: View {
-    let taskID: UUID
+    let taskID: UUID?
     let title: String
     let estimate: TimeInterval?
     let timeBlockID: UUID?
@@ -19,7 +19,7 @@ struct FocusStartButton<Label: View>: View {
     @State private var isStarting = false
 
     init(
-        taskID: UUID,
+        taskID: UUID?,
         title: String,
         estimate: TimeInterval?,
         timeBlockID: UUID? = nil,
@@ -66,6 +66,11 @@ struct FocusStartButton<Label: View>: View {
                 }
             )
             .environment(\.focusEndAlarmOption, alarm)
+        }
+        if taskID == nil {
+            Button("Focus options", action: showOptions)
+                .frame(minHeight: 44)
+                .disabled(quickStart == nil || isStarting)
         }
     }
 
