@@ -4,9 +4,15 @@
 > Audience: All LifeBoard users
 > Capability status: Current workspace
 > Source authority: [Home](../product/HOME.md), [Plan and Focus](../product/PLAN_AND_FOCUS.md), and Daily Loop runtime
-> Last verified: 2026-08-13
+> Last verified: 2026-12-30 for Morning, Focus and Night. Earlier coverage retains its original scope.
 
 The Daily Loop has five stages: Commit, Act, Repair, Close, and Rest. Moving backward to Repair is normal; it is not a broken streak.
+
+## A quick read of your day
+
+Open **Morning** for an overview. If two commitments clash, check the conflict first. Otherwise start with what’s next. On days with at least three timed events marked busy, slide along the left edge to read event names. Tap for the list.
+
+On Home, swipe the next task and deadline separately. Tap a name for details. **Plan today** adds the work to your day and leaves its deadline visible. If a Someday task comes due, you can see it without committing to doing it today.
 
 ## Morning: Commit
 
@@ -27,6 +33,10 @@ The Daily Loop has five stages: Commit, Act, Repair, Close, and Rest. Moving bac
 
 Use search and filters to locate work; use the daily summary to see completion, remaining load, and signals. Navigate dates without changing the identity of the tasks being viewed.
 
+### Stop a timer and keep working later
+
+Finish Focus and leave the task open. Return to that task to compare planned and recorded time. Choose **Show as next step** only if you want your session note on Home. A minute of work still counts, even if the task needs another session.
+
 ## When reality changes: Repair
 
 Open Repair from Home or Day when a meeting expands, energy falls, or overdue work crowds out the plan.
@@ -37,6 +47,10 @@ Open Repair from Home or Day when a meeting expands, energy falls, or overdue wo
 - **Low Energy Home mode:** reduce visual and action pressure without deleting commitments.
 
 Read the receipt before leaving a large batch change. If only part applied, LifeBoard should identify applied and unapplied items. Use Undo when the result is wrong; a failed change must preserve the prior plan.
+
+## Look back with Night
+
+Night brings together today’s progress, anything left open and tomorrow’s outlook. Review the moves before closing the day. After Done, the closed-day row on Home takes you back to the summary and its Undo action.
 
 ## Evening: Close
 

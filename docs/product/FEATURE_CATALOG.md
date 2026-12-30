@@ -4,7 +4,7 @@
 > Audience: Users, support, product, design, engineering, and QA
 > Capability status: Current workspace; limitations are called out per entry
 > Source authority: Runtime routes, models, repositories, feature flags, targets, and system extensions
-> Last verified: 2026-08-24
+> Last verified: 2026-12-30 for the shell and briefing entries. Earlier coverage retains its original scope.
 
 This catalog accounts for the current user-visible product. “Current” means represented in this workspace; it does not by itself mean freshly exercised on a device. The [future blueprint](./LIFEOS_FUTURE_BLUEPRINT.md) is intentionally excluded. Public language, platform qualifiers, and screenshot use are separately gated by the [Public Capability Matrix](./PUBLIC_CAPABILITY_MATRIX.md).
 
@@ -50,6 +50,10 @@ device-unverified behavior into an unqualified promise.
 - **Integrations/privacy:** Calendar and Health are permission-gated. External surfaces receive redacted projections only. Home consent is required for sensitive optional cards.
 - **States/accessibility:** Per-card empty/loading/stale/denied/offline/error states do not blank the whole dashboard. Wide layouts use adaptive columns; compact and accessibility sizes stack in meaning order. Reduce Motion/Transparency and VoiceOver are supported.
 - **Limitations/evidence:** Card availability depends on module flags, consent, records, and permissions. See [Home](./HOME.md) and `HomeLifeOSProjectionStore`.
+
+### Briefings and deadline choices
+
+Home lets a person review candidates and deadlines independently. Scheduling never implies completion. Morning, Now, Week, Catch-up and Night read current records. A busy-day timeline, adaptive activity sections and optional on-device speech support review. See [Home](HOME.md) for the ordering, privacy and suggestion rules and [Plan and Focus](PLAN_AND_FOCUS.md) for changes to the day.
 
 ### Home cards and customization
 
@@ -324,7 +328,7 @@ These tables map every required public navigation or system discriminator to the
 
 | Interface | Values | Catalog owner |
 |---|---|---|
-| `Destination` | `home`, `plan`, `track`, `insights`, `eva` | Home; Plan; Track; Insights; EVA |
+| `Destination` | `home`, `plan`, `track`, `journal`, `insights`, `eva` | Home, Plan, Track and Journal in the dock. Insights and Eva on demand |
 | `AppRoute` | `taskDetail`, `habitBoard`, `habitLibrary`, `habitDetail`, `trackerDetail`, `careLibrary`, `health`, `project`, `routine`, `goal`, `journalDay`, `journalSearch`, `weeklyReflection`, `notesLibrary`, `note`, `knowledgeFolder`, `planDay`, `planWeek`, `backlog`, `focusSession`, `dayClose`, `dayOpen`, `weeklyPlanner`, `weeklyPlanningWorkspace`, `weeklyReview`, `trackHistory`, `wellness`, `nutrition`, `fasting`, `insightEvidence`, `healthInsight`, `settings`, `settingsDetail`, `tokenGallery`, `referenceDashboard` | Relevant feature entry; gallery/dashboard are internal reference destinations |
 | `CaptureKind` | `task`, `habit`, `journal`, `note`, `trackerEntry`, `mood`, `hydration`, `medicationEvent`, `routineRun`, `timeBlock` | Universal Capture and destination feature |
 | `SettingsDetailRoute` | `planAndOrganize`, `calendarAndHealth`, `eva`, `reminders`, `lookAndFeel`, `dataAndHelp`, `lifeManagement`, `llm`, `chats`, `models`, `recovery`, `notices` | Settings and recovery |
@@ -364,7 +368,7 @@ The current `promotedDefaults` keys are exhaustively accounted for here:
 
 | Promoted key | Catalog capability |
 |---|---|
-| `debug.life_os_foundation_v1` | Five-root shell and onboarding foundation |
+| `debug.life_os_foundation_v1` | Four-tab shell, additional destinations and onboarding foundation |
 | `feature.life_os.unified_presentation_v2` | Shared Adaptive Home/LifeOS presentation |
 | `feature.life_os.premium_ia_v5` | Current information architecture and root presentation |
 | `feature.life_os.wellness_core_v1` | Generic wellness and care evidence |

@@ -1,12 +1,12 @@
 ---
-version: "1.2"
+version: "1.3"
 name: "LifeBoard Warm Intelligence"
 description: "Target design contract for a calm, personal, premium life operating system on iPhone and iPad."
 classification: "Canonical visual and interaction contract"
 audience: "Product, design, engineering, and QA"
 capability_status: "Current workspace design authority"
 source_authority: "Swift semantic tokens and current design-system implementation"
-last_verified: "2026-12-27"
+last_verified: "2026-12-30"
 colors:
   primary: "#2B2118"
   primary-pressed: "#4A3A2A"
@@ -465,7 +465,7 @@ Avoid nested cards, duplicated counts, repeated headings, and grids where every 
 
 Two more screens keep a full stack of their own and sit outside the dock:
 
-- **Eva — Help me understand or safely make a change.** Assistant prose on the open canvas, with proposals, receipts, and Undo. Opened from the header of every tab and from the composer. No tab reads as selected there.
+- **Eva — Help me understand or safely make a change.** Assistant prose on the open canvas, with proposals, receipts, and Undo. Opened from the header or composer. The default sheet preserves the screen underneath. A retained Eva tab presentation also exists for compatibility.
 - **Insights — What changed, and what should I do next?** One interpretation as the hero, then evidence in clay. Opened from Track's menu and history, and Track stays selected.
 
 ⌘1–⌘6 reach all six on iPad and Mac. **Focus** is a pushed destination — *What am I doing now?* — a distraction-free active commitment with timer state and clear pause, resume and finish controls, entered from the commitment it runs.
@@ -473,6 +473,16 @@ Two more screens keep a full stack of their own and sit outside the dock:
 The dock used to be Home, Plan, Track, Insights, Eva. Journal, the screen people write in every day,
 was two taps inside Track, while Insights and Eva are read on demand. Insights and Eva keep every
 contract above: the root budget, the hero rule, the state surfaces.
+
+### Continuity beyond Home
+
+Home establishes the light, distance, materials and pace. Morning shows how to keep that atmosphere on a denser reading surface. Carry those qualities across **every screen beyond Home**, including the other tabs, secondary (L2) screens, presentations and interrupted states. The [design brief](docs/plans/beyond-home.md) maps the work still to do.
+
+- Keep the same daypart and horizon through a push. Let the landscape recede as the content gets denser. Keep one visual anchor, such as a task title or a session timer.
+- Let the header illustration meet the page edge. Use one continuous, legible surface for related facts and controls. Separate rows with space and alignment before adding another container.
+- During typing, reading and sensitive actions, quiet the motion and strengthen the backing under text. Keep Back, Close, Done and Undo visible in their actual presentation.
+- Choose icon and text contrast from the surface immediately behind them. Check the opposite pairings of light appearance with a night sky and dark appearance with daylight. Preserve an opaque, still fallback.
+- A person returning from an edit should recognize the same record, position and next action. Closing a sheet restores its owner. An update should change only the affected state.
 
 ### Streaks
 
@@ -493,7 +503,7 @@ Reserve measured bottom clearance for floating chrome; content must never disapp
 
 ### iPad
 
-Use a five-root switcher above root content rather than stretching the phone dock. Constrain prose and forms to a 680-point readable width and primary compositions to a 1080-point maximum. Use a secondary pane only when both panes remain independently useful, such as task detail, Plan scheduling, Journal context, or Eva evidence.
+Use the four-tab switcher above root content at regular width. Open Eva and Insights from their existing controls. Constrain prose and forms to a 680-point readable width and primary compositions to a 1080-point maximum. Use a secondary pane only when both panes remain independently useful, such as task detail, Plan scheduling, Journal context, or Eva evidence.
 
 Compact split-screen preserves the iPhone reading order with wider intrinsic rows. Regular width uses breathing room and conditional two-pane layouts. Wide and landscape layouts may show supporting context alongside the primary surface, but must not fill space with additional cards. Pointer targets, hover treatment, keyboard focus, and root shortcuts are part of the design.
 

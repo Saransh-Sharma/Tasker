@@ -5,7 +5,7 @@
 **Audience:** Product, design, engineering, accessibility, and QA
 **Capability status:** Current workspace
 **Source authority:** DESIGN.md, Swift tokens/components, and current product chapters
-**Last verified:** 2026-12-27 for Adaptive Depth. The broader behavior review is dated 2026-08-13.
+**Last verified:** 2026-12-30 for navigation, briefings and the proposed cross-screen design direction. Earlier coverage retains its original scope.
 
 **Normative tokens:** [DESIGN.md](../../DESIGN.md)
 
@@ -39,7 +39,8 @@ Protected content has explicit lock, consent, source, and external-surface behav
 
 ### Compact iPhone
 
-- Five equal root targets: Home, Plan, Track, Insights, EVA.
+- The four tabs are Home, Plan, Track and Journal. Eva opens from the header or composer. Insights opens from Track.
+- Distinguish a push, a presented sheet and the compact dock. Eva’s sheet returns to its source. A keyboard check must measure the controls of the visible presentation.
 - Selected state uses a stable semantic well; target width does not animate.
 - The raised capture control and persistent composer integrate with the same floating chrome.
 - Every root measures and reserves chrome height so its final content remains reachable.
@@ -47,7 +48,7 @@ Protected content has explicit lock, consent, source, and external-surface behav
 
 ### iPad and Catalyst
 
-- Use sidebar/content and optional detail/inspector structure at regular width.
+- Keep the four primary destinations available at regular width. Use an adjacent detail or inspector only when both columns are useful.
 - Home scales semantic placements across 8/12 columns.
 - Plan Week presents seven stable day destinations.
 - Toolbar capture replaces oversized phone chrome where appropriate.
@@ -84,6 +85,20 @@ reading field against the brightest reflection and the darkest shadow. A
 [route receipt](blender/idle.md) confirms which fixture ran. The
 [interaction checklist](blender/interaction-matrix.md) covers touch, keyboard,
 interruption and accessibility behavior that needs separate testing.
+
+### From an immersive scene to a working screen
+
+A person should feel they opened a task in the same place they chose it. Home supplies the rendered landscape. Morning supplies the reading pattern, with a quiet illustrated edge, an overview and a stable order as the page grows. Use those two references for [the next pass across every non-Home screen](../plans/beyond-home.md).
+
+| Context | What should stay prominent | What should recede |
+|---|---|---|
+| Plan, Track, Journal | The next decision, the log action or today’s entry | Extra chrome and repeated summaries |
+| A task, project or habit | The record name, its state and one useful action | Generic page titles and equal-weight chips |
+| Timer, editor or private text | Progress or the active field, Done and an exit | Decorative motion and translucent backing |
+| Eva, Insights or a review | Evidence, proposed consequences and a way back | Details until requested |
+| Onboarding, settings and permission recovery | The decision, its effect and how to change it | Unrelated suggestions and ornamental empty panels |
+
+Review transitions as well as stills. Open the keyboard, scroll to the final row, rotate, return and reopen. In the default Eva sheet, compare the composer with the keyboard and its own controls. For the docked presentation, check clearance above the dock at rest and withdrawal of the dock during editing.
 
 ### Surfaces
 

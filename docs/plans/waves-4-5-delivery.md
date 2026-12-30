@@ -13,6 +13,21 @@ Starting point 5f1373b4 • one reusable test device • synthetic fixtures
 - [x] Resolve all remaining native audit findings before promotion
 - [x] Capture final gallery, record outstanding device and release gates
 
+## Release candidate 2.4.0 (10) · 31 December 2026
+
+- [Review findings and next steps](lifeboard-2.4-review.md) cover the widget, Journal, calendar and keyboard fixes through `f5dba87b`. The brief for [every screen beyond Home](beyond-home.md) remains the next design project.
+- All 10 keyboard cases passed together on one iPhone 17 simulator in 393 seconds with no retries. The earlier run was interrupted after repeated animation timeouts in the Home keyboard case. The successful run logged one 60-second wait for app animations when opening a task while typing. Keep tracking that delay.
+- The unit plan ran 4,076 XCTest cases with five skips and 11 Swift Testing cases. That gives 4,082 passes and no failures. The three Journal and mood tests that previously timed out each completed in under 0.2 seconds.
+- All 16 repository checks passed. The SwiftLint baseline accepted 52 existing errors. The documentation check passed for 47 living documents. These are local results. The links below track hosted runs separately.
+
+## Earlier review at 20a08223
+
+- PR [#96](https://github.com/Saransh-Sharma/Tasker/pull/96) isolates calendar selection. PR [#97](https://github.com/Saransh-Sharma/Tasker/pull/97) includes those changes. Both target master.
+- The build now has one owner for template task queries. Calendar tests establish an upcoming event before clearing the selection. Home waits for its saved day status and saves the return from Done. Habit details scroll clear of the dock. Plan improves the current minute, duration units and heading.
+- Local results were 4,076 passing unit tests and five existing skips, 21 journeys plus five focused checks in one run, and 16 repository checks. A combined audit flagged the Plan heading. The next run measured 26.3 points at standard type and 67 points at maximum type. All 20 native audits passed together with no issue filters.
+- The separate GitHub keyboard suite at that revision failed five tests. The follow-up separated the default Eva sheet from the docked fallback and checked header gestures, Return, keyboard withdrawal and the caret after inserting a tag. An iPhone screenshot pass alone does not verify these interactions.
+- The [next design pass](beyond-home.md) covers every non-Home destination. Preserve immersive Home as a visual and behavioral reference.
+
 ## What to try
 
 1. Open Morning on a day with at least three timed busy events. Scrub the strip along its left edge. Tap the strip for the full list, then return to your previous reading position. Try the same day with two events and with no calendars selected.
@@ -66,7 +81,8 @@ The initial report could locate 14 labels. Running individual native checks befo
 ### Device and release checks
 
 - [ ] Verify on hardware, including launch and scrolling measurements, actual speech, iPad layouts, Health access, a real-data upgrade and shared iCloud state on two devices. Watch requires its own runtime or CI. Keep destructive deletion unavailable.
-- [ ] Run SwiftLint when available and complete the target membership check, which stops at the Watch scheme.
+- [x] Run the SwiftLint baseline.
+- [ ] Verify target membership in a Watch-capable environment. The initial local check stopped at the Watch scheme.
 - [ ] Revisit the conditional roadmap separately, including journal reflections that require private text, causal attribution of postponed work, evidence for weekday predictions, and actions outside the app.
 
 ## Native accessibility and journey follow-up

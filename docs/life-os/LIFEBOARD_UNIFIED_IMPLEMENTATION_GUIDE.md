@@ -6,7 +6,7 @@
 **Audience:** Engineering, product, QA, and release teams
 **Capability status:** Current architecture with dated completion evidence
 **Source authority:** Current runtime/persistence plus the completion ledger
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-30 for navigation and presentation boundaries. Earlier sections retain their original scope.
 
 **Last reconciled:** 2026-08-03
 **Implementation checkpoint:** `12539b21`
@@ -252,7 +252,9 @@ Legacy reflection text is imported with provenance into the canonical Journal
 path. It never synthesizes Daily Loop receipts or treats an old plan draft as a
 completed day.
 
-## 7. Five root experiences
+## 7. Four tabs and two on-demand destinations
+
+The compact dock and regular-width switcher use Home, Plan, Track and Journal. Insights opens from Track. Eva normally opens as a sheet. Keep entry, saved state and return behavior consistent through [the next design pass](../plans/beyond-home.md).
 
 ### Home — what matters now?
 
@@ -291,6 +293,10 @@ and Life Moments use canonical repositories and preserve corrections and export
 identity. A missing reading is absent, not zero. Medication windows become
 Unresolved rather than inferred as Missed.
 
+### Journal — what should I remember?
+
+Open on today’s writing. Journal supports mixed media, protected attachments, autosave recovery, restoration, reflections, saved insights and encrypted export and restore. Hide private words in previews and through navigation transitions.
+
 ### Insights — what changed?
 
 Insights presents interpretation before metrics and puts raw provenance behind
@@ -302,14 +308,10 @@ Successful-empty states are actionable: an empty overview opens Track to record
 a signal, and an empty Experience lens returns to Review. These transitions have
 a focused UI journey and selected-state accessibility assertions.
 
-### Eva and Journal — help me understand
+### Eva — help me understand
 
-Assistant prose is open on the reading surface. User messages are tactile;
-structured proposals, results, and Undo earn bounded containers. The composer is
-recessed and stable while long-form Journal reading remains quiet and open.
+Keep conversation text on a stable reading surface. Distinguish proposals, confirmed results and Undo. The sheet owns its own header, menu and keyboard boundaries. The retained tab configuration clears the dock when idle. Dismissing Eva returns to the original record.
 
-Journal supports mixed-media capture, protected attachments, autosave recovery,
-restoration, reflections, saved-insight routing, and encrypted export/restore.
 Eva evidence uses the same provenance and permission distinctions as the app;
 it does not invent facts when a provider is absent or denied.
 
