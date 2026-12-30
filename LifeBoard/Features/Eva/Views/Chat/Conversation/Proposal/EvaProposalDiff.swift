@@ -148,7 +148,7 @@ enum EvaProposalDiff {
         EvaTaskCardSnapshot(
             taskID: task.id, title: task.title, iconSymbolName: task.iconSymbolName, placement: "Task",
             dueDate: task.dueDate, scheduledStartAt: task.scheduledStartAt, scheduledEndAt: task.scheduledEndAt,
-            estimatedDuration: task.estimatedDuration
+            estimatedDuration: task.estimatedDuration, updatedAt: task.updatedAt
         )
     }
 
@@ -160,7 +160,7 @@ enum EvaProposalDiff {
         }
     }
 
-    private static func taskID(of command: AssistantCommand) -> UUID? {
+    static func taskID(of command: AssistantCommand) -> UUID? {
         switch command {
         case .createTask, .createScheduledTask, .createInboxTask: nil
         case .restoreTask(let id, _, _, _, _, _): id

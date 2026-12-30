@@ -23,8 +23,6 @@ struct MessageView: View {
 
     @State var paidSpeechRegenerationText: String?
 
-    @State var showsContextReceipt = false
-
     @State var memoryCandidateDraft = ""
 
     @State var isEditingMemoryCandidate = false
@@ -229,11 +227,6 @@ struct MessageView: View {
         } message: {
             Text("Uses 1 cloud credit.")
         }
-        .sheet(isPresented: $showsContextReceipt) {
-            if let receipt = renderModel.contextReceipt {
-                EvaContextReceiptSheet(receipt: receipt)
-            }
-        }
     }
 }
 
@@ -247,7 +240,7 @@ extension MessageView {
         }
         let selectedCards = proposal.cards.filter { selectedEvaCardIDs.contains($0.id) }
         let gate = EvaProposalApplyGate.validate(selectedCards: selectedCards)
-        guard case .allowed(let appliedCount) = gate else {
+        guard case .allowed = gate else {
             if case .blocked(let message) = gate {
                 evaApplyMessage = message
             }
@@ -272,9 +265,24 @@ extension MessageView {
                         return
                     }
 
+                    // Someone may have changed these tasks since they were read.
+                    guard let staleIDs = await EvaProposalStaleness.staleIDs(
+                        in: selectedCards, commands: envelope.commands
+                    ) else {
+                        finishEvaApply(message: String(localized: "Couldn’t check tasks. Try again."))
+                        return
+                    }
+                    let currentCards = selectedCards.filter { staleIDs.contains($0.id) == false }
+                    selectedEvaCardIDs.subtract(staleIDs)
+                    guard currentCards.isEmpty == false else {
+                        finishEvaApply(message: EvaProposalStaleness.nothingApplied)
+                        return
+                    }
+                    let note = EvaProposalStaleness.note(skipping: selectedCards.filter { staleIDs.contains($0.id) })
+
                     let selectedEnvelope = EvaProposalCardBuilder.selectedEnvelope(
                         from: envelope,
-                        selectedCardIDs: selectedEvaCardIDs,
+                        selectedCardIDs: Set(currentCards.map(\.id)),
                         cards: proposal.cards,
                         overrides: evaCardOverrides
                     )
@@ -284,11 +292,12 @@ extension MessageView {
                         confirmAndApply(
                             pipeline: pipeline,
                             runID: runID,
-                            appliedCount: appliedCount,
+                            appliedCount: currentCards.count,
                             payload: payload,
                             proposal: proposal,
-                            selectedCards: selectedCards,
-                            payloadRunID: runID
+                            selectedCards: currentCards,
+                            payloadRunID: runID,
+                            note: note
                         )
                     } else {
                         pipeline.propose(threadID: run.threadID ?? "eva-selected-\(UUID().uuidString)", envelope: selectedEnvelope) { proposeResult in
@@ -300,11 +309,12 @@ extension MessageView {
                                     confirmAndApply(
                                         pipeline: pipeline,
                                         runID: selectedRun.id,
-                                        appliedCount: appliedCount,
+                                        appliedCount: currentCards.count,
                                         payload: payload,
                                         proposal: proposal,
-                                        selectedCards: selectedCards,
-                                        payloadRunID: runID
+                                        selectedCards: currentCards,
+                                        payloadRunID: runID,
+                                        note: note
                                     )
                                 }
                             }
@@ -322,7 +332,8 @@ extension MessageView {
         payload: AssistantCardPayload,
         proposal: EvaProposalReviewPayload,
         selectedCards: [EvaProposalCard],
-        payloadRunID: UUID
+        payloadRunID: UUID,
+        note: String?
     ) {
         pipeline.confirm(runID: runID) { confirmResult in
             Task { @MainActor in
@@ -351,7 +362,8 @@ extension MessageView {
                                     message: EvaProposalSelection.receipt(appliedCount),
                                     appliedCount: appliedCount,
                                     appliedRunID: runID,
-                                    payloadRunID: payloadRunID
+                                    payloadRunID: payloadRunID,
+                                    note: note
                                 )
                             }
                         }

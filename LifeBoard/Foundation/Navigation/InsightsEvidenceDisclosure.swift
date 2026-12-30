@@ -16,7 +16,9 @@ struct InsightsEvidenceDisclosure: View {
         } label: {
             Label("Details", systemImage: "checkmark.shield")
                 .lifeboardFont(.headline)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
         }
+        .tint(Color.lifeboard(.textPrimary))
         .padding(16)
         .accessibilityIdentifier("insights.evidence")
     }

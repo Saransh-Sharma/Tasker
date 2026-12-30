@@ -94,7 +94,8 @@ struct InsightsInterpretationSurface: View {
     }
 }
 
-/// The claim's days over the days before them, one mark a day.
+/// The claim's days over the days before them: one mark a day, each over its
+/// weekday's initial.
 struct InsightsWhyRows: View {
     let window: InsightWindow
 
@@ -109,7 +110,7 @@ struct InsightsWhyRows: View {
                         .foregroundStyle(Color.lifeboard(.textPrimary))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
-                        ForEach(row.marks) { mark(for: $0) }
+                        ForEach(row.marks) { day(for: $0) }
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -123,6 +124,22 @@ struct InsightsWhyRows: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("insights.why")
+    }
+
+    /// "M" for a Monday, in the person's language.
+    static func weekdayInitial(_ day: Date, calendar: Calendar = .current) -> String {
+        calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day) - 1]
+    }
+
+    private func day(for item: InsightWindow.WhyRow.Mark) -> some View {
+        VStack(spacing: 4) {
+            mark(for: item)
+            Text(Self.weekdayInitial(item.day))
+                .lifeboardFont(.meta)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+        }
+        // One width for every letter, so the two weeks line up.
+        .frame(minWidth: markSize + 4)
     }
 
     /// Shape, not colour, tells a counted day from the rest.

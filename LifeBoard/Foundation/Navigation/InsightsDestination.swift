@@ -17,6 +17,7 @@ struct InsightsDestination: View {
     @State private var persistedPlanningEvents: [NormalizedLifeEvent] = []
     @State private var wellnessEvents: [NormalizedLifeEvent] = []
     @State private var trackEvents: [NormalizedLifeEvent] = []
+    @State private var habitSpans: [UUID: InsightHabitSpan] = [:]
     @State private var hasLoadedEvidence = false
     /// Advances with every saved log, so evidence read before it is read again.
     @State private var logRevision = 0
@@ -167,6 +168,7 @@ struct InsightsDestination: View {
                             .lifeBoardScrollEntrance()
                     } else if hasLoadedEvidence == false && events.isEmpty && healthStore.aggregates.isEmpty {
                         ProgressView("Loading…")
+                            .nightSkyAwareForeground(Color.lifeboard(.textSecondary))
                             .frame(maxWidth: .infinity, minHeight: 180)
                     } else if events.isEmpty && healthStore.aggregates.isEmpty {
                         VStack(spacing: 12) {
@@ -303,9 +305,7 @@ extension InsightsDestination {
                     askEva: { askEva(about: window) }
                 )
             }
-            if let comparison = renderSnapshot.habitComparison {
-                InsightHabitComparisonSection(comparison: comparison)
-            }
+            InsightHabitComparisonSection(comparisons: renderSnapshot.habitComparisons)
 
             // Evidence follows the interpretation. The health section — which
             // carries a metric at hero scale — used to render *above* the hero,
@@ -459,12 +459,13 @@ extension InsightsDestination {
             }
         }
         await trackLoad
-        let logs = await InsightsRecordHistory.load(
-            from: store, habitTitles: habitTitles(), taskReader: finishedTaskReader
-        )
+        let habits = await habitLibrary()
+        let titles = Dictionary(habits.map { ($0.habitID, $0.title) }, uniquingKeysWith: { first, _ in first })
+        let logs = await InsightsRecordHistory.load(from: store, habitTitles: titles, taskReader: finishedTaskReader)
         // A newer read is on its way; this one may predate the last log.
         guard _Concurrency.Task.isCancelled == false else { return }
         trackEvents = logs
+        habitSpans = InsightHabitSpan.all(habits: habits, policies: store.habitPolicies)
         // Logs show at once; Health can take longer.
         rebuildRenderSnapshot()
         await experienceLoad
@@ -474,12 +475,11 @@ extension InsightsDestination {
         hasLoadedEvidence = true
     }
 
-    private func habitTitles() async -> [UUID: String] {
-        guard let coordinator = CompositionRoot.shared.useCaseCoordinator else { return [:] }
-        let rows: [HabitLibraryRow] = (try? await withCheckedThrowingContinuation { continuation in
+    private func habitLibrary() async -> [HabitLibraryRow] {
+        guard let coordinator = CompositionRoot.shared.useCaseCoordinator else { return [] }
+        return (try? await withCheckedThrowingContinuation { continuation in
             coordinator.getHabitLibrary.execute(includeArchived: false) { continuation.resume(with: $0) }
         }) ?? []
-        return Dictionary(rows.map { ($0.habitID, $0.title) }, uniquingKeysWith: { first, _ in first })
     }
 
     @MainActor
@@ -488,7 +488,7 @@ extension InsightsDestination {
         let next = InsightsRenderSnapshot.build(
             authorizedEvents: authorizedEvents,
             lens: lens,
-            trendsDays: seriesRange.days,
+            trendsDays: seriesRange.days, habitSpans: habitSpans,
             now: now
         )
         guard next != renderSnapshot else { return }

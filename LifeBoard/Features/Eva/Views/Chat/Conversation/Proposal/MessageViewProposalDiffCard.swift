@@ -55,6 +55,7 @@ extension MessageView {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .onAppear {
+            adoptProposalDaySession()
             // Once: rows someone unchecked stay unchecked after scrolling away.
             guard hasSeededEvaSelection == false else { return }
             hasSeededEvaSelection = true
@@ -263,6 +264,7 @@ extension MessageView {
                     .lifeboardFont(.caption1)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
             }
+            proposalShowOnDay(payload: payload, proposal: proposal)
             AdaptiveStack(spacing: Theme.Spacing.sm) {
                 Button("Not now") { setAsideEvaProposal(runID: runID, payload: payload, proposal: proposal) }
                     .buttonStyle(.lifeBoardChip)

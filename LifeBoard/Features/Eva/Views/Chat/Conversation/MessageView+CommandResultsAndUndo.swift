@@ -78,12 +78,14 @@ extension MessageView {
         message: String,
         appliedCount: Int? = nil,
         appliedRunID: UUID? = nil,
-        payloadRunID: UUID? = nil
+        payloadRunID: UUID? = nil,
+        note: String? = nil
     ) {
         Task { @MainActor in
             isApplyingEvaProposal = false
-            // The card's own receipt says it when the apply landed.
-            evaApplyMessage = appliedRunID == nil ? message : nil
+            // The card's own receipt says it when the apply landed; the note
+            // names the rows that were left out.
+            evaApplyMessage = appliedRunID == nil ? message : note
             if appliedRunID == nil { Haptic.fail.play() }
             if let appliedRunID {
                 let undoExpiresAt = Date().addingTimeInterval(30 * 60)

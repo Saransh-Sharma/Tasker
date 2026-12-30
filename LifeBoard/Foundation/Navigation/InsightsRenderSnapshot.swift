@@ -10,7 +10,8 @@ struct InsightsRenderSnapshot: Equatable {
     var authorizedEvidence: [NormalizedLifeEvent] = []
     /// Overview's claim and the days and records behind it.
     var window: InsightWindow?
-    var habitComparison: InsightHabitComparison?
+    /// The widest gap first; the section shows the first one not hidden.
+    var habitComparisons: [InsightHabitComparison] = []
     var completenessDescription = String(localized: "No data yet")
     var confidence: Double?
     var missingDomains: [String] = []
@@ -21,6 +22,7 @@ struct InsightsRenderSnapshot: Equatable {
         authorizedEvents: [NormalizedLifeEvent],
         lens: InsightsLens,
         trendsDays: Int = InsightsRange.week.days,
+        habitSpans: [UUID: InsightHabitSpan] = [:],
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> InsightsRenderSnapshot {
@@ -54,9 +56,11 @@ struct InsightsRenderSnapshot: Equatable {
             events: filtered,
             authorizedEvidence: authorizedEvents,
             window: window,
-            habitComparison: window?.stage == .claim
-                ? InsightHabitComparison.best(events: authorizedEvents, now: now, calendar: calendar)
-                : nil,
+            habitComparisons: window?.stage == .claim
+                ? InsightHabitComparison.ranked(
+                    events: authorizedEvents, spans: habitSpans, now: now, calendar: calendar
+                )
+                : [],
             completenessDescription: filtered.isEmpty
                 ? String(localized: "No data yet")
                 : complete == filtered.count
