@@ -85,8 +85,7 @@ public struct OpenRow<Leading: View, Trailing: View>: View {
     private var surface: some View {
         if let open {
             Button(action: open) { content }
-                .buttonStyle(.plain)
-                .lifeBoardPressResponse(.row, haptic: nil)
+                .buttonStyle(OpenRowButtonStyle())
                 .accessibilityAddTraits(.isButton)
         } else {
             content

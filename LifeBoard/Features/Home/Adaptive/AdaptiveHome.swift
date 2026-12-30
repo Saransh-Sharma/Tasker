@@ -60,7 +60,8 @@ struct AdaptiveHome: View {
     @State var repairReceiptIsShowing = false
     /// Whether today is started and closed, from its applied receipts. `isClosed`
     /// drives `.rest`; `isOpened` stops the morning re-offering a commitment.
-    @State var dayMarks = HomeDayMarks()
+    @State private var loadedDayMarks: HomeDayMarks?
+    var dayMarks: HomeDayMarks { loadedDayMarks ?? HomeDayMarks() }
     /// The loop's own continuity, read from applied receipts.
     @State var dayLoopSummary: DayLoopSummary?
     /// In-app Home is already behind the device unlock, so a glanceable card
@@ -541,6 +542,10 @@ extension AdaptiveHome {
     }
 
     var activeDayRitual: HomeDayRitual? {
+        // The first task card and the saved close can both move this row.
+        // Offer it once the initial read settles, then keep it during refresh.
+        guard lifeOSStore.loadState != .loading,
+              planningRepository == nil || loadedDayMarks != nil else { return nil }
         let now = HomeReferenceClock.now
         let counts = lifeOSStore.hasLoadedCore ? HomeRitualCounts(
             today: lifeOSStore.openTasks(on: now), closing: lifeOSStore.openTasks(on: RitualWindow.day(for: now))
@@ -587,7 +592,7 @@ extension AdaptiveHome {
             marks.startedCount = HomeDayMarks.startedCount(source: openSource, in: records)
             marks.closedAt = HomeDayMarks.appliedAt(source: closeSource, in: records)
         }
-        if revision == ritualRevision, !Task.isCancelled { dayMarks = marks }
+        if revision == ritualRevision, !Task.isCancelled { loadedDayMarks = marks }
     }
 
 }

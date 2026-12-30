@@ -119,6 +119,9 @@ struct DayCloseRouteView: View {
         let origin = router.selectedDestination
         guard mode == .open else {
             router.popToRoot(in: origin)
+            // Done ends the ritual. A quick exit must not restore the old
+            // deck while the usual navigation write is still pending.
+            Task { await router.flushPersistence() }
             return
         }
         PlanDayHandoff.request(PlanningDay(date: Date()))

@@ -68,9 +68,9 @@ final class DayJourneyUITests: XCTestCase {
     func testE02CloseTheDayRelaunchAndUndo() throws {
         launch([established, "-LIFEBOARD_TEST_SEED_DAY_CLOSE", "-LIFEBOARD_FORCE_DAY_CLOSE"])
         defer { app.terminate() }
-        let door = require(button("home.dayRitual"))
+        let door = require(button("home.dayRitual"), timeout: 15)
         XCTAssertTrue(door.label.contains("Close"), door.label)
-        door.tap()
+        tapSettledRitual(door)
         let facts = require(element("dayClose.facts"))
         let left = try XCTUnwrap(numbers(require(element("dayClose.deck.left")).label).first)
         XCTAssertGreaterThanOrEqual(left, 3)
@@ -101,18 +101,21 @@ final class DayJourneyUITests: XCTestCase {
         require(text(summary))
         visible(require(button("dayClose.undo")))
         capture("E02-02-Closed-with-one-undo")
-        require(button("Done")).tap()
-        require(door)
+        let done = require(button("Done"))
+        done.tap()
+        expect("Done returns to Home before the app quits") {
+            door.exists && door.isHittable && !done.exists
+        }
 
         // FORCE_DAY_CLOSE overrides even a saved .rest stage. Read the ledger
         // in a new process without that override, reset, or any workspace seed.
         app.terminate()
         launch([], reset: false)
-        expect("Home restores the saved close and its time") {
+        expect("Home restores the saved close and its time", timeout: 15) {
             door.exists && door.label.contains("Day closed") && door.label.contains(":")
         }
         capture("E02-03-Persisted-Home-row")
-        door.tap()
+        tapSettledRitual(door)
         require(text(summary))
         require(button("dayClose.undo")).tap()
         expect("Undo restores all the original cards") {
@@ -475,6 +478,23 @@ final class DayJourneyUITests: XCTestCase {
     }
 
     // MARK: - Journey operations
+
+    /// During launch, accessibility can expose a row before its final layout.
+    /// Confirm the target is stable and reachable, then send exactly one tap.
+    private func tapSettledRitual(_ row: XCUIElement) {
+        var previous: CGRect?
+        expect("Ritual row stays in place and accepts a tap") {
+            guard row.exists, row.isHittable else {
+                previous = nil
+                return false
+            }
+            let frame = row.frame
+            defer { previous = frame }
+            return frame == previous && self.app.frame.contains(frame)
+        }
+        visible(row)
+        row.tap()
+    }
 
     private func launch(_ arguments: [String], reset: Bool = true, plan: Bool = false) {
         continueAfterFailure = false
