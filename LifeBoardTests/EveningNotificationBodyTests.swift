@@ -57,6 +57,39 @@ final class EveningNotificationBodyTests: XCTestCase {
         XCTAssertEqual(service.bodies["daily.nightly.20260224"], "6 done, 1 left")
     }
 
+    /// The morning's line is written again when the plan changes.
+    func testMorningBodyFollowsThePlan() throws {
+        var first = TaskDefinition(title: "Pay rent", estimatedDuration: 80 * 60)
+        first.dueDate = at(18)
+        let repository = InMemoryTaskDefinitionRepositoryStub(seed: [first])
+        let service = RecordingReminderService()
+        let suite = "EveningNotificationBodyTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = at(6)
+        let orchestrator = TaskNotificationOrchestrator(
+            taskRepository: repository,
+            notificationService: service,
+            preferencesStore: NotificationPreferencesStore(defaults: defaults),
+            calendar: calendar,
+            now: { now },
+            dayLoopClosureLog: DayLoopClosureLog(defaults: defaults)
+        )
+
+        reconcile(orchestrator, service)
+        XCTAssertEqual(service.bodies["daily.morning.20260224"], "1 planned · 1h 20m")
+
+        var second = TaskDefinition(title: "Call bank")
+        second.dueDate = at(17)
+        repository.byID[second.id] = second
+        reconcile(orchestrator, service)
+        XCTAssertEqual(service.bodies["daily.morning.20260224"], "2 planned · 1h 20m")
+
+        for id in [first.id, second.id] { repository.byID[id]?.isComplete = true }
+        reconcile(orchestrator, service)
+        XCTAssertNil(service.bodies["daily.morning.20260224"])
+    }
+
     private func reconcile(_ orchestrator: TaskNotificationOrchestrator, _ service: RecordingReminderService) {
         let finished = expectation(description: "reconciled")
         service.didReconcile = { finished.fulfill() }
