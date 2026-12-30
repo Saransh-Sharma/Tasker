@@ -13,6 +13,7 @@ struct SceneryTitle: View {
             .font(Typography.screenTitle())
             .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             .fixedSize(horizontal: false, vertical: true)
+            .background { ScenicReadingLight(inverse: false, wide: true) }
             .accessibilityAddTraits(.isHeader)
     }
 }

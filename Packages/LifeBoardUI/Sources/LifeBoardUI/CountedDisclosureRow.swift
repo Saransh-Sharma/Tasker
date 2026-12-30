@@ -83,7 +83,7 @@ public struct CountedDisclosureRow<Content: View>: View {
         } label: {
             HStack(spacing: 8) {
                 Text(verbatim: label.visible)
-                    .lifeboardFont(.headline)
+                    .font(.headline)
                     .foregroundStyle(Color.lifeboard.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

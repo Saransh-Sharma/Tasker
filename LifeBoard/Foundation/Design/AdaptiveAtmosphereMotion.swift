@@ -27,9 +27,9 @@ extension AdaptiveAtmosphere {
     /// The ambient tier and parallax budget for this scene.
     var ambientPolicy: AmbientRenderingPolicy {
         _ = powerRevision
-        let effectiveReduceMotion = MotionOverride.resolve(
-            reduceMotion || VisualAppearanceFixture.active?.usesReducedMotion == true
-        )
+        let effectiveReduceMotion = reduceMotion || preferences?.fullMotionEnabled == false
+            || VisualAppearanceFixture.active?.usesReducedMotion == true
+            || (LifeBoardAnimation.areProcessAnimationsDisabled && !HomeReferenceClock.recordsMotion)
         return AmbientRenderingPolicy.resolve(
             requestedTier: requestedTier,
             comfortProfile: comfortProfile,
@@ -46,7 +46,7 @@ extension AdaptiveAtmosphere {
     /// had zero readers in the entire codebase before this — the value was
     /// computed on every resolve and thrown away.
     var sampledParallaxOffset: CGFloat {
-        guard let scrollObserver, ambientPolicy.allowsIdleMotion, placement.allowsIdleDrift else { return 0 }
+        guard !editing, let scrollObserver, ambientPolicy.allowsIdleMotion, placement.allowsIdleDrift else { return 0 }
         let travel = min(1, max(0, scrollObserver.sampledParallaxContentOffset / 420))
         return ambientPolicy.maximumParallax * travel * placement.idleDriftScale
     }
@@ -165,6 +165,20 @@ final class AmbientActivityClock {
     @ObservationIgnored lazy var scenicDriver = ScenicDriver(clock: self)
     private(set) var cover = SkyLight.cover(0)
     private(set) var streaming = false
+    private var foreground: [UUID] = []
+    var foregroundID: UUID? { foreground.last }
+    var hasForeground: Bool { !foreground.isEmpty }
+
+    /// The newest visible presentation owns the light. Removing it reveals
+    /// the previous owner even when sheets dismiss in the opposite order.
+    func setForeground(_ id: UUID, visible: Bool) {
+        if visible {
+            if !foreground.contains(id) { foreground.append(id) }
+        } else if let index = foreground.firstIndex(of: id) {
+            foreground.remove(at: index)
+        }
+    }
+
     /// Where each root header's parts stand, in window points.
     private(set) var headerFrames: [AtmospherePlacement: [HeaderPart: CGRect]] = [:]
     @ObservationIgnored private var streams = Set<UUID>()
@@ -263,8 +277,14 @@ nonisolated enum SkyLight {
         0.39 + 0.21 * sin(t / 9.3) - 0.16 * cos(t / 14.1)
     }
 
+    static func cloudShift(_ time: Double, distant: Bool) -> Double {
+        // Park the seam inside the two overlapping banks. Both stay in
+        // bounds even at maximum displacement in either direction.
+        distant ? 0.42 + wind(time * 0.53 + 8) * 0.55 : 0.12 + wind(time)
+    }
+
     static func wind(_ t: Double) -> Double {
-        t.truncatingRemainder(dividingBy: 820) / 820
+        0.018 * sin(t / 9.4) + 0.002 * sin(t / 17.6)
     }
 }
 
@@ -309,12 +329,12 @@ struct SkyDetails: View {
         for (i, bird) in flock.enumerated() {
             let phase = Double(i) * 1.82
             let glide = time * (0.47 + 0.036 * Double(i)) + phase
-            let x = size.width * bird.0 - origin.x + 3.6 * sin(glide)
-            let y = size.height * bird.1 - origin.y + 2.1 * cos(glide * 0.91)
-            let bank = 0.78 * sin(glide * 1.22)
+            let x = size.width * bird.0 - origin.x + bird.2 * 0.03 * sin(glide)
+            let y = size.height * bird.1 - origin.y + 0.02 * cos(glide * 0.91)
+            let bank = 0.012 * sin(glide * 1.22)
             let lift = max(0.0, cos(time * 0.91 + phase))
             let flap = lift * lift * lift * sin(time * 4.2 + phase)
-            let rise = 1.5 + 1.7 * flap
+            let rise = 1.5 + 0.012 * flap
             let wing = bird.2
             path.move(to: CGPoint(x: x - wing, y: y - rise + bank))
             path.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - wing * 0.4, y: y - rise - 0.8))
@@ -330,7 +350,7 @@ struct SkyDetails: View {
             if let cloud {
                 let veil = context.resolve(Image(uiImage: cloud))
                 for i in 0...1 {
-                    let shift = SkyLight.wind(i == 0 ? time : time * 0.47 + 330) * size.width
+                    let shift = SkyLight.cloudShift(time, distant: i != 0) * size.width
                     let y = i == 0 ? 0 : size.height * 0.41
                     context.opacity = (lunar ? 0.08 : 0.24) * (i == 0 ? 1 : 0.72)
                     for x in [shift - size.width, shift] {

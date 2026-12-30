@@ -43,31 +43,33 @@ public struct SectionHeader<Trailing: View>: View {
     }
 
     public var body: some View {
-        let inverse = onScenery && isUnderPaper == false && AtmosphereDescriptor.usesInverseHeaderInk(for: sky.phase)
+        let exposed = onScenery && !isUnderPaper
+        let inverse = exposed && AtmosphereDescriptor.usesInverseHeaderInk(for: sky.phase)
+        let ink = Color(inverse ? SemanticColorTokens.foundationOnScenicDark : SemanticColorTokens.inkPrimary)
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
 
         layout {
-            if let symbol {
-                Image(systemName: symbol)
-                    .lifeboardFont(.support)
-                    .foregroundStyle(inverse ? Color(SemanticColorTokens.foundationOnScenicDark) : Color.lifeboard(.textSecondary))
-                    .accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .lifeboardFont(.support)
+                        .foregroundStyle(exposed ? ink : Color.lifeboard(.textSecondary))
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .lifeboardFont(.sectionTitle)
+                    .foregroundStyle(ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let count {
+                    Text(count.formatted())
+                        .lifeboardFont(.meta)
+                        .monospacedDigit()
+                        .foregroundStyle(exposed ? ink : Color.lifeboard(.textTertiary))
+                }
             }
-
-            Text(title)
-                .lifeboardFont(.sectionTitle)
-                .foregroundStyle(inverse ? Color(SemanticColorTokens.foundationOnScenicDark) : Color.lifeboard(.textPrimary))
-                .fixedSize(horizontal: false, vertical: true)
-
-            if let count {
-                Text(count.formatted())
-                    .lifeboardFont(.meta)
-                    .monospacedDigit()
-                    .foregroundStyle(inverse ? Color(SemanticColorTokens.foundationOnScenicDark) : Color.lifeboard(.textTertiary))
-            }
-
+            .background { if exposed { ScenicReadingLight(inverse: inverse) } }
             if dynamicTypeSize.isAccessibilitySize == false {
                 Spacer(minLength: 8)
             }
@@ -80,6 +82,8 @@ public struct SectionHeader<Trailing: View>: View {
                 // the 44pt target so no call site can ship a small one.
                 trailing
                     .minimumHitTarget()
+                    .tint(ink)
+                    .background { if exposed { ScenicReadingLight(inverse: inverse) } }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

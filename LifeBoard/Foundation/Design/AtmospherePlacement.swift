@@ -18,6 +18,7 @@ public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
     /// full scale — so a working or ceremonial surface keeps the eye on itself.
     var suppressesAmbientDetail: Bool {
         self == .onboarding || self == .secondary || self == .focusedPresentation
+            || self == .journal || self == .eva || self == .insights
     }
 
     var allowsIdleDrift: Bool { true }
@@ -29,7 +30,8 @@ public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
     /// share a scroll behaviour. The four navigable roots share one.
     var idleDriftScale: CGFloat {
         switch self {
-        case .home, .plan, .track, .journal, .insights, .onboarding: 1
+        case .home, .plan, .track, .onboarding: 1
+        case .journal, .insights: 0.55
         case .eva: 0.7
         case .secondary: 0.55
         case .focusedPresentation: 0.26

@@ -498,12 +498,13 @@ public struct ChipButtonStyle: ButtonStyle {
             // whatever contained it instead of reflowing. It may take a second
             // line now, and only refuses to compress below its intrinsic width
             // at ordinary sizes, which is what stopped "+2 50" and "Tar- get".
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)
             // Was 34, below the 44pt floor `DESIGN.md` sets for every
             // interactive target.
-            .frame(minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44)
+            .foregroundStyle(Color.lifeboard(isEnabled ? .textPrimary : .textDisabled))
             // Was `.well`. A well is carved *into* the canvas, which is the
             // wrong read for something you press: an action should start raised
             // and compress under the finger, and `isPressed` already deepens the
@@ -513,9 +514,12 @@ public struct ChipButtonStyle: ButtonStyle {
                 cornerRadius: Radius.pill,
                 isPressed: configuration.isPressed
             )
-            // `.bordered` dimmed itself while disabled. A custom style has to,
-            // or a chip that ignores taps looks identical to one that works.
-            .opacity(isEnabled ? 1 : 0.5)
+            .overlay {
+                if !isEnabled {
+                    Capsule().strokeBorder(Color.lifeboard(.strokeStrong), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .allowsHitTesting(false)
+                }
+            }
             .contentShape(Capsule())
             .scaleEffect(reduceMotion || configuration.isPressed == false ? 1 : 0.97)
             .hoverEffect(.lift)

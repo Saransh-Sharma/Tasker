@@ -12,8 +12,8 @@ import SwiftUI
 /// never by colour alone — Differentiate Without Colour has to hold here, since
 /// this control is the only thing telling you which view you are looking at.
 ///
-/// Geometry comes entirely from `LifeBoardClaySurface`: a `.well` track with a
-/// `.raised` thumb. Nothing here invents its own depth.
+/// An opaque track and an inverse thumb keep the text legible as the
+/// scenic background moves behind the control.
 struct LensPicker<Value: Hashable & Identifiable>: View {
     private let label: String
     @Binding private var selection: Value
@@ -58,6 +58,50 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
     private let minimumHeight: CGFloat = 44
 
     var body: some View {
+        if dynamicTypeSize >= .accessibility3 {
+            Menu {
+                ForEach(values) { value in
+                    Button {
+                        if selection != value {
+                            Haptic.pick.play()
+                            selection = value
+                        }
+                    } label: {
+                        if selection == value {
+                            Label(title(value), systemImage: "checkmark")
+                        } else {
+                            Text(title(value))
+                        }
+                    }
+                    .disabled(!isEnabled(value))
+                    .accessibilityIdentifier("\(identifierPrefix).\(identifier(value))")
+                }
+            } label: {
+                HStack {
+                    Text(title(selection))
+                        .font(.body.weight(.semibold))
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
+                }
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .frame(minHeight: minimumHeight)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(label))
+            .accessibilityValue(Text(title(selection)))
+            .accessibilityIdentifier(identifierPrefix)
+        } else {
+            scrollingChoices
+        }
+    }
+
+    private var scrollingChoices: some View {
         // Fit the actual localized labels, including split view and long titles.
         ViewThatFits(in: .horizontal) {
             if !dynamicTypeSize.isAccessibilitySize { track }
@@ -83,7 +127,10 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
             }
         }
         .padding(4)
-        .lifeBoardClaySurface(.well, cornerRadius: Radius.pill)
+        // Keep a uniform reading field across the whole control. A second
+        // translucent well picked up different colors from the horizon.
+        .background(Color.lifeboard(.bgElevated), in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.lifeboard(.strokeStrong), lineWidth: 1).allowsHitTesting(false) }
         // DESIGN.md names the lens explicitly as a `liquidGlassRefract` surface.
         // It lives here rather than at the call sites so the effect can never be
         // applied to something that is not a lens, and so all four roots get it
@@ -127,20 +174,18 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
             Text(title(value))
                 // Weight carries selection alongside the thumb, so the state
                 // survives Differentiate Without Colour and a greyscale screen.
-                .font(values.count > 4 ? .subheadline.weight(selected ? .semibold : .regular) : .lifeboard(selected ? .bodyStrong : .body))
-                .foregroundStyle(
-                    Color(selected ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary)
-                )
+                .font(values.count > 4 ? .subheadline.weight(selected ? .bold : .medium) : .body.weight(selected ? .bold : .medium))
+                .foregroundStyle(Color.lifeboard(enabled ? (selected ? .bgElevated : .textPrimary) : .textDisabled))
                 .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 16 : (values.count > 4 ? 5 : 8))
-                .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 6 : 0)
+                .fixedSize()
+                .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 16 : (values.count > 4 ? 4 : 8))
+                .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 8 : 0)
                 .frame(minWidth: 44, maxWidth: .infinity)
                 .frame(minHeight: minimumHeight)
                 .background {
                     if selected {
                         Capsule()
-                            .fill(Color(SemanticColorTokens.foundationSurfaceSelected))
+                            .fill(Color.lifeboard(.textPrimary))
                             .matchedGeometryEffect(id: "lifeboard.lens.thumb", in: thumb)
                     }
                 }
@@ -149,8 +194,14 @@ struct LensPicker<Value: Hashable & Identifiable>: View {
         }
         .buttonStyle(.plain)
         .disabled(enabled == false)
-        .opacity(enabled ? 1 : 0.45)
+        .overlay {
+            if !enabled {
+                Capsule().strokeBorder(Color.lifeboard(.strokeStrong), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .allowsHitTesting(false)
+            }
+        }
         .lifeBoardMotion(.selection, value: selection)
+        .id(value.id)
         .accessibilityIdentifier("\(identifierPrefix).\(identifier(value))")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }

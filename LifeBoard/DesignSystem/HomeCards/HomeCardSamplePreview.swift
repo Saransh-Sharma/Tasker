@@ -34,7 +34,7 @@ struct HomeCardSamplePreview: View {
                 )
                 .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .focusNow && effectivePreset != .standard {
-                HomeFocusCardContent(title: "Focus Now", primary: "Sketch the first draft", reason: "25 min focus session",
+                HomeFocusCardContent(title: "Focus Now", primary: HomeCardPreviewFixtures.tasks[0].title, reason: "25 min focus session",
                     symbol: "scope", actionTitle: "Start", actionHint: "", preset: effectivePreset, palette: palette)
                     .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .lifeSnapshot && effectivePreset != .standard {
@@ -48,7 +48,9 @@ struct HomeCardSamplePreview: View {
                     .modifier(HomeTileSurface(style: .init(kind: descriptor.kind, preset: effectivePreset), palette: palette))
             } else if descriptor.kind == .tasks {
                 HomeTasksCardContent(
-                    tasks: HomeCardPreviewFixtures.tasks, title: "Tasks", emptyMessage: "No tasks due today",
+                    tasks: HomeTaskAgendaProjection.build(tasks: HomeCardPreviewFixtures.tasks,
+                        selectedDate: HomeCardPreviewFixtures.date, now: HomeCardPreviewFixtures.date).dueTasks,
+                    title: "Tasks", emptyMessage: "No tasks due today",
                     isLoading: false, hasPlanningRepository: true,
                     collapsedLimit: HomeCardPresentationStyle(kind: .tasks, preset: effectivePreset).rowLimit(),
                     isExpanded: false, allowsCompletion: true, completedTask: nil, refreshFailure: nil,

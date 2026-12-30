@@ -10,11 +10,7 @@ import VisionKit
 /// known ground for the glyph whatever drifts there.
 private struct RootHeaderControlSurface: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .buttonStyle(.plain)
-            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
-            .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
+        content.modifier(ScenicHeaderControl())
     }
 }
 
@@ -43,6 +39,7 @@ struct ScreenRootHeader: View {
     @Binding var homeCardPlacementRequest: HomeCardPlacementRequest?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var buttonSide: CGFloat { dynamicTypeSize.isAccessibilitySize ? 48 : 44 }
 
     /// Home's date line is plain text, except where the day needs a button or a
     /// row of its own. Track's greeting carries the day's position: `DESIGN.md`
@@ -83,8 +80,11 @@ struct ScreenRootHeader: View {
     private func header(home line: HomeHeaderLine?) -> some View {
         let accessory = contextAccessory(home: line)
         let context = accessory == nil ? line?.text ?? self.context : self.context
+        // Keep both the day and its first action visible when a greeting
+        // would occupy two lines at the largest text sizes.
+        let compactTitle = dynamicTypeSize >= .accessibility4 && (destination == .home || destination == .track)
         let model = RootHeaderModel(
-            title: title,
+            title: compactTitle ? destination.title : title,
             context: context.isEmpty ? nil : context,
             captureAvailable: headerOwnsCapture,
             secondaryActionTitle: "More",
@@ -95,9 +95,7 @@ struct ScreenRootHeader: View {
         return AppRootHeader(
             model: model,
             captureExpanded: captureState.isExpanded,
-            usesInverseInk: AtmosphereDescriptor.usesInverseHeaderInk(
-                for: atmosphereSnapshot.phase
-            ),
+            usesInverseInk: atmosphereSnapshot.phase == .twilight || atmosphereSnapshot.phase == .night,
             onCapture: {
                 withAnimation(MotionProfile.controlMorph.animation(reduceMotion: reduceMotion)) {
                     captureState.isExpanded.toggle()
@@ -126,7 +124,7 @@ struct ScreenRootHeader: View {
                     } label: {
                         Image(systemName: Destination.eva.systemImage)
                             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                            .frame(width: 44, height: 44)
+                            .frame(width: buttonSide, height: buttonSide)
                     }
                     .modifier(RootHeaderControlSurface())
                     .accessibilityLabel(AssistantIdentitySnapshot.current.displayName)
@@ -139,7 +137,7 @@ struct ScreenRootHeader: View {
                 } label: {
                     Image(systemName: "magnifyingglass")
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .frame(width: 44, height: 44)
+                        .frame(width: buttonSide, height: buttonSide)
                 }
                 .modifier(RootHeaderControlSurface())
                 .keyboardShortcut("f", modifiers: .command)
@@ -153,7 +151,7 @@ struct ScreenRootHeader: View {
                         } label: {
                             Image(systemName: "ellipsis")
                                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                                .frame(width: 44, height: 44)
+                                .frame(width: buttonSide, height: buttonSide)
                         }
                     } else {
                         Menu {
@@ -208,7 +206,7 @@ struct ScreenRootHeader: View {
                         } label: {
                             Image(systemName: "ellipsis")
                                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                                .frame(width: 44, height: 44)
+                                .frame(width: buttonSide, height: buttonSide)
                         }
                     }
                 }
@@ -233,13 +231,14 @@ struct ScreenRootHeader: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .bottomTrailing)))
             }
         }
-        .zIndex(20)
+        // Only the expanded tray should be drawn over the destination.
+        .zIndex(captureState.isExpanded ? 20 : 0)
     }
 
     private var capturePalette: some View {
         // Five columns truncate every title to one letter at
         // accessibility sizes; the tray becomes a list of rows there.
-        let usesAccessibilityLayout = dynamicTypeSize.isAccessibilitySize
+        let usesAccessibilityLayout = dynamicTypeSize >= .xxLarge
         let trayLayout = usesAccessibilityLayout
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(spacing: 8))
@@ -293,7 +292,7 @@ struct ScreenRootHeader: View {
         .lifeBoardGlassIdentity(.captureTray)
         .background {
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .fill(Color(SemanticColorTokens.foundationCanvasSoft).opacity(usesAccessibilityLayout ? 0.94 : 0.44))
+                .fill(Color(SemanticColorTokens.foundationCanvasSoft).opacity(0.94))
                 .lifeboardContextLens(trigger: captureRippleTrigger)
         }
         .overlay {

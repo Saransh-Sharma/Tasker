@@ -130,17 +130,6 @@ public enum PressResponse: Sendable {
         }
     }
 
-    /// A touch of tonal recession, so the response survives grayscale and
-    /// does not depend on the scale alone being perceptible.
-    var pressedOpacity: Double {
-        switch self {
-        case .row: 0.72
-        case .card: 0.86
-        case .control: 0.7
-        case .hero: 0.9
-        }
-    }
-
     var anchor: UnitPoint {
         // A row compressing toward its centre reads as the whole list shifting;
         // anchoring to the leading edge keeps the title still under the finger.
@@ -181,8 +170,15 @@ private struct PressResponseModifier: ViewModifier {
                 active && allowsScale ? response.pressedScale : 1,
                 anchor: response.anchor
             )
-            .opacity(active ? response.pressedOpacity : 1)
-            .animation(InteractionMotion.cardLift(reduceMotion: reduceMotion), value: isPressed)
+            .overlay {
+                if active && !allowsScale {
+                    RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+                        .strokeBorder(Color(SemanticColorTokens.inkSecondary), lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(allowsScale ? InteractionMotion.cardLift(reduceMotion: false) : nil, value: isPressed)
             // A 0-distance drag reports press and release without ever claiming
             // the gesture, so this composes with the row's own Button, with a
             // NavigationLink, and with an enclosing ScrollView. A ButtonStyle

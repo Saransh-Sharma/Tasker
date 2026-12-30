@@ -359,7 +359,9 @@ struct NightSkyAwareForeground: ViewModifier {
 
     func body(content: Content) -> some View {
         let darkScene = isUnderPaper == false && AtmosphereDescriptor.usesInverseHeaderInk(for: snapshot.phase)
-        content.foregroundStyle(darkScene ? inverse : base)
+        content
+            .foregroundStyle(isUnderPaper ? base : (darkScene ? inverse : Color(SemanticColorTokens.inkPrimary)))
+            .background { if !isUnderPaper { ScenicReadingLight(inverse: darkScene) } }
     }
 }
 
@@ -454,6 +456,8 @@ public struct AdaptiveAtmosphere: View {
     @Environment(\.ambientActivityClock) var clock
     @State private var isVisuallyPresent = true
     @State var powerRevision = 0
+    @State var editing = false
+    @Environment(PresentationPreferences.self) var preferences: PresentationPreferences?
     public init(
         snapshot: AtmosphereSnapshot,
         placement: AtmospherePlacement = .home,
@@ -473,13 +477,6 @@ public struct AdaptiveAtmosphere: View {
             let layout = scenicLayout(for: proxy.size)
             let rest = celestialRest(layout: layout, scene: proxy)
             ZStack {
-                // `.id` + `.transition` so this arrives *with* the artwork rather
-                // than ahead of it. `SceneHex` is documented as the colour to draw
-                // when a phase's artwork is unavailable, but with no transition of
-                // its own it also led every insertion — reaching full opacity a
-                // frame or more before the image above it, which turned a fresh
-                // mount into a flash of flat scene colour. Steady state is
-                // unchanged: a transition only affects insert and remove.
                 Color(lifeboardHex: descriptor.fallbackHex)
                     .id(descriptor.backgroundAsset)
                     .transition(.opacity)
@@ -507,7 +504,7 @@ public struct AdaptiveAtmosphere: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
-            .sceneTide(enabled: requestedTier != .enhanced3D,
+            .sceneTide(enabled: ambientPolicy.allowsIdleMotion && requestedTier != .enhanced3D,
                 center: UnitPoint(x: (rest.centre.x + layout.minX) / max(1, proxy.size.width), y: rest.centre.y / max(1, proxy.size.height)),
                 trigger: transitionTrigger,
                 daypart: snapshot.semanticDaypart
@@ -516,17 +513,15 @@ public struct AdaptiveAtmosphere: View {
             // reading edge of the header in both writing directions.
             .flipsForRightToLeftLayoutDirection(true)
         }
-        // Effective, not raw: this was the one branch in the atmosphere that
-        // still read the system flag directly, so a Full Motion user with
-        // system Reduce Motion on kept the 0.18s cut here while every other
-        // layer around it crossfaded.
         .animation(
-            InteractionMotion.dayShift(reduceMotion: reduceMotion),
+            ambientPolicy.allowsIdleMotion ? InteractionMotion.dayShift(reduceMotion: reduceMotion) : nil,
             value: snapshot.transitionIdentity
         )
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .onChange(of: snapshot.transitionIdentity) { _, _ in transitionTrigger &+= 1 }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in editing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in editing = false }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in powerRevision &+= 1 }
         .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in powerRevision &+= 1 }
     }
@@ -570,13 +565,6 @@ extension AdaptiveAtmosphere {
         .equatable()
     }
 
-    /// Dark appearance previously rendered the *light* daypart artwork dimmed
-    /// by `brightness(-0.20)`, which left a cream morning canvas at roughly
-    /// 0.73 luminance behind near-white foreground ink — section subtitles and
-    /// ring labels were effectively invisible. This composites the daypart's
-    /// own dark canvas over the art instead, so dark mode is a night-lit
-    /// version of the scene rather than a washed-out daylight one.
-    ///
     /// The date, root title and status bar share the top of the sky. Hold
     /// the veil through that band. The celestial body is drawn above it.
     @ViewBuilder
@@ -614,15 +602,15 @@ extension AdaptiveAtmosphere {
         let policy = ambientPolicy
         let active = isVisuallyPresent && scenePhase == .active && rootActivity.performsContinuousWork
             && (clock?.isCovered != true || placement == .onboarding)
-        let moving = active && policy.allowsIdleMotion && placement.allowsIdleDrift
+        let moving = active && policy.allowsIdleMotion && placement.allowsIdleDrift && clock?.hasForeground != true
         let paused = HomeReferenceClock.freezesArtwork || !moving
         let streaming = clock?.streaming == true
-        let quiet = streaming || ProcessInfo.processInfo.isLowPowerModeEnabled
+        let quiet = streaming || editing || ProcessInfo.processInfo.isLowPowerModeEnabled
         let rate: Double = quiet ? 10 : (clock?.isIdle == true || placement.suppressesAmbientDetail ? 20 : 30)
-        let live = moving && policy.effectiveTier == .enhanced3D && !streaming
+        let live = !paused && policy.effectiveTier == .enhanced3D && !quiet
             && !ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_DISABLE_SCENE_GPU")
         let lunar = descriptor.phase == .night || descriptor.phase == .twilight
-        let amplitude = celestialAmplitude * placement.idleDriftScale
+        let amplitude = celestialAmplitude * placement.idleDriftScale * (quiet ? 0.3 : 1)
         Group {
             if live {
                 let count = size.width >= 700 ? descriptor.regularStarCount : descriptor.compactStarCount
@@ -630,7 +618,7 @@ extension AdaptiveAtmosphere {
                     (reduceTransparency ? max(4, count / 2) : count)
                 let stage = ScenicStage(
                     descriptor: descriptor, placement: placement, clock: clock,
-                    rest: rest.centre, scroll: scrollObserver, travel: policy.maximumParallax, amplitude: amplitude,
+                    rest: rest.centre, diameter: rest.radius * 2, scroll: scrollObserver, travel: policy.maximumParallax, amplitude: amplitude,
                     dark: colorScheme == .dark, lunar: lunar, stars: stars, solid: reduceTransparency,
                     paused: paused, idle: clock?.isIdle == true || placement.suppressesAmbientDetail,
                     orbit: orbit
@@ -702,13 +690,13 @@ extension AdaptiveAtmosphere {
     private func compositeLayers(descriptor: AtmosphereDescriptor, layout: ScenicLayout,
                                  size: CGSize, rest: CelestialPlacement.Rest, rate: Double, paused: Bool, active: Bool,
                                  quiet: Bool, lunar: Bool, amplitude: CGFloat) -> some View {
-        let policy = ambientPolicy
         return TimelineView(.animation(minimumInterval: 1 / rate, paused: paused)) { _ in
-            let time = HomeReferenceClock.freezesArtwork || !policy.allowsIdleMotion
+            let time = paused
                 ? 0.0 : (clock?.time ?? CACurrentMediaTime())
-            let parallax = min(sampledParallaxOffset, size.height * 0.02)
-            let x = rest.centre.x + sin(time / 10.3) * amplitude
-            let y = rest.centre.y + sin(time / 13.7) * amplitude * 0.72 + parallax
+            let parallax = quiet || paused ? 0 : min(sampledParallaxOffset, size.height * 0.02)
+            let drift = ScenicMotion.discOffset(time: time, amplitude: amplitude, diameter: rest.radius * 2, travel: parallax)
+            let x = rest.centre.x + drift.x
+            let y = rest.centre.y + drift.y
             let centre = CGPoint(x: x + layout.minX, y: y)
             let cover = SkyLight.cover(time)
             ZStack {
@@ -721,15 +709,20 @@ extension AdaptiveAtmosphere {
                     }
                     .position(x: layout.midX, y: size.height / 2 - parallax * 0.35)
 
-                SkyDetails(time: time, lunar: lunar, birds: !placement.suppressesAmbientDetail)
+                if !quiet && !placement.suppressesAmbientDetail {
+                    ScenicReflections(time: time, discX: x, lunar: lunar, translation: -parallax * 0.35)
+                        .frame(width: layout.width, height: size.height)
+                        .scenicEdges(width: layout.width)
+                }
+                SkyDetails(time: time, lunar: lunar, birds: !quiet && !placement.suppressesAmbientDetail)
                     .frame(width: layout.width, height: size.height * 0.24)
                     .scenicEdges(width: layout.width)
-                    .position(x: layout.midX, y: size.height * 0.12 - parallax * 0.35)
+                    .position(x: layout.midX, y: size.height * 0.12)
                     .onChange(of: Int(time * (quiet ? 1 : 2)), initial: true) { _, _ in
-                        if active { clock?.updateLight(cover) }
+                        if active && !paused { clock?.updateLight(cover) }
                     }
 
-                if descriptor.compactStarCount > 0,
+                if !quiet, descriptor.compactStarCount > 0,
                    placement.suppressesAmbientDetail == false {
                     starField(
                         descriptor: descriptor,
