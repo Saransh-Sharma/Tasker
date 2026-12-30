@@ -159,9 +159,7 @@ public final class UITestCalendarEventsRepository: CalendarEventsRepositoryProto
             let inWindowEvents = allEvents.filter { event in
                 event.endDate > startDate && event.startDate < endDate
             }
-            let filteredEvents = calendarIDs.isEmpty
-                ? inWindowEvents
-                : inWindowEvents.filter { calendarIDs.contains($0.calendarID) }
+            let filteredEvents = inWindowEvents.filter { calendarIDs.contains($0.calendarID) }
             completion(.success(filteredEvents))
         case .allDayOnly:
             let calendar = Calendar.current
@@ -183,7 +181,7 @@ public final class UITestCalendarEventsRepository: CalendarEventsRepositoryProto
                 participationStatus: .accepted
             )
             let inWindow = event.endDate > startDate && event.startDate < endDate
-            let matchesCalendar = calendarIDs.isEmpty || calendarIDs.contains(event.calendarID)
+            let matchesCalendar = calendarIDs.contains(event.calendarID)
             completion(.success(inWindow && matchesCalendar ? [event] : []))
         }
     }

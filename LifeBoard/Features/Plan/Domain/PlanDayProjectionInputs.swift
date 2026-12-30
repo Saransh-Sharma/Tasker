@@ -119,7 +119,8 @@ struct PlanDayProjectionInputs: Sendable {
 
     private func externalCommitments(for bounds: (start: Date, end: Date)) -> [CalendarCommitment] {
         calendarContext.commitments.filter {
-            $0.isAllDay == false && $0.startAt < bounds.end && $0.endAt > bounds.start && $0.availability != "1"
+            !$0.isAllDay && $0.startAt < bounds.end && $0.endAt > bounds.start && $0.endAt > $0.startAt
+                && $0.availability != "1" && $0.participation != .declined && $0.eventState != .cancelled
         }
     }
 
