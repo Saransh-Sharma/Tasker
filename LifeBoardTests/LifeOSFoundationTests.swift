@@ -191,7 +191,9 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
             calendar: calendar
         )
         XCTAssertTrue(projection.overdueTasks.isEmpty)
-        XCTAssertEqual(projection.dueTasks.map(\.title), ["Due today after all"])
+        // Arrived Someday deadlines stay visible outside the planned day.
+        XCTAssertTrue(projection.dueTasks.isEmpty)
+        XCTAssertEqual(projection.unplannedDeadlines.count, 2)
     }
 
     /// "Buy milk today" has a planned day, no time and no deadline. The card

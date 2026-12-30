@@ -209,6 +209,23 @@ final class HomeUITestWorkspaceSeeder {
                     )
                 ]
 
+                #if DEBUG && targetEnvironment(simulator)
+                let review = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-LIFEBOARD_REVIEW=") }
+                if review {
+                    HomeProductionEvidenceProfile.projectID = project.id
+                    HomeProductionEvidenceProfile.reviewTask = requests.first?.id
+                    let titles = ["Draft client update", "Send the recap", "Plan the next sprint",
+                                  "Email launch notes", "Review metrics", "Archive the brief"]
+                    let calendar = Calendar.current
+                    let today = calendar.startOfDay(for: Date())
+                    for index in requests.indices {
+                        requests[index].title = titles[index % titles.count]
+                        requests[index].details = nil
+                        requests[index].estimatedDuration = [1800, 900, 2700, 600, 1200, 600][index % 6]
+                        requests[index].dueDate = calendar.date(byAdding: .minute, value: [690, 810, 930, 1020, 1080, 1140][index % 6], to: today)
+                    }
+                }
+                #endif
                 if ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_TEST_SEED_LONG_HOME_TASK_AGENDA") {
                     requests.append(contentsOf: (7...24).map { index in
                         CreateTaskDefinitionRequest(
@@ -224,8 +241,27 @@ final class HomeUITestWorkspaceSeeder {
                 }
 
                 for request in requests {
+                    #if DEBUG && targetEnvironment(simulator)
+                    if review, requests.dropFirst().prefix(2).contains(where: { $0.id == request.id }) {
+                        var deadline = request
+                        deadline.scheduledStartAt = nil
+                        deadline.scheduledEndAt = nil
+                        deadline.plannedDate = nil
+                        _ = try await createTaskDefinition.executeAsync(request: deadline, scheduleIsIndependent: true)
+                        continue
+                    }
+                    #endif
                     _ = try await createTaskDefinition.executeAsync(request: request)
                 }
+                #if DEBUG && targetEnvironment(simulator)
+                if review, let container = Self.host?.persistentContainer {
+                    let repository = CoreDataPlanningRepository(container: container)
+                    let someday = requests.dropFirst().prefix(2).map {
+                        PlanningTaskMetadata(taskID: $0.id, unscheduledDisposition: .someday)
+                    }
+                    try await repository.saveTaskMetadata(someday)
+                }
+                #endif
             } catch {
                 UserDefaults.standard.set(
                     error.localizedDescription,
@@ -243,6 +279,9 @@ final class HomeUITestWorkspaceSeeder {
         }
     }
 
+}
+
+extension HomeUITestWorkspaceSeeder {
     func seedUITestSearchWorkspaceIfNeeded(
         presentationDependencyContainer: CompositionRoot?,
         viewModel: HomeViewModel?,
@@ -1396,6 +1435,7 @@ final class HomeUITestWorkspaceSeeder {
                 }
                 try await repository.saveTaskMetadata(metadata)
 
+                let overlap = arguments.contains("-LIFEBOARD_TEST_SEED_PLAN_OVERLAP")
                 // Both blocks end well past the 15-minute drift floor. Start
                 // times are clamped to today so the blocks stay on today's canvas
                 // even for a launch shortly after midnight.
@@ -1414,7 +1454,7 @@ final class HomeUITestWorkspaceSeeder {
                     InternalTimeBlock(
                         id: UUID(uuidString: "D1100000-0000-0000-0000-000000000002") ?? UUID(),
                         title: "Review pricing options",
-                        startAt: max(startOfDay.addingTimeInterval(120), now.addingTimeInterval(-60 * 60)),
+                        startAt: max(startOfDay.addingTimeInterval(120), now.addingTimeInterval(overlap ? -85 * 60 : -60 * 60)),
                         endAt: max(startOfDay.addingTimeInterval(180), now.addingTimeInterval(-40 * 60)),
                         taskID: secondTaskID,
                         planningContext: .work,

@@ -56,6 +56,12 @@ extension FoundationShell {
                         StableDestinationRoot {
                             destinationRoot(destination, router: router)
                         }
+                        // Give the scrolling viewport a real lower edge. A clear
+                        // safe-area inset still paints scrolled text under the dock.
+                        .environment(\.lifeBoardShellBottomClearance, 0)
+                        .padding(.bottom, router.path(for: destination).isEmpty
+                            ? shellBottomReservation(for: destination) : 0)
+                        .environment(\.sceneryIsUnderPaper, true)
                         .environment(\.lifeBoardRootActivity, RootActivityState(
                             isSelected: router.selectedDestination == destination && router.path(for: destination).isEmpty,
                             sceneIsActive: bridgedScenePhase == .active
@@ -124,7 +130,24 @@ extension FoundationShell {
         // only on the root never reached it, so a rescue launched from a
         // pushed Plan closed without that Plan reloading.
         .environment(\.planRescueRefreshGeneration, planRescueRefreshGeneration)
+        #if DEBUG && targetEnvironment(simulator)
+        .modifier(ScreenReviewDriver(runtime: runtime, destination: destination) { taskID in
+            guard let planDependencies else { return false }
+            return await startFocusFromHome(taskID: taskID, dependencies: planDependencies, router: router)
+        })
+        #endif
+        .environment(\.briefingRouter, router)
+        .environment(\.briefingDestination, BriefingDestination { AnyView(routeView($0)) })
         .toolbarBackground(.hidden, for: .navigationBar)
+        .background {
+            if router.selectedDestination == destination, let route = router.path(for: destination).last, route != .search {
+                Button("Search") { router.openSearch() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .frame(width: 0, height: 0)
+                    .clipped()
+                    .accessibilityHidden(true)
+            }
+        }
         .background(Color.clear)
         .onAppear {
             router.navigationRootDidMount(destination)
@@ -152,12 +175,16 @@ extension FoundationShell {
     ) -> some View {
         if destination == runtime.router.selectedDestination {
             let front = runtime.router.path(for: destination).last == route
-            AdaptiveAtmosphere(
-                snapshot: snapshot,
-                placement: route.map { $0.screenMode == .focused ? .focusedPresentation : .secondary } ?? .root(destination),
-                requestedTier: runtime.preferences.renderingTier,
-                comfortProfile: runtime.preferences.comfortProfile
-            )
+            RootScenicPaper(isRoot: route == nil, isHome: destination == .home,
+                            isActive: front && bridgedScenePhase == .active,
+                            snapshot: snapshot) {
+                AdaptiveAtmosphere(
+                    snapshot: snapshot,
+                    placement: route.map { $0.screenMode == .focused ? .focusedPresentation : .secondary } ?? .root(destination),
+                    requestedTier: runtime.preferences.renderingTier,
+                    comfortProfile: runtime.preferences.comfortProfile
+                )
+            }
             .environment(\.lifeBoardRootActivity, RootActivityState(
                 isSelected: front && route?.screenMode != .critical,
                 sceneIsActive: bridgedScenePhase == .active

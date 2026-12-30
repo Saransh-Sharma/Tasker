@@ -13,7 +13,6 @@ gesture	LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveCopy.swift	Tap to finis
 gesture	LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveEvaActivationDiagnostics.swift	Eva’s server didn’t respond. Tap to try again.
 gesture	LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveEvaActivationDiagnostics.swift	You’re offline. Reconnect and tap to try again.
 gesture	LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveEvaActivationDiagnostics.swift	\(envelope.message) Tap to try again.
-gesture	LifeBoard/Features/Track/UI/TrackerHistoryView.swift	Tap to correct
 length-any	LifeBoard/Features/Eva/Models/AssistantPlannerService.swift	I couldn't find a confident record match. You can open the section and choose it there.
 length-any	LifeBoard/Features/Eva/Models/DailyBriefService.swift	Morning brief: • Today open: \(todayOpenCount) • Overdue: \(overdueCount) • Completed today: \(completedTodayCount) • Streak: \(streak) day(s) \(habitSummary) Next move: pick one high-impact task and start for 15 minutes.
 length-any	LifeBoard/Features/Eva/Views/Chat/Chrome/Guide/EvaChiefOfStaffGuideContent.swift	Ask \(identity.displayName) to plan your day, break down a task, or move things around. \(identity.displayName) sees your tasks, habits, and calendar.
@@ -21,7 +20,6 @@ length-any	LifeBoard/Features/Eva/Views/Onboarding/EvaCloudActivationView.swift	
 length-any	LifeBoard/Features/Journal/Domain/JournalEvidenceService.swift	That sounds heavy. I'm here with you. It might also help to talk to someone you trust.
 length-any	LifeBoard/Features/Journal/UI/JournalPrivacyViews.swift	When you ask about your days, matching entries go through LifeBoard’s server to OpenAI. Excluded entries never do.
 length-button	LifeBoard/Features/Eva/Cloud/EvaCloudSettingsView.swift	Sign in with Apple
-length-button	LifeBoard/Features/Eva/Views/Rituals/WeeklyResetView.swift	All to next week
 length-button	LifeBoard/Features/Home/UI/Search/HomeSearchState.swift	Habits to pick up
 length-button	LifeBoard/Features/Home/UI/Timeline/Surface/TimelineGapsAndPrompts.swift	Move to All day
 length-button	LifeBoard/Features/Home/UI/Timeline/Surface/TimelineGapsAndPrompts.swift	Move to All day

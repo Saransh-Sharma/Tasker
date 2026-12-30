@@ -4,6 +4,7 @@ import Foundation
 import CoreData
 
 public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @unchecked Sendable {
+    public static let entityName = "Occurrence"
     private let readContext: NSManagedObjectContext
     private let backgroundContext: NSManagedObjectContext
 
@@ -29,7 +30,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
             do {
                 let objects = try V2CoreDataRepositorySupport.fetchObjects(
                     in: self.readContext,
-                    entityName: "Occurrence",
+                    entityName: Self.entityName,
                     predicate: NSPredicate(format: "scheduledAt >= %@ AND scheduledAt <= %@", start as NSDate, end as NSDate),
                     sort: [
                         NSSortDescriptor(key: "scheduledAt", ascending: true),
@@ -50,7 +51,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
             do {
                 let object = try V2CoreDataRepositorySupport.fetchObject(
                     in: self.readContext,
-                    entityName: "Occurrence",
+                    entityName: Self.entityName,
                     predicate: NSPredicate(format: "id == %@", id as CVarArg),
                     sort: [NSSortDescriptor(key: "id", ascending: true)]
                 )
@@ -74,7 +75,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
             do {
                 let object = try V2CoreDataRepositorySupport.fetchObject(
                     in: self.readContext,
-                    entityName: "Occurrence",
+                    entityName: Self.entityName,
                     predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
                         NSPredicate(format: "sourceType == %@", ScheduleSourceType.habit.rawValue),
                         NSPredicate(format: "sourceID == %@", habitID as CVarArg),
@@ -116,7 +117,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
                     }
                     let existingByID = try V2CoreDataRepositorySupport.canonicalWriteRepairObject(
                         in: self.backgroundContext,
-                        entityName: "Occurrence",
+                        entityName: Self.entityName,
                         predicate: NSPredicate(format: "id == %@", occurrence.id as CVarArg)
                     )
                     let persistedKey = (existingByID?.value(forKey: "occurrenceKey") as? String)?
@@ -133,7 +134,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
                     }
                     let existingByKey = try V2CoreDataRepositorySupport.canonicalWriteRepairObject(
                         in: self.backgroundContext,
-                        entityName: "Occurrence",
+                        entityName: Self.entityName,
                         predicate: NSPredicate(format: "occurrenceKey == %@", canonicalOccurrenceKey),
                         sort: [
                             NSSortDescriptor(key: "updatedAt", ascending: false),
@@ -146,7 +147,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
                     }
                     let object = existingByKey
                         ?? existingByID
-                        ?? NSEntityDescription.insertNewObject(forEntityName: "Occurrence", into: self.backgroundContext)
+                        ?? NSEntityDescription.insertNewObject(forEntityName: Self.entityName, into: self.backgroundContext)
                     if object.value(forKey: "id") == nil {
                         object.setValue(occurrence.id, forKey: "id")
                     }
@@ -182,7 +183,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
             do {
                 guard let occurrence = try V2CoreDataRepositorySupport.fetchObject(
                     in: self.backgroundContext,
-                    entityName: "Occurrence",
+                    entityName: Self.entityName,
                     predicate: NSPredicate(format: "id == %@", occurrenceID as CVarArg),
                     sort: [NSSortDescriptor(key: "id", ascending: true)]
                 ) else {
@@ -220,7 +221,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
 
                 if let occurrence = try V2CoreDataRepositorySupport.fetchObject(
                     in: self.backgroundContext,
-                    entityName: "Occurrence",
+                    entityName: Self.entityName,
                     predicate: NSPredicate(format: "id == %@", resolution.occurrenceID as CVarArg),
                     sort: [NSSortDescriptor(key: "id", ascending: true)]
                 ) {
@@ -256,7 +257,7 @@ public final class CoreDataOccurrenceRepository: OccurrenceRepositoryProtocol, @
                     guard
                         let object = try V2CoreDataRepositorySupport.fetchObject(
                             in: self.backgroundContext,
-                            entityName: "Occurrence",
+                            entityName: Self.entityName,
                             predicate: NSPredicate(format: "id == %@", id as CVarArg),
                             sort: [NSSortDescriptor(key: "id", ascending: true)]
                         )

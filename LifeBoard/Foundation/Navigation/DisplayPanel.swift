@@ -51,6 +51,7 @@ struct DisplayPanel: View {
                 .frame(height: 1)
 
             VStack(alignment: .leading, spacing: 8) {
+                BriefingMenu()
                 if let onCustomizeHome {
                     actionRow(String(localized: "Customize Home"), symbol: "slider.horizontal.3", action: onCustomizeHome)
                         .accessibilityIdentifier("foundation.display.customizeHome")

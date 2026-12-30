@@ -134,6 +134,15 @@ struct EveningMoveReply: Sendable {
         // None at all is more likely a store that would not read: try again later.
         if found.isEmpty { _ = try await moves.tasks(ids: taskIDs) }
 
+        let stillOpen = found.filter { !$0.isComplete }.map {
+            PlanningTaskSummary(
+                id: $0.id, title: "", dueDate: $0.state.dueDate, metadata: $0.planning,
+                scheduledStartAt: $0.state.scheduledStartAt
+            )
+        }
+        let listed = TodaysOpenTasks.all(in: stillOpen, on: evening, calendar: moves.calendar)
+        let included = Set(listed.map(\.id))
+        found.removeAll { !included.contains($0.id) }
         let next = moves.calendar.date(byAdding: .day, value: 1, to: evening) ?? now
         let destination = MoveDestination.day(max(next, now)).resolved(now: now, calendar: moves.calendar)
         let rule = TaskMoveRule(now: now, calendar: moves.calendar)
@@ -142,7 +151,8 @@ struct EveningMoveReply: Sendable {
                 && rule.mutations(moving: task, to: destination).isEmpty == false
         }.map(\.id))
         let result = try await moves.move(
-            taskIDs: found.map(\.id).filter { asking.contains($0) == false }, to: destination, now: now
+            taskIDs: found.map(\.id).filter { asking.contains($0) == false }, to: destination, now: now,
+            matching: Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         )
         return Outcome(result: result, needsChoice: asking.count)
     }

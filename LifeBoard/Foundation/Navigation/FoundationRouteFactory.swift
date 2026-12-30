@@ -114,6 +114,9 @@ extension FoundationShell {
                 healthMetrics: HealthCoordinator.shared.metricsReader,
                 initialFocus: focus
             )
+            // Replacing a wellness deep link at the same stack depth must
+            // select the requested section even when the old one is retained.
+            .id(focus)
         case .nutrition(let focus):
             NutritionView(
                 repository: nutritionRepository,

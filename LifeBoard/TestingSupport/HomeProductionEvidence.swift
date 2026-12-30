@@ -10,6 +10,7 @@ import UIKit
 enum HomeProductionEvidenceProfile {
     static var enabled: Bool { HomeReferenceClock.isProductionEvidenceEnabled }
     static var projectID: UUID?
+    static var reviewTask: UUID?
     // Exercise restoration after a record was removed. These captures never
     // represent a populated detail and must be labelled as such in the index.
     static let missingID = UUID(uuidString: "E7300000-0000-4000-8000-000000000001")!
@@ -54,8 +55,13 @@ enum HomeProductionEvidenceProfile {
         guard enabled else { return }
         runtime.preferences.daypartSelection = .morning
         runtime.router.dashboardMode = arrangement == "lowEnergy" ? .lowEnergy : .smart
+        open(route, date: date, runtime: runtime)
+    }
+
+    static func open(_ route: String, date: Date, runtime: FoundationCoordinator) {
         let router = runtime.router
         switch route {
+        case "search": router.openLeaf(.search, in: .home)
         case "plan": router.activateRoot(.plan)
         case "track": router.activateRoot(.track)
         case "insights": router.activateRoot(.insights)
@@ -81,7 +87,7 @@ enum HomeProductionEvidenceProfile {
         case "missingTracker": router.openLeaf(.trackerDetail(missingID), in: .track)
         case "missingGoal": router.openLeaf(.goal(missingID), in: .track)
         case "missingRoutine": router.openLeaf(.routine(missingID), in: .track)
-        case "task": router.openLeaf(.taskDetail(UUID(uuidString: "E7200000-0000-4000-8000-000000000001")!), in: .home)
+        case "task": router.openLeaf(.taskDetail(reviewTask ?? UUID(uuidString: "E7200000-0000-4000-8000-000000000001")!), in: .home)
         case "planDay": router.openLeaf(.planDay, in: .plan)
         case "backlog": router.openLeaf(.backlog, in: .plan)
         case "weeklyPlanner": router.openLeaf(.weeklyPlanner, in: .plan)

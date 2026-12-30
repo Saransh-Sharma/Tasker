@@ -311,6 +311,8 @@ public struct FoundationShell: View {
                             )
                         }
                         .environment(\.lifeBoardAtmosphereSnapshot, atmosphereSnapshot)
+                        .environment(\.briefingRouter, router)
+                        .environment(\.briefingDestination, BriefingDestination { AnyView(routeView($0)) })
                         .presentationDetents(
                             dynamicTypeSize.isAccessibilitySize
                                 ? [.large]
@@ -536,7 +538,7 @@ public struct FoundationShell: View {
             && activeScreenMode != .focused
             && activeScreenMode != .editor
             && activeScreenMode != .utility
-            && (destination != .home || dynamicTypeSize.isAccessibilitySize == false)
+            && (!dynamicTypeSize.isAccessibilitySize || !runtime.router.path(for: destination).isEmpty)
     }
 
     func showsGlobalChrome(for destination: Destination) -> Bool {

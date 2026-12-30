@@ -514,6 +514,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
+        FeatureHintPolicy.shared.leave(scene.session.persistentIdentifier)
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
         if Self.primarySceneIdentifier == scene.session.persistentIdentifier {
             Self.primarySceneIdentifier = nil
@@ -591,8 +592,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
-        // Called as the scene transitions from the background to the foreground.
-        // Use this method to undo the changes made on entering the background.
+        FeatureHintPolicy.shared.enter(scene.session.persistentIdentifier)
         (UIApplication.shared.delegate as? AppDelegate)?.reconcileNotifications(reason: "scene_will_enter_foreground")
         // A Shortcut or Control Center press may have queued a handoff while
         // the app was suspended; the adapter drains it (no-op when empty).
@@ -603,9 +603,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
-        // Called as the scene transitions from the foreground to the background.
-        // Use this method to save data, release shared resources, and store enough scene-specific state information
-        // to restore the scene back to its current state.
+        FeatureHintPolicy.shared.leave(scene.session.persistentIdentifier)
         installJournalPrivacyShieldIfNeeded(for: .didEnterBackground)
         Task { @MainActor in
             LLMRuntimeCoordinator.shared.cancelDeferredPrewarm(reason: "scene_did_enter_background")

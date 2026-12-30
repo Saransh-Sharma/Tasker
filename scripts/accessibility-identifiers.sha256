@@ -454,5 +454,11 @@
 # (one water sheet), track.mood.{choice.*,commit}, nutrition.delete.receipt, track.starterPacks.preview,
 # addHabit.{preview.rhythm,target*,iconSearchField}, habitDetail helper/metric rows, chat.unavailable.*.
 # UI tests that named a removed identifier were repointed in the same change.
-count=1210
-sha256=c5b32169a9dd0ee55c0da6e3094773ec7be2e62b4b56e45fcfd05a705bcb7a50
+#
+# Wave 4–5. Retired the unused Home chrome, mood wheel, old weekly reset and
+# calendar banners. HomeCalendarModuleUITests now exercises the shared setup
+# suggestion and quiet denial. weekly.flow.allToNextWeek is still emitted via
+# weekly.flow.<id>. Briefings, independent stacks and Focus have named targets.
+# lifeThread.interpretation.fit identifies the optional time cost in the composer.
+count=1243
+sha256=6ff12a3eb4f690109608cd9619295c8abb594b1e820f5e2b301641798493ff4b

@@ -65,7 +65,10 @@ extension FoundationShell {
                                 shellBottomReservation(for: destination)
                             )
                             .safeAreaInset(edge: .bottom, spacing: 0) {
-                                Color.clear.frame(height: shellBottomReservation(for: destination))
+                                // A root reserves physical space inside its own stack.
+                                // Pushed screens still need the scrolling safe-area inset.
+                                Color.clear.frame(height: router.path(for: destination).isEmpty
+                                    ? 0 : shellBottomReservation(for: destination))
                             }
                             // `DESIGN.md`'s motion grammar is source → travel →
                             // settle. Each retained root rests on the side it
@@ -178,7 +181,9 @@ extension FoundationShell {
                                 endPoint: .bottom
                             )
                             .frame(height: 44)
-                            .offset(y: -(measuredChromeHeight - 22))
+                            // The root already ends at the top of the composer.
+                            // Keep the fade under chrome, clear of the last row.
+                            .offset(y: -(measuredChromeHeight - 44))
                             .allowsHitTesting(false)
                         }
                     }
@@ -257,13 +262,12 @@ extension FoundationShell {
                                     )
                                 if dynamicTypeSize.isAccessibilitySize == false {
                                     Text(destination.title)
-                                        .font(.caption2.weight(router.selectedDestination.dockSelection == destination ? .semibold : .regular))
+                                        .font(.caption.weight(router.selectedDestination.dockSelection == destination ? .bold : .semibold))
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             .foregroundStyle(
-                                router.selectedDestination.dockSelection == destination
-                                    ? Color(SemanticColorTokens.inkPrimary)
-                                    : Color(SemanticColorTokens.inkSecondary)
+                                Color(SemanticColorTokens.inkPrimary)
                             )
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .background {
@@ -310,6 +314,8 @@ extension FoundationShell {
                 // over its title ("Pıan") in every appearance. The system glass
                 // below already refracts what is behind the dock.
                 .lifeBoardGlassSurface(cornerRadius: Radius.dock, interactive: true)
+                .background(Color.lifeboard(.bgElevated).opacity(0.92),
+                            in: RoundedRectangle(cornerRadius: Radius.dock, style: .continuous))
                 .lifeBoardGlassIdentity(.dockSelection)
                 .overlay {
                     // Continuous corners, like every other rounded shape in the
