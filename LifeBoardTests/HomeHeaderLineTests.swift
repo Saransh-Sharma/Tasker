@@ -3,24 +3,25 @@ import XCTest
 @testable import LifeBoard
 
 final class HomeHeaderLineTests: XCTestCase {
+    // Only planned work goes in this count. Someday has its own deadline row.
     func testLineJoinsDateCountAndTime() {
         let line = HomeHeaderLine(date: "Tue, Dec 29", taskCount: 6, planned: 190 * 60)
-        XCTAssertEqual(line.text, "Tue, Dec 29 · 6 tasks · 3h 10m")
+        XCTAssertEqual(line.text, "Tue, Dec 29 · 6 planned · 3h 10m")
     }
 
     func testAbsentPartsAreLeftOut() {
         XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29").text, "Tue, Dec 29")
         XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29").facts, [])
         XCTAssertNil(HomeHeaderLine(date: "Tue, Dec 29").overrunText)
-        XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29", taskCount: 1).text, "Tue, Dec 29 · 1 task")
-        XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29", taskCount: 2, planned: 45 * 60).text, "Tue, Dec 29 · 2 tasks · 45m")
-        XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29", taskCount: 2, planned: 120 * 60).facts, ["2 tasks · 2h", "2 tasks"])
+        XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29", taskCount: 1).text, "Tue, Dec 29 · 1 planned")
+        XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29", taskCount: 2, planned: 45 * 60).text, "Tue, Dec 29 · 2 planned · 45m")
+        XCTAssertEqual(HomeHeaderLine(date: "Tue, Dec 29", taskCount: 2, planned: 120 * 60).facts, ["2 planned · 2h", "2 planned"])
     }
 
     func testTimeIsDroppedBeforeTheCount() {
         let line = HomeHeaderLine(date: "Wed, Dec 30", taskCount: 12, planned: 700 * 60)
-        XCTAssertEqual(line.text, "Wed, Dec 30 · 12 tasks · 11h 40m", "The longest usual day still fits whole")
-        XCTAssertEqual(line.text(limit: 31), "Wed, Dec 30 · 12 tasks")
+        XCTAssertEqual(line.text, "Wed, Dec 30 · 12 planned · 11h 40m", "The longest usual day still fits whole")
+        XCTAssertEqual(line.text(limit: 31), "Wed, Dec 30 · 12 planned")
         XCTAssertEqual(line.text(limit: 21), "Wed, Dec 30")
         XCTAssertEqual(line.text(limit: 1), "Wed, Dec 30", "The date is never dropped")
     }

@@ -61,6 +61,9 @@ struct AdaptiveHomeNowSection: View {
     let palette: DaypartPalette
     let showsHeading: Bool
     let state: String?
+    let pager: HomeStackPager?
+    let stacks: HomeCardStacks
+    let canAct: (HomeNowID) -> Bool
     @Binding var contextReasonCandidate: HomeContextCandidate?
     @Binding var contextSuppressionReceipt: ActionReceiptPresentation?
     @Binding var suppressedContext: HomeContextCandidate?
@@ -82,7 +85,10 @@ struct AdaptiveHomeNowSection: View {
                         router: router,
                         captureRouter: captureRouter,
                         palette: palette,
-                        onHideDose: hideDose
+                        onHideDose: hideDose,
+                        pager: pager,
+                        stacks: stacks,
+                        canAct: canAct
                     )
                     .lifeBoardWidgetGlass(.floating, cornerRadius: 24, palette: palette, homeTile: true)
                 }

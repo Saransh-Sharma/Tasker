@@ -9,6 +9,7 @@ struct HomeDayRitual: Equatable {
     let fact: String?
     let symbol: String
     let isEvening: Bool
+    var mustDoFact: String?
 }
 
 /// The way into the day's two rituals, and afterwards the way back to them.
@@ -25,11 +26,15 @@ struct HomeDayRitualRow: View {
     let ritual: HomeDayRitual?
     let router: AppRouter
     @Binding var dayRitualSnoozeGeneration: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if V2FeatureFlags.dayCloseV1Enabled, let ritual {
             OpenRow(
                 title: ritual.title,
+                metadata: typeSize.isAccessibilitySize
+                    ? [ritual.fact, ritual.mustDoFact].compactMap { $0 }.joined(separator: " · ")
+                    : ritual.mustDoFact,
                 depth: .resting,
                 // The ritual grows out of the row you tapped rather than sliding
                 // in from the edge as an unrelated screen — it is the same day,
@@ -38,22 +43,26 @@ struct HomeDayRitualRow: View {
                 accessibilityID: "home.dayRitual",
                 open: { router.push(ritual.route, in: .home) },
                 leading: {
-                    Image(systemName: ritual.symbol)
-                        .foregroundStyle(Color(SemanticColorTokens.foundationSunInk))
-                        .accessibilityHidden(true)
+                    if !typeSize.isAccessibilitySize {
+                        Image(systemName: ritual.symbol)
+                            .foregroundStyle(Color(SemanticColorTokens.foundationSunInk))
+                            .accessibilityHidden(true)
+                    }
                 },
                 trailing: {
-                    if let fact = ritual.fact {
+                    if !typeSize.isAccessibilitySize, let fact = ritual.fact {
                         Text(fact)
                             .lifeboardFont(.support)
                             .monospacedDigit()
                             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                     }
-                    Image(systemName: "chevron.right")
-                        .lifeboardFont(.meta)
-                        .flipsForRightToLeftLayoutDirection(true)
-                        .foregroundStyle(Color(SemanticColorTokens.inkTertiary))
-                        .accessibilityHidden(true)
+                    if !typeSize.isAccessibilitySize {
+                        Image(systemName: "chevron.right")
+                            .lifeboardFont(.meta)
+                            .flipsForRightToLeftLayoutDirection(true)
+                            .foregroundStyle(Color(SemanticColorTokens.inkTertiary))
+                            .accessibilityHidden(true)
+                    }
                 }
             )
             .contextMenu {
@@ -382,6 +391,7 @@ enum HomeDayLoopResolution {
                 locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone
             ))
         }
+        let closingToday = calendar.isDate(RitualWindow.day(for: now, calendar: calendar), inSameDayAs: now)
         let start = HomeDayRitual(
             route: .dayOpen(now), title: String(localized: "Start the day"),
             fact: startFact(pickedCount: marks.startedCount ?? pickedCount, openCount: openCount),
@@ -391,7 +401,8 @@ enum HomeDayLoopResolution {
         case .rest:
             return HomeDayRitual(
                 route: .dayClose(now), title: String(localized: "Day closed"),
-                fact: time(marks.closedAt), symbol: "checkmark.seal", isEvening: false
+                fact: time(marks.closedAt), symbol: "checkmark.seal", isEvening: false,
+                mustDoFact: closingToday ? marks.mustDoFact : nil
             )
         case .commit:
             return start
@@ -400,7 +411,7 @@ enum HomeDayLoopResolution {
                 guard marks.isOpened else { return start }
                 return HomeDayRitual(
                     route: .dayOpen(now), title: String(localized: "Day started"),
-                    fact: time(marks.openedAt), symbol: "sunrise", isEvening: false
+                    fact: time(marks.openedAt), symbol: "sunrise", isEvening: false, mustDoFact: marks.mustDoFact
                 )
             }
         case .close:
@@ -412,7 +423,8 @@ enum HomeDayLoopResolution {
             route: .dayClose(now),
             title: RitualWindow.closeTitle(for: RitualWindow.day(for: now, calendar: calendar), now: now, calendar: calendar),
             fact: left > 0 ? String(localized: "\(left) left") : nil,
-            symbol: "moon.stars", isEvening: stage == .close
+            symbol: "moon.stars", isEvening: stage == .close,
+            mustDoFact: closingToday ? marks.mustDoFact : nil
         )
     }
 

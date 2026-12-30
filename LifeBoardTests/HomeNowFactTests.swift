@@ -24,6 +24,16 @@ final class HomeNowFactTests: XCTestCase {
         XCTAssertEqual(HomeNowFact.text(for: hero(.urgentPlannedWork, bare, detail: "Must do today"), tasks: [bare], now: now), "Must do")
     }
 
+    func testFutureWorkOfferedEarlyKeepsItsTime() throws {
+        let calendar = Calendar.current
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: now))
+        let three = try XCTUnwrap(calendar.date(bySettingHour: 15, minute: 0, second: 0, of: tomorrow))
+        var timed = task(minutes: 15)
+        timed.scheduledStartAt = three
+        let fact = HomeNowFact.text(for: hero(.generalFocus, timed, detail: ""), tasks: [timed], now: now)
+        XCTAssertEqual(fact, InterpretationChip.whenLabel(three, isAllDay: false, now: now, calendar: calendar))
+    }
+
     func testARankingReasonIsNotAFact() {
         let bare = task(minutes: nil)
         XCTAssertNil(HomeNowFact.text(for: hero(.generalFocus, bare, detail: "Due soon."), tasks: [bare], now: now))

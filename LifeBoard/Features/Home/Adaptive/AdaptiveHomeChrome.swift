@@ -209,6 +209,7 @@ extension AdaptiveHome {
                 return
             }
             lifeOSStore.setContinuousUpdatesEnabled(false)
+            refreshCalendarScope()
             // Coming back to Home on a new day starts from that day.
             lifeOSStore.rollAgendaToToday()
             await store.load()
@@ -279,6 +280,8 @@ extension AdaptiveHome {
         }
         .onChange(of: lifeOSStore.mutationRevision) { _, _ in
             refreshContextSelection(boundary: .trackerCommit, immediate: true)
+            // Home completes and reopens tasks locally without a shell notification.
+            if (dayMarks.startedCount ?? 0) > 0 { Task { await refreshDayLoopStage() } }
         }
         .onChange(of: projectionAdapter.snapshot) { _, _ in refreshContextSelection(boundary: .taskMutation) }
         .onChange(of: permitsSensitiveHomeContent) { _, _ in

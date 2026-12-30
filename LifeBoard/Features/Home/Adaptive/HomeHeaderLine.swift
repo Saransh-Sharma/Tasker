@@ -2,7 +2,7 @@ import Observation
 import SwiftUI
 import LifeBoardDomain
 
-/// The line under Home's greeting: "Tue, Dec 29 · 6 tasks · 3h 10m".
+/// The line under Home's greeting: "Tue, Dec 29 · 6 planned · 3h 10m".
 struct HomeHeaderLine: Equatable {
     var date: String
     var taskCount = 0
@@ -32,7 +32,7 @@ struct HomeHeaderLine: Equatable {
 
     /// What fits beside the header's buttons on a 393 pt phone, in characters
     /// of the date line's font.
-    static let characterLimit = 33
+    static let characterLimit = 34
 
     /// One line. The time goes first when room is short, then the count.
     var text: String { text(limit: Self.characterLimit) }
@@ -63,7 +63,7 @@ struct HomeHeaderLine: Equatable {
 
     private var tasksText: String? {
         guard taskCount > 0 else { return nil }
-        return taskCount == 1 ? String(localized: "1 task") : String(localized: "\(taskCount) tasks")
+        return String(localized: "\(taskCount) planned")
     }
 
     /// "3h 10m", "3h", "45m": short enough to share a line with the date.

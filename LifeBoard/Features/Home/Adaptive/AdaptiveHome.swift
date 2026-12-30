@@ -11,14 +11,14 @@ struct AdaptiveHome: View {
     let captureRouter: CaptureRouter
     let phaseIIRepository: (any PhaseIIRepository)?
     let hasPlanningRepository: Bool
-    /// Retained so the day-loop stage can ask whether today already has an
-    /// applied close receipt. Already passed in for the context providers; this
-    /// keeps a reference rather than adding a new dependency.
+    @Environment(\.finishedTaskReader) private var finishedTaskReader
+    @State private var ritualRevision = 0
     let planningRepository: CoreDataPlanningRepository?
     let hasTrackFoundationRepository: Bool
     let onCustomizationChanged: (Bool) -> Void
     let contextProviderRegistry: HomeContextCandidateProviderRegistry
     @AppStorage(OnboardingFirstAction.key) private var firstActionReceipt = Data()
+    var firstAction: OnboardingFirstAction? { .read(firstActionReceipt) }
     let gettingStarted: HomeGettingStartedCard?
     /// Resolves what each Home mode actually changes. Modes were persisted and
     /// restored but had no reachable control and no effect beyond Low Energy.
@@ -50,6 +50,8 @@ struct AdaptiveHome: View {
     /// Bumped when the evening ritual is snoozed, so the entry row re-evaluates
     /// without waiting for the next Home reload.
     @State var dayRitualSnoozeGeneration = 0
+    @State var stacks = HomeCardStacks()
+    @State var homeScroll = ScrollPosition()
     /// Bumped when the clock alone changes what "Now" is.
     @State var nowRevision = 0
     /// True while the repair body is showing its applied receipt. The stage
@@ -147,7 +149,8 @@ struct AdaptiveHome: View {
         let presentation = nowPresentation(for: now)
         let nowIsShown = presentation.isShown(at: stage)
         let nowCard = HomeNowCardContext(now: now, presentation: presentation, isShown: nowIsShown)
-        let leadsWithGettingStarted = !store.isCustomizing && !firstActionReceipt.isEmpty
+        let firstTaskIsShown = nowCard.taskID != nil && nowCard.taskID == firstAction?.taskID
+        let leadsWithGettingStarted = !store.isCustomizing && !firstActionReceipt.isEmpty && !firstTaskIsShown
         let slots = HomeSlotContext(
             renderPlan: renderPlan, daypart: daypart, palette: palette, ambientPalette: ambientPalette,
             stage: stage, now: now, nowPresentation: presentation, nowCard: nowCard,
@@ -192,6 +195,11 @@ struct AdaptiveHome: View {
                         tasksSlot(slots)
                         fromEarlierSlot(slots)
                         habitsSlot(slots)
+                        // The active suggestion owns a session ticket. Keep its
+                        // identity with the day as larger text reflows the list.
+                        if canShowFeatureHint(slots) {
+                            FeatureHintRow(location: .home)
+                        }
                     }
 
                     suggestionsSlot(slots)
@@ -208,6 +216,7 @@ struct AdaptiveHome: View {
                 .padding(.bottom, store.isCustomizing ? 16 : 150)
             }
             .scrollIndicators(.hidden)
+            .scrollPosition($homeScroll)
             .onScrollPhaseChange { _, phase in
                 isScrolling = phase != .idle
                 store.setContextFrozen(isScrolling, reason: "home-scroll")
@@ -240,6 +249,7 @@ struct AdaptiveHome: View {
         .toolbar(.hidden, for: .navigationBar)
         .modifier(presentations(palette: palette))
         .modifier(lifecycle(daypart: daypart))
+        .modifier(stackLifecycle(now: now))
     }
 }
 
@@ -272,6 +282,9 @@ extension AdaptiveHome {
             palette: context.palette,
             showsHeading: showsHeading,
             state: nowSectionState(context.nowPresentation),
+            pager: nowPager(for: context.now),
+            stacks: stacks,
+            canAct: { id in currentNow?.pageID == id },
             contextReasonCandidate: $contextReasonCandidate,
             contextSuppressionReceipt: $contextSuppressionReceipt,
             suppressedContext: $suppressedContext
@@ -326,7 +339,9 @@ extension AdaptiveHome {
     ) async {
         await lifeOSStore.loadForHome(isCurrent: { refreshCoordinator.isCurrent(generation) })
         guard refreshCoordinator.isCurrent(generation) else { return }
-        let permitsSensitive = permitsSensitiveHomeContent
+        stacks.finishedRead()
+        recommendIfVisible()
+        let permitsSensitive = permitsSensitiveHomeContent && router.dashboardMode != .work
         let mode = router.dashboardMode
         // Always retain the newest candidate inputs. The context service owns
         // automatic structural deferral; idle applies these without another read.
@@ -551,6 +566,8 @@ extension AdaptiveHome {
     /// the record, so an undone close correctly reopens the ritual.
     func refreshDayLoopStage() async {
         guard let planningRepository else { return }
+        ritualRevision &+= 1
+        let revision = ritualRevision
         let now = HomeReferenceClock.now
         // Until 3 AM the day to close is the one before the day to start.
         let closeSource = DayCloseScenarioBuilder.receiptSource(for: PlanningDay(date: RitualWindow.day(for: now)))
@@ -559,20 +576,18 @@ extension AdaptiveHome {
         marks.isClosed = (try? await planningRepository.hasAppliedReceipt(source: closeSource)) ?? false
         marks.isOpened = (try? await planningRepository.hasAppliedReceipt(source: openSource)) ?? false
 
-        // One fetch covers both the stage and the rhythm. Bounded to the window
-        // plus a day so this never walks the whole receipt history.
-        let horizon = Calendar.current.date(
-            byAdding: .day,
-            value: -(DayLoopLedger.defaultWindow + 1),
-            to: now
-        )
+        let horizon = Calendar.current.date(byAdding: .day, value: -(DayLoopLedger.defaultWindow + 1), to: now)
         if let records = try? await planningRepository.fetchMutationReceipts(since: horizon) {
+            marks.mustDoFact = await HomeDayMarks.mustDoFact(
+                source: openSource, in: records, on: now, reader: finishedTaskReader
+            )
+            guard revision == ritualRevision, !Task.isCancelled else { return }
             dayLoopSummary = DayLoopLedger.summarize(records: records, now: now)
             marks.openedAt = HomeDayMarks.appliedAt(source: openSource, in: records)
             marks.startedCount = HomeDayMarks.startedCount(source: openSource, in: records)
             marks.closedAt = HomeDayMarks.appliedAt(source: closeSource, in: records)
         }
-        dayMarks = marks
+        if revision == ritualRevision, !Task.isCancelled { dayMarks = marks }
     }
 
 }

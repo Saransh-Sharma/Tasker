@@ -69,18 +69,24 @@ struct HomeWelcomeBackCard: View {
 
     @ViewBuilder
     private func offer(_ content: WelcomeBackContent, title: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .lifeboardFont(.sectionTitle)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .accessibilityAddTraits(.isHeader)
-            if let fact = content.fact {
-                Text(fact)
-                    .lifeboardFont(.support)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+        AdaptiveStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .lifeboardFont(.sectionTitle)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                    .accessibilityAddTraits(.isHeader)
+                if let fact = content.fact {
+                    Text(fact)
+                        .lifeboardFont(.support)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            BriefingButton(kind: .catchUp)
+                .buttonStyle(.lifeBoardChip)
+                .disabled(isWorking)
         }
-        .fixedSize(horizontal: false, vertical: true)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 moveButton

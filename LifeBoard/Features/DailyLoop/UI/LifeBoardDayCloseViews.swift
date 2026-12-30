@@ -31,6 +31,9 @@ struct DayCloseRoute: View {
     @State var energy: Int?
     @State var note = ""
     @State var showsNote = false
+    @Environment(\.insideNightBriefing) private var insideNightBriefing
+    @State private var briefing: BriefingKind?
+    @State private var restoreNoteFocus = false
     @FocusState var noteIsFocused: Bool
     /// The note saved but its journal copy did not; said once, in the card.
     @State var journalMirrorFailed = false
@@ -70,8 +73,38 @@ struct DayCloseRoute: View {
             .navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("dayClose.root")
             .modifier(DayCloseLoading(store: store))
+            .toolbar { briefingControls }
+            .sheet(item: $briefing, onDismiss: {
+                if restoreNoteFocus { noteIsFocused = true }
+                restoreNoteFocus = false
+            }) { kind in
+                BriefingCard(kind: kind, ritual: store)
+            }
             // The one-shot night handoff once the day has closed.
             .lifeboardDaypartCrossDissolve(trigger: closeTrigger, daypart: .night)
+    }
+
+    @ToolbarContentBuilder
+    private var briefingControls: some ToolbarContent {
+        if hasLoaded && !insideNightBriefing {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Briefing") { presentBriefing(mode == .close ? .night : .morning) }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityIdentifier("dayClose.briefing")
+            }
+            if let gap = BriefingReturn.days(), gap < WelcomeBackPolicy.awayDays {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Catch-up") { presentBriefing(.catchUp) }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("dayClose.catchUp")
+                }
+            }
+        }
+    }
+
+    private func presentBriefing(_ kind: BriefingKind) {
+        restoreNoteFocus = noteIsFocused
+        briefing = kind
     }
 
     private var scroll: some View {

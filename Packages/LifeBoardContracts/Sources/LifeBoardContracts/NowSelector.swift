@@ -146,13 +146,31 @@ public enum NowSelector {
         return .nothingPlanned(inboxCount: max(0, input.inboxCount))
     }
 
+    /// Every eligible page in the same order as the single recommendation.
+    /// Browsing never writes back to the input or changes other surfaces.
+    public static func choices(_ input: Input, now: Date, calendar: Calendar = .current) -> [Choice] {
+        if input.focus != nil { return [select(input, now: now, calendar: calendar)] }
+        var choices = input.events.filter { eligible($0, now: now) }
+            .sorted { ($0.startAt, $0.id) < ($1.startAt, $1.id) }
+            .map(Choice.event)
+        if input.permitsSensitiveContent {
+            choices += input.doses.sorted {
+                ($0.scheduledAt, $0.id.uuidString) < ($1.scheduledAt, $1.id.uuidString)
+            }.map(Choice.dose)
+        }
+        choices += input.tasks.sorted { precedes($0, $1, calendar: calendar) }.map(Choice.task)
+        if input.tasks.isEmpty { choices += input.routines.map(Choice.routine) }
+        return choices.isEmpty ? [select(input, now: now, calendar: calendar)] : choices
+    }
+
+    private static func eligible(_ event: Event, now: Date) -> Bool {
+        event.endAt > now && event.endAt > event.startAt
+            && event.startAt <= now.addingTimeInterval(eventLeadTime)
+            && event.endAt.timeIntervalSince(event.startAt) <= longestEvent
+    }
+
     public static func leadEvent(in events: [Event], now: Date) -> Event? {
-        events
-            .filter {
-                $0.endAt > now
-                    && $0.startAt <= now.addingTimeInterval(eventLeadTime)
-                    && $0.endAt.timeIntervalSince($0.startAt) <= longestEvent
-            }
+        events.filter { eligible($0, now: now) }
             .min { ($0.startAt, $0.id) < ($1.startAt, $1.id) }
     }
 

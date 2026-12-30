@@ -17,6 +17,17 @@ enum TodaysOpenTasks {
         HomeTaskAgendaProjection.build(tasks: openTasks, selectedDate: day, now: day, calendar: calendar).dueTasks
     }
 
+    /// Unplanned Someday deadlines persist across midnight without becoming
+    /// work for the new day or entering a batch action for the previous day.
+    static func unplannedDeadlines(
+        in openTasks: [PlanningTaskSummary],
+        through day: Date,
+        calendar: Calendar = .current
+    ) -> [PlanningTaskSummary] {
+        HomeTaskAgendaProjection.build(tasks: openTasks, selectedDate: day, now: day, calendar: calendar)
+            .unplannedDeadlines
+    }
+
     /// Must-do tasks first; otherwise the order Home lists them in.
     static func mustDoFirst(_ tasks: [PlanningTaskSummary]) -> [PlanningTaskSummary] {
         tasks.filter { $0.metadata.commitmentLevel == .mustDo }

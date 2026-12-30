@@ -18,10 +18,11 @@ struct HomeTasksCardContent<DateControls: View>: View {
     /// What the row facts are measured from; samples pass their own date.
     var now: Date = Date()
     var taskWidgetAnimation: Animation? = nil
+    var agendaDate: Date? = nil
+    @State private var run = HomeCompletionRun()
     /// A failed mutation from the adapter; shown under the rows.
     var mutationError: String? = nil
-    /// Returns whether the completion was saved. The mark moves on tap and
-    /// settles back if this returns `false`, so a failed write never reads as done.
+    /// The mark settles only after the completion was saved. A write returns `false`, so a failed write never reads as done.
     var onComplete: (PlanningTaskSummary) async -> Bool = { _ in false }
     var onOpen: (PlanningTaskSummary) -> Void = { _ in }
     var onAdd: () -> Void = {}
@@ -30,7 +31,7 @@ struct HomeTasksCardContent<DateControls: View>: View {
     var onToggleExpansion: () -> Void = {}
 
     var body: some View {
-        let visibleTasks = isExpanded ? tasks : Array(tasks.prefix(collapsedLimit))
+        let visibleTasks = run.rows ?? displayedTasks
         let hasHiddenTasks = tasks.count > collapsedLimit
         VStack(alignment: .leading, spacing: 12) {
             header(isExpanded: isExpanded)
@@ -38,7 +39,7 @@ struct HomeTasksCardContent<DateControls: View>: View {
                 HomeEmptyStateRow(String(localized: "Couldn’t load tasks."), symbol: "exclamationmark.triangle", palette: palette)
             } else if isLoading {
                 HomeEmptyStateRow(String(localized: "Loading…"), symbol: "hourglass", palette: palette)
-            } else if tasks.isEmpty {
+            } else if visibleTasks.isEmpty {
                 if let emptyMessage {
                     HomeEmptyStateRow(emptyMessage, symbol: "checkmark.circle", palette: palette)
                 }
@@ -68,17 +69,18 @@ struct HomeTasksCardContent<DateControls: View>: View {
             // than relying on Plan's Undo, which reads a different PlanStore
             // instance and can never see a completion made from Home.
             if let completed = completedTask {
-                HStack(spacing: 8) {
+                AdaptiveStack(spacing: 8) {
                     Text("Completed “\(completed.title)”")
                         .font(.caption)
                         .foregroundStyle(palette.color(for: .foregroundSecondary))
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Button("Undo") {
-                        onUndo()
+                    Button(action: onUndo) {
+                        Text("Undo")
+                            .lifeboardFont(.button)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
                     .accessibilityHint("Reopens \(completed.title)")
                     .accessibilityIdentifier("home.tasks.undoCompletion")
                 }
@@ -104,6 +106,21 @@ struct HomeTasksCardContent<DateControls: View>: View {
         .padding(16)
         .animation(taskWidgetAnimation, value: isExpanded)
         .animation(taskWidgetAnimation, value: visibleTasks.map(\.id))
+        .task(id: run.revision) {
+            guard run.canSettle else { return }
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            run.reset()
+        }
+        .onChange(of: agendaDate) { run.reset() }
+        .onChange(of: isExpanded) { run.reset() }
+        .onChange(of: tasks.map(\.id)) { old, new in
+            run.restored(Set(new).subtracting(old))
+        }
+    }
+
+    private var displayedTasks: [PlanningTaskSummary] {
+        isExpanded ? tasks : Array(tasks.prefix(collapsedLimit))
     }
 
     @ViewBuilder
@@ -153,11 +170,16 @@ struct HomeTasksCardContent<DateControls: View>: View {
         HStack(spacing: 11) {
             if allowsCompletion {
                 CompletionControl(
-                    isComplete: false,
-                    title: task.title
-                ) { _ in
-                    await onComplete(task)
-                }
+                    isComplete: run.saved.contains(task.id),
+                    title: task.title,
+                    onCommit: { _ in
+                        guard run.begin(task.id, visible: displayedTasks) else { return false }
+                        let persisted = await onComplete(task)
+                        run.finish(task.id, persisted: persisted)
+                        return persisted
+                    }
+                )
+                .disabled(run.saved.contains(task.id))
                 .accessibilityIdentifier("home.taskCheckbox.\(task.id.uuidString)")
                 .homeCardEvidence("tasks.complete.\(task.id.uuidString)", role: "control")
                 .padding(.leading, -11)
@@ -213,6 +235,7 @@ struct HomeTasksCardContent<DateControls: View>: View {
             Label("Add task", systemImage: "plus")
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.tasks.add")
@@ -232,6 +255,7 @@ struct HomeTasksCardContent<DateControls: View>: View {
             Label(title, systemImage: isExpanded ? "chevron.up" : "chevron.down")
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isExpanded ? "home.tasks.showLess" : "home.tasks.showMore")
@@ -239,4 +263,39 @@ struct HomeTasksCardContent<DateControls: View>: View {
         .accessibilityHint(isExpanded ? "Shows fewer tasks" : "Shows all tasks for today")
     }
 
+}
+
+/// Hold the current row positions during rapid check-offs. The backing
+/// agenda refreshes immediately. Each tick waits for its own write.
+struct HomeCompletionRun {
+    private(set) var rows: [PlanningTaskSummary]?
+    private(set) var saved: Set<UUID> = []
+    private var pending: Set<UUID> = []
+    private(set) var revision = 0
+
+    var canSettle: Bool { rows != nil && pending.isEmpty }
+
+    mutating func begin(_ id: UUID, visible: [PlanningTaskSummary]) -> Bool {
+        guard !saved.contains(id), pending.insert(id).inserted else { return false }
+        if rows == nil { rows = visible }
+        revision &+= 1
+        return true
+    }
+
+    mutating func finish(_ id: UUID, persisted: Bool) {
+        guard pending.remove(id) != nil else { return }
+        if persisted { saved.insert(id) }
+        revision &+= 1
+    }
+
+    mutating func restored(_ ids: Set<UUID>) {
+        saved.subtract(ids)
+    }
+
+    mutating func reset() {
+        rows = nil
+        saved = []
+        pending = []
+        revision &+= 1
+    }
 }

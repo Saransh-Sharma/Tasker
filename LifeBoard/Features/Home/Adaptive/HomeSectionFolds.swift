@@ -62,8 +62,9 @@ struct HomeFoldSection<Content: View>: View {
             isExpandedByDefault: HomeFold.isExpandedByDefault,
             content: content
         )
+        .boundedToScrollPort()
         .padding(.horizontal, HomeFoldMetrics.inset)
-        .padding(.vertical, 8)
+        .padding(.vertical, 12)
         .lifeBoardWidgetGlass(cornerRadius: Radius.card, palette: palette, homeTile: true)
         .accessibilityElement(children: .contain)
     }

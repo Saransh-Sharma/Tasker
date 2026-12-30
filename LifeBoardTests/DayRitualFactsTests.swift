@@ -1,3 +1,4 @@
+import LifeBoardContracts
 import LifeBoardDomain
 import XCTest
 @testable import LifeBoard
@@ -42,6 +43,57 @@ final class DayRitualFactsTests: XCTestCase {
         await fulfillment(of: [undone], timeout: 2)
         let after = try await storage.planning.fetchMutationReceipts(since: nil)
         XCTAssertNil(HomeDayMarks.startedCount(source: source, in: after))
+    }
+
+    func testMustDoFollowsConfirmedPicksAndUndoWithoutReplacingTheAppointment() async throws {
+        let storage = try MoveTestStore()
+        var ids: [UUID] = []
+        for _ in 0..<4 { ids.append(try await storage.makeTask(planned: 0, due: nil)) }
+        let store = try makeStore(
+            reader: storage.planning,
+            scenarios: DefaultPlanningScenarioCoordinator(planning: storage.planning, mutations: storage.planning),
+            day: PlanningDay(date: Date()), retrospectiveDay: PlanningDay(date: storage.day(-1)), calendar: .current
+        )
+        let now = storage.time(16, on: 0)
+        let source = DayOpenScenarioBuilder.receiptSource(for: store.day)
+        func progress() async throws -> String? {
+            let records = try await storage.planning.fetchMutationReceipts(since: nil)
+            return await HomeDayMarks.mustDoFact(
+                source: source, in: records, on: now, reader: TaskCompletionDayReader(tasks: storage.tasks)
+            )
+        }
+        store.startDayPicks = { 3 }
+        await store.load()
+        let proposed = try await progress()
+        XCTAssertNil(proposed)
+        for id in store.openSelection.symmetricDifference(Set(ids.prefix(3))) { store.toggleOpenSelection(id) }
+        await store.commitOpen()
+        var last: UUID?
+        // The unchosen fourth task cannot stand in for the third one.
+        for id in [ids[3], ids[0], ids[1], ids[2]] {
+            let receipt = try await storage.planning.prepare(
+                .setTaskCompletion(taskID: id, before: false, after: true), source: "test", summary: "test"
+            )
+            try await storage.planning.apply(receiptID: receipt.id)
+            last = receipt.id
+        }
+        let fact = try await progress()
+        let row = HomeDayLoopResolution.ritual(
+            for: .act, marks: HomeDayMarks(isOpened: true, mustDoFact: fact),
+            pickedCount: 0, openCount: 0, closeIsSnoozed: false, now: now
+        )
+        XCTAssertEqual(row?.mustDoFact, "Must do · 3 of 3")
+        XCTAssertEqual(row?.route, .dayClose(now))
+        let event = NowSelector.Event(
+            id: "later", title: "Dentist", startAt: now.addingTimeInterval(900), endAt: now.addingTimeInterval(2_700)
+        )
+        XCTAssertEqual(NowSelector.select(.init(events: [event], finishedCount: 4), now: now), .event(event))
+        try await storage.planning.undo(receiptID: XCTUnwrap(last))
+        let reopened = try await progress()
+        XCTAssertEqual(reopened, "Must do · 2 of 3")
+        await store.undoOpen()
+        let removed = try await progress()
+        XCTAssertNil(removed)
     }
 
     /// The row counts what was committed, not every must-do task there is.

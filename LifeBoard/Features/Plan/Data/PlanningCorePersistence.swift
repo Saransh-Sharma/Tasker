@@ -937,16 +937,10 @@ public actor SystemPlanningCalendarContextRepository: PlanningCalendarContextRep
         self.selectedCalendarIDs = selectedCalendarIDs
     }
 
-    /// The calendars the person chose in Settings. An empty choice means none
-    /// was made yet, so every calendar counts — which is also what Plan did
-    /// before it read the choice at all. A choice that matches no calendar on
-    /// this device (e.g. an account removed) falls back the same way rather than
-    /// silently emptying the day.
-    static func calendarsToQuery(selectedIDs: [String], available: [EKCalendar]) -> [EKCalendar]? {
-        guard selectedIDs.isEmpty == false else { return nil }
+    // EventKit interprets nil as every calendar. Never widen an empty or stale choice.
+    static func calendarsToQuery(selectedIDs: [String], available: [EKCalendar]) -> [EKCalendar] {
         let selected = Set(selectedIDs)
-        let matches = available.filter { selected.contains($0.calendarIdentifier) }
-        return matches.isEmpty ? nil : matches
+        return available.filter { selected.contains($0.calendarIdentifier) }
     }
 
     public func authorization() -> PlanningCalendarAuthorization {
@@ -967,10 +961,13 @@ public actor SystemPlanningCalendarContextRepository: PlanningCalendarContextRep
         guard status == .authorized, to > from else {
             return PlanningCalendarContext(authorization: status)
         }
+        let selection = selectedCalendarIDs()
+        guard !selection.isEmpty else { return PlanningCalendarContext(authorization: status) }
         let calendars = Self.calendarsToQuery(
-            selectedIDs: selectedCalendarIDs(),
+            selectedIDs: selection,
             available: eventStore.calendars(for: .event)
         )
+        guard !calendars.isEmpty else { return PlanningCalendarContext(authorization: status) }
         let predicate = eventStore.predicateForEvents(withStart: from, end: to, calendars: calendars)
         let events = eventStore.events(matching: predicate).filter { $0.status != .canceled }
         var commitments: [CalendarCommitment] = []

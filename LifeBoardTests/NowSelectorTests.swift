@@ -14,6 +14,25 @@ final class NowSelectorTests: XCTestCase {
     /// Tuesday, 10:18 AM.
     private var now: Date { at(10, 18) }
 
+    func testFirstCaptureCanStartEarlyWithoutReschedulingOrOverridingAvailability() throws {
+        let friday = try XCTUnwrap(calendar.date(byAdding: .day, value: 3, to: at(15)))
+        var saved = task("Send the handoff", due: friday)
+        let first = OnboardingFirstAction(taskID: saved.id, title: "Old title", dueDate: friday, firstDay: now)
+        func candidate(at date: Date) -> NowSelector.TaskItem? {
+            first.startableTask(in: [saved], now: date, calendar: calendar)
+        }
+        XCTAssertEqual(candidate(at: now)?.title, saved.title)
+        XCTAssertEqual(candidate(at: now)?.dueAt, friday)
+        XCTAssertTrue(NowTaskPool.today(in: [saved], now: now, calendar: calendar).ready.isEmpty)
+        XCTAssertNil(first.startableTask(in: [], now: now, calendar: calendar))
+        XCTAssertNil(candidate(at: now.addingTimeInterval(86_400)))
+        saved.dependenciesReady = false
+        XCTAssertNil(candidate(at: now))
+        saved.dependenciesReady = true
+        saved.metadata.unscheduledDisposition = .someday
+        XCTAssertNil(candidate(at: now))
+    }
+
     func testPriorityOrder() {
         let focus = NowSelector.Focus(sessionID: UUID(), taskID: nil, hasEnded: false)
         let ended = NowSelector.Focus(sessionID: UUID(), taskID: nil, hasEnded: true)

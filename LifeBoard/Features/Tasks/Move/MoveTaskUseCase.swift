@@ -48,7 +48,8 @@ struct MoveTaskUseCase: Sendable {
         taskIDs: [UUID],
         to destination: MoveDestination,
         settlesInPlace: Bool = false,
-        now: Date = Date()
+        now: Date = Date(),
+        matching expected: [UUID: MovableTask]? = nil
     ) async throws -> MoveResult {
         let destination = destination.resolved(now: now, calendar: calendar)
         let rule = TaskMoveRule(now: now, calendar: calendar)
@@ -58,6 +59,9 @@ struct MoveTaskUseCase: Sendable {
         var mutations: [PlanMutation] = []
         var moved: [UUID] = []
         for task in try await tasks(ids: taskIDs) where task.isComplete == false {
+            // Alert IDs can outlive the tasks they counted. Recheck even the
+            // last read, after the user’s earlier choices have been resolved.
+            if let expected, expected[task.id] != task { continue }
             var target = destination
             if let start = nextStart {
                 target = .laterToday(start: start)
@@ -74,6 +78,44 @@ struct MoveTaskUseCase: Sendable {
             event: destination == .alreadyDone ? .completed : .rescheduled,
             now: now
         )
+    }
+
+    /// Adding a Someday deadline to a plan changes only its filing. A normal
+    /// move also retimes blocks and settles arrived deadlines, which would
+    /// silently rewrite the date shown in the briefing.
+    func planDeadline(
+        taskID: UUID, dueDate: Date, now: Date = Date(), calendar: Calendar = .current
+    ) async throws -> MoveResult {
+        guard let task = try await tasks(ids: [taskID]).first,
+              !task.isComplete, task.rests(as: .someday, calendar: calendar),
+              task.state.dueDate == dueDate,
+              calendar.startOfDay(for: dueDate) <= calendar.startOfDay(for: now) else { return .unchanged }
+        var planned = task.planning
+        planned.planningDay = PlanningDay(date: now, timeZone: calendar.timeZone, calendar: calendar)
+        planned.unscheduledDisposition = .inbox
+        planned.updatedAt = now
+        let message = String(localized: "Planned for today")
+        let receipt = try await ledger.prepare(
+            .saveTaskMetadata(before: task.planning, after: planned), source: Self.receiptSource, summary: message
+        )
+        guard try await tasks(ids: [taskID]).first == task else { return .unchanged }
+        try await ledger.apply(receiptID: receipt.id)
+        announce(.rescheduled, taskIDs: [taskID])
+        return .init(receiptID: receipt.id, receiptText: message, taskIDs: [taskID])
+    }
+
+    /// Match the actual operation recorded by the ledger, including the
+    /// post-write revision, before applying its inverse after a relaunch.
+    func canUndoDeadline(receiptID: UUID, taskID: UUID) async throws -> Bool {
+        let since = Date().addingTimeInterval(-DurableReceipt.defaultLifetime - 60)
+        guard let record = try await ledger.fetchMutationReceipts(since: since).first(where: {
+            $0.receipt.id == receiptID && $0.state == .applied && $0.receipt.source == Self.receiptSource
+        }) else { return false }
+        let mutation = try JSONDecoder().decode(PlanMutation.self, from: record.receipt.forwardData)
+        guard case let .saveTaskMetadata(before, after) = mutation,
+              before.unscheduledDisposition == .someday, after.taskID == taskID,
+              let current = try await tasks(ids: [taskID]).first else { return false }
+        return !current.isComplete && current.planning == after && current.state.scheduledStartAt == nil
     }
 
     /// The options below the divider, on the same receipt and Undo.

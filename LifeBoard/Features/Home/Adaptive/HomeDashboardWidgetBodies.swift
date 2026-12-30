@@ -86,6 +86,9 @@ struct HomeFocusNowWidget: View {
     let captureRouter: CaptureRouter
     let palette: DaypartPalette
     var onHideDose: (() -> Void)?
+    var pager: HomeStackPager?
+    var stacks: HomeCardStacks?
+    var canAct: (HomeNowID) -> Bool = { _ in true }
 
     var body: some View {
         Group {
@@ -97,6 +100,7 @@ struct HomeFocusNowWidget: View {
                     // Once a minute: "in 12 min" and "12 min left" keep time.
                     ActiveVisibleTimeline(every: 60) { _ in
                         card(now, at: lifeOSStore.presentationDate)
+                            .lifeBoardMotion(.cardReflow, value: now.pageID)
                     }
                 } else {
                     HomeHeroLoadingContent(palette: palette)
@@ -121,16 +125,19 @@ struct HomeFocusNowWidget: View {
             fact: HomeNowFact.text(for: now, tasks: lifeOSStore.planningTasks, at: date),
             actionTitle: now.hero.primaryActionTitle,
             palette: palette,
+            pageID: now.pageID,
+            pager: pager,
+            stacks: stacks,
             taskID: V2FeatureFlags.lifeBoardDailyLoopV1Enabled ? task?.id : nil,
             onComplete: {
-                guard let task else { return false }
+                guard let task, canAct(now.pageID) else { return false }
                 return await lifeOSStore.setTaskCompletion(task, to: true)
             },
-            onOpenTask: { if let task { router.navigate(.taskDetail(task.id), in: .home) } },
+            onOpenTask: { if let task, canAct(now.pageID) { router.push(.taskDetail(task.id), in: .home) } },
             onHide: isDose ? onHideDose : nil,
             isBusy: isStarting,
             failureMessage: startFailure,
-            onAction: { perform(now) }
+            onAction: { if canAct(now.pageID) { perform(now) } }
         )
     }
 
@@ -143,6 +150,17 @@ struct HomeFocusNowWidget: View {
         }
         let task = lifeOSStore.planningTasks.first { $0.id == taskID }
         return .init(timeBlockID: nil, duration: task?.estimatedDuration ?? 25 * 60)
+    }
+
+    /// The task may have been completed or blocked on another device
+    /// between the last refresh and the press.
+    private func canStart(_ id: UUID) async -> Bool {
+        guard let repository = lifeOSStore.planningRepository else { return false }
+        guard let tasks = try? await repository.fetchOpenPlanningTasks() else { return false }
+        let date = lifeOSStore.presentationDate
+        if NowTaskPool.today(in: tasks, now: date).ready.contains(where: { $0.id == id }) { return true }
+        let receipt = UserDefaults.standard.data(forKey: OnboardingFirstAction.key)
+        return OnboardingFirstAction.read(receipt)?.startableTask(in: tasks, now: date)?.id == id
     }
 
     private func perform(_ now: HomeNow) {
@@ -158,10 +176,23 @@ struct HomeFocusNowWidget: View {
             if let startFocus {
                 guard isStarting == false else { return }
                 isStarting = true
+                stacks?.isStarting = true
                 startFailure = nil
+                stacks?.choseCard(at: lifeOSStore.presentationDate)
                 Task { @MainActor in
+                    defer {
+                        isStarting = false
+                        stacks?.isStarting = false
+                    }
+                    guard await canStart(taskID), canAct(now.pageID) else {
+                        await lifeOSStore.retryTaskMutationRefresh()
+                        if canAct(now.pageID) {
+                            Haptic.fail.play()
+                            startFailure = String(localized: "Couldn’t start focus. Try again.")
+                        }
+                        return
+                    }
                     let started = await startFocus.start(taskID, focusHint(for: taskID))
-                    isStarting = false
                     if started {
                         Haptic.commit.play()
                     } else {
@@ -253,6 +284,7 @@ struct HomeTasksWidget: View {
     @Binding var expandedTaskWidgetIDs: Set<UUID>
 
     var body: some View {
+        let undoID = lifeOSStore.lastCompletionReceiptID
         HomeTasksCardContent(
             tasks: HomeTaskList.rows(
                 in: lifeOSStore.taskAgenda, nowTaskID: nowCard.taskID, today: lifeOSStore.presentationDate
@@ -269,11 +301,14 @@ struct HomeTasksWidget: View {
             palette: palette,
             dateControls: HomeTaskAgendaDatePicker(store: lifeOSStore),
             taskWidgetAnimation: reduceMotion ? nil : motionAnimation,
+            agendaDate: lifeOSStore.taskAgenda.selectedDate,
             mutationError: lifeOSStore.taskMutationError,
             onComplete: { task in await lifeOSStore.setTaskCompletion(task, to: true) },
             onOpen: { router.navigate(.taskDetail($0.id), in: .home) },
             onAdd: { captureRouter.request(kind: .task, source: .widget) },
-            onUndo: { Task { await lifeOSStore.undoLastTaskCompletion() } },
+            onUndo: {
+                if let undoID { Task { await lifeOSStore.undoTaskCompletion(undoID) } }
+            },
             onRetry: { Task { await lifeOSStore.retryTaskMutationRefresh() } },
             onToggleExpansion: {
                 withAnimation(reduceMotion ? nil : motionAnimation) {

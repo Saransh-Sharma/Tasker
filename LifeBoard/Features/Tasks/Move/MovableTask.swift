@@ -26,6 +26,16 @@ public struct TaskMoveState: Codable, Hashable, Sendable {
     }
 }
 
+extension PlanningTaskMetadata {
+    /// Older stores filled empty timeline fields from the deadline on launch.
+    /// Only that exact duplicate on an unplanned Someday record is ambiguous.
+    /// Preserve independent starts, explicit planned days and all stored values.
+    func planningStart(_ start: Date?, deadline: Date?) -> Date? {
+        if planningDay == nil, unscheduledDisposition == .someday, start == deadline { return nil }
+        return start
+    }
+}
+
 /// Everything a move reads about one task.
 struct MovableTask: Identifiable, Equatable, Sendable {
     var id: UUID { planning.taskID }
@@ -57,7 +67,7 @@ struct MovableTask: Identifiable, Equatable, Sendable {
 
     /// The day Plan shows the task on: its planned day, or the day of its time.
     func day(calendar: Calendar) -> PlanningDay? {
-        planning.planningDay ?? state.scheduledStartAt.map {
+        planning.planningDay ?? planning.planningStart(state.scheduledStartAt, deadline: state.dueDate).map {
             PlanningDay(date: $0, timeZone: calendar.timeZone, calendar: calendar)
         }
     }

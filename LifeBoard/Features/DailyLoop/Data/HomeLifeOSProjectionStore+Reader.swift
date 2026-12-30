@@ -52,7 +52,6 @@ actor HomeProjectionReader {
     let phaseII: (any PhaseIIRepository)?
     let goalSamples: (any GoalSampleRepository)?
     private let calendarRepository: any PlanningCalendarContextRepository
-    private var cachedCalendar: (start: Date, end: Date, context: PlanningCalendarContext)?
 
     init(planning: CoreDataPlanningRepository?, track: CoreDataTrackFoundationRepository?,
          phaseII: (any PhaseIIRepository)?, goalSamples: (any GoalSampleRepository)?,
@@ -130,7 +129,6 @@ actor HomeProjectionReader {
     private func readCalendar(from start: Date, to end: Date) async -> (PlanningCalendarContext, PlanningCalendarState) {
         let authorization = await calendarRepository.authorization()
         guard authorization == .authorized else {
-            cachedCalendar = nil
             let state: PlanningCalendarState = switch authorization {
             case .notDetermined: .notRequested
             case .denied, .restricted: .denied
@@ -140,13 +138,13 @@ actor HomeProjectionReader {
         }
         do {
             let context = try await calendarRepository.fetchCommitments(from: start, to: end)
-            cachedCalendar = (start, end, context)
+            guard context.authorization == .authorized else {
+                return (.init(authorization: context.authorization), .denied)
+            }
             return (context, .fresh(fetchedAt: context.fetchedAt))
         } catch {
-            if let cached = cachedCalendar, cached.start == start, cached.end == end {
-                return (cached.context, .staleCached(fetchedAt: cached.context.fetchedAt,
-                    message: error.localizedDescription))
-            }
+            // A matching date says nothing about selection or account. Never
+            // redisplay titles or time estimates from the previous scope.
             return (.init(authorization: authorization), .failed(message: error.localizedDescription))
         }
     }

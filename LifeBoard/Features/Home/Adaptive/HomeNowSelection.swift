@@ -38,11 +38,37 @@ struct NowTaskPool: Equatable {
             .build(tasks: openTasks, selectedDate: now, now: now, calendar: calendar).dueTasks
         // Put down to continue: offered even when its day was not today.
         if let saved, today.contains(where: { $0.id == saved.id }) == false { today.append(saved) }
-        let ready = today.filter { $0.metadata.availability == .actionable && $0.dependenciesReady }
+        let ready = today.filter { task in
+            guard task.metadata.availability == .actionable, task.dependenciesReady else { return false }
+            if let start = task.metadata.startDay?.startDate(calendar: calendar),
+               calendar.startOfDay(for: start) > calendar.startOfDay(for: now) { return false }
+            return true
+        }
         return .init(
             ready: ready.map { .init($0, isSavedToContinue: $0.id == saved?.id) },
             heldCount: today.count - ready.count
         )
+    }
+}
+
+extension OnboardingFirstAction {
+    static func read(_ data: Data?) -> Self? {
+        guard let data, !data.isEmpty else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+    }
+
+    /// On the first visit a saved task may be started early. Its day, the
+    /// agenda and the widget stay untouched. Use the current open record.
+    func startableTask(
+        in tasks: [PlanningTaskSummary], now: Date, calendar: Calendar = .current
+    ) -> NowSelector.TaskItem? {
+        guard let firstDay, calendar.isDate(firstDay, inSameDayAs: now) || calendar.startOfDay(for: now) < firstDay,
+              let task = tasks.first(where: { $0.id == taskID }),
+              task.dependenciesReady, task.metadata.availability == .actionable,
+              task.metadata.unscheduledDisposition == .inbox else { return nil }
+        if let start = task.metadata.startDay?.startDate(calendar: calendar),
+           start > calendar.startOfDay(for: now) { return nil }
+        return .init(task)
     }
 }
 
@@ -54,6 +80,8 @@ struct HomeNow: Equatable {
     let hero: AdaptiveHeroSnapshot
     /// The running or finished session, for its minutes.
     var session: FocusSessionV2?
+    var pages: [HomeNowID] = []
+    var pageID: HomeNowID { HomeNowID(choice) }
 
     /// The task the card is about, which the task list then leaves out.
     var taskID: UUID? {
@@ -80,13 +108,15 @@ struct HomeNow: Equatable {
 extension HomeLifeOSProjectionStore {
     /// The Now card's content, or `nil` before today has been read.
     ///
-    /// Cheap and unstored: it depends on the clock, and an event must be able
-    /// to take the card between two loads.
+    /// The recommendation depends on the clock. The visible page also
+    /// depends on the record chosen in this particular visit.
     func now(
         permitsSensitiveContent: Bool,
         isDoseHidden: (UUID) -> Bool = { _ in false },
         finishedCount: Int,
-        hasFinishedTasks: Bool
+        hasFinishedTasks: Bool,
+        firstAction: OnboardingFirstAction? = nil,
+        selection: HomeStackSelection<HomeNowID> = .init()
     ) -> HomeNow? {
         guard hasLoadedCore else { return nil }
         // The agenda is the observed value; `planningTasks` is not.
@@ -95,7 +125,7 @@ extension HomeLifeOSProjectionStore {
         let session = activeFocusSession.flatMap { $0.state == .ended ? nil : $0 }
         let pool = NowTaskPool.today(in: planningTasks, now: date)
         let finished = max(finishedCount, lastCompletedTask == nil ? 0 : 1)
-        let choice = NowSelector.select(
+        var choices = NowSelector.choices(
             .init(
                 focus: session.map { .init(sessionID: $0.id, taskID: $0.taskID, hasEnded: focusHasEnded($0)) },
                 events: (planSnapshot?.commitments ?? []).map {
@@ -113,6 +143,14 @@ extension HomeLifeOSProjectionStore {
             ),
             now: date
         )
+        if case .nothingPlanned = choices.first,
+           let first = firstAction?.startableTask(in: planningTasks, now: date) {
+            choices = [.task(first)]
+        }
+        var seen: Set<HomeNowID> = []
+        let pages = choices.map(HomeNowID.init).filter { seen.insert($0).inserted }
+        let selected = selection.visible(in: pages)
+        guard let choice = choices.first(where: { HomeNowID($0) == selected }) else { return nil }
         return HomeNow(
             choice: choice,
             hero: hero(
@@ -121,7 +159,7 @@ extension HomeLifeOSProjectionStore {
                 // The day, not the minute: equal content must stay equal.
                 at: Calendar.current.startOfDay(for: date)
             ),
-            session: session
+            session: session, pages: pages
         )
     }
 
@@ -199,24 +237,21 @@ extension AdaptiveHome {
         _ = nowRevision
         let snapshot = projectionAdapter.snapshot
         return lifeOSStore.now(
-            permitsSensitiveContent: permitsSensitiveHomeContent,
+            permitsSensitiveContent: permitsSensitiveHomeContent && router.dashboardMode != .work,
             isDoseHidden: { store.hidesSuggestion(HomeLifeOSProjectionStore.doseHeroID($0)) },
             finishedCount: snapshot.finishedTaskCount,
-            hasFinishedTasks: snapshot.completionRate > 0
+            hasFinishedTasks: snapshot.completionRate > 0, firstAction: firstAction, selection: stacks.now
         )
     }
 
-    /// An event takes the Now card half an hour ahead of its start, whether or
-    /// not anything else on Home changed in that minute.
+    /// The minute changes facts and eligibility. Only a real return resets
+    /// which still-eligible record is visible.
     func followNow() async {
-        var shown = currentNow?.hero.id
         while Task.isCancelled == false {
             let second = HomeReferenceClock.now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60)
             try? await Task.sleep(for: .seconds(60 - second))
             guard Task.isCancelled == false else { return }
-            let next = currentNow?.hero.id
-            if next != shown { nowRevision &+= 1 }
-            shown = next
+            nowRevision &+= 1
         }
     }
 }

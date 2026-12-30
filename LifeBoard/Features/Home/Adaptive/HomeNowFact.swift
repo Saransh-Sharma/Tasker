@@ -48,9 +48,14 @@ enum HomeNowFact {
         guard let hero else { return nil }
         switch hero.priority {
         case .urgentPlannedWork, .generalFocus:
-            if let task = tasks.first(where: { $0.id == hero.sourceID }),
-               let fact = RowFact.text(for: task, now: now, calendar: calendar) {
-                return fact
+            if let task = tasks.first(where: { $0.id == hero.sourceID }) {
+                // A first capture can be offered early. Confirm its saved
+                // clock time here so starting early is an informed choice.
+                if let start = task.scheduledStartAt ?? task.dueDate, start > now,
+                   !calendar.isDate(start, inSameDayAs: now), start != calendar.startOfDay(for: start) {
+                    return InterpretationChip.whenLabel(start, isAllDay: false, now: now, calendar: calendar)
+                }
+                if let fact = RowFact.text(for: task, now: now, calendar: calendar) { return fact }
             }
             if hero.priority == .urgentPlannedWork { return String(localized: "Must do") }
             // "Saved to continue" is a fact; a ranking reason ("Due soon.") is not.

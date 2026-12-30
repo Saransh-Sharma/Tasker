@@ -34,6 +34,7 @@ extension AdaptiveHome {
                     receiptIsShowing: $repairReceiptIsShowing
                 )
             ) {
+                deadlineSlot(context)
                 welcomeBackCard(nowTaskID: context.nowCard.taskID)
                 if leadsWithGettingStarted { gettingStarted }
             }
@@ -42,6 +43,7 @@ extension AdaptiveHome {
                 if leadsWithGettingStarted { gettingStarted }
                 welcomeBackCard(nowTaskID: context.nowCard.taskID)
                 nowSection(context, showsHeading: true)
+                deadlineSlot(context)
             }
         }
     }
@@ -78,6 +80,7 @@ extension AdaptiveHome {
                     builders: context.builders
                 )
             }
+            .boundedToScrollPort()
             .padding(.top, 20)
         }
     }
@@ -147,7 +150,7 @@ extension AdaptiveHome {
                 detail: signals.recordedFact,
                 palette: context.palette
             ) {
-                signals
+                signals.boundedToScrollPort()
                 fastingReceipts(context)
                 keepSteadyCards(modules.cards, context, isNested: true)
                     // The cards bring their own inset.
@@ -162,6 +165,7 @@ extension AdaptiveHome {
                         )
                         .nested(asRow: true)
                     }
+                    .boundedToScrollPort()
                 }
             }
             .accessibilityIdentifier("home.keepSteady")
@@ -334,6 +338,20 @@ struct HomeDayMarks: Equatable {
     var closedAt: Date?
     /// How many tasks the day was started with; `nil` before it is started.
     var startedCount: Int?
+    var mustDoFact: String?
+
+    /// Only the confirmed selection counts. A proposal, an empty automatic
+    /// start or a failed completion read has no progress to announce.
+    static func mustDoFact(
+        source: String, in records: [PlanningReceiptRecord], on date: Date,
+        reader: (any DayCloseCompletionReading)?, calendar: Calendar = .current
+    ) async -> String? {
+        guard let selected = newest(source: source, in: records)?.receipt.plannedTaskIDs,
+              !selected.isEmpty, let reader, let day = calendar.dateInterval(of: .day, for: date),
+              let marks = try? await reader.completions(on: day) else { return nil }
+        let done = selected.intersection(marks.map(\.id)).count
+        return String(localized: "Must do · \(done) of \(selected.count)")
+    }
 
     /// The time an applied receipt was applied; an undone one has no time.
     static func appliedAt(source: String, in records: [PlanningReceiptRecord]) -> Date? {

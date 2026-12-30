@@ -4,6 +4,8 @@ struct HomeTaskAgendaProjection: Equatable, Sendable {
     let selectedDate: Date
     let overdueTasks: [PlanningTaskSummary]
     let dueTasks: [PlanningTaskSummary]
+    /// Observed separately from work. A Someday change alone must invalidate Home.
+    var unplannedDeadlines: [PlanningTaskSummary] = []
 
     var tasks: [PlanningTaskSummary] { overdueTasks + dueTasks }
 
@@ -43,11 +45,17 @@ struct HomeTaskAgendaProjection: Equatable, Sendable {
         var seenTaskIDs: Set<UUID> = []
         var overdue: [PlanningTaskSummary] = []
         var due: [PlanningTaskSummary] = []
+        var deadlines: [PlanningTaskSummary] = []
 
         for task in tasks {
             guard task.dueDate != nil || task.metadata.planningDay != nil || task.scheduledStartAt != nil,
                   task.metadata.unscheduledDisposition.isVisibleInHomeTaskAgenda,
                   seenTaskIDs.insert(task.id).inserted else { continue }
+            if task.metadata.unscheduledDisposition == .someday,
+               PlanDayProjectionInputs.effectivePlanningDay(for: task, calendar: calendar) == nil {
+                if let deadline = task.dueDate, deadline < dayEnd { deadlines.append(task) }
+                continue
+            }
             switch placement(of: task, dayStart: dayStart, dayEnd: dayEnd, isToday: isToday, calendar: calendar) {
             case .overdue: overdue.append(task)
             case .day: due.append(task)
@@ -58,11 +66,12 @@ struct HomeTaskAgendaProjection: Equatable, Sendable {
         return HomeTaskAgendaProjection(
             selectedDate: dayStart,
             overdueTasks: overdue.sorted(by: taskOrder),
-            dueTasks: due.sorted(by: taskOrder)
+            dueTasks: due.sorted(by: taskOrder),
+            unplannedDeadlines: deadlines.sorted(by: taskOrder)
         )
     }
 
-    private static func taskOrder(_ lhs: PlanningTaskSummary, _ rhs: PlanningTaskSummary) -> Bool {
+    static func taskOrder(_ lhs: PlanningTaskSummary, _ rhs: PlanningTaskSummary) -> Bool {
         let lhsDueDate = lhs.dueDate ?? .distantFuture
         let rhsDueDate = rhs.dueDate ?? .distantFuture
         if lhsDueDate != rhsDueDate { return lhsDueDate < rhsDueDate }
@@ -81,5 +90,31 @@ private extension UnscheduledDisposition {
         case .archived, .deleted, .reference:
             return false
         }
+    }
+}
+
+/// A short, in-memory stack of real receipts. A button stays bound to its
+/// own write through refreshes, even when two tasks have identical titles.
+struct HomeCompletionHistory {
+    struct Row {
+        let receiptID: UUID
+        let task: PlanningTaskSummary
+    }
+
+    private var rows: [Row] = []
+    var latest: Row? { rows.last }
+
+    mutating func update(_ task: PlanningTaskSummary, receiptID: UUID, isComplete: Bool) {
+        rows.removeAll { $0.task.id == task.id }
+        if isComplete { rows.append(Row(receiptID: receiptID, task: task)) }
+        if rows.count > 8 { rows.removeFirst() }
+    }
+
+    func task(for receiptID: UUID) -> PlanningTaskSummary? {
+        rows.first { $0.receiptID == receiptID }?.task
+    }
+
+    mutating func reversed(_ receiptID: UUID) {
+        rows.removeAll { $0.receiptID == receiptID }
     }
 }

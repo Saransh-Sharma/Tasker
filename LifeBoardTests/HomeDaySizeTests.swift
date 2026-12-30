@@ -35,7 +35,7 @@ final class HomeDaySizeTests: XCTestCase {
         XCTAssertEqual(line.over, 220 * 60)
         XCTAssertEqual(line.overrunText, PlanCapacityCopy.shortOverLabel(220 * 60))
         // It has its own line; the date line never carries it.
-        XCTAssertEqual(line.text, "Tue, Dec 29 · 12 tasks · 5h 40m")
+        XCTAssertEqual(line.text, "Tue, Dec 29 · 12 planned · 5h 40m")
     }
 
     func testAfterMidnightTheWholeWorkingDayIsAhead() {

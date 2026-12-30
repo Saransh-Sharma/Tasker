@@ -483,8 +483,8 @@ public struct PlanningTaskSummary: Codable, Hashable, Identifiable, Sendable {
         self.priority = priority
         self.requiredEnergy = requiredEnergy
         self.locationContext = locationContext
-        self.scheduledStartAt = scheduledStartAt
-        self.scheduledEndAt = scheduledEndAt
+        self.scheduledStartAt = metadata.planningStart(scheduledStartAt, deadline: dueDate)
+        self.scheduledEndAt = self.scheduledStartAt == scheduledStartAt ? scheduledEndAt : nil
         self.alignsWithWeeklyOutcome = alignsWithWeeklyOutcome
         self.projectExecutionMode = projectExecutionMode
     }

@@ -91,8 +91,10 @@ extension PlanMutationReceipt {
 
     /// Tasks the day was started with. Read from the receipt, so it is right
     /// after a relaunch too.
-    var plannedTaskCount: Int {
-        planChanges.count { $0.after.commitmentLevel == .mustDo }
+    var plannedTaskCount: Int { plannedTaskIDs.count }
+
+    var plannedTaskIDs: Set<UUID> {
+        Set(planChanges.compactMap { $0.after.commitmentLevel == .mustDo ? $0.after.taskID : nil })
     }
 
     /// Tasks that left the day: to another day, to Someday, or let go.
