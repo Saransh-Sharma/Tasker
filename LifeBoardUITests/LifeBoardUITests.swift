@@ -260,7 +260,7 @@ class LifeBoardUITests: XCTestCase {
         dismissDisplayPanel(in: app)
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
         // Where Eva runs and what she sees moved from a badge to her "…" menu.
-        let evaMore = app.buttons["foundation.more.eva"]
+        let evaMore = app.buttons["eva.sheet.more"]
         XCTAssertTrue(evaMore.waitForExistence(timeout: 8))
         let card = app.descendants(matching: .any)["chat.cloudAccess.card"].firstMatch
         if card.waitForExistence(timeout: 3) {
@@ -276,7 +276,7 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(closeReview.waitForExistence(timeout: 8), "What Eva sees must open from her menu.")
         closeReview.tap()
         XCTAssertTrue(waitForElementToDisappear(closeReview, timeout: 5))
-        _ = assertFoundationEvaRestingLayout(in: app)
+        _ = assertEvaSheetComposer(in: app)
         attachScreenshot(named: "Eva privacy and composer at accessibility XXXL")
     }
 
@@ -318,11 +318,15 @@ class LifeBoardUITests: XCTestCase {
     func testFoundationEvaComposerClearsDockAndKeyboard() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
-            evaActivationCompleted: true
+            evaActivationCompleted: true,
+            // Only the retained tab shares the app dock. The default sheet
+            // has its own keyboard, menu and command tests below.
+            additionalArguments: ["-LIFEBOARD_DISABLE_EVA_CONTEXT_SHEET_V1"]
         )
         defer { app.terminate() }
 
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
+        XCTAssertFalse(app.buttons["eva.sheet.close"].exists)
         let (composer, chrome) = assertFoundationEvaRestingLayout(in: app)
         composer.tap()
 
@@ -359,13 +363,14 @@ class LifeBoardUITests: XCTestCase {
         defer { app.terminate() }
 
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        let composer = assertEvaSheetComposer(in: app)
         let keyboard = app.keyboards.firstMatch
-        let more = app.buttons["foundation.more.eva"]
+        let more = app.buttons["eva.sheet.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "Eva's header needs its menu.")
 
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(evaComposerInteractiveFrame(in: app, composer: composer).maxY, keyboard.frame.minY + 1)
         XCTAssertTrue(more.isHittable, "The menu must stay reachable while typing.")
         more.tap()
         let guide = app.buttons["eva.structured.help"]
@@ -383,7 +388,7 @@ class LifeBoardUITests: XCTestCase {
                                       evaActivationCompleted: true)
         defer { app.terminate() }
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        let composer = assertEvaSheetComposer(in: app)
         let first = app.buttons["chat.starter.home_how_is_my_day"]
         let second = app.buttons["chat.starter.home_plan_today"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
@@ -395,7 +400,7 @@ class LifeBoardUITests: XCTestCase {
 
         // Move one card at a time through the unobscured reading area.
         // The gap just above the composer is outside the scroll view.
-        let top = app.buttons["foundation.more.eva"].frame.maxY + 12
+        let top = app.buttons["eva.sheet.more"].frame.maxY + 12
         let bottom = composer.frame.minY - 72
         let start = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: app.frame.width / 2, dy: bottom))
@@ -417,7 +422,7 @@ class LifeBoardUITests: XCTestCase {
                                       evaActivationCompleted: true)
         defer { app.terminate() }
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        let composer = assertEvaSheetComposer(in: app)
         let starter = app.buttons["chat.starter.home_how_is_my_day"]
         XCTAssertTrue(starter.waitForExistence(timeout: 5))
         XCTAssertTrue(starter.isHittable)
@@ -446,11 +451,11 @@ class LifeBoardUITests: XCTestCase {
                                       evaActivationCompleted: true)
         defer { app.terminate() }
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let (composer, _) = assertFoundationEvaRestingLayout(in: app)
+        let composer = assertEvaSheetComposer(in: app)
         composer.tap()
         composer.typeText("Keep my notes")
         for action in ["Keep draft", "Replace draft"] {
-            app.buttons["foundation.more.eva"].tap()
+            app.buttons["eva.sheet.more"].tap()
             let guide = app.buttons["eva.structured.help"]
             XCTAssertTrue(guide.waitForExistence(timeout: 5))
             guide.tap()
@@ -478,16 +483,18 @@ class LifeBoardUITests: XCTestCase {
         defer { app.terminate() }
 
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let (composer, chrome) = assertFoundationEvaRestingLayout(in: app)
+        let composer = assertEvaSheetComposer(in: app)
         let keyboard = app.keyboards.firstMatch
 
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(evaComposerInteractiveFrame(in: app, composer: composer).maxY, keyboard.frame.minY + 1)
         let done = app.buttons["chat.composer.dismiss_keyboard"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "Eva's keyboard needs its Done.")
         done.tap()
         XCTAssertTrue(waitForElementToDisappear(keyboard, timeout: 5))
-        XCTAssertTrue(chrome.waitForExistence(timeout: 5), "The dock should return when Done ends editing.")
+        XCTAssertTrue(app.buttons["eva.sheet.close"].isHittable, "Done must keep the sheet open.")
+        XCTAssertTrue(composer.isHittable)
 
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
@@ -505,7 +512,8 @@ class LifeBoardUITests: XCTestCase {
     func testFoundationEvaComposerClearsDockAtLargestAccessibilitySize() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryAccessibilityXXXL",
-            evaActivationCompleted: true
+            evaActivationCompleted: true,
+            additionalArguments: ["-LIFEBOARD_DISABLE_EVA_CONTEXT_SHEET_V1"]
         )
         defer { app.terminate() }
 
@@ -517,7 +525,8 @@ class LifeBoardUITests: XCTestCase {
     func testFoundationEvaComposerClearsDockInCompactHeight() throws {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
-            evaActivationCompleted: true
+            evaActivationCompleted: true,
+            additionalArguments: ["-LIFEBOARD_DISABLE_EVA_CONTEXT_SHEET_V1"]
         )
         defer { app.terminate() }
 
@@ -532,7 +541,8 @@ class LifeBoardUITests: XCTestCase {
     func testFoundationEvaPopulatedConversationRemainsReachableAboveDock() {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
-            evaActivationCompleted: true
+            evaActivationCompleted: true,
+            additionalArguments: ["-LIFEBOARD_DISABLE_EVA_CONTEXT_SHEET_V1"]
         )
         defer { app.terminate() }
 
@@ -789,9 +799,7 @@ class LifeBoardUITests: XCTestCase {
             // the card's own touch gesture.)
             let keyboard = app.keyboards.firstMatch
             XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "The orb restores the composer with the keyboard.")
-            app.descendants(matching: .any)["home.header"]
-                .coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
-                .tap()
+            rootGutter(on: "home", in: app, belowHeader: false)?.tap()
             XCTAssertTrue(waitForElementToDisappear(keyboard, timeout: 5), "A tap on the page must dismiss the keyboard.")
         }
         XCTAssertTrue(app.buttons["lifeThread.composer.toolsToggle"].waitForExistence(timeout: 5))
@@ -854,7 +862,11 @@ class LifeBoardUITests: XCTestCase {
         // the submit lock mid-save.
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-        composer.typeText("Buy oat milk tomorrow\n")
+        // A whole sentence and newline arriving together is a paste.
+        // Exercise Return as a separate keystroke after entering the draft.
+        composer.typeText("Buy oat milk tomorrow")
+        XCTAssertEqual(composer.value as? String, "Buy oat milk tomorrow")
+        composer.typeText("\n")
         let undo = app.buttons.matching(identifier: "lifeboard.receipt.undo")
         XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 10), "Return with text must send the draft.")
         XCTAssertEqual(undo.count, 1, "Return must save the draft exactly once.")
@@ -863,9 +875,7 @@ class LifeBoardUITests: XCTestCase {
         // 5. A tap on the page, and a drag on it, each put the keyboard away.
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-        app.descendants(matching: .any)["home.header"]
-            .coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
-            .tap()
+        rootGutter(on: "home", in: app, belowHeader: false)?.tap()
         XCTAssertTrue(waitForElementToDisappear(keyboard, timeout: 5), "A tap on the page must dismiss the keyboard.")
         composer.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
@@ -874,7 +884,7 @@ class LifeBoardUITests: XCTestCase {
         // only dismisses a keyboard that is on screen.
         composer.typeText("milk")
         XCTAssertLessThan(keyboard.frame.minY, app.frame.maxY, "The software keyboard must be on screen.")
-        dragRootContent(below: app.descendants(matching: .any)["home.header"], in: app)
+        dragRootContent(on: "home", in: app)
         XCTAssertTrue(waitForElementToDisappear(keyboard, timeout: 5), "A drag on a root must dismiss the keyboard.")
 
         // 6. The keyboard bar's token keys write the syntax, spaced from the
@@ -905,12 +915,28 @@ class LifeBoardUITests: XCTestCase {
     /// (`DragGesture(minimumDistance: 0)`), and where that card sits depends on
     /// the day. Downward at the top also keeps the composer from compressing
     /// into its orb once the keyboard is gone.
-    private func dragRootContent(below header: XCUIElement, in app: XCUIApplication) {
-        XCTAssertTrue(header.waitForExistence(timeout: 5))
-        // `.firstMatch`: Plan's orientation bar reuses "plan.header".
-        let start = app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: 8, dy: header.firstMatch.frame.maxY + 16))
+    private func dragRootContent(on root: String, in app: XCUIApplication) {
+        guard let start = rootGutter(on: root, in: app, belowHeader: true) else { return }
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 160)))
+    }
+
+    // SwiftUI can distribute a group identifier across several nodes,
+    // including a decorative layer without a frame. Use a real button as
+    // the vertical reference and stay in the gutter, clear of the button.
+    private func rootGutter(on root: String, in app: XCUIApplication, belowHeader: Bool) -> XCUICoordinate? {
+        let menu = app.buttons[AccessibilityIdentifiers.Shell.more(root)].firstMatch
+        guard menu.waitForExistence(timeout: 5), menu.isHittable else {
+            XCTFail("No visible header menu on \(root)")
+            return nil
+        }
+        let frame = menu.frame
+        let y = belowHeader ? frame.maxY + 28 : frame.midY
+        let bounds = app.frame
+        guard !frame.isEmpty, y.isFinite, y > bounds.minY, y + (belowHeader ? 160 : 0) < bounds.maxY else {
+            XCTFail("Invalid header geometry on \(root): \(frame)")
+            return nil
+        }
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: y - bounds.minY))
     }
 
     /// A Send that beat the live preview left the composer on "Understanding
@@ -996,7 +1022,7 @@ class LifeBoardUITests: XCTestCase {
             composer.tap()
             composer.typeText("a")
             XCTAssertLessThan(keyboard.frame.minY, app.frame.maxY, "The software keyboard must be on screen on \(root).")
-            dragRootContent(below: app.descendants(matching: .any)["\(root).header"], in: app)
+            dragRootContent(on: root, in: app)
             XCTAssertTrue(waitForElementToDisappear(keyboard, timeout: 5), "A drag on \(root) must put the keyboard away.")
         }
     }
@@ -1882,7 +1908,7 @@ class LifeBoardUITests: XCTestCase {
         let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL", evaActivationCompleted: true)
         defer { app.terminate() }
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
-        let more = app.buttons["foundation.more.eva"]
+        let more = app.buttons["eva.sheet.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 8))
         more.tap()
         let chats = app.buttons["foundation.eva.chats"]
@@ -2775,6 +2801,17 @@ class LifeBoardUITests: XCTestCase {
     }
 
     @discardableResult
+    private func assertEvaSheetComposer(in app: XCUIApplication) -> XCUIElement {
+        // The compact chrome behind the sheet belongs to the presenting tab.
+        let close = app.buttons["eva.sheet.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        let composer = app.textFields["eva.structured.composer"]
+        XCTAssertTrue(composer.waitForExistence(timeout: 12))
+        XCTAssertTrue(composer.isHittable)
+        XCTAssertTrue(close.isHittable)
+        return composer
+    }
+
     private func assertFoundationEvaRestingLayout(
         in app: XCUIApplication,
         file: StaticString = #filePath,

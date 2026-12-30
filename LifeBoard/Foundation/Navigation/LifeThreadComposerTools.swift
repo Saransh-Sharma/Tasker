@@ -189,7 +189,11 @@ extension LifeThreadComposerHost {
 
     func composerTokenKey(_ kind: CaptureTokenCompletion.Kind, name: String) -> some View {
         Button {
-            composer.draftText = CaptureTokenCompletion.insertingSigil(kind, into: composer.draftText)
+            let draft = CaptureTokenCompletion.insertingSigil(kind, into: composer.draftText)
+            composer.draftText = draft
+            // The keyboard key appends its prefix. Continue typing after it,
+            // even if the field restored an earlier caret on refocus.
+            factSelection = TextSelection(insertionPoint: draft.endIndex)
         } label: {
             ComposerKeyLabel("\(String(kind.sigil))")
         }
