@@ -27,6 +27,36 @@ final class CalendarIntegrationServiceTests: XCTestCase {
         super.tearDown()
     }
 
+    func testEmptySelectionImmediatelyRemovesPreviousMeetings() {
+        let provider = CalendarEventsProviderStub()
+        provider.authorizationStatusValue = .authorized
+        provider.calendarsResult = .success([calendar(id: "work", title: "Work")])
+        provider.eventsResult = .success([
+            event(id: "e1", calendarID: "work", start: CalendarTestClock.date(hour: 10), end: CalendarTestClock.date(hour: 11))
+        ])
+        let store = WorkspacePreferencesStore(defaults: defaults)
+        store.save(WorkspacePreferences(selectedCalendarIDs: ["work"]))
+        let service = CalendarIntegrationService(provider: provider, workspacePreferencesStore: store)
+        let loaded = expectation(description: "Load a chosen calendar")
+        let meetingStart = CalendarTestClock.date(hour: 10)
+        service.$snapshot.filter { $0.freeUntil == meetingStart }.prefix(1)
+            .sink { _ in loaded.fulfill() }.store(in: &cancellables)
+        service.refreshContext(referenceDate: CalendarTestClock.date(hour: 9), reason: "test")
+        wait(for: [loaded], timeout: 2)
+        XCTAssertEqual(service.snapshot.eventsInRange.map(\.id), ["e1"])
+        XCTAssertEqual(service.snapshot.busyBlocks.map(\.startDate), [meetingStart])
+        XCTAssertEqual(service.snapshot.nextMeeting?.event.id, "e1")
+        XCTAssertEqual(service.snapshot.freeUntil, meetingStart)
+        XCTAssertNotNil(service.event(withID: "e1"))
+
+        service.updateSelectedCalendarIDs([])
+        XCTAssertTrue(service.snapshot.eventsInRange.isEmpty)
+        XCTAssertTrue(service.snapshot.busyBlocks.isEmpty)
+        XCTAssertNil(service.snapshot.nextMeeting)
+        XCTAssertNil(service.snapshot.freeUntil)
+        XCTAssertNil(service.event(withID: "e1"))
+    }
+
     func testPermissionTransitionDeniedToAuthorizedLoadsContext() {
         let provider = CalendarEventsProviderStub()
         provider.authorizationStatusValue = .denied

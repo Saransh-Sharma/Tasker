@@ -122,14 +122,12 @@ public final class EventKitCalendarEventsRepository: CalendarEventsRepositoryPro
         completion: @escaping @Sendable (Result<[TaskerCalendarEventSnapshot], Error>) -> Void
     ) {
         workerQueue.async { [storeBox, self] in
-            let store = storeBox.store
-            let availableCalendars = store.calendars(for: .event)
-            let selectedCalendars: [EKCalendar]
-            if calendarIDs.isEmpty {
-                selectedCalendars = availableCalendars
-            } else {
-                selectedCalendars = availableCalendars.filter { calendarIDs.contains($0.calendarIdentifier) }
+            guard !calendarIDs.isEmpty else {
+                completion(.success([]))
+                return
             }
+            let store = storeBox.store
+            let selectedCalendars = store.calendars(for: .event).filter { calendarIDs.contains($0.calendarIdentifier) }
 
             guard selectedCalendars.isEmpty == false else {
                 completion(.success([]))
@@ -169,14 +167,12 @@ public final class EventKitCalendarEventsRepository: CalendarEventsRepositoryPro
         completion: @escaping @Sendable (Result<[TaskerCalendarEventSlice], Error>) -> Void
     ) {
         workerQueue.async { [storeBox, self] in
-            let store = storeBox.store
-            let availableCalendars = store.calendars(for: .event)
-            let selectedCalendars: [EKCalendar]
-            if calendarIDs.isEmpty {
-                selectedCalendars = availableCalendars
-            } else {
-                selectedCalendars = availableCalendars.filter { calendarIDs.contains($0.calendarIdentifier) }
+            guard !calendarIDs.isEmpty else {
+                completion(.success([]))
+                return
             }
+            let store = storeBox.store
+            let selectedCalendars = store.calendars(for: .event).filter { calendarIDs.contains($0.calendarIdentifier) }
 
             guard selectedCalendars.isEmpty == false else {
                 completion(.success([]))
