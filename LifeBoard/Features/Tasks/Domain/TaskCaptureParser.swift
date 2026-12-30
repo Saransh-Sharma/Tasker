@@ -314,7 +314,7 @@ public enum TaskCaptureParser {
         var capture = ParsedCapture(
             // "Remind me to call mom" leaves "call mom"; keep the capital.
             cleanTitle: wantsReminder && trimmed.first?.isUppercase == true
-                ? strippedCandidate.prefix(1).uppercased() + strippedCandidate.dropFirst()
+                ? strippedCandidate.prefix(1).capitalized + strippedCandidate.dropFirst()
                 : strippedCandidate,
             dueDate: resolution.dueDate,
             isAllDay: resolution.dueDate == nil ? false : resolution.isAllDay,

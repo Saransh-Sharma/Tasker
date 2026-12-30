@@ -41,7 +41,7 @@ extension JournalModuleView {
     var journalPrivacyGate: some View {
         ZStack {
             Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea()
-            VStack(spacing: 18) {
+            VStack(spacing: 16) {
                 Image(systemName: "lock.shield.fill")
                     .lifeboardFont(.heroDisplay)
                     .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
@@ -81,7 +81,7 @@ extension JournalModuleView {
                         .accessibilityHint("Opens Journal privacy")
                 }
             }
-            .padding(28)
+            .padding(24)
             .frame(maxWidth: 420)
         }
         .accessibilityElement(children: .contain)
