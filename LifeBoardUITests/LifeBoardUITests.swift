@@ -385,16 +385,16 @@ class LifeBoardUITests: XCTestCase {
 
     func testEvaStartersStackAboveComposerAtLargestTextSize() {
         let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryAccessibilityXXXL",
-                                      evaActivationCompleted: true)
+                                      seedFullTimeline: true, evaActivationCompleted: true)
         defer { app.terminate() }
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
         let composer = assertEvaSheetComposer(in: app)
-        let first = app.buttons["chat.starter.home_how_is_my_day"]
-        let second = app.buttons["chat.starter.home_plan_today"]
+        let first = app.buttons["chat.starter.facts_first_task"]
+        let second = app.buttons["chat.starter.facts_earlier_tasks"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(second.waitForExistence(timeout: 5))
-        XCTAssertEqual(first.label, "How is my day looking today?")
-        XCTAssertEqual(second.label, "Help me plan today around my existing tasks and habits.")
+        XCTAssertEqual(first.label, "Start with “Timeline overlap task”")
+        XCTAssertEqual(second.label, "Move 1 task from earlier")
         XCTAssertEqual(first.frame.minX, second.frame.minX, accuracy: 1)
         XCTAssertLessThanOrEqual(first.frame.maxY, second.frame.minY)
 
@@ -419,11 +419,11 @@ class LifeBoardUITests: XCTestCase {
 
     func testEvaStarterProtectsAndCanReplaceAnUnsentDraft() {
         let app = launchFoundationApp(accessibilityCategory: "UICTContentSizeCategoryL",
-                                      evaActivationCompleted: true)
+                                      seedFullTimeline: true, evaActivationCompleted: true)
         defer { app.terminate() }
         assertFoundationDestination("eva", rootIdentifier: "foundation.eva", in: app)
         let composer = assertEvaSheetComposer(in: app)
-        let starter = app.buttons["chat.starter.home_how_is_my_day"]
+        let starter = app.buttons["chat.starter.facts_earlier_tasks"]
         XCTAssertTrue(starter.waitForExistence(timeout: 5))
         XCTAssertTrue(starter.isHittable)
         composer.tap()
@@ -441,7 +441,7 @@ class LifeBoardUITests: XCTestCase {
         XCTAssertTrue(dialog.waitForExistence(timeout: 5))
         dialog.buttons["Replace draft"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(composer.value as? String, "How is my day looking today?")
+        XCTAssertEqual(composer.value as? String, "Move my past due tasks to today")
         XCTAssertTrue(app.buttons["chat.send_button"].isEnabled)
         XCTAssertFalse(app.buttons["chat.stop_button"].exists)
     }
@@ -542,7 +542,9 @@ class LifeBoardUITests: XCTestCase {
         let app = launchFoundationApp(
             accessibilityCategory: "UICTContentSizeCategoryL",
             evaActivationCompleted: true,
-            additionalArguments: ["-LIFEBOARD_DISABLE_EVA_CONTEXT_SHEET_V1"]
+            // A cloud account is not configured in the simulator. Exercise
+            // the transcript without waiting for a sign-in or model download.
+            additionalArguments: ["-LIFEBOARD_DISABLE_EVA_CONTEXT_SHEET_V1", "-eva.provider.preference.v1", "offline", "-DISABLE_LLM"]
         )
         defer { app.terminate() }
 
