@@ -31,7 +31,7 @@ struct PlanAnytimeChips: View {
         HStack(spacing: 8) {
             Text("Anytime")
                 .lifeboardFont(.caption1)
-                .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 .fixedSize()
             // Drops whole chips. A scrolling row sliced the last one mid-word.
             ViewThatFits(in: .horizontal) {

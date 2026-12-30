@@ -28,13 +28,22 @@ struct PlanCapacityCard: View {
                 }
                 if !typeSize.isAccessibilitySize { Spacer() }
                 HStack {
-                    NumericRoll(
-                        value: capacity.usableDuration / 3_600,
-                        fractionDigits: capacity.usableDuration.truncatingRemainder(dividingBy: 3_600) == 0 ? 0 : 1,
-                        unit: String(localized: "hr")
-                    )
-                        .accessibilityLabel("\(PlanSectionCopy.duration(capacity.usableDuration)) usable")
-                        .boundedToScrollPort()
+                    Group {
+                        if typeSize.isAccessibilitySize {
+                            Text(PlanSectionCopy.duration(capacity.usableDuration))
+                                .font(.body.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            NumericRoll(
+                                value: capacity.usableDuration / 3_600,
+                                fractionDigits: capacity.usableDuration.truncatingRemainder(dividingBy: 3_600) == 0 ? 0 : 1,
+                                unit: String(localized: "hr")
+                            )
+                        }
+                    }
+                    .accessibilityLabel("\(PlanSectionCopy.duration(capacity.usableDuration)) usable")
+                    .boundedToScrollPort()
                     if typeSize.isAccessibilitySize { Spacer() }
                     Button { showsWorkingHours = true } label: {
                         Image(systemName: "slider.horizontal.3")

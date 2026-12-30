@@ -154,12 +154,13 @@ public struct AppRootHeader: View {
                     }
                     Text(model.title)
                         .font(.system(
-                            usesAccessibilityLayout ? .title3 : .title2,
+                            .title2,
                             design: .rounded,
                             weight: .bold
                         ))
                         .foregroundStyle(primaryInk)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("foundation.rootTitle")
                         .fixedSize(horizontal: false, vertical: true)
                         .modifier(OptionalKineticGreeting(isEnabled: model.titleRespondsToTouch))
                 }

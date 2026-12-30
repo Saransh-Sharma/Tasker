@@ -460,5 +460,8 @@
 # suggestion and quiet denial. weekly.flow.allToNextWeek is still emitted via
 # weekly.flow.<id>. Briefings, independent stacks and Focus have named targets.
 # lifeThread.interpretation.fit identifies the optional time cost in the composer.
-count=1243
-sha256=6ff12a3eb4f690109608cd9619295c8abb594b1e820f5e2b301641798493ff4b
+#
+# Wave 5 review. Add foundation.rootTitle so a root heading can be identified
+# independently of the tab with the same name during Dynamic Type audits.
+count=1244
+sha256=82d8bc4adc1cba6b3397ca5c6140ab60b9563e67da77914bdd4e4d35ae34dd3e

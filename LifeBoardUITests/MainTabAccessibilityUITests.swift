@@ -54,6 +54,15 @@ final class MainTabAccessibilityUITests: XCTestCase {
             XCTFail("Missing tab \(route)")
             return
         }
+        // The dock can switch between compact and expanded during launch.
+        // Re-resolve the visible button before the single navigation tap.
+        let tabReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            destinations.allElementsBoundByIndex.contains(where: \.isHittable)
+        }, object: nil)
+        guard XCTWaiter.wait(for: [tabReady], timeout: 12) == .completed else {
+            XCTFail("No hittable tab for \(route)")
+            return
+        }
         let tab = try XCTUnwrap(destinations.allElementsBoundByIndex.first(where: \.isHittable))
         checkTarget(tab, in: app)
         if route != "home" { tab.tap() }
@@ -67,6 +76,19 @@ final class MainTabAccessibilityUITests: XCTestCase {
         checkTarget(app.buttons["foundation.search.\(route)"].firstMatch, in: app)
         if route == "journal" {
             XCTAssertTrue(app.descendants(matching: .any)["journal.workspace"].firstMatch.waitForExistence(timeout: 8))
+        }
+        if route == "plan" {
+            // The tab and heading both say Plan. Verify the heading itself
+            // has reflowed before asking XCTest to vary the size again.
+            let title = app.staticTexts["foundation.rootTitle"].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 8))
+            let height = title.frame.height
+            XCTContext.runActivity(named: "Plan heading height \(height) pt") { _ in }
+            if matrix == "accessibilityXXXL" {
+                XCTAssertGreaterThanOrEqual(height, 56)
+            } else {
+                XCTAssertLessThan(height, 44)
+            }
         }
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "\(route)-\(appearance)-\(matrix)"

@@ -243,39 +243,49 @@ extension PlanDayTimeCanvas {
         TimelineView(.everyMinute) { context in
             let y = yPosition(context.date)
             if y > 0, y < timelineHeight {
-                HStack(spacing: 0) {
-                    // Hour and minute only: "7:19 PM" wraps inside the ruler, and
-                        // the ruler beside it already says which half of the day.
-                        // A nearby hour label steps aside for the pill
-                        // (`hourLabelShift`); it never sits behind it.
-                        Text(PlanCanvasGeometry.nowLabel(context.date))
-                        .lifeboardFont(.caption2)
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                        .foregroundStyle(Color.lifeboard(.textInverse))
-                        .padding(.horizontal, 4)
-                        .background(Color(SemanticColorTokens.foundationApricotInk), in: Capsule())
-                        .fixedSize()
-                        .frame(width: rulerWidth - 4, alignment: .trailing)
-                        .padding(.trailing, 4)
-                    Circle()
-                        .fill(Color(SemanticColorTokens.foundationApricotInk))
-                        .frame(width: 8, height: 8)
-                        // The one live element on the canvas breathes, inside the
-                        // ambient budget, so "now" reads as happening.
-                        .lifeBoardAmbientBreath(role: .liveIndicator)
-                    Rectangle()
-                        .fill(Color(SemanticColorTokens.foundationApricotInk))
-                        .frame(width: max(0, width - rulerWidth - 7), height: 1.5)
-                }
-                .frame(height: max(44, rulerRowHeight))
-                .contentShape(Rectangle())
-                .offset(y: y - max(44, rulerRowHeight) / 2)
-                .allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Now, \(context.date.formatted(date: .omitted, time: .shortened))")
-                .accessibilityIdentifier("plan.canvas.nowLine")
+                PlanCurrentMinute(date: context.date, width: width, rulerWidth: rulerWidth)
+                    .frame(height: max(44, rulerRowHeight))
+                    .contentShape(Rectangle())
+                    .offset(y: y - max(44, rulerRowHeight) / 2)
+                    .allowsHitTesting(false)
             }
+        }
+    }
+}
+
+/// Keep the timeline's output a small value so each tick updates the time
+/// without copying the modified SwiftUI hierarchy for the entire ruler.
+private struct PlanCurrentMinute: View {
+    let date: Date
+    let width: CGFloat
+    let rulerWidth: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Keep the spoken time on its label so VoiceOver points
+            // to the clock instead of framing a full row of events.
+            Text(PlanCanvasGeometry.nowLabel(date))
+                .lifeboardFont(.caption1)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(Color.lifeboard(.textInverse))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
+                .background(Color.lifeboard(.textPrimary), in: Capsule())
+                .fixedSize()
+                .accessibilityLabel("Now, \(date.formatted(date: .omitted, time: .shortened))")
+                .accessibilityIdentifier("plan.canvas.nowLine")
+                .frame(width: rulerWidth - 4, alignment: .trailing)
+                .padding(.trailing, 4)
+            Circle()
+                .fill(Color(SemanticColorTokens.foundationApricotInk))
+                .frame(width: 8, height: 8)
+                // The one live element on the canvas breathes, inside the
+                // ambient budget, so "now" reads as happening.
+                .lifeBoardAmbientBreath(role: .liveIndicator)
+            Rectangle()
+                .fill(Color.lifeboard(.textPrimary))
+                .frame(width: max(0, width - rulerWidth - 7), height: 1.5)
         }
     }
 }
