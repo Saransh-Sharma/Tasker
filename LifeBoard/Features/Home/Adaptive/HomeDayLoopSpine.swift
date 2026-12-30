@@ -289,6 +289,23 @@ enum HomeRepairPhase: Equatable {
     }
 }
 
+/// The numbers on the ritual row. Starting is about the day on the calendar;
+/// until 3 AM, closing is about the one before it.
+struct HomeRitualCounts: Equatable {
+    var picked = 0
+    var open = 0
+    var left = 0
+
+    init() {}
+
+    init(today: [PlanningTaskSummary], closing: [PlanningTaskSummary]) {
+        // The morning screen marks its picks "Must do", and so does the night before.
+        picked = today.filter { $0.metadata.commitmentLevel == .mustDo }.count
+        open = today.count
+        left = closing.count
+    }
+}
+
 /// The loop-spine stage and the ritual door, as pure functions of the day's
 /// recorded state. Home reads its own `@State` into these; nothing here
 /// reaches back into Home.
@@ -354,6 +371,7 @@ enum HomeDayLoopResolution {
         marks: HomeDayMarks,
         pickedCount: Int,
         openCount: Int,
+        leftCount: Int? = nil,
         closeIsSnoozed: Bool,
         now: Date,
         calendar: Calendar = .current
@@ -366,7 +384,7 @@ enum HomeDayLoopResolution {
         }
         let start = HomeDayRitual(
             route: .dayOpen(now), title: String(localized: "Start the day"),
-            fact: startFact(pickedCount: pickedCount, openCount: openCount),
+            fact: startFact(pickedCount: marks.startedCount ?? pickedCount, openCount: openCount),
             symbol: "sunrise", isEvening: false
         )
         switch stage {
@@ -389,9 +407,11 @@ enum HomeDayLoopResolution {
             break
         }
         guard closeIsSnoozed == false else { return nil }
+        let left = leftCount ?? openCount
         return HomeDayRitual(
-            route: .dayClose(now), title: String(localized: "Close the day"),
-            fact: openCount > 0 ? String(localized: "\(openCount) left") : nil,
+            route: .dayClose(now),
+            title: RitualWindow.closeTitle(for: RitualWindow.day(for: now, calendar: calendar), now: now, calendar: calendar),
+            fact: left > 0 ? String(localized: "\(left) left") : nil,
             symbol: "moon.stars", isEvening: stage == .close
         )
     }
@@ -405,4 +425,16 @@ enum HomeDayLoopResolution {
 
     /// From here the row offers the end of the day rather than its start.
     static let closeOpensAtHour = 12
+}
+
+/// Rereads Home when tasks change elsewhere. The shell's receipt is undone
+/// while Home is on screen, where nothing else says that they changed.
+struct HomeTaskChangeFollower: ViewModifier {
+    let onChange: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onReceive(
+            NotificationCenter.default.publisher(for: .homeTaskMutation).receive(on: DispatchQueue.main)
+        ) { _ in onChange() }
+    }
 }

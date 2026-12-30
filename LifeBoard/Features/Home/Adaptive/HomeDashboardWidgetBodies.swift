@@ -384,7 +384,7 @@ struct HomeCapacityWidget: View {
     }
 
     private var summary: String {
-        if let capacity = lifeOSStore.planSnapshot?.capacity {
+        if let capacity = lifeOSStore.daySize {
             return capacity.overloadDuration > 0
                 ? String(localized: "\(HomeSectionCopy.duration(capacity.overloadDuration)) over capacity")
                 : String(localized: "\(HomeSectionCopy.duration(capacity.remainingKnownCapacity)) free")
@@ -397,7 +397,7 @@ struct HomeCapacityWidget: View {
     }
 
     private var detail: String {
-        if let capacity = lifeOSStore.planSnapshot?.capacity {
+        if let capacity = lifeOSStore.daySize {
             return capacity.isEstimateIncomplete
                 ? String(localized: "Some tasks have no estimate")
                 : String(localized: "\(HomeSectionCopy.duration(capacity.usableDuration)) available today")

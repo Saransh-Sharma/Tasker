@@ -9,32 +9,6 @@ enum HomeDaySize {
     /// Less than this is noise in anyone's estimates.
     static let overrunThreshold: TimeInterval = 30 * 60
 
-    /// When the work would be done, or `nil` while it fits. Work is laid around
-    /// the commitments still ahead, and rounded up to five minutes so the time
-    /// does not move every minute.
-    static func finish(
-        work: TimeInterval,
-        workingIntervals: [DateInterval],
-        busy: [DateInterval],
-        now: Date,
-        calendar: Calendar = .current
-    ) -> Date? {
-        let ahead = merged(busy, after: now)
-        let left = timeLeft(workingIntervals: workingIntervals, busy: ahead, now: now, calendar: calendar)
-        guard work > 0, work - left >= overrunThreshold else { return nil }
-        var cursor = now
-        var remaining = work
-        for interval in ahead {
-            let free = max(0, interval.start.timeIntervalSince(cursor))
-            if free >= remaining { break }
-            remaining -= free
-            cursor = interval.end
-        }
-        let step: TimeInterval = 5 * 60
-        let finish = cursor.addingTimeInterval(remaining).timeIntervalSinceReferenceDate
-        return Date(timeIntervalSinceReferenceDate: (finish / step).rounded(.up) * step)
-    }
-
     /// Working time from now on, without what is already booked. With no hours
     /// set for today, the day runs to midnight.
     static func timeLeft(
@@ -89,18 +63,12 @@ struct HomeDayFacts: Equatable {
         now: Date,
         calendar: Calendar = .current
     ) -> HomeDayFacts {
-        // A fixed block that holds one of these tasks is the work itself.
-        let taskIDs = Set(openTasks.map(\.id))
-        let ownBlocks = Set((plan?.blocks ?? []).filter { $0.taskID.map(taskIDs.contains) == true }.map(\.id.uuidString))
-        let busy = (plan?.commitments ?? []).filter {
-            ownBlocks.contains($0.id) == false && $0.duration <= HomeHeroCommitmentPolicy.longestCommitment
-        }
-        return HomeDayFacts(
+        HomeDayFacts(
             day: calendar.startOfDay(for: now),
             openTaskCount: openTasks.count,
-            plannedDuration: openTasks.reduce(0) { $0 + max(0, $1.estimatedDuration ?? 0) },
+            plannedDuration: SlippingDay.work(in: openTasks),
             workingIntervals: plan?.workingIntervals,
-            busy: busy.map { DateInterval(start: $0.startAt, end: $0.endAt) }
+            busy: SlippingDay.busy(blocks: plan?.blocks ?? [], events: plan?.commitments ?? [], tasks: openTasks)
         )
     }
 
@@ -123,6 +91,12 @@ extension HomeLifeOSProjectionStore {
         // The agenda is the observed value; `planningTasks` is not.
         _ = taskAgenda
         return TodaysOpenTasks.all(in: planningTasks, on: day)
+    }
+
+    /// Today's size for the Capacity tile, the figure Plan shows.
+    var daySize: CapacityBudget? {
+        _ = taskAgenda
+        return planSnapshot.map { SlippingDay.budget(for: $0, openTasks: planningTasks, now: presentationDate) }
     }
 
     /// `nil` before the first read, so the header never says a number it lacks.

@@ -1,8 +1,8 @@
 import SwiftUI
 import LifeBoardDomain
 
-/// "Done by 9:40 PM" or "3h over", on its own line under the header, only on a
-/// day whose work runs past the time left. It opens Make it fit.
+/// "3h over", on its own line under the header, only on a day whose work runs
+/// past the time left. It opens Make it fit.
 ///
 /// Draws nothing on other days, but stays mounted so its clock keeps running.
 struct HomeOverrunRow: View {
@@ -17,7 +17,7 @@ struct HomeOverrunRow: View {
             let now = HomeReferenceClock.isProductionEvidenceEnabled ? HomeReferenceClock.now : timeline.date
             let facts = lifeOSStore.dayFacts
             let line = HomeHeaderLine(date: "", facts: facts, now: now)
-            let isOver = SlippingDay.overrun(in: facts, now: now) != nil
+            let isOver = line.over != nil
             VStack(spacing: 0) {
                 if isOver, SlippingDayLog.shared.allows(now: now), let text = line.overrunText {
                     button(text, spoken: line.spokenOverrun ?? text)

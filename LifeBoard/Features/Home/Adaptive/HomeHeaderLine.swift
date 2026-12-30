@@ -9,34 +9,24 @@ struct HomeHeaderLine: Equatable {
     var planned: TimeInterval = 0
     /// Set only when the work left runs past the time left. The header never
     /// shows it; `HomeOverrunRow` does.
-    var finish: Date?
-    var now = Date()
-    var calendar = Calendar.current
+    var over: TimeInterval?
 
-    init(
-        date: String, taskCount: Int = 0, planned: TimeInterval = 0,
-        finish: Date? = nil, now: Date = Date(), calendar: Calendar = .current
-    ) {
+    init(date: String, taskCount: Int = 0, planned: TimeInterval = 0, over: TimeInterval? = nil) {
         self.date = date
         self.taskCount = taskCount
         self.planned = planned
-        self.finish = finish
-        self.now = now
-        self.calendar = calendar
+        self.over = over
     }
 
     init(date: String, facts: HomeDayFacts?, now: Date, calendar: Calendar = .current) {
         // Yesterday's numbers never sit beside today's date.
         guard let facts, calendar.isDate(facts.day, inSameDayAs: now) else {
-            self.init(date: date, now: now, calendar: calendar)
+            self.init(date: date)
             return
         }
         self.init(
             date: date, taskCount: facts.openTaskCount, planned: facts.plannedDuration,
-            finish: facts.workingIntervals.flatMap {
-                HomeDaySize.finish(work: facts.plannedDuration, workingIntervals: $0, busy: facts.busy, now: now, calendar: calendar)
-            },
-            now: now, calendar: calendar
+            over: SlippingDay.overrun(in: facts, now: now, calendar: calendar)
         )
     }
 
@@ -66,26 +56,10 @@ struct HomeHeaderLine: Equatable {
             .compactMap { $0 }.joined(separator: RowFact.separator)
     }
 
-    /// "Done by 9:40 PM", or "3h over" for the part that cannot be done today.
-    var overrunText: String? {
-        overrun { Self.compact($0) }
-    }
+    /// "3h over", in the words Plan's header uses for the same day.
+    var overrunText: String? { over.map(PlanCapacityCopy.shortOverLabel) }
 
-    var spokenOverrun: String? {
-        overrun { LifeBoardDuration.text(seconds: $0) }
-    }
-
-    private func overrun(_ duration: (TimeInterval) -> String?) -> String? {
-        guard let finish else { return nil }
-        if let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)), finish > midnight {
-            return duration(finish.timeIntervalSince(midnight)).map { String(localized: "\($0) over") }
-        }
-        let time = finish.formatted(Date.FormatStyle(
-            date: .omitted, time: .shortened,
-            locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone
-        ))
-        return String(localized: "Done by \(time)")
-    }
+    var spokenOverrun: String? { over.map(PlanCapacityCopy.overLabel) }
 
     private var tasksText: String? {
         guard taskCount > 0 else { return nil }

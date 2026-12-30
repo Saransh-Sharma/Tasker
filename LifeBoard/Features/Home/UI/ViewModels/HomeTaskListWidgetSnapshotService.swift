@@ -733,7 +733,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                                     calendarSnapshot: calendarSnapshot,
                                     workspacePreferences: workspacePreferences
                                 )
-                                self.persistIfChanged(snapshot: snapshot, reason: reason)
+                                self.persistIfChanged(snapshot: self.publishingDayPlan(snapshot, plans: plans, now: now), reason: reason)
                                 self.finishRefresh()
                             }
                         }

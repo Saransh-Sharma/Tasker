@@ -73,7 +73,7 @@ public final class DayCloseStore {
     let reader: any DayCloseReading
     private let completions: (any DayCloseCompletionReading)?
     let calendarContext: (any PlanningCalendarContextRepository)?
-    private let scenarios: any PlanningScenarioCoordinating
+    let scenarios: any PlanningScenarioCoordinating
     let day: PlanningDay
     /// The day being *reported on*, which is not always the day being acted on.
     ///
@@ -300,7 +300,7 @@ public final class DayCloseStore {
             now: now
         )
         do {
-            let receipt = try await scenarios.apply(settled(scenario, now: now))
+            let receipt = try await commit(scenario, now: now)
             if recordsProposalSignal == false { automaticStarts.markAutomatic(receiptID: receipt.id) }
             openReceipt = receipt
             alreadyCommitted = true
@@ -337,7 +337,7 @@ public final class DayCloseStore {
     public func undoOpen() async {
         guard let receipt = openReceipt else { return }
         do {
-            try await reader.undo(receiptID: receipt.id)
+            try await takeBack(receipt.id)
             // Before the reload, which would otherwise start the day again.
             automaticStarts.suppress(day)
             openReceipt = nil
@@ -515,7 +515,7 @@ public final class DayCloseStore {
         applyPhase = .running(progress: nil)
         staleTaskIDs = []
         do {
-            let receipt = try await scenarios.apply(settled(scenario, now: now))
+            let receipt = try await commit(scenario, now: now)
             appliedReceipt = receipt
             alreadyClosed = true
             closedAt = now
@@ -553,7 +553,7 @@ public final class DayCloseStore {
     public func undoClose() async {
         guard let receipt = appliedReceipt else { return }
         do {
-            try await reader.undo(receiptID: receipt.id)
+            try await takeBack(receipt.id)
             appliedReceipt = nil
             alreadyClosed = false
             closedAt = nil

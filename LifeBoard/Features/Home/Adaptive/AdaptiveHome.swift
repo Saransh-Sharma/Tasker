@@ -236,6 +236,7 @@ struct AdaptiveHome: View {
         .foregroundStyle(palette.color(for: .foreground))
         .environment(\.homeDayProjection, projectionAdapter)
         .modifier(HomeHeaderFactsPublisher(lifeOSStore: lifeOSStore))
+        .modifier(HomeTaskChangeFollower { rereadTasks() })
         .toolbar(.hidden, for: .navigationBar)
         .modifier(presentations(palette: palette))
         .modifier(lifecycle(daypart: daypart))
@@ -526,16 +527,24 @@ extension AdaptiveHome {
 
     var activeDayRitual: HomeDayRitual? {
         let now = HomeReferenceClock.now
-        let open = lifeOSStore.hasLoadedCore ? lifeOSStore.openTasks(on: RitualWindow.day(for: now)) : []
+        let counts = lifeOSStore.hasLoadedCore ? HomeRitualCounts(
+            today: lifeOSStore.openTasks(on: now), closing: lifeOSStore.openTasks(on: RitualWindow.day(for: now))
+        ) : HomeRitualCounts()
         return HomeDayLoopResolution.ritual(
             for: dayLoopStage,
             marks: dayMarks,
-            // The morning screen marks its picks "Must do", and so does the night before.
-            pickedCount: open.filter { $0.metadata.commitmentLevel == .mustDo }.count,
-            openCount: open.count,
+            pickedCount: counts.picked,
+            openCount: counts.open,
+            leftCount: counts.left,
             closeIsSnoozed: DayCompassSnoozeStore().load(now: now, calendar: .current).isSnoozed(.eveningReview, at: now),
             now: now
         )
+    }
+
+    /// Tasks changed outside Home's own store: a ritual saved or undone, a move.
+    func rereadTasks() {
+        refreshContextSelection(boundary: .taskMutation, immediate: rootActivity.performsContinuousWork)
+        Task { await refreshDayLoopStage() }
     }
 
     /// Refreshes `.rest` from the ledger. The receipt's applied/undone state is
@@ -543,9 +552,9 @@ extension AdaptiveHome {
     func refreshDayLoopStage() async {
         guard let planningRepository else { return }
         let now = HomeReferenceClock.now
-        let today = PlanningDay(date: RitualWindow.day(for: now))
-        let closeSource = DayCloseScenarioBuilder.receiptSource(for: today)
-        let openSource = DayOpenScenarioBuilder.receiptSource(for: today)
+        // Until 3 AM the day to close is the one before the day to start.
+        let closeSource = DayCloseScenarioBuilder.receiptSource(for: PlanningDay(date: RitualWindow.day(for: now)))
+        let openSource = DayOpenScenarioBuilder.receiptSource(for: PlanningDay(date: now))
         var marks = HomeDayMarks()
         marks.isClosed = (try? await planningRepository.hasAppliedReceipt(source: closeSource)) ?? false
         marks.isOpened = (try? await planningRepository.hasAppliedReceipt(source: openSource)) ?? false
@@ -560,6 +569,7 @@ extension AdaptiveHome {
         if let records = try? await planningRepository.fetchMutationReceipts(since: horizon) {
             dayLoopSummary = DayLoopLedger.summarize(records: records, now: now)
             marks.openedAt = HomeDayMarks.appliedAt(source: openSource, in: records)
+            marks.startedCount = HomeDayMarks.startedCount(source: openSource, in: records)
             marks.closedAt = HomeDayMarks.appliedAt(source: closeSource, in: records)
         }
         dayMarks = marks

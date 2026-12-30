@@ -112,7 +112,7 @@ struct MoveTaskUseCase: Sendable {
         return MoveResult(receiptID: receipt.id, receiptText: text, taskIDs: taskIDs)
     }
 
-    /// The time blocks that change day with their task, for the same receipt.
+    /// The time blocks that change day or time with their task, for the same receipt.
     func blocksFollowing(_ mutations: [PlanMutation], now: Date) async throws -> [PlanMutation] {
         guard let blocks,
               let range = PlanBlocksFollowTasks.searchRange(for: mutations, now: now, calendar: calendar) else { return [] }

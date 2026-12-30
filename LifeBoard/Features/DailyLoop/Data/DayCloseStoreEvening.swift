@@ -8,6 +8,8 @@ struct DayCloseEveningFacts {
     var thirdMove: FitPlanUseCase?
     var moveCounts: [UUID: Int] = [:]
     var movedSince: [UUID: Date] = [:]
+    /// Tasks that already left this day before it was closed.
+    var movedEarlier: Set<UUID> = []
     /// Tasks someone tried to send to Tomorrow and is now being asked about.
     var asked: Set<UUID> = []
 }
@@ -89,6 +91,7 @@ extension DayCloseStore {
     func readEveningFacts() async -> DayCloseEveningFacts {
         var facts = evening
         facts.tomorrowBusy = await readTomorrowBusy()
+        facts.movedEarlier = await readMovedEarlier()
         guard let plan = facts.thirdMove, unfinished.isEmpty == false else { return facts }
         let tasks = (try? await plan.moves.tasks(ids: unfinished.map(\.id))) ?? []
         facts.moveCounts = Dictionary(tasks.map { ($0.id, $0.state.moveCount) }, uniquingKeysWith: { first, _ in first })
