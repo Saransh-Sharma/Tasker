@@ -15,6 +15,7 @@ struct FocusStartButton<Label: View>: View {
 
     @Environment(\.focusQuickStart) private var quickStart
     @State private var options: FocusSetupContext?
+    @State private var alarm = FocusEndAlarmOption()
     @State private var isStarting = false
 
     init(
@@ -58,13 +59,19 @@ struct FocusStartButton<Label: View>: View {
                 onCancel: { options = nil },
                 onStart: { mode, intention in
                     options = nil
-                    begin(.init(taskID: taskID, timeBlockID: timeBlockID, mode: mode, intention: intention))
+                    begin(
+                        .init(taskID: taskID, timeBlockID: timeBlockID, mode: mode, intention: intention),
+                        ringsAtEnd: alarm.isOn && mode.initialTargetDuration > 0
+                    )
                 }
             )
+            .environment(\.focusEndAlarmOption, alarm)
         }
     }
 
     private func showOptions() {
+        // Chosen for one session at a time.
+        alarm = FocusEndAlarmOption()
         options = FocusSetupContext(
             taskID: taskID,
             timeBlockID: timeBlockID,
@@ -73,11 +80,14 @@ struct FocusStartButton<Label: View>: View {
         )
     }
 
-    private func begin(_ request: FocusSessionStartRequest) {
+    private func begin(_ request: FocusSessionStartRequest, ringsAtEnd: Bool = false) {
         guard isStarting == false, let quickStart else { return }
         isStarting = true
         Task { @MainActor in
             let outcome = await quickStart.start(request)
+            if ringsAtEnd, case .started(let id) = outcome {
+                await FocusNotificationFallbackCoordinator.shared.ringAtEnd(of: id)
+            }
             isStarting = false
             guard let sessionID = outcome.sessionID else {
                 Haptic.fail.play()

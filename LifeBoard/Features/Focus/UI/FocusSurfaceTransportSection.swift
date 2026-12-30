@@ -170,7 +170,11 @@ struct FocusPauseResumeButton: View {
 private extension FocusSurfaceTransportSection {
     var nextPhaseButton: some View {
         Button("Next phase", systemImage: "forward.end.fill") {
-            Task { await store.advancePomodoro() }
+            Task {
+                await store.advancePomodoro()
+                // Skipping ahead moves every later phase, and the alarm with it.
+                _ = await FocusNotificationFallbackCoordinator.shared.reschedule()
+            }
         }
         .font(.subheadline.weight(.medium))
         .frame(maxWidth: .infinity, minHeight: 44)

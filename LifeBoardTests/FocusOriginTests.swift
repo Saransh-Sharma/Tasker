@@ -7,6 +7,11 @@ final class FocusOriginTests: XCTestCase {
     private var defaults: UserDefaults!
     private let suite = "FocusOriginTests"
 
+    func testTheBarHoldsOneWayOut() {
+        XCTAssertEqual(FocusExit(origin: .plan), .back, "Pushed on Plan, so Back is enough")
+        XCTAssertEqual(FocusExit(origin: .home), .close, "Back would land on Plan, not where it started")
+    }
+
     override func setUpWithError() throws {
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
