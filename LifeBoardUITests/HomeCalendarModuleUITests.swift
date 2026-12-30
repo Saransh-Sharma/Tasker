@@ -47,14 +47,13 @@ final class HomeCalendarModuleUITests: XCTestCase {
 
         let accessRow = findInScrollableView(app: app, identifier: "settings.calendar.access.row", elementType: .any)
         XCTAssertTrue(accessRow.exists)
-        XCTAssertTrue(
-            accessRow.label.localizedCaseInsensitiveContains("Privacy & Security"),
-            "Expected Settings recovery copy to mention Privacy & Security. Actual label: \(accessRow.label)"
-        )
-        XCTAssertTrue(
-            accessRow.label.localizedCaseInsensitiveContains("reset Location & Privacy"),
-            "Expected Settings recovery copy to mention reset Location & Privacy. Actual label: \(accessRow.label)"
-        )
+        // Denial has a per-app recovery path. Never ask people to
+        // reset the privacy choices of every other app on the device.
+        XCTAssertTrue(accessRow.isHittable)
+        let label = accessRow.label
+        XCTAssertTrue(label.contains("Calendar access is off. Turn it on in Settings."), label)
+        XCTAssertTrue(label.contains("Open Settings"), label)
+        XCTAssertFalse(label.localizedCaseInsensitiveContains("reset Location & Privacy"), label)
     }
 
     func testCalendarPermissionPlanOffersSetupOnce() throws {
