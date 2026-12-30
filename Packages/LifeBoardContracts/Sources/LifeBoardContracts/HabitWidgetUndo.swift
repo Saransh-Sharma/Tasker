@@ -63,9 +63,11 @@ public struct HabitWidgetUndo: Codable, Equatable, Sendable {
         case .complete, .abstain: .reset
         case .reset: .complete
         }
-        return HabitAmountActionCommand(
+        var undo = HabitAmountActionCommand(
             habitID: tap.habitID, kind: kind, delta: -tap.delta, createdAt: date, undoes: tap.commandID
         )
+        undo.originalTapDate = tap.logDate
+        return undo
     }
 
     public static func load(from url: URL? = AppGroupConstants.habitWidgetUndoURL) -> HabitWidgetUndo? {
@@ -86,17 +88,28 @@ public struct HabitWidgetUndo: Codable, Equatable, Sendable {
 
 public extension HabitAmountActionQueue {
     /// Queues a widget tap and offers its Undo.
-    static func tap(_ command: HabitAmountActionCommand) {
-        guard append(command) else { return }
-        HabitWidgetUndo(tap: command).save()
+    static func tap(
+        _ command: HabitAmountActionCommand,
+        queueURL: URL? = AppGroupConstants.habitAmountActionQueueURL,
+        undoURL: URL? = AppGroupConstants.habitWidgetUndoURL
+    ) {
+        guard let queueURL, let undoURL else { return }
+        enqueueWidgetAction(queueURL: queueURL, undoURL: undoURL) { _ in command }
     }
 
-    /// Queues the opposite of the last tap, once, while Undo is offered. Never
-    /// removes the tap: the app may be applying it at this moment.
-    static func undoLastTap(now: Date = Date(), matching expectedID: UUID? = nil) {
-        guard let undo = HabitWidgetUndo.load(), expectedID == nil || undo.tap.commandID == expectedID,
-              undo.isOffered(at: now), append(undo.inverse(at: now)) else { return }
-        HabitWidgetUndo.clear()
+    /// Queue the inverse only for the tap shown by the widget. Leave the
+    /// original in place because the app may already be applying it.
+    static func undoLastTap(
+        now: Date = Date(), matching expectedID: UUID? = nil,
+        queueURL: URL? = AppGroupConstants.habitAmountActionQueueURL,
+        undoURL: URL? = AppGroupConstants.habitWidgetUndoURL
+    ) {
+        guard let queueURL, let undoURL, let expectedID else { return }
+        enqueueWidgetAction(queueURL: queueURL, undoURL: undoURL) { url in
+            guard let undo = HabitWidgetUndo.load(from: url), undo.tap.commandID == expectedID,
+                  undo.isOffered(at: now) else { return nil }
+            return undo.inverse(at: now)
+        }
     }
 }
 

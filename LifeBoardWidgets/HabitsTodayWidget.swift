@@ -202,8 +202,8 @@ struct HabitsTodayWidgetView: View {
     @ViewBuilder
     private var undoButton: some View {
         #if canImport(AppIntents)
-        if entry.undo != nil {
-            Button(intent: UndoHabitTapFromWidgetIntent()) {
+        if let undo = entry.undo {
+            Button(intent: UndoHabitTapFromWidgetIntent(commandID: undo.tap.commandID)) {
                 Text("Undo")
                     .font(TaskWidgetTypography.captionStrong)
                     .foregroundStyle(WidgetBrand.textPrimary)

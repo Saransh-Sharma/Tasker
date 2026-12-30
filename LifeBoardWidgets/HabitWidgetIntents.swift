@@ -31,8 +31,17 @@ struct UndoHabitTapFromWidgetIntent: AppIntent {
     static let openAppWhenRun = false
     static let isDiscoverable = false
 
+    // An entry rendered before this parameter existed may still be on screen.
+    // Refresh it without guessing which of the user's taps it represented.
+    @Parameter(title: "Tap ID") var commandID: String?
+
+    init() {}
+    init(commandID: UUID) { self.commandID = commandID.uuidString }
+
     func perform() async throws -> some IntentResult {
-        if TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled { HabitAmountActionQueue.undoLastTap() }
+        if TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled, let commandID, let id = UUID(uuidString: commandID) {
+            HabitAmountActionQueue.undoLastTap(matching: id)
+        }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }

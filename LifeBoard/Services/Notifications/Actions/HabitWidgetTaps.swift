@@ -54,10 +54,14 @@ final class HabitWidgetTaps {
         }
         do {
             let row = try await logger.row(command.habitID)
-            let receipt = try await logger.log(row, change: change, on: command.createdAt)
+            guard let receipt = try await logger.log(row, change: change, on: command.logDate) else {
+                // A stale control can request a check-in that already exists.
+                // Its Undo must leave that earlier check-in alone.
+                return .impossible
+            }
             if let undone = command.undoes, let index = logged.firstIndex(where: { $0.commandID == undone }) {
                 logged.remove(at: index)
-            } else if let receipt, command.undoes == nil {
+            } else if command.undoes == nil {
                 logged.append((command.commandID, receipt))
             }
             return .applied

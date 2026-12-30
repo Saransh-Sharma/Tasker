@@ -41,6 +41,72 @@ final class HabitAmountActionQueueTests: XCTestCase {
         XCTAssertEqual(queue, [failing])
     }
 
+    func testUndoWaitsForItsFailedTapButUnrelatedWorkStillSaves() async throws {
+        let original = tap()
+        let inverse = HabitWidgetUndo(tap: original).inverse(at: Date())
+        let other = HabitAmountActionCommand(habitID: UUID(), kind: .complete)
+        var queue = [original, inverse, other]
+        var attempts: [UUID] = []
+        let drain = HabitAmountActionDrain(
+            read: { queue }, remove: { ids in queue.removeAll { ids.contains($0.commandID) } },
+            defaults: try testDefaults()
+        ) { command in
+            attempts.append(command.commandID)
+            return attempts.count == 1 ? .retryLater : .applied
+        }
+
+        let first = await drain.run()
+        XCTAssertEqual(first, 1)
+        XCTAssertEqual(attempts, [original.commandID, other.commandID])
+        XCTAssertEqual(queue, [original, inverse])
+
+        let second = await drain.run()
+        XCTAssertEqual(second, 2)
+        XCTAssertEqual(Array(attempts.suffix(2)), [original.commandID, inverse.commandID])
+        XCTAssertTrue(queue.isEmpty)
+    }
+
+    func testAnOldWidgetCannotUndoTheNewerTap() throws {
+        let url = try temporaryFile()
+        let undoURL = url.deletingLastPathComponent().appendingPathComponent("undo.json")
+        let now = Date()
+        let first = tap(at: now.addingTimeInterval(-10))
+        let latest = tap(at: now.addingTimeInterval(-5))
+        HabitAmountActionQueue.tap(first, queueURL: url, undoURL: undoURL)
+        HabitAmountActionQueue.tap(latest, queueURL: url, undoURL: undoURL)
+
+        // Both the older button and legacy entries without an ID are stale.
+        HabitAmountActionQueue.undoLastTap(now: now, matching: first.commandID, queueURL: url, undoURL: undoURL)
+        HabitAmountActionQueue.undoLastTap(now: now, matching: nil, queueURL: url, undoURL: undoURL)
+        XCTAssertEqual(HabitAmountActionQueue.read(from: url), [first, latest])
+        XCTAssertEqual(HabitWidgetUndo.load(from: undoURL)?.tap, latest)
+
+        for _ in 0..<2 {
+            HabitAmountActionQueue.undoLastTap(now: now, matching: latest.commandID, queueURL: url, undoURL: undoURL)
+        }
+        let queue = HabitAmountActionQueue.read(from: url)
+        XCTAssertEqual(queue.count, 3)
+        XCTAssertEqual(queue.last?.undoes, latest.commandID)
+        XCTAssertNil(HabitWidgetUndo.load(from: undoURL))
+    }
+
+    func testUnreadableQueueAndPendingUndoSurviveEveryMutation() throws {
+        let url = try temporaryFile()
+        let undoURL = url.deletingLastPathComponent().appendingPathComponent("undo.json")
+        let original = tap()
+        let pending = HabitWidgetUndo(tap: original)
+        pending.save(to: undoURL)
+        let bytes = Data(#"[{"kind":"futureCommand"}]"#.utf8)
+        try bytes.write(to: url)
+
+        XCTAssertFalse(HabitAmountActionQueue.append(tap(), at: url))
+        XCTAssertFalse(HabitAmountActionQueue.remove(ids: [original.commandID], at: url))
+        HabitAmountActionQueue.tap(tap(), queueURL: url, undoURL: undoURL)
+        HabitAmountActionQueue.undoLastTap(matching: original.commandID, queueURL: url, undoURL: undoURL)
+        XCTAssertEqual(try Data(contentsOf: url), bytes)
+        XCTAssertEqual(HabitWidgetUndo.load(from: undoURL), pending)
+    }
+
     func testTapForADeletedHabitIsDropped() async throws {
         let (queue, _) = try await drain([tap()]) { _ in .impossible }
         XCTAssertTrue(queue.isEmpty)

@@ -37,11 +37,18 @@ final class HabitAmountActionDrain {
         defer { isRunning = false }
         var appliedCount = 0
         var attempted: Set<UUID> = []
+        var waitingForRetry: Set<UUID> = []
         // Read again each time: a tap can arrive while an earlier one saves.
         while let command = read().first(where: { attempted.contains($0.commandID) == false }) {
             attempted.insert(command.commandID)
+            // Keep a failed tap and its inverse in order. Other taps can
+            // still save while the original change waits for another pass.
+            if let original = command.undoes, waitingForRetry.contains(original) { continue }
             var applied = defaults.stringArray(forKey: Self.appliedKey) ?? []
-            if command.isExpired == false, applied.contains(command.commandID.uuidString) == false {
+            // An expired, rejected or redundant tap has nothing to undo.
+            // Require the original save, including after a process restart.
+            let hasOriginal = command.undoes.map { applied.contains($0.uuidString) } ?? true
+            if hasOriginal, command.isExpired == false, applied.contains(command.commandID.uuidString) == false {
                 switch await apply(command) {
                 case .applied:
                     appliedCount += 1
@@ -50,6 +57,7 @@ final class HabitAmountActionDrain {
                 case .impossible:
                     break
                 case .retryLater:
+                    waitingForRetry.insert(command.commandID)
                     continue
                 }
             }

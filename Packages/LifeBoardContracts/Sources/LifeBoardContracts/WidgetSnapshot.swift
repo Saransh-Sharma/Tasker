@@ -1023,12 +1023,15 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
     public var kind: Kind
     /// The amount to add for `.step`; ignored otherwise.
     public var delta: Double
-    /// When the button was tapped. The tap counts for this day, whenever the
-    /// app gets to it.
+    /// When this command was issued. Used for expiry and snapshot freshness.
     public var createdAt: Date
     public var expiresAt: Date
     /// The tap this one takes back, when it is the widget's Undo.
     public var undoes: UUID?
+    /// An Undo after midnight still belongs to the original tap's day.
+    /// Ordinary taps and older queued commands omit this field.
+    var originalTapDate: Date?
+    public var logDate: Date { originalTapDate ?? createdAt }
 
     public init(
         commandID: UUID = UUID(),

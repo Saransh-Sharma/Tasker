@@ -40,7 +40,7 @@ public enum HabitAmountActionQueue {
         var queue: [HabitAmountActionCommand] = []
         var error: NSError?
         NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &error) {
-            queue = decode($0)
+            queue = decode($0) ?? []
         }
         return queue
     }
@@ -62,17 +62,51 @@ public enum HabitAmountActionQueue {
         var error: NSError?
         var didWrite = false
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forMerging, error: &error) { url in
-            var queue = decode(url)
+            guard var queue = decode(url) else { return }
             change(&queue)
-            guard let data = try? JSONEncoder().encode(queue) else { return }
-            didWrite = (try? data.write(to: url, options: .atomic)) != nil
+            didWrite = write(queue, to: url)
         }
         return error == nil && didWrite
     }
 
-    private static func decode(_ url: URL) -> [HabitAmountActionCommand] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([HabitAmountActionCommand].self, from: data)) ?? []
+    /// Serialize the offered Undo with the queue. A stale widget must not
+    /// reverse a newer tap or clear its offer between checking and saving.
+    static func enqueueWidgetAction(
+        queueURL: URL, undoURL: URL, command: (URL) -> HabitAmountActionCommand?
+    ) {
+        var error: NSError?
+        NSFileCoordinator().coordinate(
+            writingItemAt: queueURL, options: .forMerging,
+            writingItemAt: undoURL, options: .forMerging,
+            error: &error
+        ) { queueURL, undoURL in
+            guard let action = command(undoURL), var queue = decode(queueURL) else { return }
+            guard !queue.contains(where: { $0.commandID == action.commandID }) else { return }
+            queue.append(action)
+            guard write(queue, to: queueURL) else { return }
+            if action.undoes == nil {
+                HabitWidgetUndo(tap: action).save(to: undoURL)
+            } else {
+                HabitWidgetUndo.clear(at: undoURL)
+            }
+        }
+    }
+
+    /// Only a missing file means a new queue. Keep unreadable or newer
+    /// payloads intact for a later attempt by a reader that understands them.
+    private static func decode(_ url: URL) -> [HabitAmountActionCommand]? {
+        do {
+            return try JSONDecoder().decode([HabitAmountActionCommand].self, from: Data(contentsOf: url))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        } catch {
+            return nil
+        }
+    }
+
+    private static func write(_ queue: [HabitAmountActionCommand], to url: URL) -> Bool {
+        guard let data = try? JSONEncoder().encode(queue) else { return false }
+        return (try? data.write(to: url, options: .atomic)) != nil
     }
 }
 
@@ -80,7 +114,7 @@ public extension TaskListWidgetHabitSnapshot {
     /// Today's habits as they will read once waiting taps are applied, so a
     /// tap shows at once instead of inviting a second one.
     func applying(_ commands: [HabitAmountActionCommand], calendar: Calendar = .current) -> TaskListWidgetHabitSnapshot {
-        let today = commands.filter { $0.createdAt > updatedAt && calendar.isDate($0.createdAt, inSameDayAs: date) }
+        let today = commands.filter { $0.createdAt > updatedAt && calendar.isDate($0.logDate, inSameDayAs: date) }
         guard today.isEmpty == false else { return self }
         var next = self
         next.primaryHabit = primaryHabit?.applying(today)

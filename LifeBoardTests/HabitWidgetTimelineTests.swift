@@ -120,19 +120,81 @@ final class HabitWidgetTimelineTests: XCTestCase {
         XCTAssertNil(taps.takeReceipt())
     }
 
+    func testUndoOfARedundantCheckInKeepsTheExistingLog() async throws {
+        let (habit, fixture) = makeHabit()
+        let first = tap(.complete, habitID: habit.id, at: now)
+        let stale = tap(.complete, habitID: habit.id, at: now)
+        let taps = try makeTaps([first, stale, HabitWidgetUndo(tap: stale).inverse(at: now)])
+
+        let count = await taps.apply(with: fixture.logger)
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(fixture.occurrences.all.first?.state, .completed)
+        XCTAssertEqual(taps.logged.map(\.commandID), [first.commandID])
+    }
+
+    func testUndoAfterMidnightOnlyClearsTheOriginalDay() async throws {
+        let midnight = Calendar.current.startOfDay(for: now)
+        let before = midnight.addingTimeInterval(-60)
+        let after = midnight.addingTimeInterval(60)
+        let habit = HabitLoggingFixture.habit(createdAt: before.addingTimeInterval(-86_400))
+        let yesterday = HabitLoggingFixture.occurrence(of: habit, on: before, .pending)
+        let today = HabitLoggingFixture.occurrence(of: habit, on: midnight, .completed)
+        let fixture = HabitLoggingFixture(habits: [habit], occurrences: [yesterday, today])
+
+        let done = tap(.complete, habitID: habit.id, at: before)
+        let undo = HabitWidgetUndo(tap: done)
+        XCTAssertTrue(undo.isOffered(at: after))
+        let data = try JSONEncoder().encode(undo.inverse(at: after))
+        let command = try JSONDecoder().decode(HabitAmountActionCommand.self, from: data)
+        XCTAssertEqual(command.createdAt, after)
+        XCTAssertEqual(command.logDate, before)
+        XCTAssertEqual(command.undoes, done.commandID)
+
+        // A fresh snapshot can already include the tap but not its Undo.
+        let ring = TaskListWidgetHabitPrimary(habitID: habit.id, title: habit.title, todayState: .completedToday)
+        let old = TaskListWidgetHabitSnapshot(date: before, updatedAt: midnight, today: [ring])
+        let current = TaskListWidgetHabitSnapshot(date: after, updatedAt: midnight, today: [ring])
+        XCTAssertEqual(old.applying([command]).today?.first?.todayState, .due)
+        XCTAssertEqual(current.applying([command]).today?.first?.todayState, .completedToday)
+
+        let defaults = try makeDefaults()
+        let saved = try makeTaps([done], defaults: defaults)
+        let count = await saved.apply(with: fixture.logger)
+        XCTAssertEqual(count, 1)
+        let taps = try makeTaps([command], defaults: defaults)
+        let applied = await taps.apply(with: fixture.logger)
+        XCTAssertEqual(applied, 1)
+        let previous = try XCTUnwrap(fixture.occurrences.all.first { $0.id == yesterday.id })
+        XCTAssertEqual(previous.state, .pending)
+        XCTAssertEqual(fixture.occurrences.all.first { $0.id == today.id }?.state, .completed)
+    }
+
+    func testLegacyQueuedTapUsesItsCreationDate() throws {
+        let legacy = """
+        {"commandID":"FE80721E-D14D-4FDC-BA4C-303D872B0A59","habitID":"8C60256B-73FB-459F-A213-731F26DA4D39",
+         "kind":"complete","delta":0,"createdAt":100,"expiresAt":1000}
+        """
+        let command = try JSONDecoder().decode(HabitAmountActionCommand.self, from: Data(legacy.utf8))
+        XCTAssertEqual(command.logDate, Date(timeIntervalSinceReferenceDate: 100))
+    }
+
     private func makeHabit() -> (HabitDefinitionRecord, HabitLoggingFixture) {
         let habit = HabitLoggingFixture.habit(createdAt: now.addingTimeInterval(-86_400))
         let today = HabitLoggingFixture.occurrence(of: habit, on: now, .pending)
         return (habit, HabitLoggingFixture(habits: [habit], occurrences: [today]))
     }
 
-    private func makeTaps(_ commands: [HabitAmountActionCommand]) throws -> HabitWidgetTaps {
+    private func makeDefaults() throws -> UserDefaults {
         let suite = "HabitWidgetTimelineTests.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        return try XCTUnwrap(UserDefaults(suiteName: suite))
+    }
+
+    private func makeTaps(_ commands: [HabitAmountActionCommand], defaults: UserDefaults? = nil) throws -> HabitWidgetTaps {
         var queue = commands
         return HabitWidgetTaps(
             read: { queue }, remove: { ids in queue.removeAll { ids.contains($0.commandID) } },
-            defaults: try XCTUnwrap(UserDefaults(suiteName: suite))
+            defaults: try defaults ?? makeDefaults()
         )
     }
 
