@@ -96,6 +96,8 @@ extension TrackStore {
         let dose = MedicationEventValue(medicationID: medication.id, scheduledAt: now, status: status, resolvedAt: now)
         do {
             try await MedicationDoseLog(repository: repository).save(dose, replacing: nil)
+            FirstLightCommitment.recordDose(dose, previous: nil)
+            Haptic.commit.play()
             await load()
         } catch { errorMessage = TrackFoundationStore.readableFailure(error) }
     }
@@ -108,6 +110,7 @@ extension TrackStore {
         let updated = MedicationDoseSchedule.resolved(event, as: status)
         do {
             try await applyCorrection(previous: .medication(event), corrected: .medication(updated))
+            FirstLightCommitment.recordDose(updated, previous: event)
             Haptic.commit.play()
             doseReceipt = MedicationDoseReceipt(updated)
             await load()
@@ -158,5 +161,17 @@ extension TrackStore {
         for event in events where event.medicationID == archived.id {
             SystemMedicationReminderCenter().remove(identifier: MedicationDoseReminder.identifier(for: event.id))
         }
+    }
+}
+
+extension FirstLightCommitment {
+    static func countsAsDose(_ status: MedicationEventStatus, previous: MedicationEventStatus?) -> Bool {
+        status == .taken && previous != .taken
+    }
+
+    @MainActor
+    static func recordDose(_ updated: MedicationEventValue, previous: MedicationEventValue?) {
+        guard countsAsDose(updated.status, previous: previous?.status) else { return }
+        record(.dose)
     }
 }

@@ -104,7 +104,7 @@ private struct HabitBoardDayCard: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        AdaptiveStack(spacing: 8) {
             openButton
             if canLog {
                 HabitLogRing(model: model, size: .board, onOpen: onSelect, onLog: onLog)
@@ -118,8 +118,9 @@ private struct HabitBoardDayCard: View {
             HStack(spacing: 12) {
                 Image(systemName: row.iconSymbolName)
                     .font(.lifeboard(.body).weight(.semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 38, height: 38)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .accessibilityHidden(true)
+                    .frame(minWidth: 38, minHeight: 38)
                     .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -148,22 +149,26 @@ private struct HabitBoardDayCard: View {
         .buttonStyle(.plain)
         // Secondary actions live on the label, never on the ring: the ring's
         // hold is the commitment gesture and a menu would fight it.
-        .contextMenu {
-            if canLog {
-                HabitLogMenu(
-                    model: model, onOpen: onSelect, onLog: onLog, onEnterAmount: onEnterAmount,
-                    onLogSlip: onLogSlip, onUndoSlip: onUndoSlip
-                )
-            } else {
-                Button("Open habit", systemImage: "arrow.up.right.square", action: onSelect)
-            }
-        }
+        .contextMenu { secondaryActions }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.title)
         .accessibilityValue([mark.accessibilityText, reading, streak].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint("Opens habit")
+        .accessibilityActions { secondaryActions }
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("habitBoard.day.card.\(row.habitID.uuidString)")
+    }
+
+    @ViewBuilder
+    private var secondaryActions: some View {
+        if canLog {
+            HabitLogMenu(
+                model: model, onOpen: onSelect, onLog: onLog, onEnterAmount: onEnterAmount,
+                onLogSlip: onLogSlip, onUndoSlip: onUndoSlip
+            )
+        } else {
+            Button("Open habit", systemImage: "arrow.up.right.square", action: onSelect)
+        }
     }
 }
 

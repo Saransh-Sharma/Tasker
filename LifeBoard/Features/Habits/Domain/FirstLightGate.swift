@@ -1,8 +1,7 @@
 import Foundation
 import LifeBoardContracts
 
-/// Posted when the person completes something: a habit done (or a clean day
-/// kept) or a task. Never when they create or log. `FirstLightGate` decides
+/// Posted for a saved task, habit, routine or dose. `FirstLightGate` decides
 /// whether this one is the *first* today.
 extension Notification.Name {
     static let lifeboardDailyCommitment = Notification.Name("LifeBoardDailyCommitment")
@@ -18,7 +17,16 @@ enum FirstLightCommitment {
     static let sourceKey = "source"
 
     enum Source: String, CaseIterable {
-        case habit, task
+        case habit, task, routine, dose
+    }
+
+    /// Direct planning writes bypass CompleteTaskDefinitionUseCase.
+    /// Doses never carry an ID or name.
+    @MainActor
+    static func record(_ source: Source, taskID: UUID? = nil) {
+        var fields = [sourceKey: source.rawValue]
+        if source == .task { fields["taskID"] = taskID?.uuidString }
+        NotificationCenter.default.post(name: .lifeboardDailyCommitment, object: nil, userInfo: fields)
     }
 
     static func source(of notification: Notification) -> Source? {
@@ -32,13 +40,15 @@ enum FirstLightCommitment {
 /// recorded could still be lit. This one persists the day it last fired in the
 /// app-group defaults and hands out exactly one claim per calendar day.
 struct FirstLightGate: @unchecked Sendable {
+    /// A shell per window, one shared claim for all of them.
+    private static let lock = NSLock()
     static let storageKey = "lifeboard.firstLight.lastDay"
     static let resetArgument = "-LIFEBOARD_TEST_RESET_FIRST_LIGHT"
 
     let defaults: UserDefaults
     let calendar: Calendar
 
-    init(defaults: UserDefaults, calendar: Calendar = .current) {
+    init(defaults: UserDefaults, calendar: Calendar = .autoupdatingCurrent) {
         self.defaults = defaults
         self.calendar = calendar
     }
@@ -62,10 +72,12 @@ struct FirstLightGate: @unchecked Sendable {
     /// is returned, so two boundaries racing on the same day cannot both win.
     @discardableResult
     func claim(now: Date = Date()) -> Bool {
-        let key = Self.dayKey(for: now, calendar: calendar)
-        guard defaults.string(forKey: Self.storageKey) != key else { return false }
-        defaults.set(key, forKey: Self.storageKey)
-        return true
+        Self.lock.withLock {
+            let key = Self.dayKey(for: now, calendar: calendar)
+            guard defaults.string(forKey: Self.storageKey) != key else { return false }
+            defaults.set(key, forKey: Self.storageKey)
+            return true
+        }
     }
 
     /// Whether a claim would succeed, without taking it.

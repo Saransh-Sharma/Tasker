@@ -330,7 +330,6 @@ struct HabitBoardScreen: View {
     @State private var containerWidth: CGFloat = 0
     @State private var mode: HabitBoardMode = .week
     @State private var grouping: HabitBoardGrouping = .timeOfDay
-    @Namespace private var modeNamespace
     @Environment(\.dismiss) private var dismiss
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -407,7 +406,7 @@ struct HabitBoardScreen: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
         .modifier(HabitBoardStreaks(viewModel: viewModel))
-        .background(Color.lifeboard.bgCanvas)
+        .background { FeatureScenicCanvas(.routines) }
         .accessibilityIdentifier(HabitBoardAccessibilityID.view)
         .navigationTitle("Habits")
         .navigationBarTitleDisplayMode(.inline)
@@ -444,7 +443,7 @@ struct HabitBoardScreen: View {
                 groupMenu
             }
             VStack(alignment: .leading, spacing: spacing.s8) {
-                ScrollView(.horizontal, showsIndicators: false) { lensSelector }
+                lensSelector
                 groupMenu
             }
         }
@@ -452,7 +451,8 @@ struct HabitBoardScreen: View {
     }
 
     private var lensSelector: some View {
-        HabitBoardModeSelector(mode: $mode, namespace: modeNamespace, reduceMotion: reduceMotion)
+        LensPicker("View", selection: $mode, values: HabitBoardMode.allCases,
+                   identifierPrefix: "habitBoard.lens", title: \.title, identifier: \.rawValue)
     }
 
     @ViewBuilder
@@ -542,22 +542,27 @@ struct HabitBoardScreen: View {
         systemName: String,
         accessibilityIdentifier: String,
         accessibilityLabel: String,
+        enabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         Button {
-            withAnimation(MotionProfile.localState.animation(reduceMotion: reduceMotion)) {
-                action()
-            }
+            Haptic.pick.play()
+            withAnimation(MotionProfile.localState.animation(reduceMotion: reduceMotion)) { action() }
         } label: {
             Image(systemName: systemName)
-                .lifeboardFont(.meta)
-                .foregroundStyle(Color.lifeboard.textPrimary)
+                .lifeboardFont(.headline)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundStyle(Color.lifeboard(enabled ? .textPrimary : .textDisabled))
                 .frame(width: 44, height: 44)
-                .background(Color.lifeboard.surfacePrimary.opacity(0.98))
-                .clipShape(Circle())
-                .overlay(Circle().stroke(Color.lifeboard.strokeHairline.opacity(0.55), lineWidth: 1))
+                .background(Color.lifeboard(.surfacePrimary), in: Circle())
+                .overlay {
+                    Circle().strokeBorder(Color.lifeboard(.strokeStrong),
+                        style: StrokeStyle(lineWidth: 1, dash: enabled ? [] : [3, 3]))
+                }
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
         .accessibilityIdentifier(accessibilityIdentifier)
         .accessibilityLabel(accessibilityLabel)
     }
@@ -565,103 +570,56 @@ struct HabitBoardScreen: View {
 
 extension HabitBoardScreen {
     private var boardHeader: some View {
-        HStack(alignment: .center, spacing: spacing.s12) {
-            boardPagerButton(
-                systemName: "chevron.left",
-                accessibilityIdentifier: HabitBoardAccessibilityID.previousWindow,
-                accessibilityLabel: String(localized: "Previous \(viewModel.viewportColumnCount) days")
-            ) {
-                viewModel.moveWindow(byDays: -viewModel.viewportColumnCount)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
+        AdaptiveStack(spacing: spacing.s12) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(rangeTitle)
-                    .font(.lifeboard(.bodyStrong))
-                    .foregroundStyle(Color.lifeboard.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.88)
+                    .lifeboardFont(.bodyStrong)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier(HabitBoardAccessibilityID.rangeTitle)
-
                 Text("\(viewModel.viewportColumnCount) days")
-                    .font(.lifeboard(.caption1))
-                    .foregroundStyle(Color.lifeboard.textSecondary)
-                    .lineLimit(1)
+                    .lifeboardFont(.caption1)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
                     .accessibilityIdentifier(HabitBoardAccessibilityID.rangeSubtitle)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            boardPagerButton(
-                systemName: "chevron.right",
-                accessibilityIdentifier: HabitBoardAccessibilityID.nextWindow,
-                accessibilityLabel: String(localized: "Next \(viewModel.viewportColumnCount) days")
-            ) {
-                viewModel.moveWindow(byDays: viewModel.viewportColumnCount)
+            HStack(spacing: 8) {
+                boardPagerButton(
+                    systemName: "chevron.backward",
+                    accessibilityIdentifier: HabitBoardAccessibilityID.previousWindow,
+                    accessibilityLabel: String(localized: "Previous \(viewModel.viewportColumnCount) days")
+                ) { viewModel.moveWindow(byDays: -viewModel.viewportColumnCount) }
+                boardPagerButton(
+                    systemName: "chevron.forward",
+                    accessibilityIdentifier: HabitBoardAccessibilityID.nextWindow,
+                    accessibilityLabel: String(localized: "Next \(viewModel.viewportColumnCount) days"),
+                    enabled: viewModel.canMoveForward
+                ) { viewModel.moveWindow(byDays: viewModel.viewportColumnCount) }
             }
-            .disabled(viewModel.canMoveForward == false)
-            .opacity(viewModel.canMoveForward ? 1 : 0.4)
         }
         .padding(.horizontal, spacing.s16)
         .padding(.vertical, spacing.s12)
     }
 
     private var boardMatrix: some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HabitBoardPinnedColumnHeader(layoutMetrics: layoutMetrics)
-
+        let metrics = layoutMetrics
+        return LazyVStack(spacing: 0) {
+            HabitBoardDayHeaderRow(days: viewModel.aggregateDays, layoutMetrics: metrics)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(HabitBoardAccessibilityID.pinnedHeader)
+            ForEach(viewModel.boardRows) { row in
                 Divider()
-                    .overlay(Color.lifeboard.strokeHairline.opacity(0.12))
-
-                LazyVStack(spacing: 0) {
-                    ForEach(viewModel.boardRows) { row in
-                        HabitBoardPinnedRowView(
-                            row: row,
-                            layoutMetrics: layoutMetrics,
-                            onSelect: {
-                                if let libraryRow = viewModel.row(for: row.habitID) {
-                                    PerformanceTrace.event("HabitDetailTapReceived")
-                                    selectedHabitRow = libraryRow
-                                }
-                            }
-                        )
-
-                        Divider()
-                            .overlay(Color.lifeboard.strokeHairline.opacity(0.1))
-                    }
-                }
-            }
-            .background(Color.lifeboard.surfaceSecondary.opacity(0.16))
-            .frame(width: layoutMetrics.pinnedRailWidth, alignment: .leading)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HabitBoardDayHeaderRow(days: viewModel.aggregateDays, layoutMetrics: layoutMetrics)
-
-                    Divider()
-                        .overlay(Color.lifeboard.strokeHairline.opacity(0.12))
-
-                    LazyVStack(spacing: 0) {
-                        ForEach(viewModel.boardRows) { row in
-                            HabitBoardMatrixRowView(
-                                row: row,
-                                layoutMetrics: layoutMetrics,
-                                isSmallToday: viewModel.ringModel(for: row).isSmallToday
-                            )
-
-                            Divider()
-                                .overlay(Color.lifeboard.strokeHairline.opacity(0.1))
-                        }
-                    }
-                }
-                .frame(
-                    minWidth: max(layoutMetrics.gridViewportWidth, layoutMetrics.contentWidth(dayCount: viewModel.aggregateDays.count)),
-                    alignment: .leading
+                HabitWeekName(row: row) { selectHabit(row.habitID) }
+                HabitBoardMatrixRowView(
+                    row: row, layoutMetrics: metrics,
+                    isSmallToday: viewModel.ringModel(for: row).isSmallToday
                 )
+                .padding(.bottom, 8)
             }
-            .frame(width: layoutMetrics.gridViewportWidth, alignment: .leading)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
-        .padding(layoutMetrics.boardPadding)
+        .frame(width: metrics.gridViewportWidth)
+        .padding(metrics.boardPadding)
     }
 
     private var rangeTitle: String {
@@ -673,69 +631,41 @@ extension HabitBoardScreen {
     }
 }
 
-private struct HabitBoardPinnedRowView: View {
+/// The complete name is a single action. Day marks expose their own dates
+/// and values separately so VoiceOver can inspect the week in reading order.
+private struct HabitWeekName: View {
     let row: HabitBoardRowPresentation
-    let layoutMetrics: HabitBoardLayoutMetrics
     let onSelect: () -> Void
 
     var body: some View {
         Button(action: onSelect) {
-            HStack(alignment: .center, spacing: layoutMetrics.iconToTextSpacing) {
+            HStack(spacing: 12) {
                 Image(systemName: row.iconSymbolName)
-                    .lifeboardFont(.buttonSmall)
-                    .foregroundStyle(HabitEverydayPalette.familyPreview(row.colorFamily))
-                    .frame(width: layoutMetrics.iconSlotWidth, height: layoutMetrics.rowHeight, alignment: .center)
-
+                    .lifeboardFont(.headline)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .accessibilityHidden(true)
                 Text(row.title)
-                    .font(.lifeboard(.caption1).weight(.medium))
-                    .foregroundStyle(Color.lifeboard.textPrimary)
-                    // As many lines as the row is tall.
-                    .truncationMode(.tail)
+                    .lifeboardFont(.bodyStrong)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, maxHeight: layoutMetrics.rowHeight, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(HabitBoardAccessibilityID.pinnedTitle(row.habitID))
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .lifeboardFont(.support)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .accessibilityHidden(true)
             }
-            .frame(width: layoutMetrics.leadingRailWidth, alignment: .leading)
-            .frame(minHeight: layoutMetrics.rowHeight, alignment: .center)
-            .padding(.leading, 2)
-            .padding(.trailing, layoutMetrics.railTrailingPadding)
-            .overlay(alignment: .trailing) {
-                Rectangle()
-                    .fill(Color.lifeboard.strokeHairline.opacity(0.16))
-                    .frame(width: 1)
-            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .foregroundStyle(Color.lifeboard(.textPrimary))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Button(action: onSelect) {
-                Text(row.title)
-            }
-            .accessibilityIdentifier(HabitBoardAccessibilityID.row(row.habitID))
-            .accessibilityLabel(row.title)
-            .accessibilityHint("Opens habit")
-        }
-    }
-}
-
-private struct HabitBoardPinnedColumnHeader: View {
-    let layoutMetrics: HabitBoardLayoutMetrics
-
-    var body: some View {
-        ZStack {
-            Text("Habits")
-                .font(.lifeboard(.support).weight(.semibold))
-                .foregroundStyle(Color.lifeboard.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-        }
-        .frame(width: layoutMetrics.leadingRailWidth, height: layoutMetrics.headerHeight, alignment: .center)
-        .padding(.trailing, layoutMetrics.railTrailingPadding)
-        .overlay(alignment: .trailing) {
-            Rectangle()
-                .fill(Color.lifeboard.strokeHairline.opacity(0.16))
-                .frame(width: 1)
-        }
-        .accessibilityIdentifier(HabitBoardAccessibilityID.pinnedHeader)
+        .accessibilityIdentifier(HabitBoardAccessibilityID.row(row.habitID))
+        .accessibilityLabel(row.title)
+        .accessibilityHint("Opens habit")
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -745,12 +675,8 @@ private struct HabitBoardDayHeaderRow: View {
 
     var body: some View {
         HStack(spacing: layoutMetrics.cellGap) {
-            ForEach(Array(days.enumerated()), id: \.element.date) { index, day in
-                HabitBoardHeaderDayCell(
-                    day: day,
-                    showsMonthMarker: index == 0 || !Calendar.current.isDate(day.date, equalTo: days[index - 1].date, toGranularity: .month),
-                    layoutMetrics: layoutMetrics
-                )
+            ForEach(days, id: \.date) { day in
+                HabitBoardHeaderDayCell(day: day, layoutMetrics: layoutMetrics)
             }
         }
         .frame(height: layoutMetrics.headerHeight, alignment: .bottom)
@@ -759,7 +685,6 @@ private struct HabitBoardDayHeaderRow: View {
 
 private struct HabitBoardHeaderDayCell: View {
     let day: HabitBoardAggregateDay
-    let showsMonthMarker: Bool
     let layoutMetrics: HabitBoardLayoutMetrics
     @Environment(\.colorScheme) private var colorScheme
 
@@ -775,14 +700,11 @@ private struct HabitBoardHeaderDayCell: View {
     }
 
     var body: some View {
-        VStack(spacing: 3) {
-            monthMarker
-                .frame(maxWidth: .infinity, alignment: .center)
-
+        VStack(spacing: 4) {
             Text(day.date.formatted(.dateTime.day()))
                 .fontWeight(.semibold)
                 .monospacedDigit()
-                .lifeboardFont(.title3)
+                .lifeboardFont(.callout)
                 .lineLimit(1)
                 .foregroundStyle(day.isToday ? HabitEverydayPalette.todayStroke(colorScheme: colorScheme) : Color.lifeboard.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 28)
@@ -793,7 +715,6 @@ private struct HabitBoardHeaderDayCell: View {
                 .lifeboardFont(.caption1)
                 .foregroundStyle(day.isToday ? Color.lifeboard.textPrimary : Color.lifeboard.textSecondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
         }
         // A seventh of a phone is all a day has, so its text stops growing
         // where the column does. VoiceOver still reads the full date.
@@ -829,19 +750,6 @@ private struct HabitBoardHeaderDayCell: View {
             .fill(day.isToday ? Color.lifeboard.surfaceSecondary.opacity(0.42) : (Calendar.current.isDateInWeekend(day.date) ? Color.lifeboard.surfaceSecondary.opacity(0.3) : Color.clear))
     }
 
-    @ViewBuilder
-    private var monthMarker: some View {
-        if showsMonthMarker {
-            Text(day.date.formatted(.dateTime.month(.abbreviated)))
-                .fontWeight(.semibold)
-                .lifeboardFont(.caption1)
-                .foregroundStyle(Color.lifeboard.textSecondary)
-                .lineLimit(1)
-        } else {
-            Color.clear
-                .frame(height: 13)
-        }
-    }
 }
 
 struct HabitStatBadgeView: View {
@@ -968,60 +876,6 @@ private enum HabitBoardDateFormatter {
 
 // MARK: - Lens bar controls
 
-/// Segmented Day / Week / Graph selector with a matched-geometry selection pill.
-private struct HabitBoardModeSelector: View {
-    @Binding var mode: HabitBoardMode
-    let namespace: Namespace.ID
-    let reduceMotion: Bool
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(HabitBoardMode.allCases) { candidate in
-                let isSelected = candidate == mode
-                Button {
-                    guard candidate != mode else { return }
-                    HabitBoardHaptics.selection()
-                    mode = candidate
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: candidate.symbolName)
-                            .font(.lifeboard(.caption1).weight(.semibold))
-                        Text(candidate.title)
-                            .font(.lifeboard(.caption1).weight(.semibold))
-                    }
-                    // A lens name is one word and stays on one line.
-                    .lineLimit(1)
-                    .fixedSize()
-                    .foregroundStyle(isSelected ? Color.lifeboard.textPrimary : Color.lifeboard.textSecondary)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 44)
-                    .background {
-                        if isSelected {
-                            Capsule(style: .continuous)
-                                .fill(Color.lifeboard.surfacePrimary)
-                                .overlay(Capsule(style: .continuous).stroke(Color.lifeboard.strokeHairline.opacity(0.55), lineWidth: 1))
-                                .matchedGeometryEffect(id: "habitModePill", in: namespace)
-                        }
-                    }
-                    .contentShape(Capsule(style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(candidate.title)
-                .accessibilityValue(isSelected ? "Selected" : "")
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-                .accessibilityIdentifier("habitBoard.lens.\(candidate.rawValue)")
-            }
-        }
-        .padding(3)
-        .background(
-            Capsule(style: .continuous)
-                .fill(Color.lifeboard.surfaceSecondary.opacity(0.35))
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("View")
-    }
-}
-
 /// Group-by menu (regular-glass chrome) for the Day and Graph lenses.
 private struct HabitBoardGroupMenu: View {
     @Binding var grouping: HabitBoardGrouping
@@ -1034,14 +888,13 @@ private struct HabitBoardGroupMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
                     .font(.lifeboard(.caption1).weight(.semibold))
                 Text(grouping.title)
-                    .font(.lifeboard(.caption1).weight(.semibold))
-                    .lineLimit(1)
+                    .lifeboardFont(.bodyStrong)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize()
             .foregroundStyle(Color.lifeboard.textPrimary)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
@@ -1081,8 +934,10 @@ private struct HabitBoardScoreHeader: View {
                         style: StrokeStyle(lineWidth: 6, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
-                Text(score.percent.map { "\($0)%" } ?? "–")
-                    .font(.lifeboard(.caption1).weight(.bold))
+                Text(score.percent.map { "\($0)%" } ?? "—")
+                    .lifeboardFont(.caption2)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    .fontWeight(.bold)
                     .foregroundStyle(Color.lifeboard.textPrimary)
             }
             .frame(width: 52, height: 52)
@@ -1094,7 +949,7 @@ private struct HabitBoardScoreHeader: View {
                 Text(score.text)
                     .font(.lifeboard(.caption1))
                     .foregroundStyle(Color.lifeboard.textSecondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
@@ -1132,16 +987,5 @@ private struct HabitBoardInlineError: View {
         .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("habitBoard.inlineError")
-    }
-}
-
-// MARK: - Haptics
-
-private enum HabitBoardHaptics {
-    @MainActor
-    static func selection() {
-        #if os(iOS)
-        Haptic.pick.play()
-        #endif
     }
 }

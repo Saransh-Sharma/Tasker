@@ -5,12 +5,13 @@ import LifeBoardTokens
 /// a one-line caption that folds away, and tells the surface that was
 /// completed to run its `firstLight` sweep (`.lifeboardFirstLightFired`).
 ///
-/// Every boundary — a habit, a task, a composer capture — posts
+/// Every completion boundary posts
 /// `.lifeboardDailyCommitment` and this is the only place the gate is claimed,
 /// so the caption and the Calm, Reduce Motion and energy rules apply to all of
 /// them. The composer used to claim the gate itself and skipped both.
 struct FirstLightShellModifier: ViewModifier {
     @Environment(\.lifeBoardMotionContext) private var motion
+    @Environment(\.scenePhase) private var phase
     @State private var captionIsShowing = false
     @State private var captionTask: Task<Void, Never>?
 
@@ -21,12 +22,17 @@ struct FirstLightShellModifier: ViewModifier {
             .overlay(alignment: .bottom) {
                 if captionIsShowing {
                     caption
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(.opacity)
                 }
             }
-            .animation(MotionProfile.contentInsertion.animation(reduceMotion: motion.effectiveReduceMotion), value: captionIsShowing)
+            .animation(motion.allowsSpatialMotion ? MotionProfile.contentInsertion.animation(reduceMotion: false) : nil, value: captionIsShowing)
             .onReceive(NotificationCenter.default.publisher(for: .lifeboardDailyCommitment)) { notification in
+                guard phase == .active, FirstLightCommitment.source(of: notification) != nil else { return }
                 fire(forwarding: notification.userInfo)
+            }
+            .onDisappear {
+                captionTask?.cancel()
+                captionIsShowing = false
             }
     }
 

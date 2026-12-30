@@ -194,15 +194,21 @@ private struct RoutineRunnerControls: View {
     /// A button, not a `Menu` with a primary action: the menu kept the width it
     /// had on the step before, so "Skip" was cut once "+1 min" joined the row.
     private var skipButton: some View {
-        Button("Skip") { advance(nil, skip: true) }
-            .buttonStyle(.lifeBoardChip)
-            .frame(minHeight: 44)
-            .contextMenu {
-                Section("Add a reason") { skipReasons }
-            }
-            .accessibilityHint("Hold to add a reason")
-            .accessibilityActions { skipReasons }
-            .accessibilityIdentifier("track.routine.skip")
+        Button {
+            advance(nil, skip: true)
+        } label: {
+            Text("Skip")
+                .fixedSize(horizontal: true, vertical: true)
+                .frame(minWidth: 44)
+        }
+        .buttonStyle(.lifeBoardChip)
+        .frame(minHeight: 44)
+        .contextMenu {
+            Section("Add a reason") { skipReasons }
+        }
+        .accessibilityHint("Hold to add a reason")
+        .accessibilityActions { skipReasons }
+        .accessibilityIdentifier("track.routine.skip")
     }
 
     @ViewBuilder private var skipReasons: some View {

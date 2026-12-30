@@ -5,10 +5,6 @@ import SwiftUI
 struct HabitBoardLayoutMetrics: Equatable {
     private static let fixedVisibleColumns = 7
 
-    let leadingRailWidth: CGFloat
-    let railTrailingPadding: CGFloat
-    let iconSlotWidth: CGFloat
-    let iconToTextSpacing: CGFloat
     let dayColumnWidth: CGFloat
     let cellHeight: CGFloat
     let rowHeight: CGFloat
@@ -20,10 +16,6 @@ struct HabitBoardLayoutMetrics: Equatable {
     let historySpan: Int
     let showsFullWeekday: Bool
     let usesCompressedWeekday: Bool
-
-    var pinnedRailWidth: CGFloat {
-        leadingRailWidth + railTrailingPadding
-    }
 
     var gridViewportWidth: CGFloat {
         contentWidth(dayCount: visibleColumns)
@@ -37,89 +29,24 @@ struct HabitBoardLayoutMetrics: Equatable {
     /// `width` is the card's width: the scroll container less its margins,
     /// never a measurement of the card itself, which its own columns can widen.
     static func forContainerWidth(_ width: CGFloat, dynamicTypeSize: DynamicTypeSize) -> HabitBoardLayoutMetrics {
-        let expandedType = dynamicTypeSize >= .accessibility1
-        // Month, day number and weekday stacked, without clipping the month.
-        let headerHeight: CGFloat = expandedType ? 108 : 84
-
-        if width < 600 {
-            let railTrailingPadding: CGFloat = 8
-            let boardPadding: CGFloat = 8
-            let minimumColumn: CGFloat = 28
-            // Below 330 points (Display Zoom) the names give way, not the week.
-            let railRoom = width - boardPadding * 2 - railTrailingPadding - minimumColumn * CGFloat(fixedVisibleColumns)
-            let leadingRailWidth = min(110, max(64, railRoom))
-            return HabitBoardLayoutMetrics(
-                leadingRailWidth: leadingRailWidth,
-                railTrailingPadding: railTrailingPadding,
-                iconSlotWidth: 22,
-                iconToTextSpacing: 6,
-                dayColumnWidth: resolvedDayColumnWidth(
-                    containerWidth: width,
-                    leadingRailWidth: leadingRailWidth,
-                    railTrailingPadding: railTrailingPadding,
-                    boardPadding: boardPadding,
-                    minimum: minimumColumn,
-                    maximum: 52
-                ),
-                cellHeight: expandedType ? 60 : 56,
-                rowHeight: expandedType ? 60 : 56,
-                headerHeight: headerHeight,
-                boardPadding: boardPadding,
-                cellGap: 0,
-                cellCornerRadius: 2,
-                visibleColumns: fixedVisibleColumns,
-                historySpan: 28,
-                showsFullWeekday: false,
-                usesCompressedWeekday: true
-            )
-        }
-
-        let fullRegularWidth = width >= 900
-        let leadingRailWidth: CGFloat = expandedType ? 152 : 148
-        let railTrailingPadding: CGFloat = 12
-        let boardPadding: CGFloat = 18
+        let large = dynamicTypeSize.isAccessibilitySize
+        let padding: CGFloat = width >= 600 ? 16 : 8
+        // Names run above the seven days. Every row shares its header's
+        // exact grid, including in split view and with Display Zoom.
+        let dayWidth = max(1, floor((width - 2 * padding) / CGFloat(fixedVisibleColumns)))
         return HabitBoardLayoutMetrics(
-            leadingRailWidth: leadingRailWidth,
-            railTrailingPadding: railTrailingPadding,
-            iconSlotWidth: 22,
-            iconToTextSpacing: 10,
-            dayColumnWidth: resolvedDayColumnWidth(
-                containerWidth: width,
-                leadingRailWidth: leadingRailWidth,
-                railTrailingPadding: railTrailingPadding,
-                boardPadding: boardPadding,
-                minimum: expandedType ? 40 : 38,
-                // Seven days is the board's grammar at every width, but at
-                // 900+ points the cells may grow: capped at 52, a 1366-point
-                // board stopped at ~560 points and left the rest of the row
-                // empty.
-                maximum: fullRegularWidth ? 110 : (expandedType ? 56 : 52)
-            ),
-            cellHeight: expandedType ? 62 : 58,
-            rowHeight: expandedType ? 62 : 58,
-            headerHeight: headerHeight,
-            boardPadding: boardPadding,
+            dayColumnWidth: dayWidth,
+            cellHeight: large ? 48 : 40,
+            rowHeight: large ? 52 : 44,
+            headerHeight: large ? 84 : 72,
+            boardPadding: padding,
             cellGap: 0,
-            cellCornerRadius: 2,
+            cellCornerRadius: Radius.field,
             visibleColumns: fixedVisibleColumns,
-            historySpan: 42,
-            showsFullWeekday: fullRegularWidth,
-            usesCompressedWeekday: false
+            historySpan: width >= 600 ? 42 : 28,
+            showsFullWeekday: dayWidth >= 76,
+            usesCompressedWeekday: large || dayWidth < 56
         )
-    }
-
-    private static func resolvedDayColumnWidth(
-        containerWidth: CGFloat,
-        leadingRailWidth: CGFloat,
-        railTrailingPadding: CGFloat,
-        boardPadding: CGFloat,
-        minimum: CGFloat,
-        maximum: CGFloat
-    ) -> CGFloat {
-        let horizontalInsets = boardPadding * 2
-        let availableGridWidth = containerWidth - horizontalInsets - leadingRailWidth - railTrailingPadding
-        let projectedCellWidth = floor(availableGridWidth / CGFloat(fixedVisibleColumns))
-        return min(maximum, max(minimum, projectedCellWidth))
     }
 }
 

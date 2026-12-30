@@ -132,12 +132,7 @@ struct HabitPauseReceiptBar: View {
         if let receipt = model.receipt {
             ReceiptBar(
                 ActionReceiptPresentation(id: receipt.id, message: receipt.message),
-                undo: {
-                    Task {
-                        // The bar already played the undo haptic and closed.
-                        if await model.undo(receipt) == false { Haptic.fail.play() }
-                    }
-                },
+                performUndo: { await model.undo(receipt) },
                 destination: nil,
                 onDismiss: { model.receipt = nil }
             )

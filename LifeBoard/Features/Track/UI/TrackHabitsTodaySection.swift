@@ -99,6 +99,8 @@ private struct TrackHabitsTodayList: View {
             Button { router.navigate(.habitBoard, in: .track) } label: {
                 HStack(spacing: 4) {
                     Text(HomeHabitCopy.allHabits)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
                     Image(systemName: "chevron.right").accessibilityHidden(true)
                 }
                 .lifeboardFont(.buttonSmall)
@@ -124,14 +126,15 @@ private struct TrackHabitsTodayList: View {
     private var noHabits: some View {
         AdaptiveStack {
             Text("No habits yet")
-                .lifeboardFont(.headline)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             Spacer(minLength: 8)
             Button("New habit") {
                 Haptic.pick.play()
                 router.captureRouter.request(kind: .habit, source: .shell)
             }
-            .buttonStyle(.lifeBoardPrimaryCompact)
+            .buttonStyle(.lifeBoardChip)
             .frame(minHeight: 44)
             .accessibilityIdentifier("track.habits.new")
         }

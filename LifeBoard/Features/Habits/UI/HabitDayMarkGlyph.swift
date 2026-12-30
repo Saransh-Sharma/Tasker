@@ -23,9 +23,10 @@ struct HabitDayMarkGlyph: View {
         switch kind {
         case .done:
             Circle().fill(tint)
+                .overlay { Circle().strokeBorder(Color.lifeboard.textPrimary, lineWidth: thin) }
         case .small:
             ZStack {
-                Circle().strokeBorder(tint, lineWidth: thin * 1.5)
+                Circle().strokeBorder(Color.lifeboard.textPrimary, lineWidth: thin * 1.5)
                 Circle().fill(tint).scaleEffect(0.56)
             }
         case .covered:
@@ -57,12 +58,13 @@ struct HabitDayMarkGlyph: View {
 
 /// The marks and their words, wherever days are drawn.
 struct HabitDayMarkLegend: View {
+    @Environment(\.dynamicTypeSize) private var size
     let kinds: [HabitDayMarkKind]
     let tint: Color
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 104), spacing: 8, alignment: .leading)],
+            columns: [GridItem(size.isAccessibilitySize ? .flexible() : .adaptive(minimum: 104), spacing: 8, alignment: .leading)],
             alignment: .leading, spacing: 8
         ) {
             ForEach(kinds, id: \.self) { kind in
@@ -86,10 +88,11 @@ struct HabitDayLineShape: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Rectangle().fill(line.leading ? tint : .clear)
-            Rectangle().fill(line.trailing ? tint : .clear)
+            Rectangle().fill(tint).scaleEffect(x: line.leading ? 1 : 0, y: 1, anchor: .trailing)
+            Rectangle().fill(tint).scaleEffect(x: line.trailing ? 1 : 0, y: 1, anchor: .leading)
         }
         .frame(height: 2)
+        .lifeBoardMotion(.localState, value: line)
         .accessibilityHidden(true)
     }
 }

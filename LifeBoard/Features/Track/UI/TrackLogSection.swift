@@ -15,21 +15,18 @@ struct TrackLogSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader("Log")
-            LazyVGrid(columns: columns, spacing: 8) {
+            SectionHeader("Log").boundedToScrollPort(requiresWholeLine: true)
+            // Keep control identities while wrapping. Measure every title
+            // before sizing each row, including a wrapped amount or large font.
+            LogTileLayout(columns: Self.columnCount(for: dynamicTypeSize)) {
                 waterTile
                 moodTile
                 sleepTile
                 trackersTile
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .boundedToScrollPort()
         }
-    }
-
-    private var columns: [GridItem] {
-        Array(
-            repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
-            count: Self.columnCount(for: dynamicTypeSize)
-        )
     }
 
     /// Four across, two by two once a name no longer fits a quarter, and one
@@ -119,17 +116,18 @@ private struct TrackLogTile: View {
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: symbol)
-                .lifeboardFont(.headline)
+                .font(.headline)
                 .frame(minWidth: 32, minHeight: 32)
                 .accessibilityHidden(true)
             Text(title)
-                .lifeboardFont(.meta)
-                .fontWeight(.semibold)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
             if let detail {
                 Text(detail)
-                    .lifeboardFont(.caption2)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    .font(.footnote.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                     .multilineTextAlignment(.center)
             }
         }
@@ -140,6 +138,8 @@ private struct TrackLogTile: View {
         // Fills its cell, so the four stay one height beside "+250 mL".
         .frame(maxWidth: .infinity, minHeight: 80, maxHeight: .infinity)
         .background { surface }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text([title, detail].compactMap { $0 }.joined(separator: ", ")))
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 
@@ -158,9 +158,42 @@ private struct TrackLogTile: View {
             // change its content's appearance over a dark mountain.
             Color.clear.lifeBoardSystemGlass(.regular, in: shape, interactive: true)
                 .overlay {
-                    shape.fill(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.84))
+                    shape.fill(Color(SemanticColorTokens.foundationSurfaceSolid))
                         .allowsHitTesting(false)
                 }
+        }
+    }
+}
+
+/// Equal cells grow with the tallest label. Reflow moves the original
+/// buttons so focus survives changes in type size and split-view width.
+private struct LogTileLayout: Layout {
+    let columns: Int
+    private let gap: CGFloat = 8
+
+    private func metrics(_ width: CGFloat, _ views: Subviews) -> (count: Int, width: CGFloat, height: CGFloat) {
+        let count = min(columns, max(1, Int((width + gap) / 80)))
+        let cell = max(1, (width + gap) / CGFloat(count) - gap)
+        let proposal = ProposedViewSize(width: cell, height: nil)
+        let height = views.reduce(CGFloat(80)) { max($0, $1.sizeThatFits(proposal).height) }
+        return (count, cell, ceil(height))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 360
+        let m = metrics(width, subviews)
+        let rows = (subviews.count + m.count - 1) / m.count
+        return CGSize(width: width, height: CGFloat(rows) * (m.height + gap) - gap)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let m = metrics(bounds.width, subviews)
+        for (index, child) in subviews.enumerated() {
+            let origin = CGPoint(
+                x: bounds.minX + CGFloat(index % m.count) * (m.width + gap),
+                y: bounds.minY + CGFloat(index / m.count) * (m.height + gap)
+            )
+            child.place(at: origin, anchor: .topLeading, proposal: .init(width: m.width, height: m.height))
         }
     }
 }

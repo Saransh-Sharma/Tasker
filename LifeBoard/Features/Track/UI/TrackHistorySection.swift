@@ -94,7 +94,7 @@ struct TrackHistorySection: View {
     }
 
     private var failureRow: some View {
-        HStack(spacing: 12) {
+        AdaptiveStack(spacing: 12) {
             Label("Couldn’t load all history.", systemImage: "exclamationmark.triangle")
                 .lifeboardFont(.support)
                 .foregroundStyle(Color.lifeboard(.textSecondary))
@@ -215,6 +215,7 @@ private struct TrackTimelineRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(facts)
                     .lifeboardFont(.caption1)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
             Spacer(minLength: 0)

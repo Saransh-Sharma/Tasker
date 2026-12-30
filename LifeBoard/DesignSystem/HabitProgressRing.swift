@@ -158,6 +158,7 @@ struct HabitProgressRing: View {
     let step: Double
     let unit: String
     let isTimed: Bool
+    var habitID: UUID? = nil
     var size: Size = .board
     var tapBehavior: TapBehavior = .log
     /// A yes/no habit: no steps, and a done ring taps back to not done.
@@ -195,6 +196,7 @@ struct HabitProgressRing: View {
     @State private var holdEndedAt = Date.distantPast
     @State private var isScrubbing = false
     @State private var isCommitting = false
+    @State private var firstLight = false
     @State private var bloomTrigger = 0
     @State private var burstTrigger = 0
     @State private var completionProgress: Double = 0
@@ -234,6 +236,18 @@ struct HabitProgressRing: View {
             }
         }
         .onAppear { completionProgress = value >= target ? 1 : 0 }
+        .onReceive(NotificationCenter.default.publisher(for: .lifeboardFirstLightFired)) { notification in
+            guard isCommitting, let habitID,
+                  notification.userInfo?["habitID"] as? String == habitID.uuidString else { return }
+            firstLight = true
+        }
+        .onDisappear {
+            holdTask?.cancel()
+            holdTask = nil
+            holdStartedAt = nil
+            isScrubbing = false
+            liveValue = nil
+        }
         .onChange(of: value) { _, newValue in
             // The store caught up with what the ring showed; stop overriding it.
             if let liveValue, abs(liveValue - newValue) < 0.0001 { self.liveValue = nil }
@@ -343,7 +357,6 @@ struct HabitProgressRing: View {
         // keyboard away. A tap meant to dismiss must not log a step; holds and
         // scrubs are deliberate and still commit.
         guard tapIsKeyboardDismissal == false else { return }
-        bloomTrigger &+= 1
         switch tapBehavior {
         case .log:
             if let change = HabitRingGesture.result(.tap, on: reading).change { commit(change) }
@@ -444,20 +457,18 @@ struct HabitProgressRing: View {
         let willComplete = optimistic >= target
         // The small version makes the day count, so reaching it is a commitment.
         let reachesSmall = smallValue.map { before < $0 && optimistic >= $0 } ?? false
+        firstLight = false
         isCommitting = true
-        withAnimation(MotionProfile.localState.animation(reduceMotion: motion.effectiveReduceMotion)) {
-            liveValue = optimistic
-        }
-        if fromHold == false, HabitRingGeometry.detentsCrossed(from: before, to: optimistic, step: step, target: target) > 0 {
-            // Reaching the target speaks once, after the save.
-            if willComplete == false || wasComplete { Haptic.pick.play() }
-        }
         Task { @MainActor in
             let saved = await onChange(change)
             isCommitting = false
             guard saved else {
                 failed()
                 return
+            }
+            // A scrub can preview its amount. A tap waits for the store.
+            withAnimation(MotionProfile.localState.animation(reduceMotion: !spatialMotion)) {
+                liveValue = nil
             }
             if willComplete, wasComplete == false {
                 celebrate()
@@ -468,6 +479,9 @@ struct HabitProgressRing: View {
                 }
             } else if reachesSmall {
                 Haptic.commit.play()
+            } else if !fromHold, before != optimistic {
+                if spatialMotion { bloomTrigger &+= 1 }
+                Haptic.pick.play()
             }
         }
     }
@@ -475,15 +489,9 @@ struct HabitProgressRing: View {
     /// Ring closes, tick draws, burst behind — after the save, never before.
     private func celebrate() {
         Haptic.commit.play()
-        if spatialMotion { burstTrigger &+= 1 }
+        if spatialMotion && !firstLight { burstTrigger &+= 1 }
         withAnimation(InteractionMotion.completion(reduceMotion: spatialMotion == false)) {
             completionProgress = 1
-        }
-        if motion.comfortProfile == .playful, spatialMotion {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(120))
-                Haptic.settle.play()
-            }
         }
     }
 

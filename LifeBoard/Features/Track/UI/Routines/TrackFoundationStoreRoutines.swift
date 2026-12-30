@@ -182,7 +182,9 @@ extension TrackFoundationStore {
             case .running, .paused, .interrupted: transition.run
             case .completed, .partial, .abandoned, .skipped: nil
             }
-            if transition.run.status == .completed {
+            if transition.didApplyEvent, transition.run.status == .completed,
+               activeRoutineRun.status != .completed, transition.run.events.contains(where: { !$0.wasSkipped }) {
+                FirstLightCommitment.record(.routine)
                 Haptic.commit.play()
             }
             if let summary = Self.routineFinishSummary(transition.run) {

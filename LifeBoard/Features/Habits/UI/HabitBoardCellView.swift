@@ -91,7 +91,7 @@ struct HabitBoardLegend: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            AdaptiveStack(spacing: 8) {
                 Text("Streak")
                     .font(.lifeboard(.caption1).weight(.semibold))
                 Spacer(minLength: 8)
@@ -104,13 +104,14 @@ struct HabitBoardLegend: View {
                 }
                 Text("Short → long")
                     .font(.lifeboard(.caption2))
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Legend. Darker means a longer streak.")
             HabitDayMarkLegend(kinds: Self.kinds, tint: HabitEverydayPalette.familyPreview(.green))
         }
         .foregroundStyle(Color.lifeboard.textSecondary)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Legend. Darker means a longer streak.")
+        .accessibilityElement(children: .contain)
     }
 }

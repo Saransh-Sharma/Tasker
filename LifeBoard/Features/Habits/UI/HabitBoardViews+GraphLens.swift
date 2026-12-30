@@ -46,32 +46,27 @@ private struct HabitGraphCard: View {
     @Environment(\.lifeboardTokens) private var tokens
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
-    private var accent: Color { HabitEverydayPalette.familyPreview(row.colorFamily) }
 
     var body: some View {
         Button(action: onSelect) {
             VStack(alignment: .leading, spacing: spacing.s8) {
-                HStack(spacing: 8) {
-                    Image(systemName: row.iconSymbolName)
-                        .font(.lifeboard(.caption1).weight(.semibold))
-                        .foregroundStyle(accent)
-                    Text(row.title)
-                        .font(.lifeboard(.body).weight(.semibold))
+                AdaptiveStack(spacing: 8) {
+                    Label(row.title, systemImage: row.iconSymbolName)
+                        .lifeboardFont(.bodyStrong)
                         .foregroundStyle(Color.lifeboard.textPrimary)
-                        .lineLimit(1)
-                    Spacer(minLength: spacing.s8)
-                    HStack(spacing: 12) {
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    AdaptiveStack(spacing: 12) {
                         // A habit with no history has no record — not a zero.
                         // `DESIGN.md`: never render an absent value as zero.
                         HabitGraphStat(
                             caption: String(localized: "30 days"),
-                            value: row.cells.isEmpty ? "—" : "\(row.metrics.monthCount)",
-                            family: row.colorFamily
+                            value: row.cells.isEmpty ? "—" : "\(row.metrics.monthCount)"
                         )
                         HabitGraphStat(
                             caption: String(localized: "Best"),
-                            value: row.cells.isEmpty ? "—" : "\(row.bestStreak)",
-                            family: row.colorFamily
+                            value: row.cells.isEmpty ? "—" : "\(row.bestStreak)"
                         )
                     }
                 }
@@ -96,16 +91,15 @@ private struct HabitGraphCard: View {
 private struct HabitGraphStat: View {
     let caption: String
     let value: String
-    let family: HabitColorFamily
 
     var body: some View {
         VStack(spacing: 0) {
             Text(value)
                 .font(.lifeboard(.caption1).weight(.bold))
-                .foregroundStyle(HabitEverydayPalette.familyPreview(family))
+                .foregroundStyle(Color.lifeboard(.textPrimary))
             Text(caption)
                 .font(.lifeboard(.caption2))
-                .foregroundStyle(Color.lifeboard.textTertiary)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
         }
     }
 }

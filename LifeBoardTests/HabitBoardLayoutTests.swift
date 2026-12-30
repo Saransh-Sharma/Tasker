@@ -8,11 +8,21 @@ final class HabitBoardLayoutTests: XCTestCase {
         for width in [288, 343, 361, 398] as [CGFloat] {
             for size in [DynamicTypeSize.large, .accessibility1] {
                 let metrics = HabitBoardLayoutMetrics.forContainerWidth(width, dynamicTypeSize: size)
-                let used = metrics.pinnedRailWidth + metrics.gridViewportWidth + 2 * metrics.boardPadding
+                let used = metrics.gridViewportWidth + 2 * metrics.boardPadding
                 XCTAssertLessThanOrEqual(used, width, "\(width) points at \(size)")
                 XCTAssertGreaterThanOrEqual(metrics.dayColumnWidth, 28)
                 XCTAssertEqual(metrics.visibleColumns, 7)
             }
+        }
+    }
+
+    func testNamesLeaveAllSevenColumnsAvailableAtLargestText() {
+        for width: CGFloat in [288, 343, 398, 744, 1080] {
+            let board = HabitBoardLayoutMetrics.forContainerWidth(width, dynamicTypeSize: .accessibility5)
+            XCTAssertEqual(board.visibleColumns, 7)
+            XCTAssertGreaterThan(board.gridViewportWidth, width * 0.85)
+            XCTAssertLessThanOrEqual(board.gridViewportWidth + board.boardPadding * 2, width)
+            XCTAssertGreaterThanOrEqual(board.rowHeight, 44)
         }
     }
 

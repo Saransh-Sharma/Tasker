@@ -37,15 +37,8 @@ struct TrackerHistoryView: View {
                             historySummary
                                 .padding(.bottom, 24)
 
-                            HStack {
-                                Text("Entries")
-                                    .font(Typography.sectionTitle())
-                                Spacer()
-                                Text("Tap to correct")
-                                    .font(.caption)
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                            }
-                            .padding(.bottom, 8)
+                            SectionHeader("Entries")
+                                .padding(.bottom, 8)
 
                             ForEach(sortedEntries.prefix(30)) { entry in
                                 HStack(spacing: 12) {
@@ -68,6 +61,7 @@ struct TrackerHistoryView: View {
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityHint("Opens correction")
 
                                     Menu {
                                         Button("Correct entry", systemImage: "pencil") {
@@ -84,6 +78,7 @@ struct TrackerHistoryView: View {
                                     }
                                     .accessibilityLabel("Actions for entry from \(entry.timestamp.formatted())")
                                 }
+                                .privacySensitive(tracker.effectivePrivacyClass != .standard)
                                 .overlay(alignment: .bottom) {
                                     Rectangle()
                                         .fill(Color(SemanticColorTokens.foundationHairline))
@@ -99,7 +94,12 @@ struct TrackerHistoryView: View {
             }
             .navigationTitle(tracker.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
             .sheet(item: $correcting) { entry in
                 TrackerValueCaptureView(
                     tracker: tracker,
@@ -131,7 +131,7 @@ struct TrackerHistoryView: View {
 
     private var historySummary: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("^[\(entries.count) entry](inflect: true)")
                         .font(Typography.sectionTitle().weight(.bold))
@@ -148,7 +148,7 @@ struct TrackerHistoryView: View {
 
             if let magnitudes = recentMagnitudes, magnitudes.isEmpty == false {
                 if magnitudes.count == 1, let entry = sortedEntries.first {
-                    HStack(spacing: 12) {
+                    AdaptiveStack(spacing: 12) {
                         Circle()
                             .fill(Color(SemanticColorTokens.foundationSageInk))
                             .frame(width: 9, height: 9)
@@ -253,7 +253,7 @@ struct TrackerHistoryView: View {
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

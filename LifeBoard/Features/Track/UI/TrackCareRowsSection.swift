@@ -34,13 +34,13 @@ struct TrackCareRowsSection: View {
             OpenRowGroup(rows(at: now)) { row in
                 if canRepeatFast(row) {
                     // A tap repeats the last fast; a hold offers another target.
-                    TrackCareRow(row: row) { open(row) }
+                    TrackCareRow(row: row) { open(row) }.boundedToScrollPort()
                         .contextMenu {
                             Button("Other…", systemImage: "timer") { onOpen(row) }
                         }
                         .accessibilityAction(named: Text("Other target")) { onOpen(row) }
                 } else {
-                    TrackCareRow(row: row) { open(row) }
+                    TrackCareRow(row: row) { open(row) }.boundedToScrollPort()
                 }
             }
             if let fastingError {
@@ -94,11 +94,6 @@ private struct TrackCareRow: View {
     let row: TrackTodayRow
     let onOpen: () -> Void
 
-    private var isAction: Bool {
-        if case .action = row.value { return true }
-        return false
-    }
-
     var body: some View {
         OpenRow(
             title: row.title,
@@ -115,7 +110,7 @@ private struct TrackCareRow: View {
                 Text(row.value.text)
                     .lifeboardFont(.support)
                     .monospacedDigit()
-                    .foregroundStyle(Color(isAction ? SemanticColorTokens.foundationSunInk : SemanticColorTokens.inkSecondary))
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                     .fixedSize(horizontal: false, vertical: true)
                     .privacySensitive(row.module == .mood)
                 Image(systemName: "chevron.right")

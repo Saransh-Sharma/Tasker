@@ -117,23 +117,24 @@ struct TrackFoundationRootView: View {
             }
 
             ScrollView {
-                LazyVStack(spacing: 16) {
-                    // Apply the entrance once per section, above individual rows.
+                VStack(spacing: 16) {
+                    // Keep the lens mounted while the lazy sections reflow.
                     categoryRail
-                        .lifeBoardScrollEntrance(intensity: 0.55)
-                    if let minimizedRun = store.minimizedRoutineRun {
-                        TrackRoutineResumeBanner(run: minimizedRun) { store.reopenRoutine() }
+                    LazyVStack(spacing: 16) {
+                        if let minimizedRun = store.minimizedRoutineRun {
+                            TrackRoutineResumeBanner(run: minimizedRun) { store.reopenRoutine() }
+                        }
+                        categoryContent
+                            .environment(\.sectionTitlesOnScenery, true)
+                            // First load only (`isLoading` is false on refreshes):
+                            // placeholder shapes rather than empty-state copy that
+                            // flips to data a moment later.
+                            .redacted(reason: store.isLoading ? .placeholder : [])
+                            .allowsHitTesting(store.isLoading == false)
                     }
-                    categoryContent
-                        .environment(\.sectionTitlesOnScenery, true)
-                        // First load only (`isLoading` is false on refreshes):
-                        // placeholder shapes rather than empty-state copy that
-                        // flips to data a moment later.
-                        .redacted(reason: store.isLoading ? .placeholder : [])
-                        .allowsHitTesting(store.isLoading == false)
-                        .lifeBoardScrollEntrance()
                 }
                 .padding(.horizontal, 20)
+                .padding(.top, dynamicTypeSize.isAccessibilitySize ? 12 : 0)
                 .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 56 : 36)
             }
             .refreshable { await store.load() }

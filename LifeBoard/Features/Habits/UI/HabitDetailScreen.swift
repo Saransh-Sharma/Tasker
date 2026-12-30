@@ -160,7 +160,7 @@ struct HabitDetailScreen: View {
     @ViewBuilder
     private var autosaveFailureBanner: some View {
         if case .failed(let message) = viewModel.autosaveState {
-            HStack(alignment: .center, spacing: spacing.s12) {
+            AdaptiveStack(spacing: spacing.s12) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(DetailTonePalette.dangerText)
                     .accessibilityHidden(true)
@@ -175,7 +175,7 @@ struct HabitDetailScreen: View {
             }
             .padding(spacing.s12)
             .background(DetailTonePalette.dangerText.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier(HabitDetailAccessibilityID.autosaveFailure)
         }
     }
@@ -186,7 +186,7 @@ struct HabitDetailScreen: View {
 extension HabitDetailScreen {
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: spacing.s12) {
-            HStack(alignment: .top, spacing: spacing.s12) {
+            AdaptiveStack(alignment: .top, spacing: spacing.s12) {
                 heroRing
                 VStack(alignment: .leading, spacing: spacing.s4) {
                     titleField
@@ -201,7 +201,7 @@ extension HabitDetailScreen {
                     }
                     statePill
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             HabitStreakButton(row: viewModel.row, history: viewModel.historyMarks) { viewModel.streakReading = $0 }
@@ -244,10 +244,11 @@ extension HabitDetailScreen {
     @ViewBuilder
     private var titleField: some View {
         TextField("Habit title", text: $viewModel.draft.title, prompt: Text("Habit title").foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
-            .font(.lifeboard(.title2))
+            .lifeboardFont(.title2)
             .bold()
             .foregroundStyle(Color.lifeboard.textPrimary)
-            .lineLimit(3)
+            .lineLimit(nil)
+            .frame(minHeight: 44, alignment: .leading)
             .returnKeyEndsEditing(text: $viewModel.draft.title)
             .textFieldStyle(.plain)
             .accessibilityLabel("Habit title")

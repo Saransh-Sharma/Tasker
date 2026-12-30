@@ -374,6 +374,8 @@ final class TrackFoundationStore {
         let updated = MedicationDoseSchedule.resolved(event, as: status)
         do {
             try await applyCorrection(previous: .medication(event), corrected: .medication(updated))
+            FirstLightCommitment.recordDose(updated, previous: event)
+            Haptic.commit.play()
             await load()
             guard let until = MedicationDoseSchedule.snoozedUntil(updated) else { return }
             Task { [weak self] in

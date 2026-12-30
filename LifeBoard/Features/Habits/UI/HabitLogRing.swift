@@ -68,20 +68,20 @@ struct HabitLogRing: View {
             // slip is recorded from the menu.
             HabitProgressRing(
                 title: model.title, value: model.slippedToday ? 0 : 1, target: 1, step: 1, unit: "", isTimed: false,
-                size: size, tapBehavior: .perform(onOpen ?? {}), isCheckIn: true, showsCount: false,
+                habitID: model.habitID, size: size, tapBehavior: .perform(onOpen ?? {}), isCheckIn: true, showsCount: false,
                 tint: tint, centerSymbol: symbol, holdEnabled: false, showsCompletionDisc: false, onOpen: onOpen,
                 onChange: { _ in true }
             )
         } else if let target = model.target, let reading = model.reading {
             HabitProgressRing(
                 title: model.title, value: reading.value, target: reading.target, step: HabitAmountRule.step(for: target),
-                unit: reading.unit, isTimed: reading.isTimed, size: size, smallValue: model.smallAmount,
+                unit: reading.unit, isTimed: reading.isTimed, habitID: model.habitID, size: size, smallValue: model.smallAmount,
                 tint: tint, completedMarkTint: markTint, onOpen: onOpen, onChange: onLog
             )
         } else {
             HabitProgressRing(
                 title: model.title, value: model.isDone ? 1 : 0, target: 1, step: 1, unit: "", isTimed: false,
-                size: size, isCheckIn: true, showsCount: false,
+                habitID: model.habitID, size: size, isCheckIn: true, showsCount: false,
                 tint: tint, completedMarkTint: markTint, centerSymbol: symbol, onOpen: onOpen, onChange: onLog
             )
         }
@@ -171,12 +171,7 @@ struct HabitLogReceiptBar: View {
     var body: some View {
         ReceiptBar(
             ActionReceiptPresentation(id: receipt.id, message: receipt.message),
-            undo: {
-                Task {
-                    // The bar already played the undo haptic and closed.
-                    if await undo(receipt) == false { Haptic.fail.play() }
-                }
-            },
+            performUndo: { await undo(receipt) },
             destination: nil,
             onDismiss: onDismiss
         )
