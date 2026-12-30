@@ -268,8 +268,9 @@ extension PlanDayTimeCanvas {
                         .fill(Color(SemanticColorTokens.foundationApricotInk))
                         .frame(width: max(0, width - rulerWidth - 7), height: 1.5)
                 }
-                .frame(height: rulerRowHeight)
-                .offset(y: y - rulerRowHeight / 2)
+                .frame(height: max(44, rulerRowHeight))
+                .contentShape(Rectangle())
+                .offset(y: y - max(44, rulerRowHeight) / 2)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Now, \(context.date.formatted(date: .omitted, time: .shortened))")

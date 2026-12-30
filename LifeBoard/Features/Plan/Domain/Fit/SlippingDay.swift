@@ -19,9 +19,11 @@ enum SlippingDay {
         /// Rounded up to five minutes, so it does not change every minute.
         let finishTime: Date
 
+        var missingEstimateCount = 0
+        var hasWorkingHours = true
         var over: TimeInterval { max(0, work - timeLeft) }
-        /// Under a minute reads as nothing.
-        var fits: Bool { over < 60 }
+        /// A lower bound cannot confirm the work fits.
+        var fits: Bool { hasWorkingHours && missingEstimateCount == 0 && over < 60 }
     }
 
     /// Less than 30 minutes over is noise in anyone's estimates.

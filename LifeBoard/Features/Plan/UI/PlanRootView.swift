@@ -3,6 +3,7 @@ import SwiftUI
 import UIKit
 
 struct PlanRootView: View {
+    @State private var observedCalendars = WorkspacePreferencesStore.shared.load().selectedCalendarIDs
     private let onOpenFocus: (UUID) -> Void
     private let onAskEva: () -> Void
     private let onOpenWeeklyPlanner: () -> Void
@@ -416,6 +417,13 @@ extension PlanRootView {
                     lens = .day
                 }
                 await consumeDayHandoff()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                let selected = WorkspacePreferencesStore.shared.load().selectedCalendarIDs
+                guard selected != observedCalendars else { return }
+                observedCalendars = selected
+                store.calendarChoiceChanged()
+                if rootActivity.performsContinuousWork { Task { await store.load() } }
             }
             .onReceive(NotificationCenter.default.publisher(for: PlanDayHandoff.didRequest)) { _ in
                 Task { await consumeDayHandoff() }

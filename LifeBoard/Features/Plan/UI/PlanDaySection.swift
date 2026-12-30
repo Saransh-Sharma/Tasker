@@ -67,11 +67,20 @@ struct PlanDaySection: View {
         // children live behind a struct at all.
         VStack(spacing: 12) {
             if store.isLoading && store.daySnapshot == nil {
-                StatusSurface(
-                    state: .loading,
-                    title: String(localized: "Loading…"),
-                    message: ""
-                )
+                if store.loadingTasks.isEmpty {
+                    StatusSurface(state: .loading, title: String(localized: "Loading…"), message: "")
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(store.loadingTasks.prefix(5)) { task in
+                            Text(task.title).lifeboardFont(.body).frame(minHeight: 44)
+                        }
+                        ProgressView().accessibilityLabel("Loading plan")
+                    }
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
+                }
             } else if let errorMessage = store.errorMessage, store.daySnapshot == nil {
                 StatusSurface(
                     state: .recoverableError,
@@ -83,6 +92,7 @@ struct PlanDaySection: View {
             } else if let snapshot = store.sizedDaySnapshot {
                 if effectiveDayPresentation == .canvas {
                     decisionLine(snapshot)
+                        .zIndex(1)
                         // The line folds away (or changes) as its decision is made,
                         // instead of vanishing between two frames: a rescue decided,
                         // a preview staged or applied, a repair answered.
@@ -156,6 +166,8 @@ struct PlanDaySection: View {
                                 changeDay: { delta in Task { await store.moveSelection(by: delta) } },
                                 pastFocus: store.pastFocus.blocks(on: snapshot.day)
                             )
+                            .contentShape(Rectangle())
+                            .clipped()
                             if sidePane == nil, PlanDrawerGeometry.isVisible(anytimeCount: anytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
                                 Color.clear.frame(height: PlanDrawerGeometry.lipHeight + 8)
                             }
@@ -390,19 +402,11 @@ extension PlanDaySection {
         case .rescue(let count):
             rescueLine(count)
         case .calendarPrompt:
-            PlanDecisionLine(
-                title: String(localized: "Show your calendar"),
-                systemImage: "calendar.badge.plus",
-                actionTitle: "Allow",
-                action: {
-                    Task {
-                        PermissionPromptState.recordRequested(.calendar)
-                        await store.requestCalendarAccess()
-                    }
-                }
-            ) { EmptyView() }
+            FeatureHintRow(location: .plan)
         case .none:
-            EmptyView()
+            if store.canSuggestFocus, isToday(snapshot.day), !snapshot.plannedTasks.isEmpty {
+                FeatureHintRow(location: .focus)
+            }
         }
     }
 
@@ -708,11 +712,7 @@ struct PlanReceiptRow: View {
         if let receipt = store.receipt {
             ReceiptBar(
                 ActionReceiptPresentation(id: receipt.id, message: receipt.message, detail: receipt.detail),
-                undo: {
-                    Task {
-                        if await store.undo(receipt) == false { Haptic.fail.play() }
-                    }
-                },
+                performUndo: { await store.undo(receipt) },
                 destination: nil,
                 onDismiss: { store.clearReceipt() }
             )

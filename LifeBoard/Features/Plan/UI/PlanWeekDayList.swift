@@ -191,6 +191,8 @@ struct PlanWeekTaskRow: View {
         .hoverEffect(.highlight)
         .focusable()
         .focused($focusedWeekTaskID, equals: task.id)
+        .accessibilityAction(named: "1 day earlier") { shift(by: -1) }
+        .accessibilityAction(named: "1 day later") { shift(by: 1) }
         .onKeyPress(.leftArrow) {
             shift(by: -1)
             return .handled
@@ -217,7 +219,7 @@ struct PlanWeekTaskRow: View {
     }
 
     private func move(to day: PlanningDay) {
-        Task { await store.move(task, to: day) }
+        Task { await store.move(task, to: day, asShift: true) }
     }
 
     private func shift(by offset: Int) {

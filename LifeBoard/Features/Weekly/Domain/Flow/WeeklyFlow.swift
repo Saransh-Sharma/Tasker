@@ -75,6 +75,7 @@ struct WeeklyFlow: Equatable, Sendable {
         case next
         case back
         case allToNextWeek
+        case bulk(WeeklyReviewTaskDisposition, excluding: Set<UUID>)
         case choose(UUID, WeeklyReviewTaskDisposition)
         case commit
         case saved(moved: Int)
@@ -86,6 +87,7 @@ struct WeeklyFlow: Equatable, Sendable {
     private(set) var step: WeeklyFlowStep = .lookBack
     let unfinished: [UUID]
     private(set) var decisions: [UUID: WeeklyReviewTaskDisposition] = [:]
+    private(set) var exceptions = Set<UUID>()
     /// Typed once, here. The saved review and the planned week both hold it.
     var focus = ""
     private(set) var moved = 0
@@ -94,11 +96,13 @@ struct WeeklyFlow: Equatable, Sendable {
     init(
         unfinished: [UUID],
         decisions: [UUID: WeeklyReviewTaskDisposition] = [:],
+        exceptions: Set<UUID> = [],
         focus: String = ""
     ) {
         self.unfinished = unfinished
         let known = Set(unfinished)
-        self.decisions = decisions.filter { known.contains($0.key) }
+        self.exceptions = exceptions.intersection(known)
+        self.decisions = decisions.filter { known.contains($0.key) && !exceptions.contains($0.key) }
         self.focus = focus
     }
 
@@ -109,8 +113,12 @@ struct WeeklyFlow: Equatable, Sendable {
         case (.lookBack, .next): step = .sort
         case (.sort, .back): step = .lookBack
         case (.sort, .allToNextWeek):
-            for id in unfinished { decisions[id] = .carry }
+            handle(.bulk(.carry, excluding: []))
+        case (.sort, .bulk(let disposition, let excluded)):
+            exceptions = excluded.intersection(unfinished)
+            for id in unfinished { decisions[id] = exceptions.contains(id) ? nil : disposition }
         case (.sort, .choose(let id, let disposition)) where unfinished.contains(id):
+            exceptions.remove(id)
             decisions[id] = disposition
         case (.sort, .commit): step = .commit
         case (.commit, .saved(let count)):
@@ -139,7 +147,9 @@ struct WeeklyFlow: Equatable, Sendable {
     }
 
     var reviewReceipt: String {
-        moved == 0 ? String(localized: "Week reviewed") : String(localized: "Week reviewed · \(moved) moved")
+        if exceptions.count == 1 { return String(localized: "\(moved) moved · 1 needs a choice") }
+        if exceptions.count > 1 { return String(localized: "\(moved) moved · \(exceptions.count) need a choice") }
+        return moved == 0 ? String(localized: "Week reviewed") : String(localized: "Week reviewed · \(moved) moved")
     }
 
     var planReceipt: String { Self.planReceipt(placed: placed) }
@@ -176,7 +186,11 @@ enum WeeklySortMoves {
             }
             guard made.isEmpty == false else { continue }
             ids.append(task.id)
-            mutations += made
+            // Bulk preview leaves third moves untouched. A decision here for
+            // one of those tasks is the person's individual choice.
+            mutations += ThirdMove.asks(moveCount: task.state.moveCount)
+                ? ThirdMove.startingOver(made, for: task, now: rule.now)
+                : made
         }
         return Change(taskIDs: ids, mutations: mutations)
     }

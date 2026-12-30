@@ -46,7 +46,6 @@ struct FitTaskRow: View {
         Menu {
             ForEach(FitCopy.estimateChoices, id: \.self) { duration in
                 Button(LifeBoardDuration.text(seconds: duration)) {
-                    Haptic.pick.play()
                     onSetEstimate(duration)
                 }
             }

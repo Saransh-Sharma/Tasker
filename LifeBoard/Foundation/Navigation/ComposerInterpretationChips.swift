@@ -62,6 +62,7 @@ struct ComposerInterpretationChips: View {
     @Binding var picker: ComposerPickerFocus
     let onClear: (ComposerChipItem) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.lifeBoardMotionContext) private var motion
     /// The words behind each changed chip; a chip’s `id` is new every time.
     @State private var changedWords: Set<[String]> = []
 
@@ -71,8 +72,12 @@ struct ComposerInterpretationChips: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(OptionFlow(spacing: 8))
         layout {
-            ForEach(items) { chip(for: $0) }
+            ForEach(items) { item in
+                chip(for: item)
+                    .transition(factTransition)
+            }
         }
+        .lifeBoardMotion(.localState, value: items.map(\.id))
         .lifeBoardMotion(.localState, value: changedWords)
         // Typing takes the chips away for a moment; the picker goes with them.
         .onDisappear { picker = ComposerPickerFocus() }
@@ -83,6 +88,11 @@ struct ComposerInterpretationChips: View {
             guard Task.isCancelled == false else { return }
             changedWords = []
         }
+    }
+
+    private var factTransition: AnyTransition {
+        guard motion.allowsSpatialMotion, motion.comfortProfile != .calm else { return .identity }
+        return .asymmetric(insertion: .offset(y: 4).combined(with: .opacity), removal: .opacity)
     }
 
     @ViewBuilder

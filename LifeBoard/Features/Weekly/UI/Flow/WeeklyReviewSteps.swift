@@ -1,4 +1,5 @@
 import LifeBoardDomain
+import LifeBoardUI
 import SwiftUI
 
 /// Step 1: what the week holds, each line opening its records in place.
@@ -18,6 +19,11 @@ struct WeeklyLookBackStep: View {
         WeeklyFlowField(title: String(localized: "What went well"), text: $store.wins, identifier: "weekly.flow.wins")
         WeeklyFlowField(title: String(localized: "What got in the way"), text: $store.blockers, identifier: "weekly.flow.blockers")
         WeeklyMoreSection(store: store, onOpenTask: onOpenTask)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    BriefingButton(kind: .week)
+                }
+            }
     }
 
     private var goals: some View {
@@ -182,6 +188,7 @@ struct WeeklySortStep: View {
         ForEach(store.tasks) { task in
             WeeklySortRow(
                 task: task,
+                notice: store.notice(for: task.id),
                 decision: Binding(
                     get: { store.decision(for: task.id) },
                     set: { value in if let value { store.choose(value, for: task.id) } }
@@ -194,25 +201,32 @@ struct WeeklySortStep: View {
     }
 
     private var heading: some View {
-        HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(headingText)
                 .lifeboardFont(.headline)
                 .foregroundStyle(Color.lifeboard(.textPrimary))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             if store.tasks.isEmpty == false {
-                Button {
-                    Haptic.pick.play()
-                    store.allToNextWeek()
-                } label: {
-                    Text("All next week")
+                AdaptiveStack(spacing: 8, stackedSpacing: 4) {
+                    bulk("All next week", .carry, id: "allToNextWeek")
+                    bulk("All to Later", .later, id: "allToLater")
+                    bulk("All to Someday", .drop, id: "allToSomeday")
                 }
-                .buttonStyle(.lifeBoardChip)
-                .frame(minHeight: 44)
                 .disabled(store.flow.step == .commit)
-                .accessibilityIdentifier("weekly.flow.allToNextWeek")
             }
         }
+    }
+
+    private func bulk(_ title: LocalizedStringKey, _ decision: WeeklyReviewTaskDisposition, id: String) -> some View {
+        Button {
+            Haptic.pick.play()
+            store.all(decision)
+        } label: {
+            Text(title).frame(minHeight: 44)
+        }
+        .buttonStyle(.lifeBoardChip)
+        .accessibilityIdentifier("weekly.flow.\(id)")
     }
 
     private var headingText: String {
@@ -222,6 +236,7 @@ struct WeeklySortStep: View {
 
 private struct WeeklySortRow: View {
     let task: PlanningTaskSummary
+    let notice: String?
     @Binding var decision: WeeklyReviewTaskDisposition?
     let onOpen: () -> Void
 
@@ -232,6 +247,12 @@ private struct WeeklySortRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the task")
+            if let notice {
+                Text(notice)
+                    .lifeboardFont(.support)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .accessibilityIdentifier("weekly.sort.notice.\(task.id.uuidString)")
+            }
             OptionRail(
                 task.title,
                 selection: $decision,

@@ -40,6 +40,7 @@ struct LifeThreadComposerHost: View {
     /// Settings, where it can be turned back on, instead of a dead-end OK.
     @State private var dictationDeniedMessage: String?
     @State var valuePicker = ComposerPickerFocus()
+    @State var factSelection: TextSelection?
     @State var batchReview: CaptureBatchReview?
     /// A list the person chose not to split. Sending it again sends it whole.
     @State var unsplitText: String?
@@ -312,7 +313,7 @@ extension LifeThreadComposerHost {
                 .accessibilityLabel(composer.state == .tools ? "Close tools" : "Open tools")
                 .accessibilityIdentifier("lifeThread.composer.toolsToggle")
 
-                TextField(text: $composer.draftText, axis: .vertical) {
+                TextField(text: $composer.draftText, selection: $factSelection, axis: .vertical) {
                     Text(visibleComposerHint)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }

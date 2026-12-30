@@ -30,6 +30,8 @@ final class WeeklyFlowStore {
     private(set) var flow = WeeklyFlow(unfinished: [])
     private(set) var lines: [WeeklyReflectionLine] = []
     private(set) var tasks: [PlanningTaskSummary] = []
+    private var initialMoves: [UUID: MovableTask] = [:]
+    private var confirmedRemovals = Set<UUID>()
     private(set) var goals: [WeeklyGoal] = []
     private(set) var saved: WeeklyReviewSaved?
     /// Set when the last save did not take; the decisions are all still there.
@@ -65,6 +67,8 @@ final class WeeklyFlowStore {
         do {
             let facts = try await repository.facts(for: weeks)
             tasks = facts.unfinished
+            initialMoves = facts.openMoves
+            confirmedRemovals = []
             goals = facts.goals
             lines = WeeklyReflectionLines.lines(for: facts.records)
             wins = facts.draft?.wins ?? ""
@@ -82,6 +86,7 @@ final class WeeklyFlowStore {
             flow = WeeklyFlow(
                 unfinished: facts.unfinished.map(\.id),
                 decisions: facts.draft?.taskDecisions ?? [:],
+                exceptions: exceptionsForDraft(facts.draft),
                 focus: WeeklyFocusNote.focus(in: facts.draft?.nextWeekPrepNotes) ?? facts.focus ?? ""
             )
             phase = .ready
@@ -93,12 +98,50 @@ final class WeeklyFlowStore {
 
     func next() { flow.handle(.next) }
     func back() { flow.handle(.back) }
-    func allToNextWeek() { flow.handle(.allToNextWeek) }
+    func allToNextWeek() { all(.carry) }
+
+    /// An arrived deadline would be cleared when the task leaves the day.
+    /// Show those tasks and third moves individually before saving anything.
+    func all(_ disposition: WeeklyReviewTaskDisposition, now: Date = Date()) {
+        guard flow.step == .sort else { return }
+        confirmedRemovals = []
+        let exceptions = initialMoves.values.filter { task in
+            ThirdMove.asks(moveCount: task.state.moveCount)
+                || clearsDeadline(task.id, disposition, now: now)
+        }
+        flow.handle(.bulk(disposition, excluding: Set(exceptions.map(\.id))))
+    }
+
+    func notice(for id: UUID) -> String? {
+        if flow.exceptions.contains(id) {
+            if let count = initialMoves[id]?.state.moveCount, ThirdMove.asks(moveCount: count) {
+                return String(localized: "Moved \(count) times · Needs a choice")
+            }
+            return String(localized: "Deadline · Needs a choice")
+        }
+        guard let decision = decision(for: id), clearsDeadline(id, decision) else { return nil }
+        return String(localized: "Deadline clears")
+    }
+
+    private func clearsDeadline(_ id: UUID, _ choice: WeeklyReviewTaskDisposition, now: Date = Date()) -> Bool {
+        choice != .carry && TaskMoveRule(now: now, calendar: .current).hasArrived(initialMoves[id]?.state.dueDate)
+    }
+
+    private func exceptionsForDraft(_ draft: WeeklyReviewDraft?) -> Set<UUID> {
+        let choices = draft?.taskDecisions ?? [:]
+        return Set(initialMoves.values.filter { task in
+            ThirdMove.asks(moveCount: task.state.moveCount)
+                || choices[task.id].map { clearsDeadline(task.id, $0) } == true
+        }.map(\.id))
+    }
 
     func decision(for id: UUID) -> WeeklyReviewTaskDisposition? { flow.decisions[id] }
 
     func choose(_ disposition: WeeklyReviewTaskDisposition, for id: UUID) {
+        guard flow.step == .sort else { return }
         flow.handle(.choose(id, disposition))
+        if clearsDeadline(id, disposition) { confirmedRemovals.insert(id) }
+        else { confirmedRemovals.remove(id) }
     }
 
     func setStatus(_ status: WeeklyOutcomeStatus, for id: UUID) {
@@ -111,6 +154,13 @@ final class WeeklyFlowStore {
     @discardableResult
     func commit(now: Date = Date()) async -> Bool {
         guard flow.step == .sort else { return false }
+        // Crossing midnight can turn a retained deadline into a removal.
+        guard !flow.decisions.contains(where: { id, destination in
+            clearsDeadline(id, destination, now: now) && !confirmedRemovals.contains(id)
+        }) else {
+            await refreshSort()
+            return false
+        }
         flow.handle(.commit)
         couldNotSave = false
         let entry = WeeklyReviewEntry(
@@ -122,7 +172,8 @@ final class WeeklyFlowStore {
             lessons: WeeklyFocusNote.text(lessons),
             rating: rating,
             decisions: flow.decisions,
-            goalStatuses: changedGoals
+            goalStatuses: changedGoals,
+            expected: initialMoves
         )
         do {
             let result = try await repository.finish(entry, weeks: weeks, now: now)
@@ -133,8 +184,16 @@ final class WeeklyFlowStore {
             logError(event: "weekly_review_unsaved", message: "Could not save the weekly review", fields: ["error": String(describing: error)])
             couldNotSave = true
             flow.handle(.couldNotSave)
+            if error is WeeklySortConflict { await refreshSort() }
             return false
         }
+    }
+
+    private func refreshSort() async {
+        await keepDraft()
+        await load()
+        if phase == .ready { next() }
+        couldNotSave = true
     }
 
     /// Puts the moves, the focus and the review back, and returns to Sort with

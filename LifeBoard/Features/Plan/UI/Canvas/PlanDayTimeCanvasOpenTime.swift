@@ -32,13 +32,17 @@ extension PlanDayTimeCanvas {
     private func freeWindowFace(_ window: FreeWindow, width: CGFloat, cards: [ClosedRange<CGFloat>]) -> some View {
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         let inset = PlanCanvasColumns.labelInset(windowTop: yPosition(window.startAt), cards: cards)
-        return freeWindowLabel(window)
-            // A 12% sage wash over the scene is not a surface; see the ruler.
-            .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
-            .padding(.horizontal, 8)
-            .padding(.top, inset)
-            .frame(width: width, height: windowHeight(window), alignment: .topLeading)
-            .background(Color(SemanticColorTokens.foundationSageAccent).opacity(0.12), in: shape)
+        return shape.fill(Color(SemanticColorTokens.foundationSageAccent).opacity(0.12))
+            .frame(width: width, height: windowHeight(window))
+            .overlay(alignment: .topLeading) {
+                freeWindowLabel(window)
+                    .fontWeight(.medium)
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .boundedToScrollPort()
+                    .padding(.horizontal, 8)
+                    .padding(.top, inset)
+            }
             .overlay {
                 shape.stroke(
                     Color(SemanticColorTokens.foundationSageInk).opacity(0.34),

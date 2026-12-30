@@ -17,7 +17,7 @@ struct FitBar: View {
                 .foregroundStyle(Color.lifeboard(.textPrimary))
                 .contentTransition(reduceMotion ? .opacity : .numericText())
                 .fixedSize(horizontal: false, vertical: true)
-            bar
+            if fit.hasWorkingHours { bar }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .lifeBoardMotion(.localState, value: fit)
@@ -42,7 +42,7 @@ struct FitBar: View {
                         .frame(width: within)
                     Rectangle()
                         .fill(Color.lifeboard(.statusWarning))
-                        .frame(width: fit.fits ? 0 : over)
+                        .frame(width: fit.over >= 60 ? over : 0)
                 }
                 .clipShape(Capsule())
                 Rectangle()

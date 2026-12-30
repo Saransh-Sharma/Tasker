@@ -63,6 +63,10 @@ struct PlanDayTimeCanvas: View {
                 // canvas only speaks up when something on it overlaps.
                 overlapsMenu(reader)
                 zoomable(dayScroll)
+                    // The time grid extends beyond the scroll viewport. Keep its
+                    // drop and open-time targets out of the decision row above it.
+                    .contentShape(Rectangle())
+                    .clipped()
                     .overlay(alignment: .topLeading) { zoomControl }
                     .task(id: snapshot.day) {
                         // Glide rather than jump, and leave "now" in the upper third

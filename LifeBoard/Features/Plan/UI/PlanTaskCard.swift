@@ -50,8 +50,11 @@ struct PlanTaskCard: View {
                 onOpenTask(task.id)
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 7) {
-                        Text(task.title).font(.body.weight(.medium)).lineLimit(2)
+                    AdaptiveStack(spacing: 8, stackedSpacing: 4) {
+                        Text(task.title)
+                            .lifeboardFont(.bodyEmphasis)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                         if task.metadata.commitmentLevel == .mustDo {
                             // Sentence case: `DESIGN.md` bars uppercase for
                             // hierarchy, and shouting at a task is not warmth.
@@ -73,6 +76,7 @@ struct PlanTaskCard: View {
                 // competed with this button for every tap.
                 .onDrag { PlanCanvasDrag.provider(for: task, in: canvasDrag) }
                 .contextMenu { taskActions }
+                .accessibilityActions { taskActions }
             }
             .buttonStyle(.plain)
             .hoverEffect(.highlight)

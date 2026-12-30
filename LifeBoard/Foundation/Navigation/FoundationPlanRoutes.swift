@@ -138,6 +138,7 @@ struct FocusSessionRouteView: View {
     let router: AppRouter
     let onOpenOverdueRescue: (OverdueRescueLaunchContext) -> Void
     @State private var state: RouteLoadState<FocusSessionV2> = .loading
+    @State private var startFailed = false
     /// The surface's own store, built exactly as `PlanRootView` builds its own
     /// (`PlanRootView.swift:63`). Focus is no longer a lens inside Plan, so it
     /// cannot borrow Plan's — and a session surface that outlived its store
@@ -206,6 +207,35 @@ struct FocusSessionRouteView: View {
                     actionTitle: String(localized: "Focus history"),
                     action: { router.push(.focusHistory, in: .plan) }
                 )
+            case .missing where sessionID == nil:
+                // A generic Focus link with no active session is an invitation to
+                // start one. Only a link to a specific absent record is broken.
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ScenicLandscapeHeader(.automatic, title: String(localized: "Start focus"),
+                                              subtitle: Date.now.formatted(date: .abbreviated, time: .omitted))
+                        FocusStartButton(
+                            taskID: nil, title: String(localized: "Focus session"),
+                            estimate: FocusQuickStart.defaultDuration,
+                            onOpen: { _ in
+                                startFailed = false
+                                Task { await load() }
+                            },
+                            onFailure: { startFailed = true }
+                        ) {
+                            Label("Start 25 min", systemImage: "play.fill")
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                        }
+                        .buttonStyle(.lifeBoardPrimaryCompact)
+                        .padding(.horizontal, 20)
+                        if startFailed {
+                            Text("Couldn’t start focus. Try again.")
+                                .padding(.horizontal, 20)
+                        }
+                        Button("Focus history") { router.push(.focusHistory, in: .plan) }
+                            .frame(minHeight: 44)
+                    }
+                }
             case .missing:
                 focusUnavailable(
                     state: .noRecord,

@@ -162,47 +162,9 @@ struct PlanCalendarStateSection: View {
     var body: some View {
         switch snapshot.calendarState {
         case .notRequested:
-            HStack(spacing: 12) {
-                Image(systemName: "calendar.badge.plus")
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Show your calendar").font(.subheadline.weight(.semibold))
-                    Text("Your events stay unchanged.")
-                        .font(.caption)
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                }
-                Spacer()
-                Button("Allow") {
-                    Task {
-                        // Record through the shared gate so the just-in-time
-                        // layer knows we have asked and never double-prompts.
-                        PermissionPromptState.recordRequested(.calendar)
-                        await store.requestCalendarAccess()
-                    }
-                }
-                .buttonStyle(.lifeBoardChip)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: 52)
-            .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
-            .accessibilityIdentifier("plan.calendar.notRequested")
+            FeatureHintRow(location: .plan)
         case .denied:
-            HStack(spacing: 12) {
-                Label("Calendar access is off", systemImage: "calendar.badge.exclamationmark")
-                    .font(.caption)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                Spacer()
-                Button("Settings") {
-                    guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-                    UIApplication.shared.open(url)
-                }
-                .font(.caption.weight(.semibold))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: 44)
-            .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
-            .accessibilityIdentifier("plan.calendar.denied")
+            EmptyView()
         case .loading:
             HStack(spacing: 12) {
                 ProgressView()

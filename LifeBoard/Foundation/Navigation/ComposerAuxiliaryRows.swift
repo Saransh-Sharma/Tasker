@@ -116,6 +116,7 @@ struct ComposerInterpretationRow: View {
                     )
                     .padding(.bottom, 8)
                 }
+                if let draft = interpretation.taskCapture { ComposerFitFact(draft: draft) }
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
@@ -139,6 +140,42 @@ struct ComposerInterpretationRow: View {
             .accessibilityLabel("Dismiss")
         }
         .padding(.horizontal, 4)
+    }
+}
+
+/// The planning reader only sees the day. Neither the wording nor the
+/// duration leaves the composer, and text edits reuse the day's projection.
+private struct ComposerFitFact: View {
+    let draft: ParsedCapture
+    @Environment(\.makeItFit) private var capability
+    @State private var capacity: FitCapacity?
+
+    var body: some View {
+        let now = Date()
+        let day = FitCapacity.requestedDay(draft, now: now)
+        VStack(alignment: .leading, spacing: 0) {
+            if let capacity, let over = capacity.excess(for: draft, now: now) {
+                Text(FitCopy.cost(on: capacity.day, over: over))
+                    .lifeboardFont(.support)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                    .accessibilityLabel(FitCopy.cost(on: capacity.day, over: over, spoken: true))
+                    .accessibilityIdentifier("lifeThread.interpretation.fit")
+            }
+        }
+        .task(id: day) {
+            guard let day, let capability else { capacity = nil; return }
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+                let result = try await capability.loadCapacity(day, Date())
+                try Task.checkCancellation()
+                capacity = result
+            } catch {
+                if !Task.isCancelled { capacity = nil }
+            }
+        }
     }
 }
 

@@ -7,7 +7,9 @@ enum ComposerFieldLines {
     static let most = 4
 
     static func range(for draft: String) -> ClosedRange<Int> {
-        let lines = draft.split(separator: "\n", omittingEmptySubsequences: false).count
+        // A Windows line break is a single Character in Swift. Counting
+        // literal LF alone collapses CRLF, CR and Unicode separators.
+        let lines = 1 + draft.reduce(0) { $1.isNewline ? $0 + 1 : $0 }
         return min(most, max(1, lines))...most
     }
 }

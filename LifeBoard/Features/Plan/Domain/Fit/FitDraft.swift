@@ -45,12 +45,23 @@ struct FitDraft: Equatable, Sendable {
 
     /// The remainder, recounted from the tasks still on today.
     var fit: SlippingDay.Measure {
-        SlippingDay.measure(
-            work: SlippingDay.work(in: day.tasks.filter { destination(of: $0.id) == .today }),
+        let remaining = day.tasks.filter { destination(of: $0.id) == .today }
+        let known = remaining.compactMap(Self.estimate)
+        var measure = SlippingDay.measure(
+            work: known.reduce(0, +),
             // Judged against every task: a moved task takes its own block along.
             busy: SlippingDay.busy(blocks: day.blocks, events: day.fixed, tasks: day.tasks),
             workingHours: day.workingHours, now: day.now, calendar: calendar
         )
+        measure.missingEstimateCount = remaining.count - known.count
+        measure.hasWorkingHours = day.workingHours.contains { $0.duration > 0 }
+        return measure
+    }
+
+    /// The shared picker and sum use the same minimum displayed minute.
+    static func estimate(_ task: PlanningTaskSummary) -> TimeInterval? {
+        guard let seconds = task.estimatedDuration, seconds.isFinite, seconds >= 30 else { return nil }
+        return seconds
     }
 
     var movedCount: Int { day.tasks.filter { destination(of: $0.id) != .today }.count }
@@ -77,7 +88,7 @@ struct FitDraft: Equatable, Sendable {
     }
 
     func offersEstimate(_ task: PlanningTaskSummary) -> Bool {
-        (task.estimatedDuration ?? 0) < 30 || estimatedHere.contains(task.id)
+        Self.estimate(task) == nil || estimatedHere.contains(task.id)
     }
 
     // MARK: Choosing
@@ -119,5 +130,64 @@ struct FitDraft: Equatable, Sendable {
         for decision in plan.decisions where destination(of: decision.taskID) == .today {
             move(decision.taskID, to: decision.destination)
         }
+    }
+}
+
+extension FitDraft {
+    struct Suggestion: Identifiable, Equatable {
+        var id: String { title }
+        let title: String
+        let ids: [UUID]
+    }
+
+    /// Both choices use the exact same estimate and block accounting as Apply.
+    /// Protect promised work and never replace a person's own edits.
+    var suggestions: [Suggestion] {
+        let total = fit
+        guard changes.isEmpty, total.hasWorkingHours, total.over >= 60 else { return [] }
+        let fixedIDs = Set(day.blocks.filter(\.isFixed).compactMap(\.taskID))
+        let candidates = day.tasks.reversed().filter { task in
+            guard Self.estimate(task) != nil,
+                  task.metadata.commitmentLevel != .mustDo, task.metadata.pinOrder == nil,
+                  task.scheduledStartAt == nil, !fixedIDs.contains(task.id) else { return false }
+            if let due = task.dueDate, calendar.compare(due, to: day.now, toGranularity: .day) != .orderedDescending {
+                return false
+            }
+            return true
+        }
+        let largest = candidates.enumerated().sorted {
+            let lhs = $0.element.estimatedDuration ?? 0, rhs = $1.element.estimatedDuration ?? 0
+            return lhs == rhs ? $0.offset < $1.offset : lhs > rhs
+        }.map(\.element)
+        var options: [Suggestion] = []
+        let short = String(localized: "Fewest moves")
+        let priority = String(localized: "Keep priorities")
+        for (title, ordered) in [(short, largest), (priority, candidates)] {
+            var ids: [UUID] = []
+            var remaining = total.over
+            for task in ordered where remaining >= 60 {
+                ids.append(task.id)
+                remaining -= task.estimatedDuration ?? 0
+            }
+            guard remaining < 60, !ids.isEmpty, !options.contains(where: { Set($0.ids) == Set(ids) }) else { continue }
+            options.append(.init(title: title, ids: ids))
+        }
+        return options
+    }
+
+    mutating func preview(_ suggestion: Suggestion) {
+        guard suggestions.contains(suggestion) else { return }
+        for id in suggestion.ids { move(id, to: .tomorrow) }
+    }
+
+    func matches(_ updated: FitDay) -> Bool {
+        guard calendar.isDate(day.now, inSameDayAs: updated.now),
+              Set(day.tasks) == Set(updated.tasks), Set(day.blocks) == Set(updated.blocks),
+              Set(day.fixed) == Set(updated.fixed), day.workingHours == updated.workingHours,
+              day.moveCounts == updated.moveCounts, day.firstTomorrow == updated.firstTomorrow else { return false }
+        // Crossing the fit threshold during review also needs a new preview.
+        var next = FitDraft(day: updated, calendar: calendar)
+        for choice in changes { next.move(choice.taskID, to: choice.destination) }
+        return fit.fits == next.fit.fits && abs(fit.timeLeft - next.fit.timeLeft) < 300
     }
 }

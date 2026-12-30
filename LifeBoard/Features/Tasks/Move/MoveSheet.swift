@@ -40,6 +40,7 @@ struct MoveSheet: View {
     }
 
     let taskIDs: [UUID]
+    var initialQuestion: ThirdMoveQuestion? = nil
     let onMoved: @MainActor (MoveResult) -> Void
     let onClose: @MainActor () -> Void
 
@@ -251,6 +252,18 @@ struct MoveSheet: View {
         let now = Date()
         do {
             let tasks = try await moveTasks.useCase.tasks(ids: taskIDs)
+            if let initialQuestion {
+                guard let makeItFit, let task = tasks.first, !task.isComplete,
+                      task.id == initialQuestion.taskID, task.state.moveCount == initialQuestion.moveCount
+                else {
+                    onClose()
+                    return
+                }
+                let title = try await makeItFit.titles([task.id])[task.id]
+                asking = Asking(destination: .today, answers: [:], question: initialQuestion, title: title)
+                failure = nil
+                return
+            }
             let windows = await moveTasks.freeWindows(now)
             options = MoveOptions.available(for: tasks, now: now, freeWindows: windows)
             failure = nil

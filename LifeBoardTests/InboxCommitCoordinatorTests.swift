@@ -860,6 +860,15 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         XCTAssertEqual(queue.read(), [pending])
     }
 
+    func testUnreadableInboxIsNeverReplacedByAnEmptyQueue() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let original = Data("partial write".utf8)
+        try original.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        XCTAssertFalse(PendingCaptureInbox.upsert([], at: url))
+        XCTAssertEqual(try Data(contentsOf: url), original)
+    }
+
     func testConcurrentCaptureWritesKeepEveryStableIdentityAndDeduplicateRetries() {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

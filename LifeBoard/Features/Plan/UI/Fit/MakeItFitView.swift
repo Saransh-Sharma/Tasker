@@ -38,7 +38,7 @@ extension View {
 /// How far over today is, one destination per task, one button.
 struct MakeItFitView: View {
     private enum Failure: Equatable {
-        case load, save, focus
+        case load, save, focus, refreshed
         case estimate(UUID, TimeInterval)
 
         var message: LocalizedStringKey {
@@ -46,6 +46,7 @@ struct MakeItFitView: View {
             case .load: "Couldn’t load today."
             case .save: "Couldn’t move tasks."
             case .focus: "Couldn’t start focus."
+            case .refreshed: "Today changed. Check the plan."
             case .estimate: "Couldn’t save time."
             }
         }
@@ -96,7 +97,11 @@ struct MakeItFitView: View {
                 failureNotice
                 if let draft {
                     if typeSize.isAccessibilitySize { remainder(draft) }
-                    if draft.day.tasks.isEmpty { empty } else { rows(draft) }
+                    if !draft.day.tasks.isEmpty {
+                        FitReasonView(draft: draft) { option in change { $0.preview(option) } }
+                            .disabled(isSaving)
+                        rows(draft).disabled(isSaving)
+                    } else { empty }
                     fixedRow(draft)
                 } else if failure == nil {
                     Text("Loading…")
@@ -124,7 +129,7 @@ struct MakeItFitView: View {
     }
 
     private func remainder(_ draft: FitDraft) -> some View {
-        FitBar(fit: draft.fit, openingWork: SlippingDay.work(in: draft.day.tasks))
+        FitBar(fit: draft.fit, openingWork: draft.day.tasks.compactMap(FitDraft.estimate).reduce(0, +))
     }
 
     private var empty: some View {
@@ -222,7 +227,7 @@ struct MakeItFitView: View {
                     .lifeboardFont(.support)
                     .foregroundStyle(Color.lifeboard(.textPrimary))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Try again") { retry(failure) }
+                Button(failure == .refreshed ? "OK" : "Try again") { retry(failure) }
                     .lifeboardFont(.buttonSmall)
                     .frame(minHeight: 44)
                     .disabled(isSaving)
@@ -278,7 +283,7 @@ struct MakeItFitView: View {
 
     /// One tick, the first time the day fits. VoiceOver hears every new sum.
     private func remainderChanged(to fit: SlippingDay.Measure?) {
-        guard let draft, let fit, draft.changes.isEmpty == false else { return }
+        guard let draft, let fit, !draft.changes.isEmpty || !draft.estimatedHere.isEmpty else { return }
         UIAccessibility.post(notification: .announcement, argument: FitCopy.spokenHeadline(fit))
         guard fit.fits, hasSeated == false else { return }
         hasSeated = true
@@ -310,6 +315,12 @@ struct MakeItFitView: View {
         _Concurrency.Task {
             defer { isSaving = false }
             do {
+                let latest = try await capability.load(Date())
+                guard draft.matches(latest) else {
+                    self.draft = FitDraft(day: latest)
+                    failure = .refreshed
+                    return
+                }
                 let result = try await capability.plan.apply(draft.changes)
                 failure = nil
                 if result.receiptID != nil {
@@ -337,6 +348,7 @@ struct MakeItFitView: View {
                 try await capability.setEstimate(taskID, duration)
                 failure = nil
                 change { $0.setEstimate(duration, for: taskID) }
+                if draft?.fit.fits != true || hasSeated { Haptic.commit.play() }
             } catch {
                 Haptic.fail.play()
                 logError(event: "make_it_fit_estimate_unsaved", message: "Could not save an estimate", fields: ["error": String(describing: error)])
@@ -367,6 +379,7 @@ struct MakeItFitView: View {
         switch failure {
         case .load: _Concurrency.Task { await load() }
         case .save: apply()
+        case .refreshed: self.failure = nil
         case .estimate(let taskID, let duration): setEstimate(duration, for: taskID)
         case .focus:
             isSaving = true

@@ -62,7 +62,17 @@ extension LifeThreadComposerHost {
                     interpretation: interpretation,
                     edits: composer.captureEdits,
                     picker: $valuePicker,
-                    onPick: { composer.choose($0) }
+                    onPick: { change in
+                        composer.choose(change)
+                        // The picker sets edited before this callback. Intermediate
+                        // choices stay in the picker without moving the caret.
+                        guard valuePicker.open == nil, let field = valuePicker.edited,
+                              let index = ComposerFactCaret.index(
+                                after: field, in: composer.draftText,
+                                dismissing: composer.captureDismissals
+                              ) else { return }
+                        factSelection = TextSelection(insertionPoint: index)
+                    }
                 )
                 .padding(12)
             }
@@ -72,5 +82,30 @@ extension LifeThreadComposerHost {
             )
             .transition(.opacity)
         }
+    }
+}
+
+/// The original text is never rewritten by an edit. Use the parser's UTF-16
+/// ranges, so a second mention, emoji or a preceding fragment cannot put the
+/// caret in the wrong word. A fact supplied solely by a picker has no range.
+enum ComposerFactCaret {
+    static func index(
+        after field: CaptureValueField,
+        in text: String,
+        dismissing dismissals: [CaptureDismissal] = [],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String.Index? {
+        let kinds: Set<CaptureTokenPiece.Kind> = switch field {
+        case .when: [.date, .time]
+        case .repeatPattern: [.repeatPattern]
+        case .duration: [.duration]
+        case .reminder: [.reminder]
+        }
+        let pieces = TaskCaptureParser.pieces(text, now: now, calendar: calendar, dismissing: dismissals)
+        return pieces.compactMap { piece -> String.Index? in
+            guard kinds.contains(piece.kind), let range = piece.sourceRange else { return nil }
+            return Range(CaptureHighlightMapper.trimmed(range, in: text), in: text)?.upperBound
+        }.max()
     }
 }

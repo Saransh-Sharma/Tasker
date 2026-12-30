@@ -196,15 +196,8 @@ struct PlanScheduleSection: View {
         .dropDestination(for: String.self) { values, _ in
             guard let taskID = values.lazy.compactMap({ UUID(uuidString: $0) }).first,
                   let task = store.task(for: taskID), task.dependenciesReady,
-                  let open = window.upcoming(now: Date(), minimum: 15 * 60) else { return false }
-            Task {
-                await store.createBlock(
-                    title: task.title,
-                    start: open.startAt,
-                    duration: min(open.duration, task.estimatedDuration ?? 60 * 60),
-                    taskID: task.id
-                )
-            }
+                  window.upcoming(now: Date(), minimum: 15 * 60) != nil else { return false }
+            Task { await store.addAgendaBlock(taskID: task.id, in: window) }
             return true
         } isTargeted: { _ in }
     }
@@ -218,11 +211,8 @@ struct PlanScheduleSection: View {
                     ForEach(snapshot.fitsNextCandidates.prefix(12)) { candidate in
                         Button {
                             Task {
-                                await store.createBlock(
-                                    title: candidate.taskTitle,
-                                    start: candidate.startAt(notBefore: Date()),
-                                    duration: candidate.estimate,
-                                    taskID: candidate.taskID
+                                await store.addAgendaBlock(
+                                    taskID: candidate.taskID, in: candidate.window, estimate: candidate.estimate
                                 )
                             }
                         } label: {

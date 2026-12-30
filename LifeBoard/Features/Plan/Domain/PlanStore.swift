@@ -51,8 +51,7 @@ final class PlanStore {
     /// What the latest change says about itself, or nil when it has no words.
     /// Only ever describes `lastMutationReceiptID`: `record` sets both.
     private(set) var receipt: PlanReceipt?
-    /// True while a staged preview is being applied, so Apply cannot be
-    /// tapped twice.
+    @ObservationIgnored var isPlacingTask = false
     private(set) var isApplyingScenario = false
     private(set) var backlogDeletionUndoState: BacklogDeletionUndoState?
     private(set) var pendingScenario: PlanningScenario?
@@ -62,7 +61,7 @@ final class PlanStore {
     private(set) var pastFocus = PlanFocusHistory()
     private(set) var calendarState: PlanningCalendarState = .notRequested
     private(set) var isLoading = false
-    /// Set when a reload is requested while one is already running. See `load()`.
+    var weekMoveQuestion: ThirdMoveQuestion?
     var errorMessage: String?
     var selectedDay: PlanningDay
 
@@ -79,6 +78,18 @@ final class PlanStore {
     private(set) var workingProfile: WorkingHoursProfile?
     private var calendarContext = PlanningCalendarContext(authorization: .notDetermined)
     private var hasCalendarCache = false
+    private(set) var loadingTasks: [PlanningTaskSummary] = []
+    private var selectionVersion = 0
+
+    func calendarChoiceChanged() {
+        selectionVersion &+= 1
+        calendarContext = PlanningCalendarContext(authorization: .notDetermined)
+        calendarState = .loading
+        hasCalendarCache = false
+        pendingScenario = nil
+        if daySnapshot != nil { rebuildSnapshots(acknowledgedRepairs: []) }
+    }
+    private(set) var canSuggestFocus = false
     var calendar: Calendar
     private var pendingRepairSelection: (
         proposal: PlanRepairProposal,
@@ -253,6 +264,7 @@ final class PlanStore {
 
     private func performLoad() async {
         let revision = refreshDrain.revision
+        let authorizationVersion = selectionVersion
         let selection = selectedDay
         if daySnapshot == nil { calendarState = .loading }
         do {
@@ -265,6 +277,12 @@ final class PlanStore {
             async let focusHistory = planningRepository.sessions(
                 since: Calendar.current.date(byAdding: .day, value: -180, to: Date()))
             let nextTasks = try await fetchedTasks
+            if daySnapshot == nil, selection == selectedDay, revision == refreshDrain.revision {
+                loadingTasks = nextTasks.filter {
+                    $0.metadata.unscheduledDisposition == .inbox &&
+                    PlanDayProjectionInputs.effectivePlanningDay(for: $0, calendar: calendar) == selection
+                }
+            }
             let completedFocusHistory = try await focusHistory
             let nextFocus: FocusSessionV2?
             let nextCompanion: FocusSessionCompanion?
@@ -290,7 +308,9 @@ final class PlanStore {
             let proposals = repairService.proposals(for: projection.snapshot(for: selection), now: Date())
             let acknowledged = try await suppressAcknowledgedRepairs(proposals)
             guard revision == refreshDrain.revision, selection == selectedDay else { return }
-            // Nothing is published until all required reads finish for this selection.
+            guard authorizationVersion == selectionVersion else { return }
+            loadingTasks = []
+            canSuggestFocus = focusCommands != nil && nextFocus == nil && completedFocusHistory.isEmpty
             if tasks != nextTasks { tasks = nextTasks }
             if activeFocusSession != nextFocus { activeFocusSession = nextFocus }
             if focusCompanion != nextCompanion { focusCompanion = nextCompanion }
@@ -397,6 +417,10 @@ final class PlanStore {
                 summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)",
                 says: .taskCompletion(task.title, isComplete: isComplete)
             )
+            if isComplete {
+                FocusReturn.remember(taskID: task.id, sessionID: nil)
+                FirstLightCommitment.record(.task, taskID: task.id)
+            }
             await load()
             return true
         } catch {

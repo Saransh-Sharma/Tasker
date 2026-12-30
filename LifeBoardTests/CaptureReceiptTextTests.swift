@@ -33,7 +33,11 @@ final class CaptureReceiptTextTests: XCTestCase {
     func testTheFieldIsAsTallAsWhatWasPasted() {
         XCTAssertEqual(ComposerFieldLines.range(for: ""), 1...4)
         XCTAssertEqual(ComposerFieldLines.range(for: "Buy milk"), 1...4)
-        XCTAssertEqual(ComposerFieldLines.range(for: "Buy milk\nPay rent tomorrow"), 2...4)
+        for separator in ["\n", "\r\n", "\r", "\u{2028}", "\u{2029}"] {
+            let pasted = "Buy milk" + separator + "Pay rent tomorrow"
+            XCTAssertEqual(ComposerFieldLines.range(for: pasted), 2...4)
+            XCTAssertEqual(CaptureSplitter.split(pasted)?.texts, ["Buy milk", "Pay rent tomorrow"])
+        }
         XCTAssertEqual(ComposerFieldLines.range(for: "a\nb\nc\nd\ne"), 4...4)
     }
 }

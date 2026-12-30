@@ -5,13 +5,34 @@ extension PlanStore {
     /// Moves a task to a day the way the Move sheet does, so its deadline, time
     /// and blocks follow the one rule. Without a move use case it only changes
     /// the planned day.
-    func move(_ task: PlanningTaskSummary, to day: PlanningDay) async {
+    func move(_ task: PlanningTaskSummary, to day: PlanningDay, asShift: Bool = false) async {
+        guard !isPlacingTask, weekMoveQuestion == nil, task.dependenciesReady else { return }
+        isPlacingTask = true
+        defer { isPlacingTask = false }
         guard let moveTasks, let date = day.startDate(calendar: workspaceCalendar) else {
             await updateTask(task, planningDay: day)
             return
         }
         do {
-            let result = try await moveTasks.move(taskIDs: [task.id], to: .day(date))
+            guard let current = try await moveTasks.tasks(ids: [task.id]).first, !current.isComplete,
+                  current.planning.planningDay == task.metadata.planningDay,
+                  current.planning.unscheduledDisposition == task.metadata.unscheduledDisposition,
+                  current.state.scheduledStartAt == task.scheduledStartAt,
+                  current.state.dueDate == task.dueDate,
+                  !current.isPlanned(on: date, calendar: workspaceCalendar) else { return }
+
+            let result: MoveResult
+            if ThirdMove.asks(moveCount: current.state.moveCount), let fitPlan {
+                // A dated drop is already the answer to Pick a day. The arrows
+                // only request a relative shift, so ask before changing anything.
+                if asShift {
+                    weekMoveQuestion = try await fitPlan.question(moving: task.id)
+                    return
+                }
+                result = try await fitPlan.move(taskIDs: [task.id], to: .day(date), answers: [:])
+            } else {
+                result = try await moveTasks.move(taskIDs: [task.id], to: .day(date), matching: [task.id: current])
+            }
             guard result.receiptID != nil else { return }
             adoptMove(result)
             Haptic.commit.play()
@@ -20,6 +41,33 @@ extension PlanStore {
             Haptic.fail.play()
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// A suggestion must still fit its whole estimate. A drop takes up to
+    /// the available time. Both create one block under one undoable receipt.
+    @discardableResult
+    func addAgendaBlock(
+        taskID: UUID, in window: FreeWindow, estimate: TimeInterval? = nil, now: Date = Date()
+    ) async -> Bool {
+        guard !isPlacingTask, let task = task(for: taskID), task.dependenciesReady,
+              let open = window.upcoming(now: now, minimum: max(15 * 60, estimate ?? 0)),
+              let snapshot = daySnapshot,
+              snapshot.day.isSameDay(as: PlanningDay(date: open.startAt, timeZone: calendar.timeZone, calendar: calendar))
+        else { return false }
+
+        let duration = max(15 * 60, estimate ?? min(open.duration, task.estimatedDuration ?? 60 * 60))
+        let end = open.startAt.addingTimeInterval(duration)
+        guard !snapshot.blocks.contains(where: { $0.startAt < end && $0.endAt > open.startAt }),
+              !snapshot.commitments.contains(where: { $0.startAt < end && $0.endAt > open.startAt })
+        else { return false }
+
+        isPlacingTask = true
+        defer { isPlacingTask = false }
+        let saved = await createBlock(
+            title: task.title, start: open.startAt, duration: duration, taskID: task.id, showsReceipt: true
+        )
+        (saved ? Haptic.commit : Haptic.fail).play()
+        return saved
     }
 
     /// Shows a move's receipt where Plan shows its own. Both live in the same

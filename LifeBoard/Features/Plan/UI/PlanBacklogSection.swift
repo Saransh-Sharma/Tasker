@@ -235,11 +235,7 @@ struct PlanBacklogSection: View {
                 id: state.receiptID,
                 message: PlanReceipt.Copy.tasksDeleted(state.deletedCount).message
             ),
-            undo: {
-                Task {
-                    if await store.undo(receiptID: state.receiptID) == false { Haptic.fail.play() }
-                }
-            },
+            performUndo: { await store.undo(receiptID: state.receiptID) },
             onDismiss: {
                 withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
                     store.dismissBacklogDeletionReceipt()
@@ -253,11 +249,7 @@ struct PlanBacklogSection: View {
     private func changeReceiptBar(_ receipt: PlanReceipt) -> some View {
         ReceiptBar(
             ActionReceiptPresentation(id: receipt.id, message: receipt.message, detail: receipt.detail),
-            undo: {
-                Task {
-                    if await store.undo(receipt) == false { Haptic.fail.play() }
-                }
-            },
+            performUndo: { await store.undo(receipt) },
             onDismiss: {
                 withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
                     store.clearReceipt()

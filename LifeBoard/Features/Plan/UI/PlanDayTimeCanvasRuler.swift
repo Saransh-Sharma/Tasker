@@ -11,9 +11,12 @@ extension PlanDayTimeCanvas {
             HStack(spacing: 8) {
                 // Ruler text is exposed to the lake, unlike block labels.
                 Text(PlanCanvasGeometry.hourLabel(startHour + offset))
-                    .font(.caption2.monospacedDigit())
+                    .font(.caption.monospacedDigit().weight(.medium))
                     .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                     .fixedSize()
+                    .padding(.vertical, 4)
+                    .background(Color.lifeboard(.bgCanvas))
+                    .boundedToScrollPort(requiresWholeLine: true)
                     .frame(width: rulerWidth - 8, alignment: .trailing)
                     .offset(y: PlanCanvasGeometry.hourLabelShift(labelY: y, nowY: nowY, clearance: rulerRowHeight + 4))
                 Rectangle()

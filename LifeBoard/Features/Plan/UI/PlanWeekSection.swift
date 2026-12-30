@@ -35,6 +35,7 @@ struct PlanWeekSection: View {
     }
 
     var body: some View {
+        @Bindable var observed = store
         // The parent's `LazyVStack(spacing: 16)` no longer applies to these
         // children once they live inside a struct, so the spacing is restated
         // here or the section silently tightens.
@@ -120,6 +121,15 @@ struct PlanWeekSection: View {
             }
         }
         .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
+        .sheet(item: $observed.weekMoveQuestion) { question in
+            PresentationScaffold(mode: .utility, readableWidth: 520) {
+                MoveSheet(taskIDs: [question.taskID], initialQuestion: question, onMoved: { result in
+                    store.adoptMove(result)
+                    Task { await store.load() }
+                }, onClose: { store.weekMoveQuestion = nil })
+            }
+            .presentationDetents([.medium, .large])
+        }
         // Today counts from now, so the week is counted when it is shown.
         .task { await store.load() }
     }
@@ -300,6 +310,8 @@ struct PlanWeekSection: View {
             moveTask(task, by: 1)
             return .handled
         }
+        .accessibilityAction(named: "1 day earlier") { moveTask(task, by: -1) }
+        .accessibilityAction(named: "1 day later") { moveTask(task, by: 1) }
         .accessibilityHint("Opens the task")
         .accessibilityIdentifier("plan.week.column.task.\(task.id.uuidString)")
         .lifeBoardTransitionSource("route.task.\(task.id.uuidString)")
@@ -308,6 +320,6 @@ struct PlanWeekSection: View {
     private func moveTask(_ task: PlanningTaskSummary, by offset: Int) {
         guard let day = task.metadata.planningDay,
               let moved = PlanSectionCopy.shifted(day, by: offset) else { return }
-        Task { await store.move(task, to: moved) }
+        Task { await store.move(task, to: moved, asShift: true) }
     }
 }

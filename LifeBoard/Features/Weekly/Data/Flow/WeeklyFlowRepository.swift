@@ -14,6 +14,7 @@ struct WeeklyGoal: Identifiable, Equatable, Sendable {
 struct WeeklyReviewFacts: Equatable, Sendable {
     var records = WeeklyRecords()
     var unfinished: [PlanningTaskSummary] = []
+    var openMoves: [UUID: MovableTask] = [:]
     var goals: [WeeklyGoal] = []
     var draft: WeeklyReviewDraft?
     var focus: String?
@@ -31,6 +32,10 @@ struct WeeklyFollowUp: Identifiable, Equatable, Sendable {
     func isDue(now: Date = Date()) -> Bool { finding.reviewAfter <= now }
 }
 
+enum WeeklySortConflict: Error {
+    case changed
+}
+
 /// What the person decided, ready to save.
 struct WeeklyReviewEntry: Equatable, Sendable {
     var wins: String?
@@ -42,6 +47,7 @@ struct WeeklyReviewEntry: Equatable, Sendable {
     var rating: Int?
     var decisions: [UUID: WeeklyReviewTaskDisposition] = [:]
     var goalStatuses: [UUID: WeeklyOutcomeStatus] = [:]
+    var expected: [UUID: MovableTask] = [:]
 }
 
 /// A saved review and what its Undo puts back.
@@ -112,6 +118,8 @@ struct StoredWeeklyFlowRepository: WeeklyFlowRepository {
         let review = try await review(of: plan)
         var facts = WeeklyReviewFacts()
         facts.unfinished = try await unfinished(before: weeks.reviewed.end)
+        let open = try await moves.tasks(ids: facts.unfinished.map(\.id))
+        facts.openMoves = Dictionary(uniqueKeysWithValues: open.map { ($0.id, $0) })
         facts.goals = try await goals(of: plan)
         facts.focus = try await focus(for: weeks)
         facts.draft = try await callback { drafts.fetchDraft(weekStartDate: weeks.reviewed.start, completion: $0) }
@@ -240,7 +248,7 @@ struct StoredWeeklyFlowRepository: WeeklyFlowRepository {
     /// Moves first, because they have an Undo of their own: a review that then
     /// cannot be saved takes them back, and nothing has changed.
     func finish(_ entry: WeeklyReviewEntry, weeks: WeeklyFlowWeeks, now: Date) async throws -> WeeklyReviewSaved {
-        let move = try await move(entry.decisions, weeks: weeks, now: now)
+        let move = try await move(entry.decisions, expected: entry.expected, weeks: weeks, now: now)
         do {
             return try await saveReview(entry, weeks: weeks, move: move, now: now)
         } catch {
@@ -263,13 +271,24 @@ struct StoredWeeklyFlowRepository: WeeklyFlowRepository {
 
     private func move(
         _ decisions: [UUID: WeeklyReviewTaskDisposition],
+        expected: [UUID: MovableTask],
         weeks: WeeklyFlowWeeks,
         now: Date
     ) async throws -> MoveResult {
         let ids = decisions.keys.sorted { $0.uuidString < $1.uuidString }
         guard ids.isEmpty == false else { return .unchanged }
+        let current = try await moves.tasks(ids: ids)
+        // The preview and its Undo must describe exactly this set, even
+        // if another window has moved or completed one of the tasks.
+        guard current.count == ids.count, current.allSatisfy({ task in
+            let date = task.planning.planningDay?.startDate(calendar: calendar)
+                ?? task.state.scheduledStartAt ?? task.state.dueDate
+            return (expected.isEmpty || expected[task.id] == task) && !task.isComplete
+                && task.planning.unscheduledDisposition == .inbox && task.planning.availability == .actionable
+                && (date ?? .distantFuture) < weeks.reviewed.end
+        }) else { throw WeeklySortConflict.changed }
         let change = WeeklySortMoves.change(
-            for: try await moves.tasks(ids: ids),
+            for: current,
             decisions: decisions,
             nextWeek: weeks.firstPlannableDay(now: now, calendar: calendar),
             rule: TaskMoveRule(now: now, calendar: calendar)
