@@ -43,7 +43,7 @@ final class SettingsRowInventoryTests: XCTestCase {
         "settings.privacyPolicy.row": .privacyAndData,
         // M37: added, so they may not be lost either.
         "settings.privacy.exportEverything": .privacyAndData,
-        "settings.privacy.deleteEverything": .privacyAndData,
+        // Erasure is excluded until verified on two devices. DeleteEverythingTests pins its absence.
         "settings.support.row": .help,
         "settings.terms.row": .help,
         "settings.acknowledgements.row": .help,

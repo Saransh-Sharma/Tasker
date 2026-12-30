@@ -263,9 +263,9 @@ final class DeleteEverythingTests: XCTestCase {
         }
         XCTAssertEqual(users, [
             "DeletePlan.swift", "DeleteEverythingModel.swift", "DeleteEverythingSheet.swift", "FirstRunRestart.swift",
-            "DataControlSource.swift", "DeviceDataEraser.swift", "SettingsPrivacyPage.swift"
+            "DataControlSource.swift", "DeviceDataEraser.swift"
         ])
-        XCTAssertFalse(SettingsRowCatalog.all.contains { $0.id == "settings.privacy.deleteEverything" && $0.opens != nil })
+        XCTAssertFalse(SettingsRowCatalog.all.contains { $0.id == "settings.privacy.deleteEverything" })
     }
 }
 

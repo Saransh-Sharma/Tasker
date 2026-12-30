@@ -54,7 +54,8 @@ private struct ExportChoicesView: View {
                     Text("Journal")
                         .lifeboardFont(.body)
                         .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    Text(model.isJournalUnlocked ? String(localized: "Included") : String(localized: "Locked"))
+                    Text(!model.isJournalUnlocked ? String(localized: "Locked")
+                         : model.redactsJournal ? String(localized: "Dates only") : String(localized: "Included"))
                         .lifeboardFont(.support)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }

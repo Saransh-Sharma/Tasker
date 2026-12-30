@@ -142,8 +142,6 @@ private extension SettingsRowCatalog {
               words: [String(localized: "analytics telemetry")]),
         .init(id: "settings.privacy.exportEverything", title: String(localized: "Export everything"), page: .privacyAndData,
               words: [String(localized: "download copy archive JSON zip")]),
-        .init(id: "settings.privacy.deleteEverything", title: String(localized: "Delete everything"), page: .privacyAndData,
-              words: [String(localized: "erase wipe reset iCloud")]),
         .init(id: "settings.privacyPolicy.row", title: String(localized: "Privacy policy"), page: .privacyAndData)
     ]
 

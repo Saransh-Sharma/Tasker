@@ -75,11 +75,34 @@ struct SettingsHubList: View {
         VStack(alignment: .leading, spacing: SwiftUITokens.spacing.s16) {
             searchField
             if isFiltering {
+                if String(localized: "Voice").localizedCaseInsensitiveContains(query) { voiceLink }
                 results
             } else {
                 categories
+                voiceLink
             }
         }
+    }
+
+    private var voiceLink: some View {
+        NavigationLink {
+            BriefingVoiceSettings()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "waveform")
+                Text("Voice")
+                Spacer()
+                Image(systemName: "chevron.forward").accessibilityHidden(true)
+            }
+            .lifeboardFont(.body)
+            .foregroundStyle(Color.lifeboard(.textPrimary))
+            .frame(minHeight: 44)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.briefing.voice")
     }
 
     private var searchField: some View {
@@ -199,6 +222,7 @@ private struct SettingsHubRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bloomTrigger = 0
 
+    @Environment(\.dynamicTypeSize) private var rowSize
     private var symbol: SettingsDetailRoute { row.destination }
 
     var body: some View {
@@ -215,7 +239,35 @@ private struct SettingsHubRow: View {
         .accessibilityIdentifier(row.id)
     }
 
-    private var label: some View {
+    @ViewBuilder private var label: some View {
+        if rowSize >= .accessibility3 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(row.title)
+                    .lifeboardFont(.bodyStrong)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    Image(systemName: symbol.systemImage)
+                        .foregroundStyle(symbol.tint)
+                        .accessibilityHidden(true)
+                    if let fact, !fact.isEmpty {
+                        Text(fact).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                }
+                .lifeboardFont(.support)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+            }
+            .multilineTextAlignment(.leading)
+            .padding(8)
+            .contentShape(Rectangle())
+        } else {
+            inlineLabel
+        }
+    }
+
+    private var inlineLabel: some View {
         HStack(spacing: SwiftUITokens.spacing.s12) {
             Image(systemName: symbol.systemImage)
                 .lifeboardFont(.headline)

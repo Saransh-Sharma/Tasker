@@ -31,6 +31,8 @@ final class ExportEverythingModel {
 
     var isJournalUnlocked: Bool { journal.state == .unlocked }
 
+    var redactsJournal: Bool { journal.policy.excludesSensitiveEntriesFromExport }
+
     var isRunning: Bool {
         if case .running = phase { return true }
         return false
@@ -45,7 +47,8 @@ final class ExportEverythingModel {
             return
         }
         phase = .running(0)
-        let options = ExportOptions(includesJournal: isJournalUnlocked, includesSensitiveNames: includesSensitiveNames)
+        let options = ExportOptions(includesJournal: isJournalUnlocked, includesSensitiveNames: includesSensitiveNames,
+                                    redactsJournal: redactsJournal)
         task = Task { [weak self] in
             do {
                 let finished = try await archiver.export(options) { [weak self] progress in
@@ -54,6 +57,11 @@ final class ExportEverythingModel {
                 }
                 guard let self, Task.isCancelled == false else {
                     archiver.discard(finished)
+                    return
+                }
+                if options.includesJournal && (!self.isJournalUnlocked || (!options.redactsJournal && self.redactsJournal)) {
+                    archiver.discard(finished)
+                    self.phase = .idle
                     return
                 }
                 self.phase = .idle

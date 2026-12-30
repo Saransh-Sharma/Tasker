@@ -86,6 +86,16 @@ struct ExportArchiver: Sendable {
             var lists: [String: Any] = [:]
             var count = 0
             for (index, section) in kind.sections.enumerated() {
+                if kind == .journal && options.redactsJournal {
+                    if section.entityName == "JournalDay" {
+                        let days = try reader.objects(section)
+                        count = days.count
+                        lists[section.name] = days.map { reader.row($0, leavingOut: []).filter { $0.key == "day" } }
+                    } else {
+                        lists[section.name] = [[String: Any]]()
+                    }
+                    continue
+                }
                 let objects = try reader.objects(section)
                 if index == 0 { count = objects.count }
                 var rows: [[String: Any]] = []
@@ -213,6 +223,7 @@ struct ExportArchiver: Sendable {
         lines.append("")
         lines.append("Not included:")
         if options.includesJournal == false { lines.append("  The journal. It was locked.") }
+        else if options.redactsJournal { lines.append("  Journal entries and media. Only dates are included.") }
         if options.includesSensitiveNames == false {
             lines.append("  Names, units, choices and notes of private trackers. Their entries are here.")
         }

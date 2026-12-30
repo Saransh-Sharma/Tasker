@@ -196,6 +196,7 @@ struct ExportOptions: Sendable, Equatable {
     /// True only while the journal is unlocked.
     var includesJournal: Bool
     var includesSensitiveNames = false
+    var redactsJournal = false
 }
 
 /// The finished archive. `ExportArchiver.discard(_:)` removes it.

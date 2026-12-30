@@ -123,6 +123,21 @@ final class ExportArchiveTests: XCTestCase {
         XCTAssertEqual(DataControlCopy.exported(leftOutJournal: archive.leftOutJournal), "Exported · journal left out")
     }
 
+    func testRedactedJournalIncludesDatesWithoutTextOrFiles() async throws {
+        let store = try await DataControlTestStore.make()
+        defer { store.remove() }
+        try await store.add("JournalDay", ["summary": "Private heading"])
+        try await store.add("JournalBlock", ["text": "Private entry"])
+        try await store.add("JournalMediaAttachment", ["payloadData": Data([0xFF, 0xD8, 1, 2])])
+        let archive = try await store.archiver().export(ExportOptions(includesJournal: true, redactsJournal: true))
+        let files = try TestZip.files(in: archive.url)
+        XCTAssertNotNil(files["journal.json"])
+        XCTAssertFalse(files.keys.contains { $0.hasPrefix("media/journal") })
+        XCTAssertFalse(text(of: files).contains("Private heading"))
+        XCTAssertFalse(text(of: files).contains("Private entry"))
+        XCTAssertEqual(archive.counts[.journal], 1)
+    }
+
     func testPhotosAndRecordingsComeAlong() async throws {
         let store = try await DataControlTestStore.make()
         defer { store.remove() }

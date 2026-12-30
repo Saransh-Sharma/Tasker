@@ -18,7 +18,6 @@ struct SettingsPrivacyPage: View {
     @State private var account = EvaCloudAccountState.shared
     @State private var journalSession: JournalSession?
     @State private var isExporting = false
-    @State private var isDeleting = false
 
     var body: some View {
         SettingsPageStack {
@@ -58,16 +57,12 @@ struct SettingsPrivacyPage: View {
                         "settings.privacy.exportEverything", String(localized: "Export everything"), "square.and.arrow.up",
                         action: { isExporting = true }
                     )
-                    row(
-                        "settings.privacy.deleteEverything", String(localized: "Delete everything"), "trash",
-                        action: { isDeleting = true }
-                    )
+                    // Erasure stays off until verified across two devices and Watch copies.
                 }
             }
             .enhancedStaggeredAppearance(index: 2)
             // No route opens either one: a link, a widget or Eva cannot.
             .sheet(isPresented: $isExporting) { ExportEverythingSheet() }
-            .background { Color.clear.sheet(isPresented: $isDeleting) { DeleteEverythingSheet() } }
 
             SettingsCard {
                 row(
