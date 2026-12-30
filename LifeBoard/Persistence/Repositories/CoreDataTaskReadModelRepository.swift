@@ -428,7 +428,7 @@ public final class CoreDataTaskReadModelRepository: TaskReadModelRepositoryProto
     /// Executes countTasks.
     private func countTasks(predicate: NSPredicate?) throws -> Int {
         let countRequest = NSFetchRequest<NSFetchRequestResult>(entityName: "TaskDefinition")
-        countRequest.predicate = predicate
+        countRequest.predicate = try ProjectTemplateTasks.excluding(from: predicate, in: context)
         let count = try context.count(for: countRequest)
         return max(0, count)
     }
@@ -458,7 +458,7 @@ public final class CoreDataTaskReadModelRepository: TaskReadModelRepositoryProto
         offset: Int
     ) throws -> [NSManagedObject] {
         let request = NSFetchRequest<NSManagedObject>(entityName: "TaskDefinition")
-        request.predicate = predicate
+        request.predicate = try ProjectTemplateTasks.excluding(from: predicate, in: context)
         request.sortDescriptors = sortDescriptors
         request.fetchLimit = max(1, limit)
         request.fetchOffset = max(0, offset)

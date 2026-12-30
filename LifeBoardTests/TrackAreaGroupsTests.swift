@@ -37,10 +37,17 @@ final class TrackAreaGroupsTests: XCTestCase {
         XCTAssertNil(TrackAreaFacts.row(TrackTodayRows.fasting(active: nil, now: now)))
     }
 
-    func testHabitSettingsShowsTheAverageGrade() {
-        XCTAssertNil(TrackAreaFacts.habitSettings(grades: []))
-        let percent = 0.75.formatted(.percent.precision(.fractionLength(0)))
-        XCTAssertEqual(TrackAreaFacts.habitSettings(grades: [1, 0.5]), "\(percent) in 30 days")
+    /// It used to say "0% in 30 days", a grade nothing on that screen sets.
+    func testHabitSettingsSaysWhatWasSetThere() {
+        XCTAssertNil(TrackAreaFacts.habitSettings(paused: 0, daysOff: 0))
+        XCTAssertEqual(TrackAreaFacts.habitSettings(paused: 2, daysOff: 3), "2 paused")
+        XCTAssertEqual(TrackAreaFacts.habitSettings(paused: 0, daysOff: 3), "3 days off set")
+        XCTAssertEqual(TrackAreaFacts.habitSettings(paused: 0, daysOff: 1), "1 day off set")
+    }
+
+    func testPausedHabitsAreNotActive() {
+        XCTAssertEqual(TrackAreaFacts.habits(activeCount: 0, pausedCount: 3, bestCurrentStreak: 14), "All paused")
+        XCTAssertEqual(TrackAreaFacts.habits(activeCount: 1, pausedCount: 2), "1 active")
     }
 
     func testASensitiveTrackerIsNeverNamed() {

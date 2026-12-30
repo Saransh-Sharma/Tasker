@@ -44,6 +44,22 @@ struct RitualWindow: Equatable, Sendable {
         return dayBefore
     }
 
+    /// "Close the day" for today. After midnight the day closed is the one
+    /// before, so the title says which: "Close Tuesday", or "Close Dec 21" for
+    /// a day more than a week back, whose weekday would be ambiguous.
+    static func closeTitle(for day: Date, now: Date, calendar: Calendar = .current) -> String {
+        guard calendar.isDate(day, inSameDayAs: now) == false else { return String(localized: "Close the day") }
+        let from = calendar.startOfDay(for: day), to = calendar.startOfDay(for: now)
+        let daysAgo = calendar.dateComponents([.day], from: from, to: to).day ?? 0
+        let style = Date.FormatStyle(
+            locale: calendar.locale ?? .autoupdatingCurrent, calendar: calendar, timeZone: calendar.timeZone
+        )
+        let name = (1...6).contains(daysAgo)
+            ? day.formatted(style.weekday(.wide))
+            : day.formatted(style.month(.abbreviated).day())
+        return String(localized: "Close \(name)")
+    }
+
     /// When the day `date` belongs to is over: 3 AM of the next one.
     static func end(ofDayAt date: Date, calendar: Calendar = .current) -> Date? {
         let start = calendar.startOfDay(for: day(for: date, calendar: calendar))

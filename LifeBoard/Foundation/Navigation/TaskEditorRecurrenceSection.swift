@@ -230,7 +230,8 @@ struct TaskEditorRecurrenceSection: View {
                     onChange(.init(rawValue: chosen.reduce(0) { $0 | (1 << ($1 - 1)) }))
                 }
             ),
-            minimumSelection: 1
+            minimumSelection: 1,
+            order: Weekday.numbers(startingOn: WorkspacePreferencesStore.shared.load().weekStartsOn)
         )
     }
 

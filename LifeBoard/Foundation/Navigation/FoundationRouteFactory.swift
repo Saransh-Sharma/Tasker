@@ -24,7 +24,8 @@ extension FoundationShell {
                 onOpenWeeklyReview: { runtime.router.push(.weeklyReview, in: .plan) },
                 onOpenOverdueRescue: presentPlanOverdueRescue,
                 onOpenTask: { runtime.router.push(.taskDetail($0), in: .plan) },
-                onOpenProject: { runtime.router.push(.project($0), in: .plan) }
+                onOpenProject: { runtime.router.push(.project($0), in: .plan) },
+                onNewTask: { runtime.captureRouter.request(kind: .task, source: .shell) }
             )
         } else {
             PlanRollbackRouteView(router: runtime.router)
@@ -144,6 +145,8 @@ extension FoundationShell {
             )
         case .settings:
             SettingsRouteView(router: runtime.router)
+        case .search:
+            SearchRouteView(router: runtime.router)
         case .settingsDetail(let settingsRoute):
             SettingsDetailRouteView(route: settingsRoute, router: runtime.router)
         case .taskDetail(let id):

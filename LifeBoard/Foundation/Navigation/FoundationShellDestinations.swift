@@ -341,7 +341,9 @@ extension FoundationShell {
                     )
                 },
                 onOpenTask: { router.push(.taskDetail($0), in: .plan) },
-                onOpenProject: { router.push(.project($0), in: .plan) }
+                onOpenProject: { router.push(.project($0), in: .plan) },
+                onNewTask: { runtime.captureRouter.request(kind: .task, source: .shell) },
+                taskPane: { AnyView(TaskRouteView(id: $0, dependencies: planDependencies, router: router)) }
             ))
         } else if destination == .plan {
             return AnyView(PlanRollbackRouteView(router: router))

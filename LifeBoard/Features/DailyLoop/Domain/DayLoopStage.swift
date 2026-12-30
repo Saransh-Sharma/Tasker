@@ -114,6 +114,8 @@ public final class DayLoopClosureLog: @unchecked Sendable {
         // Stamps are zero-padded `yyyyMMdd`, so lexicographic order is date
         // order and pruning needs no parsing.
         defaults.set(stamps.filter { $0 >= floor }.sorted(), forKey: key)
+        // The Lock Screen's "Tomorrow" line reads this log; a test's own defaults never wake widgets.
+        if defaults === UserDefaults.standard { SystemSurfaceRefresher.requestRefreshSoon() }
     }
 }
 

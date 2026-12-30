@@ -608,6 +608,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
                 ReminderPause.startObserving()
                 EvaMemoryDefaultsStoreV3.forgetExpired()
                 JournalTrash.shared.purgeExpired()
+                InboxFiledReceipts.purgeExpired()
                 TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "bootstrap_ready")
             }
 

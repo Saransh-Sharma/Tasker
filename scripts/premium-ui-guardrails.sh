@@ -117,10 +117,8 @@ MIGRATED_COMPOSER_FILES=(
   LifeBoard/Features/Health/HealthSync/HealthLogComposers.swift
   LifeBoard/Features/Health/HealthSync/HealthHubSections.swift
   LifeBoard/Features/Journal/UI/JournalCaptureComposers.swift
-  LifeBoard/Features/Journal/UI/JournalMoodCaptureView.swift
   LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift
   LifeBoard/Features/Settings/SetupCenter/SetupCenterSections.swift
-  LifeBoard/Features/Settings/SetupCenter/SetupCenterHealthDisclosureSheet.swift
 )
 
 for file in "${MIGRATED_COMPOSER_FILES[@]}"; do

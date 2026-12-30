@@ -313,6 +313,7 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
     private let now: () -> Date
     private let dayLoopClosureLog: DayLoopClosureLog
     private let tonight: EveningPlanReader
+    private let mornings: MorningPlanReader
 
     private let managedPrefixes: [String] = [
         "task.reminder.",
@@ -342,7 +343,8 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
         now: @escaping () -> Date = Date.init,
         reconcileDebounceInterval: TimeInterval = 0,
         dayLoopClosureLog: DayLoopClosureLog = DayLoopClosureLog(),
-        openPlanningTasks: (@Sendable () async throws -> [PlanningTaskSummary])? = nil
+        openPlanningTasks: (@Sendable () async throws -> [PlanningTaskSummary])? = nil,
+        commitments: (@Sendable (Date, Date) async throws -> [CalendarCommitment])? = nil
     ) {
         self.taskRepository = taskRepository
         self.notificationService = notificationService
@@ -353,6 +355,7 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
         self.reconcileDebounceInterval = max(0, reconcileDebounceInterval)
         self.dayLoopClosureLog = dayLoopClosureLog
         tonight = EveningPlanReader(openTasks: openPlanningTasks, calendar: calendar)
+        mornings = MorningPlanReader(openTasks: openPlanningTasks, commitments: commitments, calendar: calendar)
 
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd"
@@ -372,7 +375,9 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
             NSNotification.Name("TaskUpdated"),
             NSNotification.Name("TaskDeleted"),
             NSNotification.Name("TaskCompletionChanged"),
-            Notification.Name("HomeTaskMutationEvent")
+            Notification.Name("HomeTaskMutationEvent"),
+            // An event moved: the morning names the first one's time.
+            Notification.Name("EKEventStoreChangedNotification")
         ]
         names.forEach { name in
             let token = NotificationCenter.default.addObserver(
@@ -443,9 +448,11 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
                 self.completeReconcileCycle()
             case .success(let tasks):
                 self.tonight.left(in: tasks, on: self.now()) { left in
-                    self.applyReconciliation(tasks: tasks, leftTonight: left, reason: mergedReason) {
-                        PerformanceTrace.end(interval)
-                        self.completeReconcileCycle()
+                    self.mornings.read(tasks, now: self.now()) { mornings in
+                        self.applyReconciliation(tasks: tasks, leftTonight: left, mornings: mornings, reason: mergedReason) {
+                            PerformanceTrace.end(interval)
+                            self.completeReconcileCycle()
+                        }
                     }
                 }
             }
@@ -466,6 +473,7 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
     private func applyReconciliation(
         tasks: [TaskDefinition],
         leftTonight: [UUID]?,
+        mornings: MorningPlan,
         reason: String,
         completion: @escaping @Sendable () -> Void
     ) {
@@ -479,6 +487,7 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
             let desired = self.desiredRequests(
                 tasks: tasks,
                 leftTonight: leftTonight,
+                mornings: mornings,
                 nowDate: nowDate,
                 preferences: preferences,
                 exactDailyXPByDateKey: exactDailyXPByDateKey
@@ -569,6 +578,7 @@ extension TaskNotificationOrchestrator {
     private func desiredRequests(
         tasks: [TaskDefinition],
         leftTonight: [UUID]?,
+        mornings: MorningPlan,
         nowDate: Date,
         preferences: NotificationPreferences,
         exactDailyXPByDateKey: [String: Int] = [:]
@@ -586,7 +596,7 @@ extension TaskNotificationOrchestrator {
             requests.append(contentsOf: makeOverdueNotifications(tasks: openTasks, nowDate: nowDate))
         }
         if preferences.morningAgendaEnabled {
-            requests.append(contentsOf: makeMorningAgendaNotifications(tasks: tasks, nowDate: nowDate, preferences: preferences))
+            requests.append(contentsOf: makeMorningAgendaNotifications(mornings: mornings, nowDate: nowDate, preferences: preferences))
         }
         if preferences.nightlyRetrospectiveEnabled {
             requests.append(contentsOf: makeNightlyRetrospectiveNotifications(
@@ -721,17 +731,13 @@ extension TaskNotificationOrchestrator {
     }
 
     private func makeMorningAgendaNotifications(
-        tasks: [TaskDefinition],
+        mornings: MorningPlan,
         nowDate: Date,
         preferences: NotificationPreferences
     ) -> [LocalNotificationRequest] {
-        // A morning with nothing on it gets no notification: "No tasks
-        // queued" was a nudge about nothing.
-        let quietStamps = Set((0...2).compactMap { offset -> String? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: nowDate)) else { return nil }
-            return morningAgendaBody(tasks: tasks, day: day) == nil ? dateStamp(for: day) : nil
-        })
-        return makeDailyNotifications(
+        // A morning with nothing on it has no body, and gets no notification.
+        // Every change to a task plans these again, so the numbers stay true.
+        makeDailyNotifications(
             prefix: "daily.morning",
             kind: .morningPlan,
             title: String(localized: "Start the day"),
@@ -739,11 +745,12 @@ extension TaskNotificationOrchestrator {
             hour: preferences.morningHour,
             minute: preferences.morningMinute
         ) { day, _ in
-            self.morningAgendaBody(tasks: tasks, day: day) ?? ""
+            let readAt = self.calendar.date(
+                bySettingHour: preferences.morningHour, minute: preferences.morningMinute, second: 0, of: day
+            )
+            return mornings.body(on: day, readAt: readAt ?? day) ?? ""
         }
-        .filter { request in
-            quietStamps.contains(String(request.id.suffix(8))) == false
-        }
+        .filter { $0.body.isEmpty == false }
     }
 
     private func makeNightlyRetrospectiveNotifications(
@@ -807,36 +814,6 @@ extension TaskNotificationOrchestrator {
                 route: route
             )
         }
-    }
-
-    /// `nil` when the day has nothing due or slipped.
-    private func morningAgendaBody(tasks: [TaskDefinition], day: Date) -> String? {
-        let start = calendar.startOfDay(for: day)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-        let openTasks = tasks.filter { !$0.isComplete }
-
-        let dueToday = openTasks.filter { task in
-            guard let dueDate = task.dueDate else { return false }
-            return dueDate >= start && dueDate < end
-        }
-        let overdue = openTasks.filter { task in
-            guard let dueDate = task.dueDate else { return false }
-            return dueDate < start
-        }
-
-        let candidate = (dueToday + overdue).sorted(by: taskUrgencySort(lhs:rhs:))
-        let openCount = candidate.count
-        let highCount = candidate.filter { $0.priority.isHighPriority }.count
-        let overdueCount = overdue.count
-
-        guard let topTask = candidate.first else { return nil }
-
-        var detail: [String] = []
-        if highCount > 0 { detail.append(String(localized: "\(highCount) high priority")) }
-        if overdueCount > 0 { detail.append(String(localized: "\(overdueCount) from earlier")) }
-        let count = openCount == 1 ? String(localized: "1 task today") : String(localized: "\(openCount) tasks today")
-        let summary = detail.isEmpty ? count : "\(count) (\(detail.joined(separator: ", ")))"
-        return String(localized: "\(summary). First: “\(topTask.title)”")
     }
 
     /// "Due at 3:30 PM", "Due tomorrow at 9:00 AM", "Due Thu, Feb 26": the

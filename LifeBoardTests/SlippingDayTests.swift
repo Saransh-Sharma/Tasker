@@ -90,7 +90,7 @@ final class SlippingDayTests: XCTestCase {
         }
         XCTAssertNil(SlippingDay.overrun(in: facts(149), now: at(16), calendar: calendar))
         XCTAssertEqual(SlippingDay.overrun(in: facts(150), now: at(16), calendar: calendar), 30 * 60)
-        XCTAssertNotNil(HomeHeaderLine(date: "", facts: facts(150), now: at(16), calendar: calendar).finish)
+        XCTAssertEqual(HomeHeaderLine(date: "", facts: facts(150), now: at(16), calendar: calendar).over, 30 * 60)
         XCTAssertNil(SlippingDay.overrun(in: nil, now: at(16), calendar: calendar))
     }
 }

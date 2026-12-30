@@ -3768,14 +3768,14 @@ final class TaskListWidgetSourceContractTests: XCTestCase {
         XCTAssertTrue(plannerSource.contains("WeeklyBlockingStateCard("))
         XCTAssertTrue(plannerSource.contains("primaryActionTitle: \"Try again\""))
 
-        let reviewSource = try loadWorkspaceFile("LifeBoard/Features/Weekly/UI/WeeklyReviewView.swift")
-        XCTAssertTrue(reviewSource.contains("WeeklyReviewBlockingStateCard("))
-        XCTAssertTrue(reviewSource.contains("primaryActionTitle: \"Try again\""))
+        // The weekly review is the weekly flow now, and Plan's door card
+        // replaced Home's weekly summary card.
+        let reviewSource = try loadWorkspaceFile("LifeBoard/Features/Weekly/UI/Flow/WeeklyFlowView.swift")
+        XCTAssertTrue(reviewSource.contains("StatusSurface(state: .loading"))
+        XCTAssertTrue(reviewSource.contains("actionTitle: String(localized: \"Try again\")"))
 
-        let cardSource = try loadWorkspaceFile("LifeBoard/Features/Home/UI/HomeWeeklySummaryCard.swift")
-        XCTAssertTrue(cardSource.contains("isLoading"))
-        XCTAssertTrue(cardSource.contains("errorMessage"))
-        XCTAssertTrue(cardSource.contains("Retry"))
+        let cardSource = try loadWorkspaceFile("LifeBoard/Features/Weekly/UI/Flow/WeeklyDoorCard.swift")
+        XCTAssertTrue(cardSource.contains(".disabled(isReading)"))
     }
 
     func testWidgetBundleRegistersFullTaskListCatalogKinds() throws {
@@ -11429,7 +11429,8 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
         let calendar = Calendar(identifier: .gregorian, timeZoneID: "UTC")
         let nowDate = makeUTCDate(year: 2026, month: 2, day: 24, hour: 7, minute: 30)
         // A morning with nothing due gets no notification, so the day needs a
-        // task; left open, it carries into the next two mornings too.
+        // task. Left open it is work from earlier, which has its own row on
+        // Home, so the next two mornings have nothing planned.
         var agendaTask = TaskDefinition(title: "Plan offsite")
         agendaTask.dueDate = makeUTCDate(year: 2026, month: 2, day: 24, hour: 12, minute: 0)
         let repository = InMemoryTaskDefinitionRepositoryStub(seed: [agendaTask])
@@ -11452,12 +11453,12 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
         )
         XCTAssertEqual(
             morningIDs,
-            Set(["daily.morning.20260224", "daily.morning.20260225", "daily.morning.20260226"])
+            Set(["daily.morning.20260224"])
         )
 
         let morning = notificationService.scheduled.first(where: { $0.id == "daily.morning.20260224" })
         XCTAssertEqual(morning?.title, "Start the day")
-        XCTAssertEqual(morning?.body, "1 task today. First: “Plan offsite”")
+        XCTAssertEqual(morning?.body, "1 planned")
         XCTAssertEqual(morning.map { calendar.component(.hour, from: $0.fireDate) }, 8)
         XCTAssertEqual(morning.map { calendar.component(.minute, from: $0.fireDate) }, 0)
         XCTAssertEqual(
