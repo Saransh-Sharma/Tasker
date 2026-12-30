@@ -14,8 +14,8 @@ public final class ManageSectionsUseCase: @unchecked Sendable {
     }
 
     /// Executes create.
-    public func create(projectID: UUID, name: String, completion: @escaping @Sendable (Result<ProjectSectionDefinition, Error>) -> Void) {
-        let section = ProjectSectionDefinition(projectID: projectID, name: name)
+    public func create(projectID: UUID, name: String, sortOrder: Int = 0, completion: @escaping @Sendable (Result<ProjectSectionDefinition, Error>) -> Void) {
+        let section = ProjectSectionDefinition(projectID: projectID, name: name, sortOrder: sortOrder)
         repository.create(section, completion: completion)
     }
 
@@ -35,5 +35,16 @@ public final class ManageSectionsUseCase: @unchecked Sendable {
                 completion(.failure(error))
             }
         }
+    }
+
+    /// Deletes the section only. Its tasks still name it: see
+    /// `ProjectOrganizeUseCase.deleteSection`, which moves them out first.
+    public func delete(id: UUID, completion: @escaping @Sendable (Result<Void, Error>) -> Void) {
+        repository.delete(id: id, completion: completion)
+    }
+
+    /// Puts a deleted section back under its own id.
+    public func restore(_ section: ProjectSectionDefinition, completion: @escaping @Sendable (Result<ProjectSectionDefinition, Error>) -> Void) {
+        repository.create(section, completion: completion)
     }
 }
