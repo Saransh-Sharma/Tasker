@@ -122,7 +122,7 @@ struct JournalLibraryLens<DayCard: View>: View {
                 ForEach(JournalLibraryGroups.months(store.days)) { group in
                     Text(group.month.formatted(.dateTime.month(.wide).year()))
                         .font(.headline)
-                        .foregroundStyle(palette.color(for: .foreground))
+                        .nightSkyAwareForeground(palette.color(for: .foreground))
                         .padding(.top, 8)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(group.days) { day in dayCard(day) }
@@ -174,7 +174,10 @@ private struct JournalSearchStatus: View {
 
     var body: some View {
         content
-            .foregroundStyle(palette.color(for: .foregroundSecondary))
+            .nightSkyAwareForeground(
+                palette.color(for: .foregroundSecondary),
+                inverse: Color(SemanticColorTokens.foundationOnScenicDarkSecondary)
+            )
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 

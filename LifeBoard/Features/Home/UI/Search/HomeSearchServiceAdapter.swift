@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 protocol HomeSearchService: AnyObject {
     var onResultsUpdated: ((Int, [TaskDefinition]) -> Void)? { get set }
+    /// Called instead of an empty result when the tasks couldn’t be read.
+    var onSearchFailed: ((Int, any Error) -> Void)? { get set }
     var projects: [Project] { get }
 
     func search(query: String, revision: Int)
@@ -18,6 +20,14 @@ protocol HomeSearchService: AnyObject {
     func groupTasksByProject(_ tasks: [TaskDefinition]) -> [(project: String, tasks: [TaskDefinition])]
 }
 
+extension HomeSearchService {
+    /// For an engine that cannot fail.
+    var onSearchFailed: ((Int, any Error) -> Void)? {
+        get { nil }
+        set { _ = newValue }
+    }
+}
+
 @MainActor
 final class HomeSearchEngineAdapter: HomeSearchService {
     private let viewModel: HomeSearchViewModel
@@ -29,6 +39,11 @@ final class HomeSearchEngineAdapter: HomeSearchService {
     var onResultsUpdated: ((Int, [TaskDefinition]) -> Void)? {
         get { viewModel.onResultsUpdatedWithRevision }
         set { viewModel.onResultsUpdatedWithRevision = newValue }
+    }
+
+    var onSearchFailed: ((Int, any Error) -> Void)? {
+        get { viewModel.onSearchFailed }
+        set { viewModel.onSearchFailed = newValue }
     }
 
     var projects: [Project] {
@@ -74,10 +89,50 @@ final class HomeSearchEngineAdapter: HomeSearchService {
     func releaseResources() {
         viewModel.purgeCaches()
         viewModel.onResultsUpdatedWithRevision = nil
+        viewModel.onSearchFailed = nil
     }
 
     func groupTasksByProject(_ tasks: [TaskDefinition]) -> [(project: String, tasks: [TaskDefinition])] {
         viewModel.groupTasksByProject(tasks)
+    }
+}
+
+/// Asks the engine one question and waits for its answer.
+///
+/// The engine never answers a question that a newer one replaced, so asking
+/// again ends the earlier wait with a cancellation.
+@MainActor
+final class HomeSearchAnswers {
+    private let engine: any HomeSearchService
+    private var revision = 0
+    private var waiting: CheckedContinuation<[TaskDefinition], any Error>?
+
+    init(engine: any HomeSearchService) {
+        self.engine = engine
+        engine.onResultsUpdated = { [weak self] revision, tasks in
+            self?.finish(revision, with: .success(tasks))
+        }
+        engine.onSearchFailed = { [weak self] revision, error in
+            self?.finish(revision, with: .failure(error))
+        }
+    }
+
+    func tasks(matching text: String) async throws -> [TaskDefinition] {
+        finish(revision, with: .failure(CancellationError()))
+        revision += 1
+        let asked = revision
+        // Tasks change behind this screen; an earlier answer may be out of date.
+        engine.invalidateSearchCache(revision: asked)
+        return try await withCheckedThrowingContinuation { continuation in
+            waiting = continuation
+            engine.search(query: text, revision: asked)
+        }
+    }
+
+    private func finish(_ answered: Int, with result: Result<[TaskDefinition], any Error>) {
+        guard answered == revision, let waiting else { return }
+        self.waiting = nil
+        waiting.resume(with: result)
     }
 }
 

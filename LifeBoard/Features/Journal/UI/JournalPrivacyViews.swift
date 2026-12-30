@@ -89,6 +89,7 @@ final class JournalPrivacyController {
         do {
             try JournalPrivacyPolicyPersistence.save(next, to: defaults)
             policy = next
+            SystemSurfaceRefresher.requestRefreshSoon()
         } catch {
             state = .recoveryRequired(String(localized: "Couldn’t save privacy settings."))
         }
