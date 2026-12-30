@@ -20,6 +20,8 @@ struct SettingsRootView: View {
     @AppStorage("healthPrivacyLocalOnlyNoticeAcknowledged") private var didAcknowledgeHealthPrivacyNotice = false
     @AppStorage(ProductTelemetry.enabledKey) private var productTelemetryEnabled = true
     @State private var showsHealthPrivacyNotice = false
+    /// The row a search just opened, marked for a moment.
+    @State private var markedRow: String?
     /// Resolved on appear rather than recomputed per render: opening a SQLite
     /// index is not something a view body should do on every layout pass.
     @State private var recoveryStatus = RecoveryStatusService.live().status()
@@ -253,22 +255,40 @@ struct SettingsRootView: View {
     /// its own the bar already does.
     private func premiumCategoryScroll(_ route: SettingsDetailRoute) -> some View {
         let isBesideList = destination == nil
-        return ScrollView {
-            VStack(spacing: 0) {
-                if isBesideList {
-                    SettingsCategoryHeading(route: route)
-                        .padding(.horizontal, spacing.screenHorizontal)
-                        .padding(.top, spacing.s16)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    if isBesideList {
+                        SettingsCategoryHeading(route: route)
+                            .padding(.horizontal, spacing.screenHorizontal)
+                            .padding(.top, spacing.s16)
+                    }
+                    page(route)
+                    if route == .help || route == .dataAndHelp { SettingsFooterView() }
                 }
-                page(route)
-                if route == .help || route == .dataAndHelp { SettingsFooterView() }
+                .containerRelativeFrame(.horizontal)
+                .padding(.bottom, premiumBottomClearance)
+                .environment(\.markedSettingsRow, markedRow)
             }
-            .containerRelativeFrame(.horizontal)
-            .padding(.bottom, premiumBottomClearance)
+            .task(id: SettingsRowReveal.shared.requestID) { await revealRequestedRow(on: route, in: proxy) }
         }
         .scrollIndicators(.hidden)
         .navigationTitle(isBesideList ? "Settings" : route.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Goes to the row a search result stands for and marks it briefly. A page
+    /// opened any other way has none, so it opens at the top.
+    private func revealRequestedRow(on route: SettingsDetailRoute, in proxy: ScrollViewProxy) async {
+        guard let row = SettingsRowReveal.shared.take(on: route) else { return }
+        // The page is still being laid out and pushed.
+        try? await Task.sleep(for: .milliseconds(350))
+        withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
+            proxy.scrollTo(row, anchor: .center)
+        }
+        markedRow = row
+        try? await Task.sleep(for: .seconds(2))
+        if markedRow == row { markedRow = nil }
     }
 
     @ViewBuilder

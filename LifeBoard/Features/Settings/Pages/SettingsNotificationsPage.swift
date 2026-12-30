@@ -56,6 +56,7 @@ struct SettingsNotificationsPage: View {
                     accessibilityIdentifier: "settings.notifications.taskReminders.row"
                 )
             }
+            .settingsRowTarget("settings.notifications.taskReminders.row")
             .enhancedStaggeredAppearance(index: 0)
 
             SettingsCard {
@@ -90,6 +91,7 @@ struct SettingsNotificationsPage: View {
                     }
                 }
             }
+            .settingsRowTarget("settings.notifications.dueSoon.row")
             .enhancedStaggeredAppearance(index: 1)
 
             SettingsCard {
@@ -105,6 +107,7 @@ struct SettingsNotificationsPage: View {
                     accessibilityIdentifier: "settings.notifications.overdue.row"
                 )
             }
+            .settingsRowTarget("settings.notifications.overdue.row")
             .enhancedStaggeredAppearance(index: 2)
 
             SettingsCard {
@@ -133,6 +136,7 @@ struct SettingsNotificationsPage: View {
                     )
                 }
             }
+            .settingsRowTarget("settings.notifications.morningAgenda.row")
             .enhancedStaggeredAppearance(index: 3)
 
             SettingsCard {
@@ -161,28 +165,42 @@ struct SettingsNotificationsPage: View {
                     )
                 }
             }
+            .settingsRowTarget("settings.notifications.nightly.row")
             .enhancedStaggeredAppearance(index: 4)
 
             SettingsCard {
-                SettingsToggleSummaryRow(
-                    descriptor: SettingsDestinationDescriptor(
-                        iconName: "moon.zzz.fill",
-                        title: "Quiet hours",
-                        subtitle: "",
-                        rowType: .toggleSummary,
-                        summaryText: viewModel.quietHoursSummary,
-                        tone: .neutral,
-                        accessibilityIdentifier: "settings.notifications.quietHours.row"
-                    ),
-                    isOn: Binding(
-                        get: { viewModel.preferences.quietHoursEnabled },
-                        set: { viewModel.togglePreference(\.quietHoursEnabled, value: $0) }
-                    ),
-                    isExpanded: notificationExpansionBinding(for: .quietHours)
-                ) {
-                    quietHoursControls
+                VStack(alignment: .leading, spacing: spacing.s8) {
+                    SettingsToggleSummaryRow(
+                        descriptor: SettingsDestinationDescriptor(
+                            iconName: "moon.zzz.fill",
+                            title: "Quiet hours",
+                            subtitle: "",
+                            rowType: .toggleSummary,
+                            summaryText: viewModel.quietHoursSummary,
+                            tone: .neutral,
+                            accessibilityIdentifier: "settings.notifications.quietHours.row"
+                        ),
+                        isOn: Binding(
+                            get: { viewModel.preferences.quietHoursEnabled },
+                            set: { viewModel.togglePreference(\.quietHoursEnabled, value: $0) }
+                        ),
+                        isExpanded: notificationExpansionBinding(for: .quietHours)
+                    ) {
+                        quietHoursControls
+                    }
+                    // Said before the row is opened: it changes what turning
+                    // quiet hours on means.
+                    Text(SettingsFacts.quietHoursFooter(
+                        holdsTaskAlerts: viewModel.preferences.quietHoursAppliesToTaskAlerts,
+                        holdsDailySummaries: viewModel.preferences.quietHoursAppliesToDailySummaries
+                    ))
+                    .font(.lifeboard(.caption1))
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings.notifications.quietHours.footer")
                 }
             }
+            .settingsRowTarget("settings.notifications.quietHours.row")
             .enhancedStaggeredAppearance(index: 5)
         }
     }
@@ -276,21 +294,6 @@ struct SettingsNotificationsPage: View {
                         )
                     }
                     .padding(.horizontal, 1)
-                }
-
-                if viewModel.preferences.quietHoursAppliesToTaskAlerts == false &&
-                    viewModel.preferences.quietHoursAppliesToDailySummaries == false {
-                    Text("Quiet hours don’t apply to any notifications yet.")
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color.lifeboard(.textSecondary))
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    // Only the task and summary scheduler reads quiet hours.
-                    Text("Only these wait. Habit, tracker, fasting, focus and medicine reminders still arrive.")
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color.lifeboard(.textSecondary))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("settings.notifications.quietHours.footer")
                 }
             }
         }

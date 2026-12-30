@@ -41,6 +41,9 @@ final class SettingsRowInventoryTests: XCTestCase {
         "settings.recoveryCenterRow": .advanced,
         "settings.privacy.productTelemetry.toggle": .privacyAndData,
         "settings.privacyPolicy.row": .privacyAndData,
+        // M37: added, so they may not be lost either.
+        "settings.privacy.exportEverything": .privacyAndData,
+        "settings.privacy.deleteEverything": .privacyAndData,
         "settings.support.row": .help,
         "settings.terms.row": .help,
         "settings.acknowledgements.row": .help,

@@ -15,6 +15,7 @@ struct SettingsEvaPage: View {
     var body: some View {
         SettingsPageStack {
             SettingsEvaRunsOnCard(appManager: viewModel.assistantAppManager, onNavigate: onNavigate)
+                .settingsRowTarget("settings.eva.runsOn")
                 .enhancedStaggeredAppearance(index: 0)
 
             SettingsCard {
@@ -29,11 +30,13 @@ struct SettingsEvaPage: View {
             SettingsCard {
                 identityCard
             }
+            .settingsRowTarget("settings.chiefOfStaff.card")
             .enhancedStaggeredAppearance(index: 2)
 
             SettingsCard {
                 personaDisclosure
             }
+            .settingsRowTarget("settings.chiefOfStaff.persona.disclosure")
             .enhancedStaggeredAppearance(index: 3)
         }
     }

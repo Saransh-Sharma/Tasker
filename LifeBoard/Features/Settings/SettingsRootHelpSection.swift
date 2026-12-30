@@ -28,6 +28,7 @@ struct SettingsHelpPage: View {
                         ),
                         action: { openURL(LifeBoardLegalLinks.support) }
                     )
+                    .settingsRowTarget("settings.support.row")
                     SettingsNavigationRow(
                         descriptor: SettingsDestinationDescriptor(
                             iconName: "arrow.clockwise.circle.fill",
@@ -38,6 +39,7 @@ struct SettingsHelpPage: View {
                         ),
                         action: viewModel.restartOnboarding
                     )
+                    .settingsRowTarget("settings.onboarding.restartButton")
                 }
             }
             .enhancedStaggeredAppearance(index: 0)
@@ -54,6 +56,7 @@ struct SettingsHelpPage: View {
                         ),
                         action: { openURL(LifeBoardLegalLinks.termsOfUse) }
                     )
+                    .settingsRowTarget("settings.terms.row")
                     SettingsNavigationRow(
                         descriptor: SettingsDestinationDescriptor(
                             iconName: "doc.text.fill",
@@ -106,6 +109,7 @@ struct SettingsHelpPage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .settingsRowTarget("settings.appVersionRow")
             .enhancedStaggeredAppearance(index: 2)
         }
     }

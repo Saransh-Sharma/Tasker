@@ -165,6 +165,7 @@ struct SettingsHubList: View {
                         isSelected: false,
                         onOpen: {
                             isSearching = false
+                            SettingsRowReveal.shared.request(row)
                             onNavigate(row.destination)
                         }
                     )
@@ -476,6 +477,7 @@ struct SettingsLookAndFeelView: View {
             }
             .padding(SwiftUITokens.spacing.s16)
             .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .settingsRowTarget("settings.appearance.atmosphere.preview")
 
             SettingsCard {
                 SettingsToggleRow(
@@ -486,6 +488,7 @@ struct SettingsLookAndFeelView: View {
                     accessibilityIdentifier: "settings.appearance.fullMotion.toggle"
                 )
             }
+            .settingsRowTarget("settings.appearance.fullMotion.toggle")
 
             settingsPickerCard(
                 title: "Motion",
@@ -512,6 +515,7 @@ struct SettingsLookAndFeelView: View {
                 )
                 .sensoryFeedback(.selection, trigger: preferences.comfortProfile)
             }
+            .settingsRowTarget("settings.lookAndFeel.comfort")
 
             settingsPickerCard(
                 title: "Visual detail",
@@ -538,6 +542,7 @@ struct SettingsLookAndFeelView: View {
                 )
                 .sensoryFeedback(.selection, trigger: preferences.renderingTier)
             }
+            .settingsRowTarget("settings.lookAndFeel.rendering")
 
             SettingsCard {
                 SettingsToggleRow(
@@ -548,6 +553,7 @@ struct SettingsLookAndFeelView: View {
                     accessibilityIdentifier: "settings.appearance.decorativeButtonEffects.toggle"
                 )
             }
+            .settingsRowTarget("settings.appearance.decorativeButtonEffects.toggle")
         }
     }
 

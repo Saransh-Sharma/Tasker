@@ -17,6 +17,8 @@ struct SettingsPrivacyPage: View {
     @AppStorage(ProductTelemetry.enabledKey) private var productTelemetryEnabled = true
     @State private var account = EvaCloudAccountState.shared
     @State private var journalSession: JournalSession?
+    @State private var isExporting = false
+    @State private var isDeleting = false
 
     var body: some View {
         SettingsPageStack {
@@ -47,7 +49,25 @@ struct SettingsPrivacyPage: View {
             .enhancedStaggeredAppearance(index: 0)
 
             ProductTelemetrySettingsCard(isEnabled: $productTelemetryEnabled)
+                .settingsRowTarget("settings.privacy.productTelemetry.toggle")
                 .enhancedStaggeredAppearance(index: 1)
+
+            SettingsCard {
+                VStack(spacing: 0) {
+                    row(
+                        "settings.privacy.exportEverything", String(localized: "Export everything"), "square.and.arrow.up",
+                        action: { isExporting = true }
+                    )
+                    row(
+                        "settings.privacy.deleteEverything", String(localized: "Delete everything"), "trash",
+                        action: { isDeleting = true }
+                    )
+                }
+            }
+            .enhancedStaggeredAppearance(index: 2)
+            // No route opens either one: a link, a widget or Eva cannot.
+            .sheet(isPresented: $isExporting) { ExportEverythingSheet() }
+            .background { Color.clear.sheet(isPresented: $isDeleting) { DeleteEverythingSheet() } }
 
             SettingsCard {
                 row(
@@ -55,7 +75,7 @@ struct SettingsPrivacyPage: View {
                     action: { openURL(LifeBoardLegalLinks.privacyPolicy) }
                 )
             }
-            .enhancedStaggeredAppearance(index: 2)
+            .enhancedStaggeredAppearance(index: 3)
         }
         .sheet(item: $journalSession, onDismiss: onJournalPrivacyClosed) { session in
             JournalPrivacySettingsView(
@@ -93,6 +113,7 @@ struct SettingsPrivacyPage: View {
             ),
             action: action
         )
+        .settingsRowTarget(id)
     }
 
     /// These settings can turn the lock off, so they open behind it, as they

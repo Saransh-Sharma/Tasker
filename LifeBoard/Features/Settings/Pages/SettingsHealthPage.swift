@@ -38,6 +38,7 @@ struct SettingsHealthPage: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings.health.writeBack")
+            .settingsRowTarget("settings.health.writeBack")
             .enhancedStaggeredAppearance(index: 0)
 
             SettingsCard {
@@ -53,6 +54,7 @@ struct SettingsHealthPage: View {
                         ),
                         action: { Task { await healthStore.syncNow() } }
                     )
+                    .settingsRowTarget("settings.health.sync")
 
                     Divider()
 
@@ -66,6 +68,7 @@ struct SettingsHealthPage: View {
                         ),
                         action: { PermissionRecoveryCard.openSystemSettings() }
                     )
+                    .settingsRowTarget("settings.health.recovery")
                 }
             }
             .enhancedStaggeredAppearance(index: 1)

@@ -140,6 +140,10 @@ private extension SettingsRowCatalog {
         .init(id: "settings.privacy.health", title: String(localized: "Health sharing"), page: .privacyAndData, opens: .health),
         .init(id: "settings.privacy.productTelemetry.toggle", title: String(localized: "Share usage data"), page: .privacyAndData,
               words: [String(localized: "analytics telemetry")]),
+        .init(id: "settings.privacy.exportEverything", title: String(localized: "Export everything"), page: .privacyAndData,
+              words: [String(localized: "download copy archive JSON zip")]),
+        .init(id: "settings.privacy.deleteEverything", title: String(localized: "Delete everything"), page: .privacyAndData,
+              words: [String(localized: "erase wipe reset iCloud")]),
         .init(id: "settings.privacyPolicy.row", title: String(localized: "Privacy policy"), page: .privacyAndData)
     ]
 
