@@ -70,16 +70,6 @@ struct HabitYearSection: View {
     }
 
     private var legend: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8, alignment: .leading)], alignment: .leading, spacing: 8) {
-            ForEach(HabitYear.legend, id: \.self) { kind in
-                HStack(spacing: 8) {
-                    HabitDayMarkGlyph(kind: kind, tint: tint, side: 12)
-                    Text(kind.title)
-                        .lifeboardFont(.meta)
-                        .foregroundStyle(Color.lifeboard(.textSecondary))
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
+        HabitDayMarkLegend(kinds: HabitYear.legend, tint: tint)
     }
 }

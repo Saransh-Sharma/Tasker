@@ -5,7 +5,8 @@ import LifeBoardDomain
 ///
 /// One fact, the first that is true: a cover used or a streak ended (once, see
 /// `HabitEventGate`), a streak that can reconnect, the amount left today, the
-/// week's or month's progress, then the streak.
+/// week's or month's progress, then the streak. An amount that is reached stays
+/// in the line, with the progress or streak after it.
 enum HabitFact {
     /// - Parameters:
     ///   - event: what `HabitEventGate.take(from:)` returned for this open.
@@ -22,13 +23,20 @@ enum HabitFact {
         let offer = reading?.reconnectOffer.map(HabitStreakLines.reconnect)
         if let event, let reading, let text = eventText(event, reading: reading, offer: offer) { return text }
         if let offer { return offer }
-        if let amount, amount.value < amount.target {
-            return HabitRingGeometry.accessibilityValue(
-                value: amount.value, target: amount.target, unit: amount.unit, isTimed: amount.isTimed
-            )
-        }
-        if let period { return period.text }
-        return HabitStreakLines.streak(streak, isQuit: isQuit)
+        let progress = period?.text ?? HabitStreakLines.streak(streak, isQuit: isQuit)
+        guard let amount else { return progress }
+        let reading = HabitRingGeometry.accessibilityValue(
+            value: amount.value, target: amount.target, unit: amount.unit, isTimed: amount.isTimed
+        )
+        guard amount.value >= amount.target, let progress else { return reading }
+        return reading + RowFact.separator + progress
+    }
+
+    /// "Every day", "3 a week", "Mon Wed Fri": for a habit with nothing else to say.
+    static func schedule(cadence: HabitCadenceDraft, config: HabitTargetConfig?) -> String {
+        let frequency = HabitFrequency(cadence: cadence, config: config ?? HabitTargetConfig())
+        guard case .someDays(let days) = frequency else { return frequency.text }
+        return HabitBoardPresentationBuilder.cadenceLabel(for: .weekly(daysOfWeek: days.sorted()))
     }
 
     private static func eventText(_ event: HabitRunEvent, reading: HabitStreakReading, offer: String?) -> String? {

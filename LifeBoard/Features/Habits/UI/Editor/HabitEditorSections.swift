@@ -208,9 +208,12 @@ struct HabitReminderSection: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("\(identifierPrefix).reminder.time")
             }
-            Toggle("Reminder", isOn: $draft.hasReminder)
-                .labelsHidden()
+            // The app's toggle style draws its label even when it is hidden, and
+            // gives it the row's whole width.
+            Toggle(isOn: $draft.hasReminder) { EmptyView() }
+                .fixedSize()
                 .frame(minHeight: 44)
+                .accessibilityLabel("Reminder")
                 .accessibilityIdentifier("\(identifierPrefix).reminder")
         }
     }

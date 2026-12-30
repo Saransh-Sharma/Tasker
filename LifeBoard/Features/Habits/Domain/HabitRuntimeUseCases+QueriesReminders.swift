@@ -75,19 +75,25 @@ public final class GetHabitLibraryUseCase: @unchecked Sendable {
         now: Date = Date(),
         completion: @escaping @Sendable (Result<[HabitLibraryRow], Error>) -> Void
     ) {
+        executeSplit(now: now) { completion($0.map(\.active)) }
+    }
+
+    /// The same habits, with the paused ones beside them.
+    func executeSplit(
+        includeArchived: Bool = false,
+        now: Date = Date(),
+        completion: @escaping @Sendable (Result<HabitLibrarySplit, Error>) -> Void
+    ) {
         let policies = policies
-        readRepository.fetchHabitLibrary(includeArchived: false) { result in
+        readRepository.fetchHabitLibrary(includeArchived: includeArchived) { result in
             guard let policies, case .success(let rows) = result else {
-                completion(result.map { rows in rows.filter { $0.isArchived == false && $0.isPaused == false } })
+                completion(result.map { HabitLibrarySplit(rows: $0, policies: [], now: now) })
                 return
             }
             Task {
                 // Unread pauses show a habit too many, which beats an empty list.
                 let stored = (try? await policies()) ?? []
-                let away = Set(stored.filter { $0.resumeDate(after: now) != nil }.map(\.habitID))
-                completion(.success(rows.filter {
-                    $0.isArchived == false && $0.isPaused == false && away.contains($0.habitID) == false
-                }))
+                completion(.success(HabitLibrarySplit(rows: rows, policies: stored, now: now)))
             }
         }
     }

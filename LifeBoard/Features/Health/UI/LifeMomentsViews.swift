@@ -169,6 +169,7 @@ struct LifeMomentsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
+                SceneryTitle(String(localized: "Life moments"))
                 LifeMomentArchiveReceiptBar(store: store)
                 if store.isLoading, store.moments.isEmpty {
                     ProgressView("Loading…")
@@ -235,7 +236,7 @@ struct LifeMomentsView: View {
         .background {
             FeatureScenicCanvas(.lifeMoment)
         }
-        .navigationTitle("Life moments")
+        .titleShownInContent(String(localized: "Life moments"))
         .searchable(text: $searchText, prompt: "Search moments")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {

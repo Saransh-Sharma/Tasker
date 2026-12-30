@@ -67,7 +67,10 @@ final class HabitMonthPageTests: XCTestCase {
         XCTAssertEqual(refined(.notLogged, .covered), .covered)
         XCTAssertEqual(refined(.done, .notLogged), .done, "The reading is one log behind")
         XCTAssertEqual(refined(.notLogged, .done), .notLogged)
-        XCTAssertEqual(refined(.notLogged, .dayOff), .notLogged, "The board calls a gap not logged")
+        // Was "not logged": the page now says what "How streaks work" says.
+        XCTAssertEqual(refined(.notLogged, .dayOff), .dayOff, "Nobody was asked that day")
+        XCTAssertEqual(refined(.covered, .dayOff), .dayOff, "A day off never uses a cover")
+        XCTAssertEqual(refined(.openToday, .notLogged), .openToday)
         XCTAssertEqual(refined(.openToday, nil, off: true), .dayOff)
         XCTAssertEqual(refined(.done, nil, off: true), .done, "A day off that was done counts")
     }

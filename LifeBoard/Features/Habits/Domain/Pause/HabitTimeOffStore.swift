@@ -17,6 +17,14 @@ struct HabitTimeOffStatus: Equatable, Sendable {
     var policy: HabitResiliencePolicy?
 }
 
+/// How many habits there are and how much time off they have, for one line.
+struct HabitTimeOffSummary: Equatable, Sendable {
+    var habits = 0
+    var paused = 0
+    /// Dates from today on that at least one habit has off.
+    var daysOff = 0
+}
+
 /// A pause or a resume that was saved, and how to take it back.
 struct HabitPauseReceipt: Identifiable, Equatable, Sendable {
     struct Change: Equatable, Sendable {
@@ -69,6 +77,10 @@ struct HabitCalendarDate: Hashable, Sendable {
         month = day.month
         self.day = day.day
     }
+
+    func start(in calendar: Calendar) -> Date? {
+        calendar.date(from: DateComponents(year: year, month: month, day: day))
+    }
 }
 
 /// Pauses and days off for one habit or all of them. A pause with an end is a
@@ -97,6 +109,22 @@ struct HabitTimeOffStore: Sendable {
         let allPaused = found.allSatisfy { $0.state != .active }
         return HabitTimeOffStatus(
             daysOff: shared, pause: allPaused ? first.state : .active, policy: scope == .all ? nil : first.policy
+        )
+    }
+
+    /// Every habit's pause, for lists.
+    func pauses(now: Date = Date(), calendar: Calendar = .current) async throws -> [UUID: HabitPauseState] {
+        Dictionary(try await load(.all, now: now, calendar: calendar).map { ($0.id, $0.state) }) { first, _ in first }
+    }
+
+    func summary(now: Date = Date(), calendar: Calendar = .current) async throws -> HabitTimeOffSummary {
+        let habits = try await load(.all, now: now, calendar: calendar)
+        let today = calendar.startOfDay(for: now)
+        let ahead = Set(habits.flatMap { $0.policy?.offDays ?? [] }.map(HabitCalendarDate.init)).filter { day in
+            day.start(in: calendar).map { $0 >= today } ?? false
+        }
+        return HabitTimeOffSummary(
+            habits: habits.count, paused: habits.filter { $0.state != .active }.count, daysOff: ahead.count
         )
     }
 

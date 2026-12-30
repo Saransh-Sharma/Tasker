@@ -398,16 +398,15 @@ struct HabitBoardScreen: View {
 
                 modeContent
                     .enhancedStaggeredAppearance(index: 2)
+
+                HabitBoardPausedSection(habits: viewModel.pausedHabits) { selectedHabitRow = $0 }
             }
             .padding(.horizontal, spacing.s16)
             .padding(.top, spacing.s12)
             .padding(.bottom, spacing.s24)
         }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { newWidth in
-            containerWidth = newWidth
-        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+        .modifier(HabitBoardStreaks(viewModel: viewModel))
         .background(Color.lifeboard.bgCanvas)
         .accessibilityIdentifier(HabitBoardAccessibilityID.view)
         .navigationTitle("Habits")

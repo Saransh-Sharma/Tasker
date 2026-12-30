@@ -105,6 +105,7 @@ public actor SystemSurfaceProjectionCoordinator {
 
     private func refreshJournal(now: Date) async {
         let latest = try? await phaseII.fetchJournalDays(search: nil, starredOnly: false, mood: nil).first
+        JournalWidgetSnapshot.publish(lastEntryDay: latest?.day)
         let snapshot = SystemSurfaceSnapshot(id: latest?.id ?? UUID(), title: "Journal", primaryValue: latest == nil ? String(localized: "Write about today") : String(localized: "Recent entry"), secondaryValue: nil, systemImage: "book.closed", sensitivity: .privateSensitive, isExplicitlyAuthorized: permitted(.journal), deepLinkPath: "journal", updatedAt: latest?.updatedAt ?? now)
         await write(.journal, [snapshot], now: now)
     }

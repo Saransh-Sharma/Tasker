@@ -14,7 +14,7 @@ struct TrackWeekdayRail: View {
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
             HStack(spacing: 8) {
-                ForEach(1...7, id: \.self) { weekday in
+                ForEach(Weekday.numbers(startingOn: WorkspacePreferencesStore.shared.load().weekStartsOn), id: \.self) { weekday in
                     let isOn = weekdays.contains(weekday)
                     Button {
                         Haptic.pick.play()

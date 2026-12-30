@@ -424,16 +424,10 @@ final class FirstLightGateTests: XCTestCase {
         XCTAssertEqual(FirstLightGate.dayKey(for: date(2026, 9, 18), calendar: calendar), "2026-9-18")
     }
 
-    /// Only the surface that recorded the commitment sweeps: the source and
-    /// token survive the shell's forwarding.
-    func testCommitmentSourceAndTokenReadBackFromTheNotification() {
-        let composer = Notification(name: .lifeboardFirstLightFired, object: nil, userInfo: [
-            FirstLightCommitment.sourceKey: FirstLightCommitment.Source.composer.rawValue,
-            FirstLightCommitment.tokenKey: "abc"
-        ])
-        XCTAssertEqual(FirstLightCommitment.source(of: composer), .composer)
-        XCTAssertEqual(FirstLightCommitment.token(of: composer), "abc")
-
+    /// Only the surface that recorded the commitment sweeps: the source
+    /// survives the shell's forwarding. Composers no longer post, so they have
+    /// no source or token of their own (see `FirstCompletionPostersTests`).
+    func testCommitmentSourceReadsBackFromTheNotification() {
         let habit = Notification(name: .lifeboardFirstLightFired, object: nil, userInfo: ["source": "habit"])
         XCTAssertEqual(FirstLightCommitment.source(of: habit), .habit)
         XCTAssertNil(FirstLightCommitment.source(of: Notification(name: .lifeboardFirstLightFired)))

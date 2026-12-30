@@ -9,6 +9,13 @@ public final class HabitBoardViewModel: ObservableObject {
     @Published public private(set) var aggregateDays: [HabitBoardAggregateDay] = []
     @Published private(set) var weekScore = HabitBoardWeekScore.nothingDue
     @Published public private(set) var libraryRows: [HabitLibraryRow] = []
+    /// Paused habits ask for nothing today, so no lens lists them. They stay
+    /// one fold away.
+    @Published private(set) var pausedHabits: [PausedHabit] = []
+    /// Grows with every history read, so the streaks are read again after it.
+    @Published private(set) var historyVersion = 0
+    /// How the streak rule judged each habit's days. Empty until read.
+    private var streaks: [UUID: HabitStreakReading] = [:]
     /// Long-window rows (≈6 months) that back the Graph lens. Loaded lazily the
     /// first time Graph mode is opened so the default Day/Week lenses stay light.
     @Published public private(set) var graphRows: [HabitBoardRowPresentation] = []
@@ -225,7 +232,7 @@ public final class HabitBoardViewModel: ObservableObject {
         errorMessage = nil
         hasLoadedGraph = false
 
-        getHabitLibraryUseCase.executeActive { [weak self] result in
+        getHabitLibraryUseCase.executeSplit { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 guard generation == self.refreshGeneration else { return }
@@ -233,10 +240,11 @@ public final class HabitBoardViewModel: ObservableObject {
                 case .failure(let error):
                     self.isLoading = false
                     self.errorMessage = error.localizedDescription
-                case .success(let activeRows):
-                    self.libraryRows = activeRows
-                    self.loadTodayAmounts(for: activeRows)
-                    self.loadHistory(for: activeRows, generation: generation)
+                case .success(let library):
+                    self.libraryRows = library.active
+                    self.pausedHabits = library.paused
+                    self.loadTodayAmounts(for: library.active)
+                    self.loadHistory(for: library.active, generation: generation)
                 }
             }
         }
@@ -302,7 +310,7 @@ public final class HabitBoardViewModel: ObservableObject {
                         HabitBoardPresentationBuilder.row(
                             for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
                             window: window, dayCount: span, calendar: calendar
-                        )
+                        ).reading(self.streaks[row.habitID], today: window.today, calendar: calendar)
                     }
                 }
             }
@@ -338,10 +346,23 @@ public final class HabitBoardViewModel: ObservableObject {
                         partial[window.habitID] = window.marks
                     }
                     self.latestHistoryByHabitID = historyByHabitID
+                    self.historyVersion += 1
                     self.rebuildPresentations(using: historyByHabitID)
                 }
             }
         }
+    }
+
+    /// The board, habit detail and "How streaks work" show the same days: a gap
+    /// nobody was asked about is a day off on all three, not a cover used.
+    func readStreaks(with reader: HabitRunReader?) async {
+        guard let reader, latestHistoryByHabitID.isEmpty == false,
+              let read = try? await reader.readings(for: Array(latestHistoryByHabitID.keys)),
+              Task.isCancelled == false, read != streaks else { return }
+        streaks = read
+        rebuildPresentations(using: latestHistoryByHabitID)
+        let today = window.today
+        graphRows = graphRows.map { $0.reading(read[$0.habitID], today: today, calendar: calendar) }
     }
 
     private func rebuildPresentations(using historyByHabitID: [UUID: [HabitDayMark]]) {
@@ -357,7 +378,7 @@ public final class HabitBoardViewModel: ObservableObject {
                     for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
                     window: window, dayCount: max(historySpan, viewportColumnCount),
                     visibleCount: viewportColumnCount, calendar: calendar
-                )
+                ).reading(streaks[row.habitID], today: window.today, calendar: calendar)
             }, order: rowOrder)
         }
 

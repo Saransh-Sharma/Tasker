@@ -92,6 +92,11 @@ enum HabitStreakLines {
         }
     }
 
+    /// Only the marks these days hold.
+    static func legend(_ reading: HabitStreakReading) -> [HabitDayMarkKind] {
+        HabitDayMarkKind.legend(for: reading.run.marks(last: shownDays, endingOn: reading.today).map(\.mark))
+    }
+
     /// "6 done, 2 covered, 2 not logged".
     static func counts(_ marks: [HabitDayMarkKind]) -> String {
         let parts = HabitDayMarkKind.allCases.compactMap { mark -> String? in

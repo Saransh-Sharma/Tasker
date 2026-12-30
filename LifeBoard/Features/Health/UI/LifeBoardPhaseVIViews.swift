@@ -60,11 +60,7 @@ struct NutritionView: View {
         // Paper grain, like every sibling feature root. Nutrition was the only
         // one of the three still on a flat canvas fill.
         .background { FeatureScenicCanvas(.nutritionSummary) }
-        .navigationTitle("Nutrition")
-        // Inline only. The large title was drawn over the screen's own hero
-        // heading, so "Nutrition" and "Today's nourishment" overprinted each
-        // other in every appearance.
-        .navigationBarTitleDisplayMode(.inline)
+        .titleShownInContent(String(localized: "Nutrition"))
         .toolbar { nutritionToolbar }
         .task {
             async let localLoad: Void = store.load()
@@ -174,16 +170,10 @@ struct NutritionView: View {
         showsBarcodeScanner = false
     }
 
-    private var timelineHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Today").font(Typography.screenTitle())
-        }
-    }
-
     @ViewBuilder
     private var timelineContent: some View {
         LazyVStack(alignment: .leading, spacing: 18) {
-            timelineHeader
+            SceneryTitle(String(localized: "Nutrition"))
             NutritionTodayHero(
                 calories: store.summary.calories,
                 targetCalories: store.summary.partialFields.contains(.calories)
@@ -611,6 +601,7 @@ struct WellnessView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                SceneryTitle(section.title)
                 LensPicker(
                     "Wellness area",
                     selection: $section,
@@ -626,7 +617,7 @@ struct WellnessView: View {
         .background {
             FeatureScenicCanvas(section.artwork)
         }
-        .navigationTitle(section.title)
+        .titleShownInContent(section.title)
         .searchable(text: $searchText, prompt: "Search \(section.title.lowercased())")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -1324,13 +1315,14 @@ extension WellnessView {
     private var bodyMetricsSection: some View {
         let samples = filteredSamples
         return VStack(alignment: .leading, spacing: 18) {
-            LensPicker(
+            // Wraps: a scrolling row cut "Resting heart rate" mid-word.
+            OptionRail(
                 "Body metric",
                 selection: $kind,
                 values: enabledMetrics,
                 identifierPrefix: "wellness.metric",
                 title: \.title,
-                identifier: \.rawValue
+                showsLabel: false
             )
             todayCard
             if !store.samples.isEmpty { wellnessChart }
@@ -1368,7 +1360,7 @@ extension WellnessView {
                     provenance: sourceLabel(latest.source),
                     timeframe: latest.startedAt.formatted(date: .abbreviated, time: .shortened),
                     actionTitle: section.addTitle,
-                    action: beginAdd, sceneKind: .workout
+                    action: beginAdd
                 )
             } else if searching {
                 noMatches
@@ -1501,7 +1493,7 @@ extension WellnessView {
                     provenance: movementSummaryDetail(summary),
                     timeframe: nil,
                     actionTitle: section.addTitle,
-                    action: beginAdd, sceneKind: .movement
+                    action: beginAdd
                 )
             } else if !searching {
                 emptyState(title: String(localized: "No movement yet"))

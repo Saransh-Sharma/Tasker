@@ -730,14 +730,7 @@ struct GoalsDestinationView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        // Wraps rather than truncating beside the button at
-                        // large text sizes.
-                        Text("Goals")
-                            .font(Typography.screenTitle())
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    SceneryTitle(String(localized: "Goals"))
                     Spacer(minLength: 8)
                     Button("Add goal", systemImage: "plus") {
                         editingGoal = nil
@@ -748,7 +741,6 @@ struct GoalsDestinationView: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("goals.add")
                 }
-                .featureHeaderArtwork(.goals, enabled: !store.isLoading && store.errorMessage == nil)
 
                 if store.isLoading, store.definitions.isEmpty {
                     ProgressView()
@@ -782,8 +774,7 @@ struct GoalsDestinationView: View {
             .padding(.bottom, 80)
         }
         .background { FeatureScenicCanvas(.goals) }
-        .navigationTitle("Goals")
-        .navigationBarTitleDisplayMode(.inline)
+        .titleShownInContent(String(localized: "Goals"))
         .accessibilityIdentifier("track.goals.destination")
         .task { await store.load() }
         .sheet(isPresented: $showsComposer, onDismiss: { editingGoal = nil }) {
@@ -972,7 +963,10 @@ private struct HabitResilienceLibrary: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var state: LoadState = .loading
+    /// Paused until resumed. A pause with an end is in the policy.
+    @State private var paused: Set<UUID> = []
     @State private var groupPendingDeletion: HabitGroup?
+    @Environment(\.habitTimeOff) private var habitTimeOff
 
     var body: some View {
         NavigationStack {
@@ -1042,7 +1036,7 @@ private struct HabitResilienceLibrary: View {
                                 } label: {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(habit.title)
-                                        Text(policySummary(policy(for: habit.id)))
+                                        Text(HabitPolicyLine.text(policy(for: habit.id), isPaused: paused.contains(habit.id)))
                                             .font(.lifeboard(.caption1))
                                             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                                     }
@@ -1061,6 +1055,7 @@ private struct HabitResilienceLibrary: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.keyboardShortcut(.cancelAction) }
             }
             .task { await load() }
+            .onReceive(NotificationCenter.default.publisher(for: .homeHabitMutation)) { _ in Task { await loadPaused() } }
             .confirmationDialog(
                 "Delete group?",
                 isPresented: Binding(get: { groupPendingDeletion != nil }, set: { if !$0 { groupPendingDeletion = nil } }),
@@ -1086,30 +1081,16 @@ private struct HabitResilienceLibrary: View {
             // A system error description is not written for a person.
             state = .failed(String(localized: "Close and reopen to try again."))
         }
+        await loadPaused()
+    }
+
+    private func loadPaused() async {
+        guard let pauses = try? await habitTimeOff?.pauses() else { return }
+        paused = Set(pauses.filter { $0.value == .untilResumed }.keys)
     }
 
     private func policy(for habitID: UUID) -> HabitResiliencePolicy {
         policies.first(where: { $0.habitID == habitID }) ?? HabitResiliencePolicy(habitID: habitID)
-    }
-
-    /// "Recovery on · Grade and streak · 2 days off". Parts with nothing to
-    /// report are left out rather than spelled as "no exceptions".
-    private func policySummary(_ policy: HabitResiliencePolicy) -> String {
-        var parts = [
-            policy.recoveryEnabled ? String(localized: "Recovery on") : String(localized: "Recovery off"),
-            policy.streakPresentation == .gradeAndStreak
-                ? String(localized: "Grade and streak")
-                : String(localized: "Counts only")
-        ]
-        let offDays = policy.offDays.count
-        if offDays > 0 {
-            parts.append(offDays == 1 ? String(localized: "1 day off") : String(localized: "\(offDays) days off"))
-        }
-        let vacations = policy.vacationRanges.count
-        if vacations > 0 {
-            parts.append(vacations == 1 ? String(localized: "1 vacation") : String(localized: "\(vacations) vacations"))
-        }
-        return parts.joined(separator: " · ")
     }
 }
 

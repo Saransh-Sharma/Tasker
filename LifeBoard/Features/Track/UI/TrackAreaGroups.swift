@@ -121,7 +121,9 @@ enum TrackAreaGroups {
 @MainActor
 enum TrackAreaFacts {
     /// "Best streak · 14 days" for the longest one running, else a count.
-    static func habits(activeCount: Int, bestCurrentStreak: Int = 0) -> String? {
+    /// "All paused" when no habit asks for anything.
+    static func habits(activeCount: Int, pausedCount: Int = 0, bestCurrentStreak: Int = 0) -> String? {
+        if activeCount == 0, pausedCount > 0 { return String(localized: "All paused") }
         if bestCurrentStreak > 0 {
             return String(localized: "Best streak · \(TrackSectionCopy.dayCount(bestCurrentStreak))")
         }
@@ -140,11 +142,11 @@ enum TrackAreaFacts {
         return count > 0 ? String(localized: "\(count) active") : nil
     }
 
-    /// "82% in 30 days", across the habits that have a grade.
-    static func habitSettings(grades: [Double]) -> String? {
-        guard grades.isEmpty == false else { return nil }
-        let average = grades.reduce(0, +) / Double(grades.count)
-        return String(localized: "\(average.formatted(.percent.precision(.fractionLength(0)))) in 30 days")
+    /// What was set there: "2 paused", else "3 days off set", else nothing.
+    static func habitSettings(paused: Int, daysOff: Int) -> String? {
+        if paused > 0 { return String(localized: "\(paused) paused") }
+        guard daysOff > 0 else { return nil }
+        return daysOff == 1 ? String(localized: "1 day off set") : String(localized: "\(daysOff) days off set")
     }
 
     /// "Caffeine · 2 cups today" for the last one logged today, else a count.

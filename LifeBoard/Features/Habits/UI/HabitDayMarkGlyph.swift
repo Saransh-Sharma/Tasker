@@ -44,10 +44,37 @@ struct HabitDayMarkGlyph: View {
             )
         case .notLogged:
             Circle().strokeBorder(Color.lifeboard.textSecondary, lineWidth: thin)
-        case .future, .notStarted:
+        case .future:
             Circle()
                 .fill(Color.lifeboard.textTertiary)
                 .frame(width: max(2, side * 0.18), height: max(2, side * 0.18))
+        case .notStarted:
+            // The habit was not there yet, so there is nothing to show.
+            Color.clear
+        }
+    }
+}
+
+/// The marks and their words, wherever days are drawn.
+struct HabitDayMarkLegend: View {
+    let kinds: [HabitDayMarkKind]
+    let tint: Color
+
+    var body: some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 104), spacing: 8, alignment: .leading)],
+            alignment: .leading, spacing: 8
+        ) {
+            ForEach(kinds, id: \.self) { kind in
+                HStack(spacing: 8) {
+                    HabitDayMarkGlyph(kind: kind, tint: tint, side: 14)
+                    Text(kind.title)
+                        .lifeboardFont(.meta)
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 }

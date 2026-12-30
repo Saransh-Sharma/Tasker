@@ -175,7 +175,7 @@ private struct RoutineRunnerControls: View {
     }
 
     @ViewBuilder private var quietActions: some View {
-        if run.currentStep?.isSkippable == true { skipMenu }
+        if run.currentStep?.isSkippable == true { skipButton }
         if (run.currentStep?.plannedDuration ?? 0) > 0 {
             Button("+1 min") { Task { await store.extendRoutineStep() } }
                 .buttonStyle(.lifeBoardChip)
@@ -190,22 +190,25 @@ private struct RoutineRunnerControls: View {
     }
 
     /// A tap skips at once. Holding offers a reason for the run's history.
-    private var skipMenu: some View {
-        Menu {
-            Section("Add a reason") {
-                Button("Not needed today") { advance("Not needed today", skip: true) }
-                Button("Not now") { advance("Not now", skip: true) }
-                Button("Blocked") { advance("Blocked", skip: true) }
+    ///
+    /// A button, not a `Menu` with a primary action: the menu kept the width it
+    /// had on the step before, so "Skip" was cut once "+1 min" joined the row.
+    private var skipButton: some View {
+        Button("Skip") { advance(nil, skip: true) }
+            .buttonStyle(.lifeBoardChip)
+            .frame(minHeight: 44)
+            .contextMenu {
+                Section("Add a reason") { skipReasons }
             }
-        } label: {
-            Text("Skip")
-        } primaryAction: {
-            advance(nil, skip: true)
-        }
-        .buttonStyle(.lifeBoardChip)
-        .frame(minHeight: 44)
-        .accessibilityHint("Hold to add a reason")
-        .accessibilityIdentifier("track.routine.skip")
+            .accessibilityHint("Hold to add a reason")
+            .accessibilityActions { skipReasons }
+            .accessibilityIdentifier("track.routine.skip")
+    }
+
+    @ViewBuilder private var skipReasons: some View {
+        Button("Not needed today") { advance("Not needed today", skip: true) }
+        Button("Not now") { advance("Not now", skip: true) }
+        Button("Blocked") { advance("Blocked", skip: true) }
     }
 
     private func advance(_ response: String?, skip: Bool) {
@@ -217,9 +220,20 @@ enum RoutineRunnerCopy {
     static func header(_ run: RoutineRun, at date: Date) -> String {
         let count = run.versionSnapshot.steps.count
         let place = String(localized: "\(run.versionSnapshot.title) · \(run.currentPosition) of \(count)")
-        guard let end = run.projectedEnd(at: date) else { return place }
+        guard let end = shownEnd(run, at: date) else { return place }
         let time = end.formatted(date: .omitted, time: .shortened)
         return String(localized: "\(place) · Ends \(time)")
+    }
+
+    /// The end, only when something times it: a running timer, or a length on
+    /// every step still to do. A step without one can take any time.
+    private static func shownEnd(_ run: RoutineRun, at date: Date) -> Date? {
+        guard let current = run.currentStep else { return nil }
+        let remaining = run.versionSnapshot.steps.filter {
+            ($0.ordinal, $0.id.uuidString) >= (current.ordinal, current.id.uuidString)
+        }
+        if remaining.allSatisfy({ $0.plannedDuration > 0 }) { return run.projectedEnd(at: date) }
+        return current.kind == .timer ? run.fixedEnd(at: date) : nil
     }
 
     /// "Stretch, step 2 of 3, 4 minutes, 5 seconds left".

@@ -14,7 +14,7 @@ public enum HabitDayMarkKind: String, CaseIterable, Hashable, Sendable {
     case openToday
     case notLogged
     case future
-    /// Before the habit existed. Drawn like a day still to come.
+    /// Before the habit existed. Nothing is drawn.
     case notStarted
 
     /// Where a day sits, seen from today.
@@ -76,6 +76,12 @@ public enum HabitDayMarkKind: String, CaseIterable, Hashable, Sendable {
         case .covered: String(localized: "Covered, streak kept")
         case .done, .dayOff, .openToday, .notLogged, .future, .notStarted: title
         }
+    }
+
+    /// What a legend beside these days has to name, in its own order. A day
+    /// still to come or before the habit needs no word.
+    public static func legend(for days: [HabitDayMarkKind]) -> [HabitDayMarkKind] {
+        allCases.filter { $0 != .future && $0 != .notStarted && days.contains($0) }
     }
 
     /// The person showed up, in full or small.
