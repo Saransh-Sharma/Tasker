@@ -81,6 +81,7 @@ final class JournalStore {
     let repository: any PhaseIIRepository
     @ObservationIgnored var trash: JournalTrash = .shared
     @ObservationIgnored var dayDrafts = JournalDayDrafts()
+    private let spotlight: any JournalSpotlightCleaning
     private let derivedIndex: (any JournalDerivedIndexRepository)?
     private let derivedPipeline: JournalDerivedPipelineCoordinator?
     let reflectionRepository: (any WeeklyReflectionHistoryRepository)?
@@ -99,6 +100,7 @@ final class JournalStore {
         repository: any PhaseIIRepository,
         derivedIndex: (any JournalDerivedIndexRepository)? = nil,
         derivedPipeline: JournalDerivedPipelineCoordinator? = nil,
+        spotlight: any JournalSpotlightCleaning = JournalSpotlightIndexer(),
         reflectionRepository: (any WeeklyReflectionHistoryRepository)? = nil,
         exportService: (any JournalExporting)? = nil,
         backupService: (any JournalBackupServicing)? = nil,
@@ -106,6 +108,7 @@ final class JournalStore {
         initialSection: Section = .today
     ) {
         self.repository = repository
+        self.spotlight = spotlight
         section = initialSection
         if let derivedIndex {
             self.derivedIndex = derivedIndex
@@ -755,7 +758,9 @@ final class JournalStore {
     }
 
     private var indexingService: JournalIndexingService {
-        JournalIndexingService(repository: repository, derivedIndex: derivedIndex, derivedPipeline: derivedPipeline)
+        JournalIndexingService(
+            repository: repository, derivedIndex: derivedIndex, derivedPipeline: derivedPipeline, spotlight: spotlight
+        )
     }
 
     var insights: JournalInsightSnapshot {

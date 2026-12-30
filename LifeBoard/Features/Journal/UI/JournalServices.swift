@@ -37,15 +37,24 @@ enum JournalInsightService {
     }
 }
 
+/// Spotlight only needs cleanup instructions. Keep entry contents in the app.
+protocol JournalSpotlightCleaning: Sendable {
+    func clearLegacyDomain() async
+    func remove(dayID: UUID) async
+}
+
 struct JournalIndexingService: Sendable {
+    private let spotlight: any JournalSpotlightCleaning
     private let derivedIndex: (any JournalDerivedIndexRepository)?
     private let derivedPipeline: JournalDerivedPipelineCoordinator?
 
     init(
         repository: any PhaseIIRepository,
         derivedIndex: (any JournalDerivedIndexRepository)? = nil,
-        derivedPipeline: JournalDerivedPipelineCoordinator? = nil
+        derivedPipeline: JournalDerivedPipelineCoordinator? = nil,
+        spotlight: any JournalSpotlightCleaning = JournalSpotlightIndexer()
     ) {
+        self.spotlight = spotlight
         if let derivedIndex {
             self.derivedIndex = derivedIndex
             self.derivedPipeline = derivedPipeline
@@ -70,7 +79,7 @@ struct JournalIndexingService: Sendable {
         } else if let derivedIndex {
             try await derivedIndex.upsert(entry: snapshot)
         }
-        await JournalSpotlightIndexer.index(day)
+        await spotlight.clearLegacyDomain()
     }
 
     func remove(dayID: UUID) async throws {
@@ -79,7 +88,7 @@ struct JournalIndexingService: Sendable {
         } else if let derivedIndex {
             try await derivedIndex.remove(entryID: dayID)
         }
-        await JournalSpotlightIndexer.remove(dayID: dayID)
+        await spotlight.remove(dayID: dayID)
     }
 }
 
@@ -90,14 +99,14 @@ struct JournalIndexingService: Sendable {
 /// private journal exists, and one that showed on the lock-screen search of
 /// anyone holding the phone. Saving a day now clears whatever an earlier
 /// build indexed instead of adding to it.
-enum JournalSpotlightIndexer {
+struct JournalSpotlightIndexer: JournalSpotlightCleaning {
     static let legacyDomainIdentifier = "com.lifeboard.private-journal"
 
-    static func index(_ day: JournalDayValue) async {
-        try? await CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [legacyDomainIdentifier])
+    func clearLegacyDomain() async {
+        try? await CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.legacyDomainIdentifier])
     }
 
-    static func remove(dayID: UUID) async {
+    func remove(dayID: UUID) async {
         try? await CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: ["lifeboard-journal-\(dayID.uuidString)"])
     }
 }

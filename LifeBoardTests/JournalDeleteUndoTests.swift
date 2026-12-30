@@ -20,7 +20,8 @@ final class JournalDeleteUndoTests: XCTestCase {
 
     func testUndoBringsBackTheDayAndItsAudio() async throws {
         let repository = try await makeRepository()
-        let store = try makeStore(repository)
+        let spotlight = RecordingJournalSpotlight()
+        let store = try makeStore(repository, spotlight: spotlight)
         let audio = try makeAudioFile()
         let day = try await seedDay(audio: audio, in: repository)
         await store.load()
@@ -43,6 +44,8 @@ final class JournalDeleteUndoTests: XCTestCase {
         XCTAssertEqual(stored.media.first?.relativePath, audio.lastPathComponent)
         XCTAssertTrue(exists(audio))
         XCTAssertTrue(store.trash.items.isEmpty)
+        let cleanups = await spotlight.operations
+        XCTAssertEqual(cleanups, [.remove(day.id), .clearLegacyDomain])
     }
 
     func testTheItemStaysWhenTheReceiptEnds() async throws {
@@ -202,11 +205,14 @@ final class JournalDeleteUndoTests: XCTestCase {
         try await _Concurrency.Task.sleep(for: .milliseconds(100))
     }
 
-    private func makeStore(_ repository: any PhaseIIRepository) throws -> JournalStore {
+    private func makeStore(
+        _ repository: any PhaseIIRepository,
+        spotlight: RecordingJournalSpotlight = RecordingJournalSpotlight()
+    ) throws -> JournalStore {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("JournalDeleteUndoTests-\(UUID().uuidString)", isDirectory: true)
         scratch = root
-        return try JournalTestStore.make(repository, scratch: root)
+        return try JournalTestStore.make(repository, scratch: root, spotlight: spotlight)
     }
 
     private func makeReceipts() -> DurableReceiptStore {

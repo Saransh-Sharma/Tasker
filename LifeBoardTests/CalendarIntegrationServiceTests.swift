@@ -494,8 +494,11 @@ final class CalendarIntegrationServiceTests: XCTestCase {
         store.save(WorkspacePreferences(selectedCalendarIDs: ["stale", "work"]))
         let service = CalendarIntegrationService(provider: provider, workspacePreferencesStore: store)
 
+        let loaded = expectation(description: "Load work events after pruning the stale selection")
+        service.$snapshot.filter { $0.eventsInRange.map(\.id) == ["w1"] }.prefix(1)
+            .sink { _ in loaded.fulfill() }.store(in: &cancellables)
         service.refreshContext(referenceDate: todayDate(hour: 8), reason: "prune_stale_selection")
-        waitForMainQueue(seconds: 0.2)
+        wait(for: [loaded], timeout: 2)
 
         XCTAssertEqual(service.snapshot.selectedCalendarIDs, ["work"])
         XCTAssertEqual(store.load().selectedCalendarIDs, ["work"])
