@@ -21,6 +21,19 @@ struct InboxDateFacts: Equatable {
         self.init(planned: parsed.plannedDay, due: parsed.deadline, isAllDay: parsed.isAllDay, now: now, calendar: calendar)
     }
 
+    /// A saved task. Midnight is how a day without a time is stored, and a
+    /// deadline on that same day is the same fact, as `RowFact` reads both.
+    init(existing task: InboxMergeDestinationSnapshot, now: Date = Date(), calendar: Calendar = .current) {
+        let isDay = task.plannedDate.map { TaskScheduleNormalizer.isDateOnly($0, calendar: calendar) } ?? false
+        self.init(
+            planned: task.plannedDate,
+            due: isDay && task.dueDate == task.plannedDate ? nil : task.dueDate,
+            isAllDay: task.isAllDay || isDay,
+            now: now,
+            calendar: calendar
+        )
+    }
+
     /// "Tomorrow · Due Fri", or nil without a date.
     var text: String? {
         let facts = [planned, due].compactMap { $0 }

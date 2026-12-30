@@ -152,7 +152,7 @@ extension LifeThreadComposerHost {
             }
 
             if let receipt = lifeBoardActionReceipt {
-                ComposerReceiptView(
+                CaptureReceiptBar(
                     receipt: receipt,
                     onUndo: { undoLifeThreadReceipt(receipt, router: router) },
                     onDismiss: { lifeBoardActionReceipt = nil },
@@ -230,7 +230,7 @@ extension LifeThreadComposerHost {
                         .id(dictationController.phase == .recording)
                     Text("\(phaseLabel) \(formatElapsedSeconds(dictationController.elapsedSeconds))")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                         .accessibilityLabel("\(phaseLabel) elapsed \(dictationController.elapsedSeconds) seconds")
                         .accessibilityIdentifier("lifeThread.composer.dictation.badge")
                     Spacer()
@@ -253,7 +253,7 @@ extension LifeThreadComposerHost {
                     ProgressView().controlSize(.small)
                     Text(workingLabel)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                     Spacer()
                 }
                 .padding(.horizontal, 12)
@@ -264,7 +264,7 @@ extension LifeThreadComposerHost {
                 HStack(spacing: 12) {
                     Text(composer.recoveryMessage ?? String(localized: "Your draft is still here."))
                         .font(.caption)
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                     Spacer(minLength: 8)
                     Button(recovery == .continue ? "Continue" : "Try again") {
                         submitLifeThreadComposer(router: router)
@@ -316,7 +316,7 @@ extension LifeThreadComposerHost {
                     Text(visibleComposerHint)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }
-                    .lineLimit(1...4)
+                    .lineLimit(ComposerFieldLines.range(for: composer.draftText))
                     .focused($lifeThreadComposerIsFocused)
                     // UIKit reads the Return label once on focus.
                     // Keep Send stable as the draft changes.
@@ -333,7 +333,7 @@ extension LifeThreadComposerHost {
                     }
                     .accessibilityLabel(Text(composerPlaceholder(for: composer.destination)))
                     .disabled(composerFieldIsEnabled == false)
-                    .keyboardBar(
+                    .composerKeyboardBar(
                         isFocused: $lifeThreadComposerIsFocused,
                         doneIdentifier: "lifeThread.composer.dismissKeyboard"
                     ) { composerTokenKeys }

@@ -1,3 +1,4 @@
+import LifeBoardDomain
 import SwiftUI
 import UIKit
 
@@ -69,6 +70,10 @@ struct PlanOrientationBar: View {
         .accessibilityIdentifier("plan.header")
         .homeAmbientArtwork(.compactTimeline)
         .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
+        .task { await store.followWeekStart() }
+        .onReceive(NotificationCenter.default.publisher(for: WorkspacePreferencesStore.didChangeNotification)) { _ in
+            Task { await store.followWeekStart() }
+        }
     }
 
     @ViewBuilder
@@ -189,7 +194,7 @@ struct PlanOrientationBar: View {
     }
 
     private var capacityLine: some View {
-        let capacity = store.daySnapshot?.capacity
+        let capacity = store.selectedDaySize
         let makeItFit = overrun != nil ? onMakeItFit : nil
         let isOver = makeItFit != nil || (capacity?.overloadDuration ?? 0) > 0
         let over = makeItFit == nil ? nil : overrun
@@ -294,6 +299,7 @@ struct PlanOrientationBar: View {
 struct PlanActionsMenu: View {
     let onStartFocus: () -> Void
     let onNewProjectFromTemplate: () -> Void
+    let onOpenProjects: () -> Void
     var onAskEva: (() -> Void)?
     var onEditWorkingHours: (() -> Void)?
     /// Only while the timeline is on screen.
@@ -313,6 +319,8 @@ struct PlanActionsMenu: View {
                 Label("Project from template", systemImage: "folder.badge.plus")
             }
             .accessibilityIdentifier("plan.projectTemplates.open")
+            Button("Projects", systemImage: "folder", action: onOpenProjects)
+                .accessibilityIdentifier("plan.projects.open")
             if let onAskEva {
                 Button("Ask Eva", systemImage: "sparkles") {
                     Haptic.pick.play()

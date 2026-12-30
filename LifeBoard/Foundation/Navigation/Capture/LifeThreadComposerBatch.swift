@@ -80,6 +80,7 @@ extension LifeThreadComposerHost {
         let receipt = try? await lifeBoardMutationCoordinator.apply(previewID: preview.id)
         // The tasks exist; if only the receipt failed, it still says so.
         lifeBoardActionReceipt = receipt ?? ActionReceipt(transactionID: preview.id, message: message, canUndo: false)
+        CaptureReceiptText.announce(lifeBoardActionReceipt)
         composer.dismissDraft()
         Haptic.commit.play()
         return true

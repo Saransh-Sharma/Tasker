@@ -29,6 +29,7 @@ struct InboxCaptureEditorSheet: View {
     private static func seed(_ viewModel: AddTaskViewModel, with item: InboxItem) -> AddTaskViewModel {
         let parsed = TaskCaptureParser.parse(item.title, now: item.capturedAt)
         viewModel.applyCaptureSeed(parsed, rawText: item.title)
+        if let notes = item.notes { viewModel.taskDetails = notes }
         // A deadline already gone by would block saving, so that day becomes a
         // plan the person can see and move.
         if let deadline = parsed.deadline, deadline < Calendar.current.startOfDay(for: Date()) {

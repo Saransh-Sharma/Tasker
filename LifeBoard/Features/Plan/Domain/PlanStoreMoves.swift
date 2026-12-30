@@ -1,4 +1,5 @@
 import Foundation
+import LifeBoardDomain
 
 extension PlanStore {
     /// Moves a task to a day the way the Move sheet does, so its deadline, time
@@ -98,5 +99,28 @@ extension PlanStore {
             }
         }
         return nil
+    }
+}
+
+extension PlanStore {
+    /// Keeps the week on the person's own first day, also when the setting
+    /// changes while Plan is open.
+    func followWeekStart(_ weekday: Weekday = WorkspacePreferencesStore.shared.load().weekStartsOn) async {
+        guard calendar.firstWeekday != weekday.number else { return }
+        calendar = XPCalculationService.weekCalendar(startingOn: weekday, using: calendar)
+        await load()
+    }
+
+    /// The selected day's size, the same figure its row in the week shows.
+    var selectedDaySize: CapacityBudget? {
+        weekSnapshot?.days.first { $0.day.isSameDay(as: selectedDay) }?.capacity ?? daySnapshot?.capacity
+    }
+
+    /// The selected day with that size, so the canvas, the agenda and their
+    /// labels state the figure the header states.
+    var sizedDaySnapshot: PlanDaySnapshot? {
+        guard var snapshot = daySnapshot else { return nil }
+        if let size = selectedDaySize { snapshot.capacity = size }
+        return snapshot
     }
 }

@@ -188,10 +188,12 @@ extension LifeThreadComposerHost {
     }
 
     func composerTokenKey(_ kind: CaptureTokenCompletion.Kind, name: String) -> some View {
-        Button(String(kind.sigil)) {
+        Button {
             composer.draftText = CaptureTokenCompletion.insertingSigil(kind, into: composer.draftText)
+        } label: {
+            ComposerKeyLabel("\(String(kind.sigil))")
         }
-        .font(.lifeboard(.callout))
+        .buttonStyle(.lifeBoardChip)
         // The glyph alone reads as "number sign"; the label says what the key
         // does, and the input labels give Voice Control the plain word too.
         .accessibilityLabel("Add \(name)")

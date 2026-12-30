@@ -26,7 +26,8 @@ struct InboxCaptureReviewSheet: View {
         let initialDraft = InboxCaptureReviewDraft(
             captureID: captureID,
             parsed: parsed,
-            fallbackTitle: item.title
+            fallbackTitle: item.title,
+            details: item.notes
         )
         _draft = State(initialValue: initialDraft)
         _tagText = State(initialValue: initialDraft.tagNames.joined(separator: ", "))
@@ -44,6 +45,7 @@ struct InboxCaptureReviewSheet: View {
                     TextField("Task title", text: $draft.title, prompt: Text("Task title").foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                         .returnKeyEndsEditing(text: $draft.title)
                         .accessibilityIdentifier("plan.inbox.review.title")
+                    if item.notes != nil { notesField }
                 }
                 .lifeBoardFormRowSurface()
 
@@ -167,6 +169,17 @@ struct InboxCaptureReviewSheet: View {
         return duplicates.first { $0.existing.id == selectedDuplicateID }
     }
 
+    private var notesField: some View {
+        TextField(
+            "Notes",
+            text: Binding(get: { draft.details ?? "" }, set: { draft.details = $0 }),
+            prompt: Text("Notes").foregroundColor(Color(SemanticColorTokens.inkSecondary)),
+            axis: .vertical
+        )
+        .lineLimit(1...4)
+        .accessibilityIdentifier("plan.inbox.review.notes")
+    }
+
     @ViewBuilder
     private var metadataSection: some View {
         Section("Details") {
@@ -282,9 +295,7 @@ struct InboxCaptureReviewSheet: View {
             if let destination = mergeDestination, let selectedDuplicate {
                 comparisonRow(
                     "Date",
-                    existing: InboxDateFacts(
-                        planned: destination.plannedDate, due: destination.dueDate, isAllDay: destination.isAllDay
-                    ).text ?? String(localized: "Not set"),
+                    existing: InboxDateFacts(existing: destination).text ?? String(localized: "Not set"),
                     reviewed: InboxDateFacts(
                         planned: draft.plannedDate, due: draft.dueDate, isAllDay: draft.isAllDay
                     ).text ?? String(localized: "Not set")
@@ -349,21 +360,6 @@ struct InboxCaptureReviewSheet: View {
                 ProgressView("Loading…")
             }
         }
-    }
-
-    private func comparisonRow(_ label: String, existing: String, reviewed: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            HStack(alignment: .firstTextBaseline) {
-                Text("Existing: \(existing)")
-                Spacer(minLength: 12)
-                Text("Reviewed: \(reviewed)")
-            }
-            .font(.footnote)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func conflictBinding(

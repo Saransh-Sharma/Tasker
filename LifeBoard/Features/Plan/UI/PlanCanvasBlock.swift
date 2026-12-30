@@ -129,10 +129,13 @@ struct PlanCanvasBlock: View {
             height: max(16, height + CGFloat(shift.end - shift.start) / 60 * hourHeight),
             alignment: .topLeading
         )
+        // The tint lies on the card, so its ink never meets the scenery.
         .background(
-            showsConflict
-                ? Color(SemanticColorTokens.foundationApricotAccent).opacity(0.34)
-                : Color(SemanticColorTokens.foundationSurfaceSelected),
+            Color(SemanticColorTokens.foundationApricotAccent).opacity(showsConflict ? 0.34 : 0),
+            in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+        )
+        .background(
+            Color(SemanticColorTokens.foundationSurfaceSelected),
             in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         )
         .overlay {

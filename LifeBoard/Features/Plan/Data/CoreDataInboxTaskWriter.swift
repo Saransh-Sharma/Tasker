@@ -75,7 +75,7 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         let slot = scheduledSlot(for: request)
         var create = CreateTaskDefinitionRequest(
             title: request.title,
-            details: nil,
+            details: request.details,
             projectID: projectID,
             plannedDate: request.plannedDate,
             dueDate: request.dueDate,
@@ -207,6 +207,11 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
             .sorted { $0.uuidString < $1.uuidString }
         var update = UpdateTaskDefinitionRequest(id: id)
         update.title = request.title
+        if let added = request.details, existing.details?.contains(added) != true {
+            update.details = [existing.details, added]
+                .compactMap { $0?.isEmpty == false ? $0 : nil }
+                .joined(separator: "\n")
+        }
         if let dueDate = request.dueDate {
             update.dueDate = dueDate
             update.isAllDay = request.isAllDay
@@ -277,6 +282,13 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
             }
             throw error
         }
+    }
+
+    public func knowsProject(named name: String) async throws -> Bool {
+        let existing: Project? = try await withCheckedThrowingContinuation { continuation in
+            projects.fetchProject(withName: name) { continuation.resume(with: $0) }
+        }
+        return existing != nil
     }
 
     // MARK: - Resolution

@@ -111,4 +111,15 @@ final class PlanOpenTimeDraftTests: XCTestCase {
         XCTAssertEqual(parts.rest.count, 4)
         XCTAssertTrue(PlanAnytimeChips.split(Array(tasks.prefix(3))).rest.isEmpty)
     }
+
+    func testChipsAndTheirCountAlwaysAddUp() {
+        let tasks = (1...7).map { task("Task \($0)") }
+        XCTAssertEqual(PlanAnytimeChips.chipCounts(for: 7), [3, 2, 1])
+        XCTAssertEqual(PlanAnytimeChips.chipCounts(for: 2), [2, 1])
+        for count in PlanAnytimeChips.chipCounts(for: tasks.count) {
+            let parts = PlanAnytimeChips.split(tasks, showing: count)
+            XCTAssertEqual(parts.shown.count, count)
+            XCTAssertEqual(parts.shown + parts.rest, tasks)
+        }
+    }
 }

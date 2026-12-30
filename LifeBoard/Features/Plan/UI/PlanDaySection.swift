@@ -25,6 +25,12 @@ struct PlanDaySection: View {
     let onMakeItFit: () -> Void
     let onOpenTask: (UUID) -> Void
     let onOpenOverdueRescue: (OverdueRescueLaunchContext) -> Void
+    /// What sits beside the day on a wide window; nil on iPhone.
+    let sidePane: PlanSidePane?
+    let paneSelection: PlanPaneSelection
+    let taskPane: (@MainActor (UUID) -> AnyView)?
+    let onOpenFullTask: (UUID) -> Void
+    @FocusState.Binding var focusedTaskID: UUID?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,6 +39,29 @@ struct PlanDaySection: View {
     @State private var showsUnscheduled = false
 
     var body: some View {
+        HStack(alignment: .top, spacing: PlanPaneLayout.spacing) {
+            mainPane
+                .frame(maxWidth: .infinity, alignment: .top)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(sidePane == nil ? "" : String(localized: "Day"))
+            if let sidePane, let snapshot = store.sizedDaySnapshot { side(sidePane, snapshot) }
+        }
+        // Shared, so a row dragged from the side pane draws its real length.
+        .environment(canvasDrag)
+        .planProposalPreview(store: store, isCanvas: effectiveDayPresentation == .canvas)
+    }
+
+    /// Beside a pane the root stops scrolling, so the agenda scrolls itself.
+    @ViewBuilder
+    private var mainPane: some View {
+        if sidePane != nil, effectiveDayPresentation != .canvas {
+            ScrollView { dayContent.padding(.bottom, 40) }
+        } else {
+            dayContent
+        }
+    }
+
+    private var dayContent: some View {
         // Restated from the root's `LazyVStack(spacing: 16)`; see the `-Onone`
         // note at the foot of `PlanRootView.swift` for why these
         // children live behind a struct at all.
@@ -51,7 +80,7 @@ struct PlanDaySection: View {
                     actionTitle: String(localized: "Try again"),
                     action: { Task { await store.load() } }
                 )
-            } else if let snapshot = store.daySnapshot {
+            } else if let snapshot = store.sizedDaySnapshot {
                 if effectiveDayPresentation == .canvas {
                     decisionLine(snapshot)
                         // The line folds away (or changes) as its decision is made,
@@ -79,9 +108,12 @@ struct PlanDaySection: View {
                 if effectiveDayPresentation == .canvas {
                     // The drawer floats over the canvas's lower edge rather than
                     // sitting under it, so opening it never reflows the day.
-                    if anytimeToday(snapshot).isEmpty == false {
-                        PlanAnytimeChips(tasks: anytimeToday(snapshot), onOpenTask: onOpenTask) {
-                            withAnimation(InteractionMotion.dragRelease(reduceMotion: reduceMotion)) { showsUnscheduled = true }
+                    // One list for the chips, the tray and the pane, so their
+                    // counts agree however many chips fit.
+                    let anytime = anytimeToday(snapshot)
+                    if anytime.isEmpty == false {
+                        PlanAnytimeChips(tasks: anytime, onOpenTask: onOpenTask) {
+                            showUnscheduled()
                         }
                     }
                     if snapshot.blocks.isEmpty, snapshot.commitments.isEmpty, snapshot.plannedTasks.isEmpty {
@@ -100,7 +132,6 @@ struct PlanDaySection: View {
                         .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
                         .accessibilityIdentifier("plan.canvas.openDay")
                     }
-                    let moreAnytime = PlanAnytimeChips.split(anytimeToday(snapshot)).rest
                     ZStack(alignment: .bottom) {
                         VStack(spacing: 0) {
                             PlanDayTimeCanvas(
@@ -125,30 +156,20 @@ struct PlanDaySection: View {
                                 changeDay: { delta in Task { await store.moveSelection(by: delta) } },
                                 pastFocus: store.pastFocus.blocks(on: snapshot.day)
                             )
-                            if PlanDrawerGeometry.isVisible(anytimeCount: moreAnytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
+                            if sidePane == nil, PlanDrawerGeometry.isVisible(anytimeCount: anytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
                                 Color.clear.frame(height: PlanDrawerGeometry.lipHeight + 8)
                             }
                         }
-                        PlanUnscheduledDrawer(
-                            isExpanded: $showsUnscheduled,
-                            // The row above the canvas shows the first three.
-                            anytime: moreAnytime,
-                            unscheduled: snapshot.unscheduledTasks,
-                            placement: { task in snapshot.fitsNextCandidates.first { $0.taskID == task.id } },
-                            onPlace: { candidate in
-                                Task {
-                                    await store.createBlock(
-                                        title: candidate.taskTitle,
-                                        start: candidate.startAt(notBefore: Date()),
-                                        duration: candidate.estimate,
-                                        taskID: candidate.taskID,
-                                        showsReceipt: true
-                                    )
-                                    if store.errorMessage == nil { Haptic.settle.play() }
-                                }
-                            },
-                            row: { task, _ in taskCard(task) }
-                        )
+                        if sidePane == nil {
+                            PlanUnscheduledDrawer(
+                                isExpanded: $showsUnscheduled,
+                                anytime: anytime,
+                                unscheduled: snapshot.unscheduledTasks,
+                                placement: { placement(of: $0, in: snapshot) },
+                                onPlace: { place($0) },
+                                row: { taskCard($0) }
+                            )
+                        }
                     }
                 } else {
                     PlanScheduleSection(
@@ -190,20 +211,60 @@ struct PlanDaySection: View {
                     }
                     // A header over nothing is a heading VoiceOver announces and a
                     // line the eye has to skip.
-                    if snapshot.unscheduledTasks.isEmpty == false {
+                    if sidePane == nil, snapshot.unscheduledTasks.isEmpty == false {
                         PlanSectionHeader("Unscheduled", systemImage: "tray", count: snapshot.unscheduledTasks.count)
                         ForEach(snapshot.unscheduledTasks) { taskCard($0) }
                     }
                 }
             }
         }
-        .environment(canvasDrag)
         // The receipt rises in and settles rather than cutting in.
         .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
     }
 }
 
 extension PlanDaySection {
+    @ViewBuilder
+    private func side(_ pane: PlanSidePane, _ snapshot: PlanDaySnapshot) -> some View {
+        if case .task(let id) = pane, let taskPane {
+            PlanTaskPane(taskID: id, selection: paneSelection, editor: taskPane, onOpenFull: onOpenFullTask)
+        } else {
+            PlanUnscheduledPane(
+                // The agenda lists these under its planned tasks.
+                anytime: effectiveDayPresentation == .canvas ? anytimeToday(snapshot) : [],
+                unscheduled: snapshot.unscheduledTasks,
+                selection: paneSelection,
+                focusedTaskID: $focusedTaskID,
+                placement: { placement(of: $0, in: snapshot) },
+                onPlace: { place($0) },
+                row: { taskCard($0) }
+            )
+        }
+    }
+
+    /// "+4" beside the chips: the list is a pane on a wide window, else the drawer.
+    private func showUnscheduled() {
+        guard sidePane == nil else { return paneSelection.close() }
+        withAnimation(InteractionMotion.dragRelease(reduceMotion: reduceMotion)) { showsUnscheduled = true }
+    }
+
+    private func placement(of task: PlanningTaskSummary, in snapshot: PlanDaySnapshot) -> TaskFreeWindowCandidate? {
+        snapshot.fitsNextCandidates.first { $0.taskID == task.id }
+    }
+
+    private func place(_ candidate: TaskFreeWindowCandidate) {
+        Task {
+            await store.createBlock(
+                title: candidate.taskTitle,
+                start: candidate.startAt(notBefore: Date()),
+                duration: candidate.estimate,
+                taskID: candidate.taskID,
+                showsReceipt: true
+            )
+            if store.errorMessage == nil { Haptic.settle.play() }
+        }
+    }
+
     /// One decision at a time.
     ///
     /// These five could all render at once — an active focus session, a
@@ -498,7 +559,7 @@ struct PlanUnscheduledDrawer<Row: View>: View {
     let unscheduled: [PlanningTaskSummary]
     let placement: (PlanningTaskSummary) -> TaskFreeWindowCandidate?
     let onPlace: (TaskFreeWindowCandidate) -> Void
-    @ViewBuilder let row: (PlanningTaskSummary, Bool) -> Row
+    @ViewBuilder let row: (PlanningTaskSummary) -> Row
     @State private var pull: CGFloat = 0
     /// Where the drawer's bottom edge sits in the window — the height it can
     /// grow into. `UIScreen` was the whole display, not a Split View pane or a
@@ -512,34 +573,13 @@ struct PlanUnscheduledDrawer<Row: View>: View {
                 handle
                 if isExpanded {
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 12) {
-                            // Group titles only earn their place when there are two
-                            // groups; with one, the handle already says what this is.
-                            if anytime.isEmpty == false, unscheduled.isEmpty == false {
-                                PlanSectionHeader("Anytime today", systemImage: "sun.max")
-                            }
-                            if anytime.isEmpty == false {
-                                ForEach(anytime) { task in row(task, true) }
-                            }
-                            if anytime.isEmpty == false, unscheduled.isEmpty == false {
-                                PlanSectionHeader("Unscheduled", systemImage: "tray")
-                            }
-                            if unscheduled.isEmpty == false {
-                                ForEach(unscheduled) { task in
-                                    VStack(alignment: .trailing, spacing: 4) {
-                                        row(task, false)
-                                        if let candidate = placement(task) {
-                                            Button("Place at \(PlanSectionCopy.time(candidate.window.startAt))") {
-                                                onPlace(candidate)
-                                            }
-                                            .buttonStyle(.lifeBoardChip)
-                                            .accessibilityHint("Schedules it at that time")
-                                            .accessibilityIdentifier("plan.day.unscheduled.place.\(task.id.uuidString)")
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        PlanUnscheduledRows(
+                            anytime: anytime,
+                            unscheduled: unscheduled,
+                            placement: placement,
+                            onPlace: onPlace,
+                            row: row
+                        )
                         .padding(16)
                     }
                     .frame(height: max(96, PlanDrawerGeometry.expandedHeight(

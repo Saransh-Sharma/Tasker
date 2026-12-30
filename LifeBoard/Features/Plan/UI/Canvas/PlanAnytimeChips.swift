@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Today's work with a day but no time, in one row above the canvas. Three
-/// chips, then "+4" for the rest, which open in the unscheduled list. Hold and
-/// drag a chip onto the canvas to give it a time.
+/// Today's work with a day but no time, in one row above the canvas. As
+/// many whole chips as fit, three at most, then "+4" for the rest, which open in
+/// the unscheduled list. Hold and drag a chip onto the canvas to give it a time.
 struct PlanAnytimeChips: View {
     static let limit = 3
 
@@ -14,26 +14,42 @@ struct PlanAnytimeChips: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the row shows, and what "+4" stands for.
-    static func split(_ tasks: [PlanningTaskSummary]) -> (shown: [PlanningTaskSummary], rest: [PlanningTaskSummary]) {
-        (Array(tasks.prefix(limit)), Array(tasks.dropFirst(limit)))
+    static func split(
+        _ tasks: [PlanningTaskSummary],
+        showing count: Int = limit
+    ) -> (shown: [PlanningTaskSummary], rest: [PlanningTaskSummary]) {
+        (Array(tasks.prefix(count)), Array(tasks.dropFirst(count)))
+    }
+
+    /// How many chips to try, most first. One always shows: alone it shortens
+    /// its title rather than lose its edge.
+    static func chipCounts(for total: Int) -> [Int] {
+        Array((0..<min(limit, total)).map { $0 + 1 }.reversed())
     }
 
     var body: some View {
-        let parts = Self.split(tasks)
         HStack(spacing: 8) {
             Text("Anytime")
                 .lifeboardFont(.caption1)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(parts.shown) { chip($0) }
-                }
-                .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: parts.shown.map(\.id))
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
+                .fixedSize()
+            // Drops whole chips. A scrolling row sliced the last one mid-word.
+            ViewThatFits(in: .horizontal) {
+                ForEach(Self.chipCounts(for: tasks.count), id: \.self) { row(showing: $0) }
             }
-            if parts.rest.isEmpty == false { restButton(parts.rest.count) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: tasks.map(\.id))
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan.day.anytime")
+    }
+
+    private func row(showing count: Int) -> some View {
+        let parts = Self.split(tasks, showing: count)
+        return HStack(spacing: 8) {
+            ForEach(parts.shown) { chip($0) }
+            if parts.rest.isEmpty == false { restButton(parts.rest.count).fixedSize() }
+        }
     }
 
     private func chip(_ task: PlanningTaskSummary) -> some View {

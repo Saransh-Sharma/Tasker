@@ -321,46 +321,7 @@ struct PlanBacklogSection: View {
     private func filteredBacklogTasks(_ values: [PlanningTaskSummary]) -> [PlanningTaskSummary] {
         let query = backlogSearch.trimmingCharacters(in: .whitespacesAndNewlines)
         return values.filter { task in
-            let matchesSearch = query.isEmpty || task.title.localizedCaseInsensitiveContains(query)
-            let matchesContext: Bool
-            switch backlogContextFilter {
-            case .all: matchesContext = true
-            case .work: matchesContext = task.metadata.planningContext == .work
-            case .personal: matchesContext = task.metadata.planningContext == .personal
-            case .neutral: matchesContext = task.metadata.planningContext == .neutral
-            }
-            let matchesReadiness: Bool
-            switch backlogReadinessFilter {
-            case .all: matchesReadiness = true
-            case .ready: matchesReadiness = task.dependenciesReady
-            case .blocked: matchesReadiness = !task.dependenciesReady
-            case .estimateMissing: matchesReadiness = task.estimatedDuration == nil
-            case .hasDeadline: matchesReadiness = task.dueDate != nil
-            }
-            let matchesEnergy: Bool
-            switch backlogEnergyFilter {
-            case .all: matchesEnergy = true
-            case .low: matchesEnergy = task.requiredEnergy.map { $0 <= 2 } ?? false
-            case .medium: matchesEnergy = task.requiredEnergy == 3
-            case .high: matchesEnergy = task.requiredEnergy.map { $0 >= 4 } ?? false
-            case .missing: matchesEnergy = task.requiredEnergy == nil
-            }
-            let matchesDuration: Bool
-            switch backlogDurationFilter {
-            case .all: matchesDuration = true
-            case .quick: matchesDuration = task.estimatedDuration.map { $0 <= 15 * 60 } ?? false
-            case .short: matchesDuration = task.estimatedDuration.map { $0 <= 30 * 60 } ?? false
-            case .hour: matchesDuration = task.estimatedDuration.map { $0 <= 60 * 60 } ?? false
-            case .long: matchesDuration = task.estimatedDuration.map { $0 > 60 * 60 } ?? false
-            case .missing: matchesDuration = task.estimatedDuration == nil
-            }
-            let matchesProject: Bool
-            switch backlogProjectFilter {
-            case .all: matchesProject = true
-            case .assigned: matchesProject = task.projectID != nil
-            case .unassigned: matchesProject = task.projectID == nil
-            }
-            return matchesSearch && matchesContext && matchesReadiness && matchesEnergy && matchesDuration && matchesProject
+            (query.isEmpty || task.title.localizedCaseInsensitiveContains(query)) && filters.matches(task)
         }
     }
 }

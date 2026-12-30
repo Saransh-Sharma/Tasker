@@ -37,6 +37,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
     public var contextName: String?
     /// From "remind me…", worked out from when it was captured.
     public var reminderTime: Date?
+    /// The task's notes, such as a shared link.
+    public var details: String?
 
     public init(
         captureID: UUID,
@@ -50,7 +52,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
         projectName: String? = nil,
         tagNames: [String] = [],
         contextName: String? = nil,
-        reminderTime: Date? = nil
+        reminderTime: Date? = nil,
+        details: String? = nil
     ) {
         self.captureID = captureID
         self.title = title
@@ -64,9 +67,10 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
         self.tagNames = tagNames
         self.contextName = contextName
         self.reminderTime = reminderTime
+        self.details = details
     }
 
-    public init(captureID: UUID, parsed: ParsedCapture, fallbackTitle: String) {
+    public init(captureID: UUID, parsed: ParsedCapture, fallbackTitle: String, details: String? = nil) {
         let parsedTitle = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         self.init(
             captureID: captureID,
@@ -80,7 +84,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
             projectName: parsed.projectName,
             tagNames: parsed.tags,
             contextName: parsed.context,
-            reminderTime: parsed.reminderDate()
+            reminderTime: parsed.reminderDate(),
+            details: details
         )
     }
 
@@ -106,7 +111,8 @@ public struct InboxCaptureReviewDraft: Equatable, Sendable {
             projectName: Self.trimmed(projectName),
             tagNames: Self.normalizedNames(tagNames),
             contextName: Self.trimmed(contextName),
-            reminderTime: reminderTime
+            reminderTime: reminderTime,
+            details: Self.trimmed(details)
         )
     }
 
@@ -145,6 +151,7 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
     public let tagNames: [String]
     public let contextName: String?
     public let reminderTime: Date?
+    public let details: String?
 
     public init(
         captureID: UUID,
@@ -158,7 +165,8 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
         projectName: String? = nil,
         tagNames: [String] = [],
         contextName: String? = nil,
-        reminderTime: Date? = nil
+        reminderTime: Date? = nil,
+        details: String? = nil
     ) {
         self.captureID = captureID
         self.title = title
@@ -172,6 +180,7 @@ public struct InboxCaptureCommitRequest: Equatable, Sendable {
         self.tagNames = tagNames
         self.contextName = contextName
         self.reminderTime = reminderTime
+        self.details = details
     }
 
     /// Built from a parse the user has seen and not corrected.
@@ -360,7 +369,8 @@ public struct DuplicateMergeResolution: Equatable, Sendable {
             priority: priority,
             projectName: projectName,
             tagNames: destination.tagNames + reviewed.tagNames,
-            contextName: destination.contextName ?? reviewed.contextName
+            contextName: destination.contextName ?? reviewed.contextName,
+            details: reviewed.details
         ).commitRequest
     }
 
@@ -390,9 +400,11 @@ public protocol InboxTaskWriting: Sendable {
     func mergeDestination(id: UUID) async throws -> InboxMergeDestinationSnapshot?
     func mergeTask(id: UUID, request: InboxCaptureCommitRequest) async throws -> TaskDefinition
     func restoreTask(_ snapshot: TaskDefinition) async throws
+    func knowsProject(named name: String) async throws -> Bool
 }
 
 public extension InboxTaskWriting {
+    func knowsProject(named name: String) async throws -> Bool { true }
     func task(id: UUID) async throws -> TaskDefinition? { nil }
     func mergeDestination(id: UUID) async throws -> InboxMergeDestinationSnapshot? {
         guard let task = try await task(id: id) else { return nil }
@@ -464,7 +476,7 @@ public enum InboxMergeReceipt: Equatable, Sendable {
 
 /// Performs the two triage decisions the planning ledger cannot express.
 public struct InboxCommitCoordinator: Sendable {
-    private let writer: any InboxTaskWriting
+    let writer: any InboxTaskWriting
     private let queue: InboxCaptureQueueAccess
 
     public init(writer: any InboxTaskWriting, queue: InboxCaptureQueueAccess = InboxCaptureQueueAccess()) {
@@ -564,7 +576,7 @@ public struct InboxCommitCoordinator: Sendable {
             }
             let taskID: UUID
             do {
-                taskID = try await writer.createTask(request)
+                taskID = try await writer.createTask(request.adding(details: duplicateCapture.taskNotes))
             } catch {
                 throw InboxCommitFailure.taskWriteFailed(String(describing: error))
             }
@@ -615,11 +627,11 @@ public struct InboxCommitCoordinator: Sendable {
             guard let capture = queue.read().first(where: { $0.id == captureID }) else {
                 throw InboxCommitFailure.captureNotFound(captureID)
             }
-            let parsed = TaskCaptureParser.parse(capture.rawText, now: capture.createdAt)
+            let parsed = TaskCaptureParser.parse(capture.taskText, now: capture.createdAt)
             let draft = InboxCaptureReviewDraft(
                 captureID: capture.id,
                 parsed: parsed,
-                fallbackTitle: capture.rawText
+                fallbackTitle: capture.taskText
             )
             let request = draft.commitRequest
             return InboxMergeDestinationSnapshot(

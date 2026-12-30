@@ -345,6 +345,7 @@ extension LifeThreadComposerHost {
                 lifeBoardActionReceipt = ActionReceipt(transactionID: preview.id, message: message, canUndo: false)
             }
             lifeBoardActionReceipt?.taskID = taskID
+            CaptureReceiptText.announce(lifeBoardActionReceipt)
             composer.dismissDraft()
             composer.settle()
             Haptic.commit.play()
@@ -365,6 +366,7 @@ extension LifeThreadComposerHost {
                 let receipt = try await lifeBoardMutationCoordinator.apply(previewID: preview.id)
                 await MainActor.run {
                     lifeBoardActionReceipt = receipt
+                    CaptureReceiptText.announce(receipt)
                     composer.dismissDraft()
                     composer.settle()
                     Haptic.commit.play()
