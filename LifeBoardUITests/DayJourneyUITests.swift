@@ -194,8 +194,14 @@ final class DayJourneyUITests: XCTestCase {
         expect("Clearing the chip preserves the exact text") { !when.exists && self.value(field) == call }
         capture("E04-02-Cleared-date-intact-words")
 
-        replace(field, with: "Send report by Friday")
-        require(text("Due Fri"))
+        // A fixed Friday becomes “Tomorrow” on Thursdays. Choose a weekday
+        // far enough away to exercise the abbreviated weekday presentation.
+        let due = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 3, to: Date()))
+        let english = Locale(identifier: "en_US")
+        let weekday = due.formatted(.dateTime.weekday(.wide).locale(english))
+        let shortDay = due.formatted(.dateTime.weekday(.abbreviated).locale(english))
+        replace(field, with: "Send report by \(weekday)")
+        require(text("Due \(shortDay)"))
         XCTAssertFalse(when.exists, "A deadline is not a planned date")
         capture("E04-03-Deadline-only")
         replace(field, with: "Stretch every")
@@ -369,16 +375,7 @@ final class DayJourneyUITests: XCTestCase {
         let openTime = require(app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'plan.canvas.freeWindow.' OR label BEGINSWITH 'Free time,'"
         )).firstMatch)
-        // The ten-hour window extends behind the dock. Its centre is not
-        // necessarily inside the timeline’s visible scroll viewport.
-        let area = openTime.frame.intersection(CGRect(
-            x: 0, y: app.frame.height * 0.5, width: app.frame.width, height: app.frame.height * 0.24
-        ))
-        if area.height > 12 {
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: area.midX, dy: area.midY)).tap()
-        } else {
-            tapInView(openTime)
-        }
+        tapVisibleTime(openTime, below: anytime.firstMatch)
         let range = require(element("plan.openTime.range"))
         XCTAssertGreaterThanOrEqual(numbers(range.label).count, 2, range.label)
         require(button("plan.openTime.add"))
@@ -531,6 +528,33 @@ final class DayJourneyUITests: XCTestCase {
         tapInView(row)
         require(button(destination)).tap()
         expect("The destination changes to \(destination)") { self.value(row) == destination }
+    }
+
+    /// The day opens at the current hour. Its free interval can start
+    /// under the drawer before breakfast or above the viewport at night.
+    /// Hit the exposed part of the interval, never the overlaid drawer.
+    private func tapVisibleTime(_ window: XCUIElement, below chips: XCUIElement) {
+        let drawer = require(element("plan.day.unscheduled.drawer"))
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<12 {
+            let top = chips.frame.maxY + 22
+            let bottom = drawer.frame.minY - 12
+            guard bottom - top > 44 else { return XCTFail("No visible timeline between the chips and drawer") }
+            let viewport = CGRect(x: 0, y: top, width: app.frame.width, height: bottom - top)
+            let interval = window.frame
+            let visible = viewport.intersection(interval)
+            if visible.height > 28, visible.width > 44 {
+                origin.withOffset(CGVector(dx: visible.midX, dy: visible.midY)).tap()
+                return
+            }
+
+            let later = interval.midY > viewport.midY
+            let x = app.frame.midX
+            let start = origin.withOffset(CGVector(dx: x, dy: later ? bottom : top))
+            let end = origin.withOffset(CGVector(dx: x, dy: later ? top : bottom))
+            start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
+        }
+        XCTFail("The free interval never became reachable above the drawer")
     }
 
     private func showCanvas() {

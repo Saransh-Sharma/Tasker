@@ -177,6 +177,22 @@ final class BriefingJourneyUITests: XCTestCase {
         XCTAssertEqual(rows.count, 1)
         let plans = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'deadline.plan.'"))
         XCTAssertEqual(plans.count, 0)
+        // The task above this row grows as the launch fixture loads.
+        // Let the row settle before sending one tap, just as for the ritual.
+        let deadline = Date().addingTimeInterval(6)
+        var lastFrame = CGRect.zero
+        var steadySince = Date()
+        while Date() < deadline {
+            let frame = toggle.exists && toggle.isHittable ? toggle.frame : .zero
+            if frame != lastFrame {
+                lastFrame = frame
+                steadySince = Date()
+            }
+            if !frame.isEmpty, app.frame.contains(frame), Date().timeIntervalSince(steadySince) >= 0.4 { break }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        guard toggle.isHittable, !lastFrame.isEmpty, lastFrame == toggle.frame,
+              Date().timeIntervalSince(steadySince) >= 0.4 else { return XCTFail("Deadline control did not settle") }
         toggle.tap()
         XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 6))
         rows.firstMatch.tap()

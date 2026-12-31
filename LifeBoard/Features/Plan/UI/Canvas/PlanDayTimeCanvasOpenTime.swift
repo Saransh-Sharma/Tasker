@@ -20,7 +20,6 @@ extension PlanDayTimeCanvas {
             // fingers that pinch across open time do not count as one.
             .onTapGesture { point in openSheet(for: window, atY: point.y) }
             .allowsHitTesting(isOpen)
-            .accessibilityElement(children: .ignore)
             .accessibilityHidden(isOpen == false)
             .accessibilityLabel("Free time, \(timeLabel(window.startAt)) to \(timeLabel(window.endAt))")
             .accessibilityHint("Opens block options")
@@ -32,38 +31,43 @@ extension PlanDayTimeCanvas {
     private func freeWindowFace(_ window: FreeWindow, width: CGFloat, cards: [ClosedRange<CGFloat>]) -> some View {
         let shape = RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         let inset = PlanCanvasColumns.labelInset(windowTop: yPosition(window.startAt), cards: cards)
-        return shape.fill(Color(SemanticColorTokens.foundationSageAccent).opacity(0.12))
-            .frame(width: width, height: windowHeight(window))
-            .overlay(alignment: .topLeading) {
+        // Keep the label on its own paper. The open interval can be
+        // several screens tall and cross the lake, the drawer and the dock.
+        return ZStack(alignment: .topLeading) {
+            shape.fill(Color(SemanticColorTokens.foundationSageAccent).opacity(0.12))
+            shape.stroke(
+                Color(SemanticColorTokens.foundationSageInk).opacity(0.34),
+                style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+            )
+            ViewThatFits(in: .vertical) {
                 freeWindowLabel(window)
-                    .fontWeight(.medium)
-                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .boundedToScrollPort()
-                    .padding(.horizontal, 8)
-                    .padding(.top, inset)
+                    .boundedToScrollPort(requiresWholeLine: true)
+                // At high zoom-out or large type a caption may cross the
+                // next appointment. The entire slot still reads its range.
+                Color.clear.frame(height: 0)
             }
-            .overlay {
-                shape.stroke(
-                    Color(SemanticColorTokens.foundationSageInk).opacity(0.34),
-                    style: StrokeStyle(lineWidth: 1, dash: [5, 4])
-                )
-            }
+            .padding(.horizontal, 8)
+            .padding(.top, inset)
+        }
+        .frame(width: width, height: windowHeight(window), alignment: .topLeading)
     }
 
     /// Open time stays quiet: short gaps carry no words at all.
+    @ViewBuilder
     private func freeWindowLabel(_ window: FreeWindow) -> some View {
         let remaining = window.upcoming(now: Date(), minimum: 15 * 60)?.duration ?? 0
-        return VStack(alignment: .leading, spacing: 4) {
-            if PlanCanvasGeometry.labelsOpenWindow(duration: remaining) {
-                Text("Open · \(LifeBoardDuration.text(seconds: remaining))")
-                    .lifeboardFont(.caption2)
-                    .padding(.top, 4)
-            } else if PlanCanvasGeometry.labelsOpenWindowBriefly(duration: remaining) {
-                Text(LifeBoardDuration.text(seconds: remaining))
-                    .lifeboardFont(.caption2)
-                    .padding(.top, 4)
-            }
+        let full = PlanCanvasGeometry.labelsOpenWindow(duration: remaining)
+        if full || PlanCanvasGeometry.labelsOpenWindowBriefly(duration: remaining) {
+            let duration = LifeBoardDuration.text(seconds: remaining)
+            Text(full ? String(localized: "Open · \(duration)") : duration)
+                .lifeboardFont(full ? .caption1 : .caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 8)
+                .padding(.vertical, full ? 4 : 0)
+                .background(Color.lifeboard(.bgCanvas), in: Capsule())
+                .padding(.top, full ? 4 : 0)
         }
     }
 
