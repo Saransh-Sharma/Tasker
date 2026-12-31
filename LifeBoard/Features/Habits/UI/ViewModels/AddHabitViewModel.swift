@@ -39,6 +39,9 @@ public final class AddHabitViewModel: ObservableObject {
     private let iconCatalog: HabitIconCatalog
     private var cancellables = Set<AnyCancellable>()
     private var hasLoadedOnce = false
+    private var draftID = UUID()
+    private var savedHabit: HabitDefinitionRecord?
+    private var waitingForSave: [@Sendable (Result<HabitDefinitionRecord, Error>) -> Void] = []
     private var createWhenLoaded: (@Sendable (Result<HabitDefinitionRecord, Error>) -> Void)?
     private var iconOptionsCache: (key: IconSearchCacheKey, options: [HabitIconOption])?
     private var pristineKind: AddHabitKind = .positive
@@ -284,18 +287,27 @@ public final class AddHabitViewModel: ObservableObject {
     }
 
     public func createHabit(completion: @escaping @Sendable (Result<HabitDefinitionRecord, Error>) -> Void) {
-        guard isSaving == false else { return }
+        // A keyboard submission may arrive while Done is loading the areas,
+        // or while the saved habit's days off are still being written.
+        if let savedHabit {
+            completion(.success(savedHabit))
+            return
+        }
+        if isSaving {
+            waitingForSave.append(completion)
+            return
+        }
         let trimmedName = habitName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedName.isEmpty == false else {
             let error = validationError(String(localized: "Add a name."))
             errorMessage = error.localizedDescription
-            completion(.failure(error))
+            finishCreate(.failure(error), completion: completion)
             return
         }
         if let reminderWindowValidationError {
             let error = validationError(reminderWindowValidationError)
             errorMessage = error.localizedDescription
-            completion(.failure(error))
+            finishCreate(.failure(error), completion: completion)
             return
         }
         guard let lifeAreaID = selectedLifeAreaID ?? lifeAreas.first?.id else {
@@ -307,7 +319,7 @@ public final class AddHabitViewModel: ObservableObject {
             }
             let error = validationError(String(localized: "Choose an area."))
             errorMessage = error.localizedDescription
-            completion(.failure(error))
+            finishCreate(.failure(error), completion: completion)
             return
         }
         selectedLifeAreaID = lifeAreaID
@@ -323,6 +335,7 @@ public final class AddHabitViewModel: ObservableObject {
         }
         let icon = resolvedCreateIconMetadata()
         let request = CreateHabitRequest(
+            id: draftID,
             title: trimmedName,
             lifeAreaID: lifeAreaID,
             projectID: selectedProjectID,
@@ -342,18 +355,28 @@ public final class AddHabitViewModel: ObservableObject {
         createHabitUseCase.execute(request: request) { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.isSaving = false
                 switch result {
                 case .success(let habit):
+                    self.savedHabit = habit
                     self.isHabitCreated = true
                     self.lastCreatedHabitID = habit.id
-                    completion(.success(habit))
                 case .failure(let error):
                     self.errorMessage = error.localizedDescription
-                    completion(.failure(error))
                 }
+                self.isSaving = false
+                self.finishCreate(result, completion: completion)
             }
         }
+    }
+
+    private func finishCreate(
+        _ result: Result<HabitDefinitionRecord, Error>,
+        completion: @escaping @Sendable (Result<HabitDefinitionRecord, Error>) -> Void
+    ) {
+        let waiting = waitingForSave
+        waitingForSave.removeAll()
+        completion(result)
+        for callback in waiting { callback(result) }
     }
 
     public func applyPrefill(_ template: AddHabitPrefillTemplate) {
@@ -381,6 +404,9 @@ public final class AddHabitViewModel: ObservableObject {
     }
 
     public func resetForm() {
+        guard !isSaving else { return }
+        draftID = UUID()
+        savedHabit = nil
         habitName = ""
         habitNotes = ""
         selectedKind = .positive

@@ -21,6 +21,8 @@ struct InsightsDestination: View {
     @State private var hasLoadedEvidence = false
     /// Advances with every saved log, so evidence read before it is read again.
     @State private var logRevision = 0
+    @State private var evidenceRequest = 0
+    @State private var healthRequest = 0
     @Environment(\.finishedTaskReader) private var finishedTaskReader
     @State private var planningEvidenceError: String?
     @State private var dayLoopEvidenceReport: DayLoopEvidenceReport?
@@ -240,7 +242,13 @@ struct InsightsDestination: View {
         .background(Color.clear.ignoresSafeArea())
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
-        .onRecordedLogs(in: store.repository) { logRevision &+= 1 }
+        .onRecordedLogs(in: store.repository) {
+            correlations = []
+            correlationsLoaded = false
+            monthlyReviewLoaded = false
+            monthlySummary = nil
+            logRevision &+= 1
+        }
         .task(id: EvidenceLoadKey(activity: rootActivity, logRevision: logRevision)) {
             guard rootActivity.performsContinuousWork else { return }
             await loadEvidence()
@@ -321,7 +329,7 @@ extension InsightsDestination {
             )
             // Once per visit, not on every return to Overview: the month of
             // series behind this is the heaviest read on the screen.
-            .task { if correlationsLoaded == false { await loadCorrelations() } }
+            .task(id: logRevision) { if correlationsLoaded == false { await loadCorrelations() } }
             if let experimentReceipt {
                 // Undo is offered only by the receipt of the experiment it
                 // would cancel. A failed start used to carry Undo too, and
@@ -352,7 +360,7 @@ extension InsightsDestination {
                     await recordVerdict(verdict, for: experiment)
                 }
             )
-            .task { if monthlyReviewLoaded == false { await loadMonthlyReview() } }
+            .task(id: logRevision) { if monthlyReviewLoaded == false { await loadMonthlyReview() } }
             if let verdictReceipt {
                 ReceiptBar(
                     verdictReceipt.presentation,
@@ -381,7 +389,7 @@ extension InsightsDestination {
 
         if lens != .experience {
             InsightsEvidenceDisclosure(isExpanded: $evidenceExpanded,
-                completenessDescription: evidenceCompletenessDescription)
+                snapshot: renderSnapshot)
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.frame(in: .named("insights.content")).minY
                 } action: { top in
@@ -422,6 +430,8 @@ extension InsightsDestination {
     }
 
     private func loadEvidence() async {
+        evidenceRequest &+= 1
+        let request = evidenceRequest
         async let trackLoad: Void = store.load()
         async let experienceLoad: Void = loadExperience()
         async let healthLoad: Void = loadHealthEvidence()
@@ -438,6 +448,7 @@ extension InsightsDestination {
                 let proposalSignals = (try? await DayOpenProposalSignalStore.shared.signals()) ?? []
                 let sessions = try await planningRepository.sessions(since: since)
                 let focusCommands = try await planningRepository.commandReceipts(since: since)
+                guard !Task.isCancelled, request == evidenceRequest else { return }
                 let sessionsWithDurableCommands = Set(focusCommands.map(\.sessionID))
                 persistedPlanningEvents = records.compactMap(InsightsLifeEventMappers.planningEvent)
                     + sessions.flatMap {
@@ -454,6 +465,8 @@ extension InsightsDestination {
                 )
                 planningEvidenceError = nil
             } catch {
+                guard !Task.isCancelled, request == evidenceRequest else { return }
+                persistedPlanningEvents = []
                 dayLoopEvidenceReport = nil
                 planningEvidenceError = error.localizedDescription
             }
@@ -463,14 +476,14 @@ extension InsightsDestination {
         let titles = Dictionary(habits.map { ($0.habitID, $0.title) }, uniquingKeysWith: { first, _ in first })
         let logs = await InsightsRecordHistory.load(from: store, habitTitles: titles, taskReader: finishedTaskReader)
         // A newer read is on its way; this one may predate the last log.
-        guard _Concurrency.Task.isCancelled == false else { return }
+        guard _Concurrency.Task.isCancelled == false, request == evidenceRequest else { return }
         trackEvents = logs
         habitSpans = InsightHabitSpan.all(habits: habits, policies: store.habitPolicies)
         // Logs show at once; Health can take longer.
         rebuildRenderSnapshot()
         await experienceLoad
         await healthLoad
-        guard _Concurrency.Task.isCancelled == false else { return }
+        guard _Concurrency.Task.isCancelled == false, request == evidenceRequest else { return }
         rebuildRenderSnapshot()
         hasLoadedEvidence = true
     }
@@ -497,6 +510,9 @@ extension InsightsDestination {
 
     @MainActor
     private func loadHealthEvidence() async {
+        guard !Task.isCancelled else { return }
+        healthRequest &+= 1
+        let request = healthRequest
         do {
             async let body = wellnessRepository.bodyMetricSamples(kind: nil)
             async let workouts = wellnessRepository.workoutRecords()
@@ -508,8 +524,10 @@ extension InsightsDestination {
             let workoutEvents = workoutValues.map { projector.workout($0, timeZone: .autoupdatingCurrent) }
             let sleepEvents = sleepValues.map { projector.sleep($0) }
             let movementEvents = movementValues.map { projector.movement($0, timeZone: .autoupdatingCurrent) }
+            guard !Task.isCancelled, request == healthRequest else { return }
             wellnessEvents = bodyEvents + workoutEvents + sleepEvents + movementEvents
         } catch {
+            guard !Task.isCancelled, request == healthRequest else { return }
             wellnessEvents = []
         }
     }
@@ -566,6 +584,7 @@ extension InsightsDestination {
     /// This month against the month before: the same series, loaded twice
     /// with `now` moved back, plus the loop's own notes and open experiments.
     private func loadMonthlyReview() async {
+        let revision = logRevision
         let calendar = Calendar.current
         let now = Date()
         let monthAgo = calendar.date(byAdding: .day, value: -30, to: now) ?? now
@@ -578,11 +597,13 @@ extension InsightsDestination {
             }) ?? []
         }()
         let experiments = await experimentStore.experiments()
+        let (currentValues, previousValues) = await (current, previous)
+        guard !Task.isCancelled, revision == logRevision else { return }
         monthlyReviewLoaded = true
         monthlySummary = MonthlyReviewSummary.make(
             notes: notes,
-            current: await current,
-            previous: await previous,
+            current: currentValues,
+            previous: previousValues,
             experiments: experiments,
             now: now,
             calendar: calendar
@@ -592,11 +613,10 @@ extension InsightsDestination {
     /// Correlations read a month of the same series the Trends lens draws;
     /// ten paired days is the floor, so a week could never say anything.
     private func loadCorrelations() async {
-        let saved = seriesRange
-        if seriesRange != .month { seriesRange = .month }
-        await loadDailySeries()
-        seriesRange = saved
-        correlations = DailyCorrelationEngine.rank(dailySeries)
+        let revision = logRevision
+        let month = await InsightsDailySeriesLoader.load(range: .month, sources: dailySeriesSources)
+        guard !Task.isCancelled, revision == logRevision else { return }
+        correlations = DailyCorrelationEngine.rank(month)
         correlationsLoaded = true
         openExperiments = await experimentStore.open()
     }

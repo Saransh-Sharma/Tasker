@@ -9,7 +9,8 @@ final class SettingsViewModel: ObservableObject, Sendable {
 
     @Published var preferences: NotificationPreferences
     @Published var workspacePreferences: WorkspacePreferences
-    @Published var permissionStatus: NotificationAuthorizationStatus = .notDetermined
+    @Published private(set) var notificationAccess: NotificationAccessState = .checking
+    private var notificationRead = 0
 
     // MARK: - LLM
 
@@ -81,6 +82,18 @@ final class SettingsViewModel: ObservableObject, Sendable {
             preferences.nightlyMinute = comps.minute ?? preferences.nightlyMinute
             saveAndReconcile()
         }
+    }
+
+    func applyQuietHours(_ draft: QuietHoursDraft) {
+        var updated = preferences
+        draft.apply(to: &updated)
+        // Compare the local minutes persisted by the editor, ignoring the date
+        // and sub-minute components carried by the platform time pickers.
+        guard updated.quietHoursStartHour != updated.quietHoursEndHour
+                || updated.quietHoursStartMinute != updated.quietHoursEndMinute,
+              updated != preferences else { return }
+        preferences = updated
+        saveAndReconcile()
     }
 
     var quietHoursStartTime: Date {
@@ -155,34 +168,13 @@ final class SettingsViewModel: ObservableObject, Sendable {
         .count
     }
 
-    var notificationEnabledSummary: String {
-        String(localized: "\(enabledNotificationCount) on")
-    }
-
     var notificationStatusLabel: String {
-        switch permissionStatus {
-        case .authorized, .provisional, .ephemeral:
-            return notificationEnabledSummary
-        case .notDetermined:
-            return notificationEnabledSummary
-        case .denied:
-            return String(localized: "Off")
-        }
-    }
-
-    var notificationStatusDetail: String {
-        String(localized: "Reminders and summaries")
-    }
-
-    var notificationTone: SettingsTone {
-        switch permissionStatus {
-        case .authorized, .provisional, .ephemeral:
-            return .success
-        case .notDetermined:
-            return .warning
-        case .denied:
-            // Off is a choice the person made, not an error.
-            return .neutral
+        switch notificationAccess {
+        case .checking, .requesting: String(localized: "Checking…")
+        case .unavailable: String(localized: "Unavailable")
+        case .retry: String(localized: "Off")
+        case .resolved(let status):
+            SettingsFacts.notifications(status: status, enabledCount: enabledNotificationCount)
         }
     }
 
@@ -249,11 +241,22 @@ final class SettingsViewModel: ObservableObject, Sendable {
     }
 
     var morningAgendaSummary: String {
-        formattedTime(hour: preferences.morningHour, minute: preferences.morningMinute)
+        summaryTime(hour: preferences.morningHour, minute: preferences.morningMinute, morning: true)
     }
 
     var nightlyRetrospectiveSummary: String {
-        formattedTime(hour: preferences.nightlyHour, minute: preferences.nightlyMinute)
+        summaryTime(hour: preferences.nightlyHour, minute: preferences.nightlyMinute)
+    }
+
+    private func summaryTime(hour: Int, minute: Int, morning: Bool = false) -> String {
+        let chosen = formattedTime(hour: hour, minute: minute)
+        let delay = SettingsFacts.summaryDelay(hour: hour, minute: minute, in: preferences)
+        guard delay != .none else { return chosen }
+        if morning && delay == .nextDay { return String(localized: "\(chosen) · skipped during quiet hours") }
+        let end = formattedTime(hour: preferences.quietHoursEndHour, minute: preferences.quietHoursEndMinute)
+        return delay == .nextDay
+            ? String(localized: "\(chosen) · held until \(end) the next day")
+            : String(localized: "\(chosen) · held until \(end)")
     }
 
     var quietHoursSummary: String {
@@ -371,15 +374,16 @@ final class SettingsViewModel: ObservableObject, Sendable {
     // MARK: - Notification Toggles
 
     func togglePreference(_ keyPath: WritableKeyPath<NotificationPreferences, Bool>, value: Bool) {
+        guard preferences[keyPath: keyPath] != value else { return }
         preferences[keyPath: keyPath] = value
         saveAndReconcile()
         Haptic.pick.play()
     }
 
     func updateDueSoonLeadMinutes(_ minutes: Int) {
+        guard preferences.dueSoonLeadMinutes != minutes else { return }
         preferences.dueSoonLeadMinutes = minutes
         saveAndReconcile()
-        Haptic.pick.play()
     }
 
     func updateWeekStartsOn(_ weekday: Weekday) {
@@ -397,44 +401,52 @@ final class SettingsViewModel: ObservableObject, Sendable {
 
     // MARK: - Permission
 
-    var isPermissionDenied: Bool { permissionStatus == .denied }
-    var isPermissionNotDetermined: Bool { permissionStatus == .notDetermined }
-    var isPermissionGranted: Bool {
-        permissionStatus == .authorized || permissionStatus == .provisional || permissionStatus == .ephemeral
-    }
-    var showPermissionBanner: Bool { !isPermissionGranted }
-
+    /// Foreground and permission callbacks can arrive in either order.
+    /// Ignore superseded reads and leave a live system prompt in charge.
     func refreshPermissionStatus() {
+        guard notificationAccess != .requesting else { return }
+        readNotificationAccess(afterRequest: false)
+    }
+
+    private func readNotificationAccess(afterRequest: Bool) {
         guard let service = notificationService else {
-            permissionStatus = .notDetermined
+            notificationAccess = .unavailable
             return
         }
+        notificationRead &+= 1
+        let read = notificationRead
         service.fetchAuthorizationStatus { [weak self] status in
             Task { @MainActor in
-                self?.permissionStatus = status
+                guard let self, read == self.notificationRead else { return }
+                let previous = self.notificationAccess
+                let current = NotificationAccessState.result(status, afterRequest: afterRequest || previous == .retry)
+                self.notificationAccess = current
+                if current.allowsDelivery, !previous.allowsDelivery, previous != .checking {
+                    self.reconcileNotifications(reason: "settings_permission_granted")
+                }
             }
         }
     }
 
     func requestNotificationPermission() {
-        guard let service = notificationService else { return }
+        guard let action = notificationAccess.action else { return }
         Haptic.lift.play()
-        switch permissionStatus {
-        case .denied:
-            guard let url = URL(string: UIApplication.openSettingsURLString),
-                  UIApplication.shared.canOpenURL(url) else { return }
-            UIApplication.shared.open(url)
-        case .notDetermined:
-            service.requestPermission { [weak self] granted in
+        switch action {
+        case .settings:
+            NotificationAccessState.openSettings()
+        case .ask:
+            guard let service = notificationService else {
+                notificationAccess = .unavailable
+                return
+            }
+            notificationRead &+= 1
+            notificationAccess = .requesting
+            PermissionPromptState.recordRequested(.notifications)
+            service.requestPermission { [weak self] _ in
                 Task { @MainActor in
-                    self?.refreshPermissionStatus()
-                    if granted {
-                        self?.reconcileNotifications(reason: "settings_permission_granted")
-                    }
+                    self?.readNotificationAccess(afterRequest: true)
                 }
             }
-        default:
-            break
         }
     }
 
@@ -611,5 +623,43 @@ final class SettingsViewModel: ObservableObject, Sendable {
         comps.hour = hour
         comps.minute = minute
         return Calendar.current.date(from: comps) ?? Date()
+    }
+}
+
+
+struct QuietHoursDraft {
+    static let clock = TimeZone.gmt
+    let initialZone = TimeZone.current.identifier
+    var start: Date
+    var end: Date
+    var holdsTasks: Bool
+    var holdsSummaries: Bool
+
+    init(_ source: NotificationPreferences) {
+        let base = Date(timeIntervalSinceReferenceDate: 0)
+        start = base.addingTimeInterval(TimeInterval(source.quietHoursStartHour * 3600 + source.quietHoursStartMinute * 60))
+        end = base.addingTimeInterval(TimeInterval(source.quietHoursEndHour * 3600 + source.quietHoursEndMinute * 60))
+        holdsTasks = source.quietHoursAppliesToTaskAlerts
+        holdsSummaries = source.quietHoursAppliesToDailySummaries
+    }
+
+    private func minuteOfDay(_ date: Date) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = Self.clock
+        return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+    }
+
+    var sameMinute: Bool { minuteOfDay(start) == minuteOfDay(end) }
+    var crossesMidnight: Bool { minuteOfDay(start) > minuteOfDay(end) }
+
+    func apply(to value: inout NotificationPreferences) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = Self.clock
+        value.quietHoursStartHour = calendar.component(.hour, from: start)
+        value.quietHoursStartMinute = calendar.component(.minute, from: start)
+        value.quietHoursEndHour = calendar.component(.hour, from: end)
+        value.quietHoursEndMinute = calendar.component(.minute, from: end)
+        value.quietHoursAppliesToTaskAlerts = holdsTasks
+        value.quietHoursAppliesToDailySummaries = holdsSummaries
     }
 }

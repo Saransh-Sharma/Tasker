@@ -14,7 +14,7 @@ final class RoutineEndTimeTests: XCTestCase {
 
     func testTheEndShowsWhileTheTimerRuns() {
         var run = service.begin(workout, at: start)
-        run = service.apply(command: .advance(response: nil, idempotencyKey: "1"), to: run, at: start).run
+        run = service.apply(command: .advance(response: "Walk", idempotencyKey: "1"), to: run, at: start).run
         let time = start.addingTimeInterval(20 * 60).formatted(date: .omitted, time: .shortened)
         XCTAssertEqual(RoutineRunnerCopy.header(run, at: start), "Workout · 2 of 3 · Ends \(time)")
 

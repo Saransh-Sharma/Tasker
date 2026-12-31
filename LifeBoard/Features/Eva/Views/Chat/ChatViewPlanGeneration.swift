@@ -28,6 +28,7 @@ extension ChatView {
                 }
             }
         }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         await MainActor.run {
             updatePendingResponsePhase(.buildingContext, for: runID)
             prompt = ""
@@ -52,7 +53,7 @@ extension ChatView {
                 "fallback_used": contextPayload.usedTimeoutFallback ? "true" : "false"
             ]) { _, new in new }
         )
-        guard !Task.isCancelled else {
+        guard acceptsDelivery(runID: runID, threadID: threadID) else {
             logWarning(
                 event: "eva_plan_after_context_cancelled",
                 message: "EVA plan task cancelled after context build",
@@ -96,6 +97,7 @@ extension ChatView {
             traceContext: traceContext
         )
 
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         switch planResult {
         case .failure(let error):
             await MainActor.run {
@@ -157,6 +159,7 @@ extension ChatView {
             )
             // Read before the proposal is shown, so each row can say what it changes from.
             let currentTasks = await EvaProposalDiff.currentTasks(for: plan.envelope.commands)
+            guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
             let proposalThreadID = threadID.uuidString
             let proposalResult = await EvaPlanProposalPersistence.awaitResult { completion in
                 pipeline.propose(threadID: proposalThreadID, envelope: plan.envelope) { result in

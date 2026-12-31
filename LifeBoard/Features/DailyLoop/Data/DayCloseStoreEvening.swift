@@ -74,7 +74,13 @@ extension DayCloseStore {
 
     /// The day after the one being closed, at midnight.
     var tomorrowStart: Date? {
-        day.startDate(calendar: calendar).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
+        carryDay?.startDate(calendar: calendar)
+    }
+
+    func carryLabel(now: Date) -> String {
+        guard let start = tomorrowStart, now >= start else { return String(localized: "Tomorrow") }
+        if calendar.isDate(start, inSameDayAs: now) { return String(localized: "Today") }
+        return start.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).month(.abbreviated).day())
     }
 
     /// Free times for tomorrow's first task; empty until one is chosen.

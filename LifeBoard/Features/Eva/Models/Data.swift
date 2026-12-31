@@ -322,8 +322,10 @@ enum LLMPersistedModelSelection {
 
         persistInstalledModels(state.installedModels, defaults: defaults)
         if let currentModelName = state.currentModelName {
-            defaults.set(currentModelName, forKey: currentModelKey)
-        } else {
+            if defaults.string(forKey: currentModelKey) != currentModelName {
+                defaults.set(currentModelName, forKey: currentModelKey)
+            }
+        } else if defaults.object(forKey: currentModelKey) != nil {
             defaults.removeObject(forKey: currentModelKey)
         }
 
@@ -378,7 +380,8 @@ enum LLMPersistedModelSelection {
     }
 
     static func persistInstalledModels(_ installedModels: [String], defaults: UserDefaults = .standard) {
-        if let jsonData = try? JSONEncoder().encode(installedModels) {
+        if let jsonData = try? JSONEncoder().encode(installedModels),
+           defaults.data(forKey: installedModelsKey) != jsonData {
             defaults.set(jsonData, forKey: installedModelsKey)
         }
     }
@@ -460,7 +463,9 @@ class AppManager: ObservableObject {
         loadInstalledModelsFromUserDefaults()
         let normalized = LLMPersistedModelSelection.normalize()
         installedModels = normalized.installedModels
-        currentModelName = normalized.currentModelName
+        if currentModelName != normalized.currentModelName {
+            currentModelName = normalized.currentModelName
+        }
     }
 
     static func migratedBuiltInSystemPrompt(_ storedPrompt: String?) -> String? {

@@ -11,7 +11,7 @@ struct FoundationCompactChromeVisibilityPolicy {
         isEvaComposerFocused: Bool,
         showsGlobalChrome: Bool
     ) -> Bool {
-        guard showsGlobalChrome, screenMode != .utility else { return false }
+        guard showsGlobalChrome, screenMode != .utility, screenMode != .editor, screenMode != .focused else { return false }
         return destination != .eva || usesDockChrome == false || isEvaComposerFocused == false
     }
 }
@@ -155,6 +155,7 @@ public struct FoundationShell: View {
     @State var routeTransitionTrigger = 0
     @State var daypartBloomTrigger = 0
     @State var homeIsCustomizing = false
+    @AppStorage("lifeBoard.folio.solid") private var solidSurfaces = false
     @AppStorage("lifeOS.home.dashboardDensity.v1") private var dashboardDensity: DashboardDensity = .balanced
     @FocusState var lifeThreadComposerIsFocused: Bool
     @Namespace var dockSelectionNamespace
@@ -250,6 +251,13 @@ public struct FoundationShell: View {
                             makeEvaSheet: { _ in evaSheetRoot(router: router) }
                         )
                     )
+                    .modifier(TrackSignalHost(
+                        track: trackFoundationRepository,
+                        phaseII: phaseIIRepository,
+                        wellness: wellnessRepository,
+                        planning: planningRepository,
+                        habits: CanonicalTrackHabitProjectionService(repository: habitRuntimeReadRepository)
+                    ))
                     .lifeBoardClayLight(atmosphereSnapshot.semanticDaypart)
                     #if DEBUG
                     .modifier(HomeProductionEvidenceModifier())
@@ -436,6 +444,7 @@ public struct FoundationShell: View {
         .onChange(of: fullMotionIsEnabled, initial: true) { _, isEnabled in
             MotionOverride.fullMotionEnabled = isEnabled
         }
+        .environment(\.folioSolidSurfaces, solidSurfaces)
         .preferredColorScheme(visualAppearanceFixture?.preferredColorScheme)
         // The high-contrast *trait* is applied on the hosting controller via
         // `traitOverrides` (see `ApplicationHostController`), because

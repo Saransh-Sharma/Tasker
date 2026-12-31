@@ -2,7 +2,7 @@ import SwiftUI
 import LifeBoardDomain
 import LifeBoardUI
 
-/// After a week or more away: the tasks from earlier, one decision about all of
+/// After a week or more away: the tasks from earlier, choose which to revisit among
 /// them, and how long the days stay small. On the days after, only the last.
 ///
 /// Always mounted, and draws nothing until it has something to say.
@@ -28,7 +28,7 @@ struct HomeWelcomeBackCard: View {
             hasLoadedTasks: lifeOSStore.hasLoadedCore,
             isReturnDay: isReturnDay,
             tasks: lifeOSStore.planningTasks,
-            easing: EasingBack(stored: easingUntil, now: now),
+            easing: easingUntil > 0 ? EasingBack.current(now: now) : nil,
             now: now
         )
     }
@@ -87,27 +87,19 @@ struct HomeWelcomeBackCard: View {
                 .buttonStyle(.lifeBoardChip)
                 .disabled(isWorking)
         }
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                moveButton
-                keepButton
-                oneByOneButton
+        AdaptiveStack(spacing: 12) {
+            oneByOneButton
+            keepButton
+            Menu {
+                Button("Open Rescue", action: onOneByOne)
+                Button("Move all to Someday", action: moveToSomeday)
+                    .accessibilityIdentifier("home.welcomeBack.someday")
+            } label: {
+                Image(systemName: "ellipsis").frame(width: 44, height: 44)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                moveButton
-                AdaptiveStack(spacing: 12) {
-                    keepButton
-                    oneByOneButton
-                }
-            }
+            .accessibilityLabel("More options for earlier tasks")
         }
         .disabled(isWorking)
-    }
-
-    private var moveButton: some View {
-        Button("Move to Someday", action: moveToSomeday)
-            .buttonStyle(.lifeBoardPrimaryCompact)
-            .accessibilityIdentifier("home.welcomeBack.someday")
     }
 
     private var keepButton: some View {
@@ -117,9 +109,9 @@ struct HomeWelcomeBackCard: View {
     }
 
     private var oneByOneButton: some View {
-        Button("One by one", action: onOneByOne)
-            .buttonStyle(.lifeBoardChip)
-            .accessibilityHint("Opens Rescue")
+        Button("Review tasks") { lifeOSStore.taskReview = .earlier }
+            .buttonStyle(.lifeBoardPrimaryCompact)
+            .accessibilityHint("Choose one task to move to Someday")
             .accessibilityIdentifier("home.welcomeBack.oneByOne")
     }
 
@@ -164,7 +156,7 @@ struct HomeWelcomeBackCard: View {
 
     private func easingRow(_ easing: EasingBack) -> some View {
         AdaptiveStack(spacing: 12) {
-            Text(easing.title())
+            LighterDayPicker(fixedDate: lifeOSStore.presentationDate, fallback: easing.title())
                 .lifeboardFont(.support)
                 .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 .fixedSize(horizontal: false, vertical: true)
@@ -206,6 +198,176 @@ extension AdaptiveHome {
                     }
                 }
             )
+        }
+    }
+}
+
+struct LighterDayPicker: View {
+    var fixedDate: Date? = nil
+    var fallback: String? = nil
+    @AppStorage(EasingBack.storageKey) private var stored: Double = 0
+    @Environment(\.timeZone) private var timeZone
+
+    private var current: EasingBack? {
+        guard stored > 0 else { return nil }
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        return EasingBack.current(now: fixedDate ?? Date(), calendar: calendar)
+    }
+
+    var body: some View {
+        Menu {
+            Button("Today") { EasingBack.choose(days: 1, now: fixedDate ?? Date()) }
+            Button("3 days") { EasingBack.choose(days: 3, now: fixedDate ?? Date()) }
+            Button("7 days") { EasingBack.choose(days: 7, now: fixedDate ?? Date()) }
+            if current != nil {
+                Button("Full day") { EasingBack.end() }
+            }
+        } label: {
+            Label(current?.title() ?? fallback ?? String(localized: "Lighter day"), systemImage: "leaf")
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("track.lighterDay")
+    }
+}
+
+struct HomeTaskReviewSheet: View {
+    let store: HomeLifeOSProjectionStore
+    let review: HomeTaskReview
+    let router: AppRouter
+    @Environment(\.dismiss) private var dismiss
+    @State private var choices: [PlanningTaskSummary]?
+    @State private var shownOn = Date()
+    @State private var isSaving = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let error {
+                    Text(error).foregroundStyle(.secondary)
+                    if choices == nil { Button("Try again") { Task { await reload() } } }
+                }
+                if let choices {
+                    if choices.isEmpty {
+                        Text(review == .earlier ? "Nothing left to review" : "No unscheduled tasks")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(choices) { task in
+                        Button { move(task) } label: {
+                            HStack(spacing: 12) {
+                                Text(task.title).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
+                                Text(review == .earlier ? "Someday" : "Anytime today")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("home.review.move.\(task.id.uuidString)")
+                    }
+                } else if error == nil {
+                    ProgressView()
+                }
+                if review == .anytime {
+                    Button("All backlog") {
+                        dismiss()
+                        router.openLeaf(.backlog, in: .plan)
+                    }
+                }
+            }
+            .navigationTitle(review == .earlier ? "From earlier" : "Add to today")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .disabled(isSaving)
+        }
+        .interactiveDismissDisabled(isSaving)
+        .task { await reload() }
+    }
+
+    private func reload() async {
+        error = nil
+        shownOn = store.presentationDate
+        do { choices = try await store.reviewChoices(review) }
+        catch {
+            choices = nil
+            self.error = String(localized: "Couldn’t load tasks.")
+        }
+    }
+
+    private func move(_ task: PlanningTaskSummary) {
+        guard !isSaving else { return }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                try await store.moveReviewed(task, action: review, shownOn: shownOn)
+                dismiss()
+            } catch let issue as HomeTaskReviewError {
+                await reload()
+                self.error = issue.localizedDescription
+            } catch {
+                self.error = String(localized: "Couldn’t move the task. Try again.")
+            }
+        }
+    }
+}
+
+struct HomeReviewedMoveReceipt: View {
+    let store: HomeLifeOSProjectionStore
+    @State private var verifiedID: UUID?
+    @State private var undoing = false
+    @State private var error: String?
+    @State private var stale = false
+
+    var body: some View {
+        if let receipt = DurableReceiptStore.shared.latest(for: .home),
+           receipt.decodeToken(HomeReviewedMoveToken.self) != nil {
+            Group {
+                if verifiedID == receipt.id {
+                    AdaptiveStack(spacing: 12) {
+                        Text(error ?? receipt.message)
+                            .lifeboardFont(.support)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if !stale {
+                            Button("Undo") { undo(receipt) }
+                                .buttonStyle(.lifeBoardChip)
+                                .accessibilityIdentifier("home.review.undo")
+                        }
+                        Button { DurableReceiptStore.shared.remove(receipt.id) } label: {
+                            Image(systemName: "xmark").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Dismiss")
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .lifeBoardWidgetGlass(cornerRadius: Radius.card, homeTile: true)
+                    .padding(.bottom, 12)
+                    .disabled(undoing)
+                } else {
+                    Color.clear.frame(height: 0)
+                }
+            }
+            .task(id: receipt.id) {
+                guard (try? await store.ownsReviewedMove(receipt)) == true, !Task.isCancelled else { return }
+                stale = false
+                error = nil
+                verifiedID = receipt.id
+            }
+        }
+    }
+
+    private func undo(_ receipt: DurableReceipt) {
+        guard !undoing else { return }
+        undoing = true
+        Task {
+            defer { undoing = false }
+            do { try await store.undoReviewedMove(receipt) }
+            catch is HomeTaskReviewError {
+                stale = true
+                self.error = String(localized: "Task changed. Kept the newer edit.")
+            } catch {
+                self.error = String(localized: "Couldn’t undo. Try again.")
+            }
         }
     }
 }

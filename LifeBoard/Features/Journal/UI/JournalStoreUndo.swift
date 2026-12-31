@@ -123,7 +123,9 @@ extension JournalStore {
     /// Puts a day or an entry back. A date has one record, so when something
     /// is there now, the removed entries join it.
     @discardableResult
-    func restore(_ item: JournalTrashItem) async -> Bool {
+    func restore(_ item: JournalTrashItem, requiresUnlock: Bool = false) async -> Bool {
+        guard (!requiresUnlock || trash.isUnlocked), trash.beginRestore(item.id) else { return false }
+        defer { trash.finishRestore(item.id) }
         let problem = item.isEntry
             ? String(localized: "Couldn’t restore this entry.")
             : String(localized: "Couldn’t restore this day.")
@@ -133,18 +135,34 @@ extension JournalStore {
         }
         let restored: JournalDayValue
         do {
-            let current = try await repository.fetchJournalDay(containing: removed.day)
+            // Keep-both imports can give one calendar day several identities.
+            // Prefer the actual source record, even when it is the older copy.
+            let days = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+            let current = days.first { $0.id == removed.id }
+                ?? days.first { Calendar.current.isDate($0.day, inSameDayAs: removed.day) }
+            guard !Task.isCancelled, !requiresUnlock || trash.isUnlocked else { return false }
+            if let current, !removed.blocks.isEmpty,
+               Set(removed.blocks.map(\.id)).isSubset(of: Set(current.blocks.map(\.id))),
+               Set(removed.media.map(\.id)).isSubset(of: Set(current.media.map(\.id))) {
+                // Save reached disk before termination. Never write the stale
+                // block over the latest edit or move its audio away again.
+                guard trash.returnRecordings(of: item), trash.remove(item.id) else {
+                    reportProblem(problem) { [weak self] in await self?.restore(item, requiresUnlock: requiresUnlock) }
+                    return false
+                }
+                return true
+            }
             restored = current?.joined(with: removed, at: item.entryIndex) ?? removed
         } catch {
-            reportProblem(problem) { [weak self] in await self?.restore(item) }
+            reportProblem(problem) { [weak self] in await self?.restore(item, requiresUnlock: requiresUnlock) }
             return false
         }
-        guard trash.returnRecordings(of: item), await save(restored) else {
-            trash.takeRecordings(of: item)
-            reportProblem(problem) { [weak self] in await self?.restore(item) }
+        // An unsuccessful restore leaves the manifest in place. The next
+        // sweep adopts only clips absent from every committed day.
+        guard trash.returnRecordings(of: item), await save(restored), trash.remove(item.id) else {
+            reportProblem(problem) { [weak self] in await self?.restore(item, requiresUnlock: requiresUnlock) }
             return false
         }
-        trash.remove(item.id)
         return true
     }
 
@@ -152,7 +170,7 @@ extension JournalStore {
     /// receipt uses `restore`: it is on the journal's own screen.
     func restoreFromList(_ item: JournalTrashItem) async -> Bool {
         guard trash.isUnlocked else { return false }
-        return await restore(item)
+        return await restore(item, requiresUnlock: true)
     }
 
     /// After `load()`: ends what is past its thirty days, and finishes a

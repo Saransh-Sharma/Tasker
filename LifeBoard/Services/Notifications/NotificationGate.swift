@@ -204,9 +204,17 @@ actor NotificationGate {
     private func returnDeferred() async {
         guard isRefilling == false, deferred.isEmpty == false else { return }
         let instant = now()
-        let candidates = deferred.values.filter { $0.repeats || ($0.fireDate ?? .distantFuture) > instant }
+        // The system may have accepted a replacement while the process
+        // was away. Never ask a feature to replace a live request with an
+        // older deferred one, or keep an expired one indefinitely.
+        let oldCount = deferred.count
+        deferred = deferred.filter { id, request in
+            mirror?[id] == nil && (request.repeats || (request.fireDate ?? .distantFuture) > instant)
+        }
+        if oldCount != deferred.count { store.save(deferredRequests) }
+        guard !deferred.isEmpty else { return }
         let plan = NotificationBudgetPlanner.plan(
-            requests: Array((mirror ?? [:]).values) + candidates,
+            requests: Array((mirror ?? [:]).values) + deferred.values,
             now: instant,
             limit: limit
         )

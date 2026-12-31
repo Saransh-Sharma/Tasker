@@ -58,6 +58,7 @@ enum EvaProposalStaleness {
     static var nothingApplied: String { String(localized: "Plan changed · nothing applied") }
 
     private static func hasChanged(_ task: TaskDefinition, since before: EvaTaskCardSnapshot) -> Bool {
+        if let stepIDs = before.stepIDs, stepIDs != task.subtasks { return true }
         if let stamp = before.updatedAt, differ(stamp, task.updatedAt) { return true }
         // Cards saved before the stamp have only these to go by.
         return before.title != task.title

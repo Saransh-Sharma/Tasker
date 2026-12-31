@@ -21,6 +21,10 @@ struct EvaConsentPolicy: Codable, Sendable, Equatable {
         case health
         case lifeMoments
         case personalMemory
+
+        /// Journal remains decodable for old server records. It cannot grant
+        /// access to any current request, even when the journal is unlocked.
+        static var selectable: [Self] { allCases.filter { $0 != .journal } }
     }
 
     let schemaVersion: Int

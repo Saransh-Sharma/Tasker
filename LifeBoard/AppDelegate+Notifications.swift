@@ -120,12 +120,33 @@ extension AppDelegate {
     /// A saved reminder is the moment the question makes sense. Without it,
     /// the time showed on the task and no alert ever came.
     private func askForPermissionWhenAReminderIsSaved(with service: NotificationServiceProtocol) {
-        NotificationCenter.default.addObserver(forName: .lifeboardReminderSaved, object: nil, queue: .main) { [weak self] _ in
+        if let savedReminderObserver { NotificationCenter.default.removeObserver(savedReminderObserver) }
+        savedReminderObserver = NotificationCenter.default.addObserver(forName: .lifeboardReminderSaved, object: nil, queue: .main) { [weak self] _ in
+            guard NotificationPreferencesStore.shared.load().taskRemindersEnabled else {
+                Task { @MainActor in self?.explainPausedReminder() }
+                return
+            }
             service.requestPermission { granted in
-                guard granted else { return }
-                Task { @MainActor in self?.reconcileNotifications(reason: "reminder_saved") }
+                Task { @MainActor in
+                    if granted { self?.reconcileNotifications(reason: "reminder_saved") }
+                    else { self?.explainPausedReminder() }
+                }
             }
         }
+    }
+
+    private func explainPausedReminder() {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate })
+            .first(where: \.isAppWideEventTarget) else { return }
+        let router = scene.foundationCoordinator.router
+        // Never replace an outstanding action such as Undo.
+        guard router.shellReceipt == nil else { return }
+        router.shellReceipt = ShellReceipt(
+            message: String(localized: "Reminder saved. Alerts are off."),
+            destination: .init(title: String(localized: "Notifications")) { [weak router] in
+                router?.openLeaf(.settingsDetail(.reminders), in: .eva)
+            }
+        )
     }
 
     func reconcileNotifications(reason: String = "manual") {
@@ -139,18 +160,18 @@ extension AppDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        logWarning(
-            event: "notification_delivered",
-            message: "Notification delivered while app is foreground",
-            fields: [
-                "id": notification.request.identifier
-            ]
-        )
-        if #available(iOS 14.0, *) {
-            completionHandler([.banner, .badge, .sound])
-        } else {
-            completionHandler([.alert, .badge, .sound])
+        completionHandler(Self.foregroundPresentation(for: notification.request.content))
+    }
+
+    nonisolated static func foregroundPresentation(for content: UNNotificationContent) -> UNNotificationPresentationOptions {
+        // Keep a passive update in Notification Center. A silent request stays silent.
+        var options: UNNotificationPresentationOptions = [.list]
+        if content.interruptionLevel != .passive {
+            options.insert(.banner)
+            if content.sound != nil { options.insert(.sound) }
         }
+        if content.badge != nil { options.insert(.badge) }
+        return options
     }
 
     func userNotificationCenter(
@@ -162,31 +183,19 @@ extension AppDelegate {
             answer(reply, to: response.notification, completion: completionHandler)
             return
         }
-        guard let notificationActionHandler else {
+        // Route both cold and warm taps in the window the system chose.
+        // This also keeps a tap during bootstrap or onboarding from being
+        // dropped before the notification service is ready.
+        if let scene = (response.targetScene?.delegate as? SceneDelegate)
+            ?? UIApplication.shared.connectedScenes.compactMap({ $0.delegate as? SceneDelegate })
+                .first(where: \.isAppWideEventTarget) {
+            scene.handleNotificationLaunch(request: response.notification.request, actionIdentifier: response.actionIdentifier)
             completionHandler()
             return
         }
-        // Tapping the notification itself opens its subject. While onboarding
-        // covers the window that navigation would land behind it and be lost,
-        // so it waits for onboarding to close. Action buttons (complete,
-        // snooze) still run at once: they change data, not the screen.
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-           let sceneDelegate = UIApplication.shared.connectedScenes
-               .compactMap({ $0.delegate as? SceneDelegate })
-               .first(where: \.isAppWideEventTarget) {
-            let identifier = response.actionIdentifier
-            let request = response.notification.request
-            let deferred = sceneDelegate.deferWhileOnboardingCovers {
-                notificationActionHandler.handleAction(
-                    identifier: identifier,
-                    request: request,
-                    completion: {}
-                )
-            }
-            if deferred {
-                completionHandler()
-                return
-            }
+        guard let notificationActionHandler else {
+            completionHandler()
+            return
         }
         notificationActionHandler.handleAction(
             identifier: response.actionIdentifier,

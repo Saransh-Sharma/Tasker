@@ -335,16 +335,14 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
 
     private func processPendingBehaviorOccurrenceActionCommand() {
         guard let command = BehaviorOccurrenceActionCommand.loadPending() else { return }
-        guard command.isWorthApplying(given: TaskListWidgetSnapshot.load().behaviorOccurrences) else {
-            BehaviorOccurrenceActionCommand.clearPending()
-            return
-        }
+        if let origin = command.origin, origin.workspaceID != BehaviorOccurrenceWorkspace.current { return }
         let coordinator = homeViewModel.useCaseCoordinator
         coordinator.resolveHabitOccurrence.apply(
             widgetCommand: command,
-            otherBehavior: coordinator.resolveOccurrence
+            otherBehavior: coordinator.resolveOccurrence,
+            amounts: coordinator.logHabitAmount
         ) { isSettled in
-            guard isSettled else { return }
+            guard isSettled, BehaviorOccurrenceActionCommand.loadPending()?.commandID == command.commandID else { return }
             BehaviorOccurrenceActionCommand.clearPending()
             TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "behavior_widget_resolution")
         }

@@ -21,6 +21,7 @@ private struct TrackHabitsTodayList: View {
     let router: AppRouter
     @Binding var pinnedReceipt: TrackHabitPinnedReceipt?
     @StateObject private var viewModel: HabitBoardViewModel
+    @State private var showsNewHabit = false
     @State private var amountEntry: HabitAmountEntryContext?
     @State private var slipCandidate: HabitBoardRowPresentation?
     /// First-seen order, so logging a habit never slides rows under the finger.
@@ -67,6 +68,15 @@ private struct TrackHabitsTodayList: View {
         .accessibilityIdentifier("home.habitsToday")
         .onChange(of: viewModel.logReceipt) { _, receipt in
             pinnedReceipt = receipt.map { TrackHabitPinnedReceipt(receipt: $0, viewModel: viewModel) }
+        }
+        // Keep the sheet on the list, since saving replaces the empty card.
+        // The board composer owns this fresh draft. Routed drafts continue to
+        // use the shell's capture and restoration path.
+        .sheet(isPresented: $showsNewHabit) {
+            HabitBoardNewHabitSheet { created in
+                showsNewHabit = false
+                if created { viewModel.refresh() }
+            }
         }
         .sheet(item: $amountEntry) { context in
             HabitAmountEntrySheet(context: context) { value in
@@ -132,7 +142,7 @@ private struct TrackHabitsTodayList: View {
             Spacer(minLength: 8)
             Button("New habit") {
                 Haptic.pick.play()
-                router.captureRouter.request(kind: .habit, source: .shell)
+                showsNewHabit = true
             }
             .buttonStyle(.lifeBoardChip)
             .frame(minHeight: 44)

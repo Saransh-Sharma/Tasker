@@ -7,7 +7,7 @@ struct SettingsEvaPage: View {
     let onNavigate: (SettingsDetailRoute) -> Void
     @Environment(\.lifeboardTokens) private var tokens
     @State private var account = EvaCloudAccountState.shared
-    /// E5: Eva is the companion; the sprite personas are an opt-in under a closed disclosure.
+    @StateObject private var identity = AssistantIdentityModel()
     @State private var showsPersonaPicker = false
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
@@ -28,17 +28,16 @@ struct SettingsEvaPage: View {
             .enhancedStaggeredAppearance(index: 1)
 
             SettingsCard {
-                identityCard
+                Button { showsPersonaPicker = true } label: {
+                    identityCard
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings.chiefOfStaff.persona.disclosure")
             }
             .settingsRowTarget("settings.chiefOfStaff.card")
             .enhancedStaggeredAppearance(index: 2)
-
-            SettingsCard {
-                personaDisclosure
-            }
-            .settingsRowTarget("settings.chiefOfStaff.persona.disclosure")
-            .enhancedStaggeredAppearance(index: 3)
         }
+        .sheet(isPresented: $showsPersonaPicker) { FolioSidekickPicker() }
     }
 
     private var cloudFact: String {
@@ -88,40 +87,25 @@ struct SettingsEvaPage: View {
         )
     }
 
-    private var personaDisclosure: some View {
-        DisclosureGroup(isExpanded: $showsPersonaPicker) {
-            MascotPersonaSelector(
-                selectedID: viewModel.selectedMascotID,
-                cardAccessibilityPrefix: "settings.chiefOfStaff.persona",
-                onSelect: viewModel.selectChiefOfStaffMascot
-            )
-            .padding(.top, 8)
-        } label: {
-            Text("Change companion")
-                .font(.lifeboard(.bodyEmphasis))
-                .foregroundStyle(Color.lifeboard(.textPrimary))
-        }
-        .tint(Color.lifeboard(.accentPrimary))
-        .accessibilityIdentifier("settings.chiefOfStaff.persona.disclosure")
-    }
-
     private var identityCard: some View {
         HStack(alignment: .center, spacing: spacing.s12) {
-            DecorImage(asset: .thinkingCup, size: 58, opacity: 0.92)
+            EvaMascotView(placement: .settingsIdentity, size: .custom(58))
             VStack(alignment: .leading, spacing: spacing.s4) {
-                Text(viewModel.selectedMascotPersona.displayName)
+                Text(identity.snapshot.displayName)
                     .font(.lifeboard(.headline))
                     .foregroundStyle(Color.lifeboard(.textPrimary))
                     .accessibilityIdentifier("settings.chiefOfStaff.name")
-                Text("Your assistant")
+                Text("Customize sidekick")
                     .font(.lifeboard(.caption1))
                     .foregroundStyle(Color.lifeboard(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").foregroundStyle(.secondary)
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("settings.chiefOfStaff.card")
-        .accessibilityLabel("\(viewModel.selectedMascotPersona.displayName), your assistant")
+        .accessibilityLabel("\(identity.snapshot.displayName), customize sidekick")
     }
 }

@@ -4,9 +4,9 @@ import LifeBoardPersistence
 
 extension JournalStore {
     /// Photos for the day whose menu asked; `nil` is today.
-    func addPhotos(_ payloads: [Data], to dayID: UUID?, receipts: DurableReceiptStore) async {
+    func addPhotos(_ payloads: [Data], to dayID: UUID?, date: Date = Date(), receipts: DurableReceiptStore) async {
         guard payloads.isEmpty == false else { return }
-        guard var day = mediaDay(dayID) else {
+        guard var day = mediaDay(dayID, date: date) else {
             reportProblem(String(localized: "Couldn’t find this day."))
             return
         }
@@ -21,7 +21,7 @@ extension JournalStore {
         }
         day.updatedAt = Date()
         guard await save(day) else {
-            errorRetry = { [weak self] in await self?.addPhotos(payloads, to: dayID, receipts: receipts) }
+            errorRetry = { [weak self] in await self?.addPhotos(payloads, to: dayID, date: date, receipts: receipts) }
             return
         }
         Haptic.commit.play()
@@ -39,9 +39,10 @@ extension JournalStore {
         duration: TimeInterval,
         joining entryID: UUID? = nil,
         to dayID: UUID?,
+        date: Date = Date(),
         receipts: DurableReceiptStore
     ) async -> Bool {
-        guard var day = mediaDay(dayID) else { return false }
+        guard var day = mediaDay(dayID, date: date) else { return false }
         let createdDay = journalDay(id: day.id) == nil
         let media = JournalMediaValue(
             dayID: day.id, kind: .audio, relativePath: relativePath, duration: duration, syncPolicy: .protectedLocalOnly
@@ -78,16 +79,20 @@ extension JournalStore {
 
     /// The entry "Add to entry" adds to: the day's latest, unless all it holds
     /// is a mood.
-    func entryToJoin(on dayID: UUID?) -> JournalEntryGroup? {
-        guard let day = mediaDay(dayID) else { return nil }
+    func entryToJoin(on dayID: UUID?, date: Date = Date()) -> JournalEntryGroup? {
+        guard let day = mediaDay(dayID, date: date) else { return nil }
         return JournalEntryGrouping.entries(for: day.blocks).last { entry in
             entry.blocks.contains { $0.kind != .mood && $0.kind != .dayClose }
         }
     }
 
     /// Today may have no record yet.
-    private func mediaDay(_ dayID: UUID?) -> JournalDayValue? {
-        guard let dayID else { return today ?? JournalDayValue(day: Date()) }
-        return journalDay(id: dayID)
+    private func mediaDay(_ dayID: UUID?, date: Date) -> JournalDayValue? {
+        if let dayID { return journalDay(id: dayID) }
+        let calendar = Calendar.current
+        guard JournalWritableDay.contains(date) else { return nil }
+        if let today, calendar.isDate(today.day, inSameDayAs: date) { return today }
+        return allDays.first { calendar.isDate($0.day, inSameDayAs: date) }
+            ?? JournalDayValue(day: date)
     }
 }

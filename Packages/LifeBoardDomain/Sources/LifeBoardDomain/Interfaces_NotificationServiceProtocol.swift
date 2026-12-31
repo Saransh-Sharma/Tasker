@@ -657,19 +657,17 @@ public final class WorkspacePreferencesStore: @unchecked Sendable {
     }
 
     public func save(_ preferences: WorkspacePreferences) {
-        lock.lock()
-        defer { lock.unlock() }
         let normalized = preferences.normalizedForPersistence()
-        guard let currentData = defaults.data(forKey: key),
-              let current = try? decoder.decode(WorkspacePreferences.self, from: currentData) else {
-            guard let data = try? encoder.encode(normalized) else { return }
+        let changed = lock.withLock {
+            if let data = defaults.data(forKey: key),
+               let current = try? decoder.decode(WorkspacePreferences.self, from: data),
+               current == normalized { return false }
+            guard let data = try? encoder.encode(normalized) else { return false }
             defaults.set(data, forKey: key)
-            NotificationCenter.default.post(name: Self.didChangeNotification, object: normalized)
-            return
+            return true
         }
-        guard current != normalized else { return }
-        guard let data = try? encoder.encode(normalized) else { return }
-        defaults.set(data, forKey: key)
+        // Sidekick and other observers can synchronously reload the saved values.
+        guard changed else { return }
         NotificationCenter.default.post(name: Self.didChangeNotification, object: normalized)
     }
 

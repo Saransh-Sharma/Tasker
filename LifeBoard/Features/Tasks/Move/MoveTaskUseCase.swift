@@ -10,6 +10,35 @@ struct MoveResult: Equatable, Sendable {
     static let unchanged = MoveResult(receiptID: nil, receiptText: nil, taskIDs: [])
 }
 
+enum HomeTaskReview: String, Codable, Identifiable, Sendable {
+    case anytime = "home.anytime"
+    case earlier = "home.reviewedSomeday"
+
+    var id: String { rawValue }
+
+    func eligible(
+        _ tasks: [PlanningTaskSummary], now: Date, calendar: Calendar = .current
+    ) -> [PlanningTaskSummary] {
+        switch self {
+        case .earlier:
+            return WelcomeBackPolicy.olderTasks(in: tasks, now: now, calendar: calendar)
+        case .anytime:
+            return tasks.filter { task in
+                let metadata = task.metadata
+                if let start = metadata.startDay?.startDate(calendar: calendar), start > now { return false }
+                return task.dependenciesReady && metadata.availability == .actionable
+                    && (metadata.unscheduledDisposition == .inbox || metadata.unscheduledDisposition == .someday)
+                    && metadata.planningDay == nil && task.scheduledStartAt == nil && task.scheduledEndAt == nil
+            }
+        }
+    }
+}
+
+enum HomeTaskReviewError: LocalizedError {
+    case changed
+    var errorDescription: String? { String(localized: "The plan changed. Review it again.") }
+}
+
 /// The one way a task moves: any number of tasks, one change, one Undo.
 ///
 /// Like Close the day, it commits a single `.batch` through the planning
@@ -78,6 +107,40 @@ struct MoveTaskUseCase: Sendable {
             event: destination == .alreadyDone ? .completed : .rescheduled,
             now: now
         )
+    }
+
+    /// Use the task as it appeared when the person chose it. The ledger
+    /// checks the same revision again inside its write transaction.
+    func moveReviewed(
+        _ summary: PlanningTaskSummary, to action: HomeTaskReview, now: Date
+    ) async throws -> MoveResult {
+        guard !action.eligible([summary], now: now, calendar: calendar).isEmpty,
+              let task = try await tasks(ids: [summary.id]).first, !task.isComplete,
+              task.planning == summary.metadata, task.state.dueDate == summary.dueDate,
+              task.state.scheduledStartAt == summary.scheduledStartAt,
+              task.state.scheduledEndAt == summary.scheduledEndAt else { throw HomeTaskReviewError.changed }
+        let changes: [PlanMutation]
+        let text: String
+        switch action {
+        case .earlier:
+            let rule = TaskMoveRule(now: now, calendar: calendar)
+            let moves = rule.mutations(moving: task, to: .someday)
+            guard !moves.isEmpty else { throw HomeTaskReviewError.changed }
+            changes = moves + (try await blocksFollowing(moves, now: now))
+            text = String(localized: "Moved to Someday")
+        case .anytime:
+            // Filing an unscheduled task does not settle its deadline or book a block.
+            var updated = task.planning
+            updated.planningDay = PlanningDay(date: now, timeZone: calendar.timeZone, calendar: calendar)
+            updated.unscheduledDisposition = .inbox
+            updated.updatedAt = now
+            changes = [.saveTaskMetadata(before: task.planning, after: updated)]
+            text = String(localized: "Added to Anytime")
+        }
+        let receipt = try await ledger.prepare(.batch(changes), source: action.rawValue, summary: text)
+        try await ledger.apply(receiptID: receipt.id)
+        announce(.rescheduled, taskIDs: [summary.id])
+        return .init(receiptID: receipt.id, receiptText: text, taskIDs: [summary.id])
     }
 
     /// Adding a Someday deadline to a plan changes only its filing. A normal

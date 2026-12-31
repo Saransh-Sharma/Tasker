@@ -91,6 +91,29 @@ final class PlanBacklogFilterTests: XCTestCase {
         XCTAssertFalse(matching(.personal, own: .work, place: "home"))
     }
 
+    func testBacklogChipRemovalInvalidatesLateResultsAndKeepsSearch() {
+        let work = [10, 20, 45, 60].enumerated().map { index, minutes in
+            let id = UUID()
+            return PlanningTaskSummary(
+                id: id, title: "Brief \(index)", estimatedDuration: TimeInterval(minutes * 60),
+                metadata: PlanningTaskMetadata(taskID: id, planningContext: .work)
+            )
+        }
+        let other = UUID()
+        let tasks = work + [PlanningTaskSummary(id: other, title: "Invoice", metadata: .init(taskID: other))]
+        var filters = BacklogFilters(context: .work)
+        let search = "brief"
+        XCTAssertEqual(filters.results(in: tasks, search: search), work)
+        filters.duration = .short
+        XCTAssertEqual(filters.results(in: tasks, search: search), Array(work.prefix(2)))
+        filters.clear(.duration)
+        let late = tasks + [work[0]]
+        XCTAssertEqual(filters.results(in: late, search: search), work)
+        filters.clear(.context)
+        XCTAssertEqual(filters.results(in: late, search: search), work)
+        XCTAssertEqual(filters.results(in: late, search: ""), tasks)
+    }
+
     func testRowSaysTodayOnlyWhereDaysAreMixed() {
         XCTAssertEqual(fact(start: date(24), due: date(24)), "Today")
         XCTAssertEqual(fact(planned: date(24), minutes: 25), "Today · 25 min")

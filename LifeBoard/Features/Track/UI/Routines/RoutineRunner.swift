@@ -156,9 +156,9 @@ private struct RoutineRunnerControls: View {
     var body: some View {
         VStack(spacing: 12) {
             if run.status == .running {
-                Button("Done") { advance(response, skip: false) }
+                Button("Finish step") { advance(response, skip: false) }
                     .buttonStyle(.lifeBoardPrimary)
-                    .disabled(run.currentStep?.kind == .choice && response == nil)
+                    .disabled(run.currentStep?.acceptsAnswer(response) != true)
                     .accessibilityIdentifier("track.routine.done")
                 AdaptiveStack(spacing: 8) { quietActions }
             } else {
@@ -218,7 +218,7 @@ private struct RoutineRunnerControls: View {
     }
 
     private func advance(_ response: String?, skip: Bool) {
-        Task { await store.advanceRoutine(response: response, skip: skip) }
+        Task { await store.advanceRoutine(response: response, skip: skip, expectedRunID: run.id, expectedStepID: run.currentStepID) }
     }
 }
 

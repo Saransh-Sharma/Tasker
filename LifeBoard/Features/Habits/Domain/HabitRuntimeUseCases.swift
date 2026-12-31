@@ -1,4 +1,5 @@
 import Foundation
+import LifeBoardContracts
 import UserNotifications
 
 public extension Notification.Name {
@@ -1798,6 +1799,7 @@ extension ResolveHabitOccurrenceUseCase {
     /// the day it was made: streaks, XP and open screens all follow.
     func execute(
         watchCommand command: BehaviorOccurrenceActionCommand,
+        amounts: LogHabitAmountUseCase? = nil,
         completion: @escaping @Sendable (Result<Void, Error>) -> Void
     ) {
         habitRepository.fetchByID(id: command.behaviorID) { habitResult in
@@ -1811,24 +1813,78 @@ extension ResolveHabitOccurrenceUseCase {
                     switch occurrenceResult {
                     case .failure(let error):
                         completion(.failure(error))
-                    case .success(let occurrence):
-                        if let state = occurrence?.state, state == .completed || state == .skipped {
+                    case .success(let stored):
+                        // Never regenerate a deleted occurrence from a delayed tap.
+                        guard let occurrence = stored, !habit.isArchived, occurrence.sourceType == .habit,
+                              occurrence.sourceID == habit.id else {
+                            completion(.failure(HabitRuntimeError.occurrenceNotFound))
+                            return
+                        }
+                        if let origin = command.origin {
+                            guard origin.scheduleTemplateID == occurrence.scheduleTemplateID,
+                                  abs(origin.scheduledAt.timeIntervalSince(occurrence.scheduledAt)) < 0.001 else {
+                                completion(.failure(HabitRuntimeError.occurrenceNotFound))
+                                return
+                            }
+                            if origin.target != nil {
+                                self.applyWatchAmount(origin, command: command, habit: habit,
+                                                      occurrence: occurrence, amounts: amounts, completion: completion)
+                                return
+                            }
+                        }
+                        if occurrence.state == .completed || occurrence.state == .skipped {
                             completion(.success(()))
                             return
                         }
                         let done: HabitOccurrenceAction = habit.kind == .negative ? .abstained : .complete
-                        // A rebuilt schedule may have replaced the occurrence;
-                        // then that day's own one is found by date.
                         self.execute(
-                            habitID: habit.id,
-                            occurrenceID: occurrence?.id,
+                            habitID: habit.id, occurrenceID: occurrence.id,
                             action: command.action == .complete ? done : .skip,
-                            on: command.createdAt,
-                            completion: completion
+                            on: occurrence.scheduledAt, completion: completion
                         )
                     }
                 }
             }
+        }
+    }
+
+    private func applyWatchAmount(
+        _ origin: BehaviorOccurrenceOrigin, command: BehaviorOccurrenceActionCommand,
+        habit: HabitDefinitionRecord, occurrence: OccurrenceDefinition, amounts: LogHabitAmountUseCase?,
+        completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    ) {
+        guard command.action == .complete, let amounts, let target = habit.targetConfig?.effectiveTarget,
+              let maximum = HabitAmountRule.target(for: target), maximum == origin.target,
+              let before = origin.amountBefore, let after = origin.amountAfter,
+              before >= 0, before < maximum, after > before,
+              after == min(maximum, before + HabitAmountRule.step(for: target)),
+              occurrence.state != .skipped else {
+            completion(.failure(HabitRuntimeError.occurrenceNotFound))
+            return
+        }
+        let current = occurrence.recordedValue ?? 0
+        // The recorded amount and its version are the durable checkpoint.
+        // An acknowledgement can be lost between the amount and its mark.
+        if current == after {
+            let threshold = HabitAmountRule.countingAmount(for: habit.targetConfig) ?? maximum
+            if after >= threshold && occurrence.state != .completed {
+                execute(habitID: habit.id, occurrenceID: occurrence.id, action: .complete,
+                        on: occurrence.scheduledAt, completion: completion)
+            } else { completion(.success(())) }
+            return
+        }
+        guard current == before, (occurrence.recordedValueUpdatedAt ?? .distantPast) <= command.createdAt else {
+            completion(.failure(HabitRuntimeError.occurrenceNotFound))
+            return
+        }
+        Task {
+            do {
+                _ = try await amounts.execute(
+                    habitID: habit.id, occurrenceID: occurrence.id, change: .set(after),
+                    on: command.createdAt, expectedAmount: before
+                )
+                completion(.success(()))
+            } catch { completion(.failure(error)) }
         }
     }
 }

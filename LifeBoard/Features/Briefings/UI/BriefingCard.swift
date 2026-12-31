@@ -137,6 +137,8 @@ struct BriefingCard: View {
                     }
             }
         }
+        .onChange(of: muted) { _, muted in if muted { player.stop() } }
+        .onChange(of: names) { _, _ in player.stop() }
         .onReceive(changes) { _ in invalidate() }
         .onReceive(BriefingSource.dataChanges) { _ in invalidate() }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
@@ -276,7 +278,6 @@ struct BriefingCard: View {
                 Button("Try again") { invalidate() }.frame(minHeight: 44)
             }
         }
-        if kind == .morning { FeatureHintRow(location: .morning) }
         if kind == .night, let store, ritual == nil || (!store.alreadyClosed && !store.unfinished.isEmpty) {
             AdaptiveStack(spacing: 8, stackedSpacing: 8) {
                 if !store.alreadyClosed, !store.decisions.isEmpty {
@@ -333,6 +334,7 @@ struct BriefingCard: View {
     }
 
     private func open(_ route: AppRoute) {
+        restoredGroup = topGroup
         player.stop()
         if destination != nil { path.append(route) }
         else if case .dayClose = route, close != nil { path.append(route) }
@@ -386,7 +388,10 @@ struct BriefingCard: View {
             let result = try await source.paper(kind: kind, now: now, store: store, allowsWriting: allowed)
             try Task.checkCancellation()
             guard ticket == attempt, phase == .active, path.isEmpty, allowed == allowsWriting else { return }
-            if let topGroup, !result.groups.contains(where: { $0.id == topGroup }) {
+            if let restoredGroup, !showEvents, result.groups.contains(where: { $0.id == restoredGroup }) {
+                topGroup = restoredGroup
+                self.restoredGroup = nil
+            } else if let topGroup, !result.groups.contains(where: { $0.id == topGroup }) {
                 self.topGroup = result.groups.first?.id
             }
             paper = result

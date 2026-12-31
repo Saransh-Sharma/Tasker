@@ -34,14 +34,47 @@ struct EasingBack: Equatable, Sendable {
     static func current(
         now: Date = Date(), defaults: UserDefaults = .standard, calendar: Calendar = .current
     ) -> EasingBack? {
-        EasingBack(stored: defaults.double(forKey: storageKey), now: now, calendar: calendar)
+        let seconds = defaults.double(forKey: storageKey)
+        guard seconds > 0 else { return nil }
+        let local = localEnd(defaults: defaults, calendar: calendar)
+        return EasingBack(stored: local?.timeIntervalSinceReferenceDate ?? seconds, now: now, calendar: calendar)
     }
 
-    func begin(defaults: UserDefaults = .standard) {
+    private static let manualKey = "lifeboardManualEasingDayV1"
+
+    private static func localEnd(defaults: UserDefaults, calendar: Calendar) -> Date? {
+        guard let values = defaults.array(forKey: manualKey) as? [Int], values.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: values[0], month: values[1], day: values[2]))
+    }
+
+    private static func remember(_ day: Date, defaults: UserDefaults, calendar: Calendar) {
+        let date = calendar.dateComponents([.year, .month, .day], from: day)
+        guard let year = date.year, let month = date.month, let last = date.day else { return }
+        defaults.set([year, month, last], forKey: manualKey)
+    }
+
+    static func choose(
+        days: Int, now: Date = Date(), defaults: UserDefaults = .standard, calendar: Calendar = .current
+    ) {
+        guard [1, 3, 7].contains(days),
+              let end = calendar.date(byAdding: .day, value: days - 1, to: calendar.startOfDay(for: now)) else { return }
+        remember(end, defaults: defaults, calendar: calendar)
+        defaults.set(end.timeIntervalSinceReferenceDate, forKey: storageKey)
+    }
+
+    func begin(defaults: UserDefaults = .standard, now: Date = Date(), calendar: Calendar = .current) {
+        if let until = Self.localEnd(defaults: defaults, calendar: calendar),
+           until >= calendar.startOfDay(for: now) { return }
+        defaults.removeObject(forKey: Self.manualKey)
         defaults.set(lastDay.timeIntervalSinceReferenceDate, forKey: Self.storageKey)
     }
 
-    static func end(defaults: UserDefaults = .standard) {
+    static func end(defaults: UserDefaults = .standard, calendar: Calendar = .current) {
+        // Ignore automatic suggestions through the end of the cancelled period.
+        let seconds = defaults.double(forKey: storageKey)
+        if seconds > 0, localEnd(defaults: defaults, calendar: calendar) == nil {
+            remember(Date(timeIntervalSinceReferenceDate: seconds), defaults: defaults, calendar: calendar)
+        }
         defaults.removeObject(forKey: storageKey)
     }
 

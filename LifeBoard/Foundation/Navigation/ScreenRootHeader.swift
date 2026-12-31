@@ -69,7 +69,7 @@ struct ScreenRootHeader: View {
             // The finish time moves with the clock.
             TimelineView(.everyMinute) { timeline in
                 let now = HomeReferenceClock.isProductionEvidenceEnabled ? HomeReferenceClock.now : timeline.date
-                header(home: HomeHeaderFeed.shared.line(date: context, now: now))
+                header(home: HomeHeaderFeed.shared.line(date: now.formatted(.dateTime.month(.wide).day()), now: now))
             }
             .zIndex(20)
         } else {
@@ -84,8 +84,9 @@ struct ScreenRootHeader: View {
         // would occupy two lines at the largest text sizes.
         let compactTitle = dynamicTypeSize >= .accessibility4 && (destination == .home || destination == .track)
         let model = RootHeaderModel(
-            title: compactTitle ? destination.title : title,
-            context: context.isEmpty ? nil : context,
+            title: compactTitle || destination == .track ? destination.title :
+                destination == .home ? (HomeReferenceClock.isProductionEvidenceEnabled ? HomeReferenceClock.now : Date()).formatted(.dateTime.weekday(.wide)) : title,
+            context: destination == .home && accessory != nil ? line?.date : (context.isEmpty ? nil : context),
             captureAvailable: headerOwnsCapture,
             secondaryActionTitle: "More",
             // Home's and Track's titles are greetings addressed to the person;
@@ -220,7 +221,7 @@ struct ScreenRootHeader: View {
         // Opening the palette must not renegotiate the height of the header.
         // A compressed action row can move Close directly behind the first item.
         .fixedSize(horizontal: false, vertical: true)
-        .reportsHeaderFrame(title: title, context: model.context, for: .root(destination))
+        .reportsHeaderFrame(title: model.title, context: model.context, for: .root(destination))
         .overlay {
             if captureState.isExpanded, headerOwnsCapture {
                 GeometryReader { bounds in

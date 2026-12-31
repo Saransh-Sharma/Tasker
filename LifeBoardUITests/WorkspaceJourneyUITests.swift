@@ -52,9 +52,24 @@ final class WorkspaceJourneyUITests: XCTestCase {
     }
 
     private func press(_ key: String, file: StaticString = #filePath, line: UInt = #line) {
-        let element = require(id(key), file: file, line: line)
-        if !element.isHittable && element.frame.midY > app.frame.midY { app.swipeUp() }
-        XCTAssertTrue(element.isEnabled, key, file: file, line: line)
+        tapWhenReady(id(key), file: file, line: line)
+    }
+
+    private func tapWhenReady(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        require(element, file: file, line: line)
+        // A sheet can expose controls before it finishes presenting. Avoid scrolling
+        // the page behind a sheet while the control is still becoming available.
+        let ready = NSPredicate(format: "hittable == YES AND enabled == YES")
+        if !element.isHittable || !element.isEnabled {
+            let first = XCTNSPredicateExpectation(predicate: ready, object: element)
+            if XCTWaiter.wait(for: [first], timeout: 1) != .completed {
+                if !element.isHittable && element.frame.midY > app.frame.midY { app.swipeUp() }
+                let settled = XCTNSPredicateExpectation(predicate: ready, object: element)
+                XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed,
+                               "Could not activate \(element)", file: file, line: line)
+            }
+        }
+        XCTAssertTrue(element.isEnabled && element.isHittable, element.identifier, file: file, line: line)
         element.tap()
     }
 
@@ -69,33 +84,47 @@ final class WorkspaceJourneyUITests: XCTestCase {
         start("home")
         defer { app.terminate() }
         require(id("home.hero"), timeout: 25)
-        let date = Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        let now = Date()
+        let heading = require(id("foundation.rootTitle"))
+        XCTAssertEqual(heading.label, now.formatted(.dateTime.weekday(.wide)))
+        let date = now.formatted(.dateTime.month(.wide).day())
         let context = require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", date)).firstMatch)
+        XCTAssertLessThan(heading.frame.midY, context.frame.midY)
         XCTAssertLessThanOrEqual(context.frame.height, 28, "Home date must fit on a single line")
         for control in ["openEva", "search", "more"] {
-            XCTAssertFalse(context.frame.intersects(require(id("foundation.\(control).home")).frame))
+            let target = require(id("foundation.\(control).home"))
+            XCTAssertFalse(heading.frame.intersects(target.frame))
+            XCTAssertFalse(context.frame.intersects(target.frame))
         }
         XCTAssertFalse(words("overlap").exists, "The established workspace has no overlapping events")
         shot("E08 Home date and controls")
         app.terminate()
         start("home", extra: ["-LIFEBOARD_TEST_SEED_RESCUE_WORKSPACE", "-LIFEBOARD_FORCE_WELCOME_BACK"])
-        let move = require(id("home.welcomeBack.someday"), timeout: 25)
+        let review = require(id("home.welcomeBack.oneByOne"), timeout: 25)
         let count = require(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[1-9][0-9]* tasks? from earlier")).firstMatch)
         let original = count.label
-        XCTAssertEqual(move.label, "Move to Someday")
+        let number = Int(original.split(separator: " ").first ?? "") ?? 0
+        XCTAssertGreaterThan(number, 1)
         XCTAssertEqual(require(id("home.welcomeBack.keep")).label, "Keep")
-        XCTAssertEqual(require(id("home.welcomeBack.oneByOne")).label, "One by one")
+        XCTAssertEqual(review.label, "Review tasks")
         let habit = id("home.welcomeBack.habit")
         if habit.exists { XCTAssertFalse(habit.label.isEmpty) }
         shot("E08 Earlier tasks and choices")
-        move.tap()
-        require(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Moved( [0-9]+)? to Someday")).firstMatch)
-        let undo = require(app.buttons["Undo"].firstMatch)
-        XCTAssertFalse(move.exists)
+        tapWhenReady(review)
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.review.move."))
+        require(choices.firstMatch)
+        XCTAssertEqual(choices.count, number)
+        let movedID = choices.firstMatch.identifier
+        tapWhenReady(choices.firstMatch)
+        require(app.staticTexts["Moved to Someday"].firstMatch)
+        let undo = require(id("home.review.undo"))
+        require(app.staticTexts["\(number - 1) tasks from earlier"].firstMatch)
         shot("E08 Someday receipt")
-        undo.tap()
-        require(move)
-        XCTAssertEqual(count.label, original)
+        tapWhenReady(undo)
+        require(app.staticTexts[original].firstMatch)
+        press("home.welcomeBack.oneByOne")
+        require(id(movedID))
+        XCTAssertEqual(choices.count, number)
     }
 
     func testE09WeekShowsTodayAndOneReview() {
@@ -110,7 +139,8 @@ final class WorkspaceJourneyUITests: XCTestCase {
         XCTAssertEqual(doors.count, 1)
         XCTAssertEqual(door.identifier, "plan.week.openWorkspace")
         shot("E09 Week at entry")
-        door.tap()
+        XCTAssertEqual(door.label, "Review week", "The seeded week has history to review")
+        tapWhenReady(door)
         let line = require(prefix("weekly.line.").firstMatch, timeout: 18)
         XCTAssertFalse(line.label.isEmpty)
         XCTAssertEqual(require(id("weekly.more")).value as? String, "collapsed")
@@ -134,22 +164,27 @@ final class WorkspaceJourneyUITests: XCTestCase {
             format: "identifier == 'plan.inbox.row.A1B2C3D4-0001-4000-8000-00000000FEED' AND label == 'Email the studio'"
         )).firstMatch
         require(capture, timeout: 18)
-        let file = require(app.buttons["File"].firstMatch)
+        // SwiftUI may expose the container identifier on every deck action.
+        // Check the single File action only on the exact capture verified above.
+        let files = app.buttons.matching(NSPredicate(format: "label == 'File'"))
+        let file = require(files.firstMatch)
+        XCTAssertEqual(files.count, 1)
         XCTAssertTrue(file.isEnabled)
         let facts = require(words("Proposed date Tomorrow"))
         XCTAssertTrue(facts.label.contains("duration 45 min"))
         XCTAssertTrue(facts.label.contains("3:00") || facts.label.contains("15:00"))
         shot("E10 Dated capture")
-        file.tap()
+        tapWhenReady(file)
         require(words("Filed · Tomorrow"))
         let undo = require(app.buttons["Undo"].firstMatch)
         XCTAssertFalse(capture.exists)
         require(words("2 captures"))
         shot("E10 Filed with Undo")
-        undo.tap()
+        tapWhenReady(undo)
         require(capture)
         require(file)
         require(words("3 captures"))
+        XCTAssertTrue(require(words("Proposed date Tomorrow")).label.contains("duration 45 min"))
         shot("E10 Restored pending capture")
     }
 
@@ -194,16 +229,22 @@ final class WorkspaceJourneyUITests: XCTestCase {
             }
         }
         press("foundation.more.journal")
-        let trash = require(words("Recently deleted · 1"))
+        let trash = require(app.buttons["Recently deleted · 1"].firstMatch)
+        XCTAssertEqual(trash.label, "Recently deleted · 1")
         shot("F07 Recently deleted count")
-        trash.tap()
-        require(app.buttons["Restore"].firstMatch).tap()
+        tapWhenReady(trash)
+        let restore = require(app.buttons["Restore"].firstMatch)
+        XCTAssertEqual(restore.label, "Restore")
+        require(words(line))
+        tapWhenReady(restore)
         require(words("Entry restored"))
+        XCTAssertTrue(restore.waitForNonExistence(timeout: 5))
         shot("F07 Restored from trash")
         require(app.buttons["Close"].firstMatch).tap()
         require(app.staticTexts[line].firstMatch)
         let dayMenu = require(app.buttons["Day actions"].firstMatch)
-        dayMenu.tap()
+        XCTAssertEqual(dayMenu.label, "Day actions")
+        tapWhenReady(dayMenu)
         let deletion = app.buttons["Delete day"].firstMatch
         if !deletion.exists && !deletion.waitForExistence(timeout: 1.5) {
             // A closing sheet may absorb the first tap.
@@ -265,9 +306,14 @@ final class WorkspaceJourneyUITests: XCTestCase {
         let quiet = require(id("settings.notifications.quietHours.row"))
         XCTAssertTrue(quiet.label.contains("Quiet hours"))
         shot("F08 Search for quiet")
-        quiet.tap()
-        require(app.navigationBars["Notifications"].firstMatch)
+        tapWhenReady(quiet)
         let footer = require(id("settings.notifications.quietHours.footer"))
+        if !search.exists || !search.isHittable {
+            require(app.navigationBars["Notifications"].firstMatch)
+        } else {
+            // The selected page replaces the detail pane and the hub stays visible.
+            require(app.navigationBars["Settings"].firstMatch)
+        }
         XCTAssertTrue(footer.label.contains("reminders still arrive") || footer.label.contains("any notifications yet"))
         shot("F08 Quiet hours exceptions")
         backToSettings()
@@ -291,8 +337,9 @@ final class WorkspaceJourneyUITests: XCTestCase {
     }
 
     private func backToSettings() {
-        require(app.navigationBars.buttons.firstMatch).tap()
-        require(id("settings.search.field"))
+        let search = id("settings.search.field")
+        if !search.exists || !search.isHittable { tapWhenReady(app.navigationBars.buttons.firstMatch) }
+        require(search)
     }
 
     func testF09OnboardingKeepsAnswersAndStartsWithRealTask() {
@@ -329,16 +376,19 @@ final class WorkspaceJourneyUITests: XCTestCase {
         XCTAssertEqual(require(id("onboarding.habit.undo")).label, "Undo")
         shot("F09 Starter habit and Undo")
         press(primary)
-        let hero = require(id("home.hero"), timeout: 35)
-        // The background layer and interactive card share an identifier.
-        // Verify that all three controls are inside the visible card.
+        // The background and interactive card share an identifier. Only the
+        // interactive card contains the newly saved task.
+        let hero = require(app.otherElements.matching(identifier: "home.hero").containing(
+            NSPredicate(format: "identifier BEGINSWITH 'home.task.' AND label CONTAINS[c] %@", title)
+        ).firstMatch, timeout: 35)
         let task = require(app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'home.task.' AND label CONTAINS[c] %@", title
         )).firstMatch)
         let circle = require(app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'home.taskCheckbox.' AND label == %@", title
         )).firstMatch)
-        let start = require(app.buttons["Start"].firstMatch)
+        XCTAssertEqual(circle.identifier, task.identifier.replacingOccurrences(of: "home.task.", with: "home.taskCheckbox."))
+        let start = require(hero.buttons["Start"].firstMatch)
         for button in [task, circle, start] {
             XCTAssertTrue(hero.frame.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)))
             XCTAssertTrue(button.isHittable && button.isEnabled)
@@ -353,7 +403,7 @@ final class WorkspaceJourneyUITests: XCTestCase {
             format: "identifier BEGINSWITH 'home.habitsToday.ring.' AND label == 'Walk after lunch'"
         )).firstMatch, timeout: 30)
         XCTAssertFalse((ring.value as? String ?? "").hasPrefix("Done"))
-        ring.tap()
+        tapWhenReady(ring)
         require(all.matching(NSPredicate(format: "identifier == %@ AND value BEGINSWITH 'Done'", ring.identifier)).firstMatch)
         shot("F10 Walk logged tonight")
         press("track.lens.history")
@@ -365,19 +415,61 @@ final class WorkspaceJourneyUITests: XCTestCase {
         XCTAssertTrue(entry.isHittable)
         shot("F10 Walk in Today history")
         press("foundation.more.track")
-        require(app.buttons["Insights"].firstMatch).tap()
+        let insights = require(app.buttons["Insights"].firstMatch)
+        XCTAssertEqual(insights.label, "Insights")
+        tapWhenReady(insights)
         let why = require(id("insights.interpretation.why"), timeout: 20)
         XCTAssertEqual(why.label, "Why?")
+        XCTAssertEqual(why.value as? String, "Collapsed")
         XCTAssertTrue(require(id("insights.interpretation.claim")).label.contains("of 7 days"))
         XCTAssertFalse(id("insights.overview.quietToday").exists)
         shot("F10 Insights with a record today")
-        why.tap()
+        tapWhenReady(why)
         let evidence = require(id("insights.why"))
+        XCTAssertEqual(why.value as? String, "Expanded")
         let rows = evidence.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'of 7 days'"))
         require(rows.firstMatch)
         XCTAssertEqual(rows.count, 2)
         XCTAssertTrue((rows.firstMatch.value as? String ?? "").contains(":"), "Counted weekdays should be named")
         shot("F10 Counted weekdays")
+    }
+
+    func testF11ReviewOneLocalStepAndUndoFromTheSameTask() throws {
+        start("home")
+        defer { app.terminate() }
+        let task = require(app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'home.task.' AND label CONTAINS[c] 'Archive brief'"
+        )).firstMatch, timeout: 30)
+        let homeID = task.identifier
+        tapWhenReady(task)
+        let title = app.textFields["task.editor.title"].firstMatch
+        XCTAssertEqual(require(title).value as? String, "Archive brief")
+        let removeButtons = app.buttons.matching(NSPredicate(format: "label == 'Remove step'"))
+        let row = removeButtons.firstMatch
+        XCTAssertFalse(row.exists)
+        press("task.editor.eva.step")
+        let wording = require(id("task.editor.eva.wording"))
+        let suggestion = try XCTUnwrap(wording.value as? String)
+        XCTAssertEqual(suggestion, "Find the latest version of brief")
+        XCTAssertFalse(id("task.editor.eva.undo").exists)
+        shot("F11 One suggested step before approval")
+        press("task.editor.eva.approve")
+        let undo = require(id("task.editor.eva.undo"))
+        require(app.staticTexts["Step added"].firstMatch)
+        require(app.buttons[suggestion].firstMatch)
+        XCTAssertEqual(removeButtons.count, 1)
+        shot("F11 Approved step and Undo")
+        tapWhenReady(undo)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 8))
+        XCTAssertFalse(app.buttons[suggestion].firstMatch.exists)
+        tapWhenReady(app.navigationBars.firstMatch.buttons.element(boundBy: 0))
+        XCTAssertTrue(title.waitForNonExistence(timeout: 8))
+        press(homeID)
+        XCTAssertEqual(require(title).value as? String, "Archive brief")
+        require(id("task.editor.eva.step"))
+        XCTAssertFalse(row.exists)
+        XCTAssertFalse(app.buttons[suggestion].firstMatch.exists)
+        shot("F11 Same task after Undo and reopen")
     }
 
     func testF11EvaOpenersFitWithinChat() {
@@ -393,6 +485,7 @@ final class WorkspaceJourneyUITests: XCTestCase {
         let bounds = app.frame
         let title = require(app.staticTexts["Eva"].firstMatch)
         let facts = app.staticTexts.matching(identifier: "chat.emptyState.facts")
+        require(facts.firstMatch)
         XCTAssertEqual(facts.count, 1)
         XCTAssertEqual(facts.firstMatch.label, "6 tasks left")
         XCTAssertLessThanOrEqual(facts.count + chips.count, 2)

@@ -62,7 +62,7 @@ struct DayCloseThirdMove: View {
         .dayCloseCard()
         .disabled(isSaving)
         .sheet(isPresented: $picksDay) {
-            DayCloseDayPicker { answer(.day($0), for: task) }
+            DayCloseDayPicker(firstDay: store.tomorrowStart ?? store.calendar.startOfDay(for: HomeReferenceClock.now)) { answer(.day($0), for: task) }
         }
     }
 
@@ -117,18 +117,20 @@ struct DayCloseThirdMove: View {
 private struct DayCloseDayPicker: View {
     let onPick: (Date) -> Void
 
-    @State private var day = Self.tomorrow
+    let firstDay: Date
+    @State private var day: Date
     @Environment(\.dismiss) private var dismiss
 
-    private static var tomorrow: Date {
-        let calendar = Calendar.current
-        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
+    init(firstDay: Date, onPick: @escaping (Date) -> Void) {
+        self.firstDay = firstDay
+        self.onPick = onPick
+        _day = State(initialValue: firstDay)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                DatePicker("Day", selection: $day, in: Self.tomorrow..., displayedComponents: .date)
+                DatePicker("Day", selection: $day, in: firstDay..., displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
                     .padding(16)

@@ -174,7 +174,7 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
             case .ephemeral:
                 mapped = .ephemeral
             @unknown default:
-                mapped = .ephemeral
+                mapped = .denied
             }
             completion(mapped)
         }
@@ -187,7 +187,8 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
         content.body = request.body
         content.sound = .default
         content.categoryIdentifier = request.categoryIdentifier
-        content.threadIdentifier = request.kind.rawValue
+        // A reminder, its due alert and its snooze belong to one task.
+        content.threadIdentifier = request.taskID.map { "task.\($0.uuidString)" } ?? request.kind.rawValue
 
         var userInfo = request.userInfo
         userInfo[LocalNotificationRequest.UserInfoKey.kind] = request.kind.rawValue
@@ -587,7 +588,7 @@ extension TaskNotificationOrchestrator {
         var requests: [LocalNotificationRequest] = []
 
         if preferences.taskRemindersEnabled {
-            requests.append(contentsOf: makeTaskReminders(tasks: openTasks, nowDate: nowDate))
+            requests.append(contentsOf: makeTaskReminders(tasks: openTasks, nowDate: nowDate, preferences: preferences))
         }
         if preferences.dueSoonEnabled {
             requests.append(contentsOf: makeDueSoonNotifications(tasks: openTasks, nowDate: nowDate, preferences: preferences))
@@ -611,7 +612,7 @@ extension TaskNotificationOrchestrator {
         return quietHoursAdjusted.filter { $0.fireDate > nowDate }
     }
 
-    private func makeTaskReminders(tasks: [TaskDefinition], nowDate: Date) -> [LocalNotificationRequest] {
+    private func makeTaskReminders(tasks: [TaskDefinition], nowDate: Date, preferences: NotificationPreferences) -> [LocalNotificationRequest] {
         tasks.compactMap { task in
             guard let reminderTime = task.alertReminderTime, reminderTime > nowDate else {
                 return nil
@@ -623,10 +624,11 @@ extension TaskNotificationOrchestrator {
                 id: "task.reminder.\(task.id.uuidString)",
                 kind: .taskReminder,
                 title: task.title,
-                body: dueLine(for: task, relativeTo: reminderTime),
+                body: dueLine(for: task, relativeTo: allowedFireDate(reminderTime, kind: .taskReminder, now: nowDate, preferences: preferences)),
                 fireDate: reminderTime,
                 route: .taskDetail(taskID: task.id),
-                taskID: task.id
+                taskID: task.id,
+                userInfo: task.dueDate.map { [LaterReminder.dueKey: String($0.timeIntervalSince1970)] } ?? [:]
             )
         }
     }
@@ -637,26 +639,29 @@ extension TaskNotificationOrchestrator {
         preferences: NotificationPreferences
     ) -> [LocalNotificationRequest] {
         let horizon = nowDate.addingTimeInterval(120 * 60)
-        let candidates = tasks.filter { task in
-            guard let dueDate = task.dueDate else { return false }
-            guard dueDate > nowDate, dueDate <= horizon else { return false }
-            if let reminder = task.alertReminderTime, reminder >= nowDate, reminder <= horizon {
-                return false
+        let lead = TimeInterval(preferences.dueSoonLeadMinutes * 60)
+        // Plan against actual delivery, so a quiet window cannot turn a future
+        // deadline into an expired "Due in…" banner or bury the next valid one.
+        let candidates = tasks.compactMap { task -> (task: TaskDefinition, due: Date, fire: Date)? in
+            guard let due = task.dueDate, due > nowDate, due <= horizon,
+                  !TaskScheduleNormalizer.hasAllDaySemantics(task, calendar: calendar) else { return nil }
+            if preferences.taskRemindersEnabled, let reminder = task.alertReminderTime,
+               reminder > nowDate, reminder <= due,
+               allowedFireDate(reminder, kind: .taskReminder, now: nowDate, preferences: preferences) <= due {
+                return nil
             }
-            return true
+            let proposed = max(nowDate.addingTimeInterval(10), due.addingTimeInterval(-lead))
+            let fire = allowedFireDate(proposed, kind: .dueSoon, now: nowDate, preferences: preferences)
+            guard fire < due else { return nil }
+            return (task, due, fire)
         }
-        .sorted(by: taskUrgencySort(lhs:rhs:))
-
-        guard let primaryTask = candidates.first,
-              let dueDate = primaryTask.dueDate
-        else {
-            return []
+        .sorted { lhs, rhs in
+            if lhs.due != rhs.due { return lhs.due < rhs.due }
+            return taskUrgencySort(lhs: lhs.task, rhs: rhs.task)
         }
-        let additionalCount = max(0, candidates.count - 1)
+        guard let (primaryTask, dueDate, fireDate) = candidates.first else { return [] }
+        let additionalCount = candidates.count - 1
         let stamp = dateStamp(for: nowDate)
-
-        let leadMinutes = preferences.dueSoonLeadMinutes
-        let fireDate = maxDate(nowDate.addingTimeInterval(10), dueDate.addingTimeInterval(TimeInterval(-leadMinutes * 60)))
         let minutesUntilDue = max(1, Int(ceil(dueDate.timeIntervalSince(fireDate) / 60)))
 
         // Title is the task; the body is when, plus how many others are close.
@@ -673,7 +678,8 @@ extension TaskNotificationOrchestrator {
                 body: body,
                 fireDate: fireDate,
                 route: .taskDetail(taskID: primaryTask.id),
-                taskID: primaryTask.id
+                taskID: primaryTask.id,
+                userInfo: [LaterReminder.dueKey: String(dueDate.timeIntervalSince1970)]
             )
         ]
     }
@@ -748,7 +754,9 @@ extension TaskNotificationOrchestrator {
             let readAt = self.calendar.date(
                 bySettingHour: preferences.morningHour, minute: preferences.morningMinute, second: 0, of: day
             )
-            return mornings.body(on: day, readAt: readAt ?? day) ?? ""
+            let delivery = self.allowedFireDate(readAt ?? day, kind: .morningPlan, now: nowDate, preferences: preferences)
+            guard self.calendar.isDate(delivery, inSameDayAs: day) else { return "" }
+            return mornings.body(on: day, readAt: delivery) ?? ""
         }
         .filter { $0.body.isEmpty == false }
     }
@@ -909,8 +917,13 @@ extension TaskNotificationOrchestrator {
         return lhs.id.uuidString < rhs.id.uuidString
     }
 
-    private func maxDate(_ lhs: Date, _ rhs: Date) -> Date {
-        lhs > rhs ? lhs : rhs
+    private func allowedFireDate(
+        _ date: Date, kind: LocalNotificationKind, now: Date, preferences: NotificationPreferences
+    ) -> Date {
+        guard preferences.quietHoursEnabled,
+              shouldApplyQuietHours(for: kind, preferences: preferences),
+              isDateInQuietHours(date, preferences: preferences) else { return date }
+        return nextAllowedDate(after: date, nowDate: now, preferences: preferences)
     }
 
     private func applyQuietHours(
@@ -921,19 +934,14 @@ extension TaskNotificationOrchestrator {
         guard preferences.quietHoursEnabled else { return requests }
 
         return requests.map { request in
-            guard shouldApplyQuietHours(for: request.kind, preferences: preferences),
-                  isDateInQuietHours(request.fireDate, preferences: preferences)
-            else {
-                return request
-            }
-
-            let adjustedDate = nextAllowedDate(after: request.fireDate, nowDate: nowDate, preferences: preferences)
+            let adjustedDate = allowedFireDate(request.fireDate, kind: request.kind, now: nowDate, preferences: preferences)
             guard adjustedDate != request.fireDate else { return request }
 
+            let priorEvening = request.kind == .nightlyRetrospective && !calendar.isDate(request.fireDate, inSameDayAs: adjustedDate)
             return LocalNotificationRequest(
                 id: request.id,
                 kind: request.kind,
-                title: request.title,
+                title: priorEvening ? String(localized: "Review yesterday") : request.title,
                 body: request.body,
                 fireDate: adjustedDate,
                 repeats: request.repeats,

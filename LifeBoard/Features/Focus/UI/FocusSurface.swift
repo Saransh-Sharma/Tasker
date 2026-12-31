@@ -126,14 +126,14 @@ struct FocusSurface: View {
                             )
                         },
                         primary: {
-                            if settledAt == nil {
+                            if settledAt == nil, pendingOutcome == nil {
                                 FocusRunningControls(
                                     store: store,
                                     session: liveSession,
                                     isTimeUp: isTimeUp,
                                     pendingOutcome: $pendingOutcome
                                 )
-                            } else {
+                            } else if settledAt != nil, finish?.isAnswered != false {
                                 Button(FocusOrigin.returnTitle(origin), systemImage: "arrow.uturn.backward", action: leave)
                                     .font(.body.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -143,10 +143,10 @@ struct FocusSurface: View {
                         }
                     )
 
-                    if settledAt == nil, let taskID = liveSession.taskID {
+                    if settledAt == nil, pendingOutcome == nil, let taskID = liveSession.taskID {
                         FocusReturnLine(taskID: taskID).id(taskID)
                     }
-                    if settledAt == nil, steps.isEmpty == false, let focusTasks {
+                    if settledAt == nil, pendingOutcome == nil, steps.isEmpty == false, let focusTasks {
                         FocusStepsSection(steps: $steps, tasks: focusTasks)
                     }
 
@@ -170,7 +170,7 @@ struct FocusSurface: View {
                         )
                     }
 
-                    if settledAt == nil {
+                    if settledAt == nil, pendingOutcome == nil {
                         FocusSurfaceTransportSection(
                             store: store,
                             session: liveSession,
@@ -181,6 +181,7 @@ struct FocusSurface: View {
                     if pendingOutcome != nil {
                         FocusSurfaceCloseSection(
                             store: store,
+                            sessionID: session.id,
                             pendingOutcome: $pendingOutcome,
                             onCommitted: handleCommitted
                         )
@@ -225,7 +226,7 @@ struct FocusSurface: View {
             steps = await focusTasks.steps(of: taskID)
         }
         .toolbar {
-            if wayOut == .close {
+            if wayOut == .close, settledAt == nil, pendingOutcome == nil {
                 ToolbarItem(placement: .topBarLeading) {
                     // Esc closes it from a hardware keyboard and the Mac.
                     Button("Close", systemImage: "xmark", action: leave)
@@ -234,7 +235,7 @@ struct FocusSurface: View {
                 }
             }
         }
-        .navigationBarBackButtonHidden(wayOut == .close)
+        .navigationBarBackButtonHidden(wayOut == .close || settledAt != nil || pendingOutcome != nil)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("focus.surface")
         // A running session keeps the screen awake, the way a timer on a desk
@@ -285,13 +286,13 @@ struct FocusSurface: View {
     }
 
     private func finishQuestion() -> FocusFinishModel? {
-        guard let focusTasks,
+        guard let focusTasks, store.pendingFocusReflection?.sessionID == session.id,
               let question = FocusFinishQuestion.make(
                   from: store.pendingFocusReflection,
                   openTaskTitle: taskTitle
               ) else { return nil }
         return FocusFinishModel(question: question, tasks: focusTasks) { [store] note in
-            guard store.pendingFocusReflection != nil else { return true }
+            guard store.pendingFocusReflection?.sessionID == question.sessionID else { return note == nil }
             if let note {
                 await store.saveFocusReflection(energy: nil, note: note)
             } else {
@@ -324,6 +325,7 @@ struct FocusSurface: View {
     /// asks for was never on screen. It now settles in place and the person
     /// leaves when they are ready.
     private func handleCommitted(_ outcome: FocusCompletionOutcome) {
+        guard settledAt == nil, store.pendingFocusReflection?.sessionID == session.id else { return }
         settledOrigin = origin
         settledTaskTitle = taskTitle
         settledSession = store.pendingFocusReflection.flatMap { receipt in

@@ -153,7 +153,15 @@ kernel void resolveScenicFrame(texture2d<half,access::sample> art [[texture(0)]]
         c=mix(c,haze,fog);
         c+=lightColor*halo*(.044h+.28h*mask.g)*direct*mix(1.h,.28h,lunar);
     }
-    c+=min(glow,half3(3))*.043h;
+    // The far ridge borrows the sky's light. Protect foreground texture and
+    // keep the lake's highlights separate from the existing shadow response.
+    half air=smoothstep(.28h,.93h,mask.b)*(1.h-mask.g)*(1.h-mask.a);
+    half3 ambient=mix(half3(.48h,.65h,.66h),half3(.08h,.16h,.23h),lunar);
+    half veil=air*(1.h-saturate(luminance(c)))*mix(.052h,.024h,lunar);
+    c=mix(c,ambient,veil);
+    half edgeLight=mask.a*smoothstep(.49h,.87h,surface.b)*direct;
+    c+=edgeLight*lightColor*mix(.033h,.009h,lunar);
+    c+=min(glow,half3(3))*.048h;
     float3 lut=clamp(log2(1.f+64.f*float3(max(c,0.h)))*.1f,0.f,1.f);
     // The 32^3 Blender AgX table includes the output transfer. Destination
     // is BGRA8Unorm tagged sRGB, so no second gamma conversion occurs.

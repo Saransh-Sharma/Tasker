@@ -51,7 +51,28 @@ final class JournalStore {
     private(set) var proactiveInsights: [ReflectionInsight] = []
     private(set) var savedProactiveInsights: [ReflectionInsight] = []
     var section: Section = .today
-    var searchText = ""
+    private var searchGeneration = UUID()
+    private var searchAllowed = true
+
+    func setSearchAccess(_ unlocked: Bool) {
+        guard unlocked != searchAllowed else { return }
+        searchAllowed = unlocked
+        searchGeneration = UUID()
+        searchState = .idle
+        if !unlocked {
+            dismissPreview()
+            searchText = ""
+            days = []
+        } else {
+            applyVisibleDays()
+        }
+    }
+
+    var searchText = "" {
+        didSet {
+            if oldValue != searchText { searchGeneration = UUID() }
+        }
+    }
     var starredOnly = false
     var moodFilter: JournalMood?
     var whenFilter: JournalWhenFilter = .anyTime
@@ -420,6 +441,182 @@ final class JournalStore {
         }
     }
 
+    struct ImportPreview {
+        let archive: JournalBackupArchive
+        let newDays: [JournalDayValue]
+        let conflicts: [JournalDayValue]
+        let localVersions: [UUID: JournalDayValue]
+        let duplicateCount: Int
+        let additionalDays: [JournalDayValue]
+        let additionalAudio: [UUID: Data]
+        var resume: JournalImportResume
+
+        init(archive: JournalBackupArchive, existing: [JournalDayValue],
+             resume saved: JournalImportResume = .init(archiveKey: "")) {
+            self.archive = archive
+            let local = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let dates = Dictionary(existing.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
+            var resume = saved
+            var fresh = [JournalDayValue]()
+            var conflicting = [JournalDayValue]()
+            var originals = [UUID: JournalDayValue]()
+            var extraDays = [JournalDayValue]()
+            var extraAudio = [UUID: Data]()
+            for day in archive.days {
+                if let copy = saved.copies[day.id], local[copy] != nil { continue }
+                guard let original = local[day.id] ?? dates[day.day] else {
+                    fresh.append(day)
+                    continue
+                }
+                guard !Self.sameVersion(original, day, resume: saved) else { continue }
+                conflicting.append(day)
+                originals[day.id] = original
+                var copy = day
+                copy.id = resume.copyID(for: day.id)
+                var mediaIDs = [UUID: UUID]()
+                for index in copy.media.indices {
+                    let old = copy.media[index].id
+                    let replacement = resume.copyID(for: old)
+                    mediaIDs[old] = replacement
+                    copy.media[index].id = replacement
+                    copy.media[index].dayID = copy.id
+                    extraAudio[replacement] = archive.audioPayloads[old]
+                }
+                for index in copy.blocks.indices {
+                    let mediaID = copy.blocks[index].mediaID
+                    copy.blocks[index].id = resume.copyID(for: copy.blocks[index].id)
+                    copy.blocks[index].dayID = copy.id
+                    copy.blocks[index].mediaID = mediaID.flatMap { mediaIDs[$0] }
+                }
+                extraDays.append(copy)
+            }
+            newDays = fresh
+            conflicts = conflicting
+            localVersions = originals
+            duplicateCount = archive.days.count - fresh.count - conflicting.count
+            additionalDays = extraDays
+            additionalAudio = extraAudio
+            resume.keepBoth.formIntersection(conflicting.map(\.id))
+            for day in fresh + extraDays {
+                for media in day.media where media.kind == .audio && resume.audioNames[media.id] == nil {
+                    resume.audioNames[media.id] = UUID()
+                }
+            }
+            self.resume = resume
+        }
+
+        private static func sameVersion(_ local: JournalDayValue, _ incoming: JournalDayValue,
+                                        resume: JournalImportResume) -> Bool {
+            guard local.id == incoming.id else { return false }
+            // Archives have whole-second dates and the protected recording receives
+            // a new local name. Neither difference alone is a second journal entry.
+            var value = local
+            for index in value.media.indices where value.media[index].kind == .audio {
+                let id = value.media[index].id
+                if let name = resume.audioNames[id], value.media[index].relativePath == name.uuidString + ".m4a" {
+                    value.media[index].relativePath = incoming.media.first(where: { $0.id == id })?.relativePath
+                }
+            }
+            if value == incoming { return true }
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = .sortedKeys
+            guard let left = try? encoder.encode(value), let right = try? encoder.encode(incoming) else { return false }
+            return left == right
+        }
+
+        var count: Int { newDays.count + resume.keepBoth.count }
+
+        var accepted: JournalBackupArchive {
+            var accepted = archive
+            accepted.days = newDays
+            for (source, copy) in zip(conflicts, additionalDays) where resume.keepBoth.contains(source.id) {
+                accepted.days.append(copy)
+                for audio in copy.media where audio.kind == .audio {
+                    accepted.audioPayloads[audio.id] = additionalAudio[audio.id]
+                }
+            }
+            return accepted
+        }
+    }
+
+    private(set) var importPreview: ImportPreview?
+    private var importGeneration = UUID()
+
+    func setKeepBoth(_ both: Bool, for id: UUID) {
+        guard importPreview?.conflicts.contains(where: { $0.id == id }) == true else { return }
+        if case .running = importPhase { return }
+        if both { importPreview?.resume.keepBoth.insert(id) }
+        else { importPreview?.resume.keepBoth.remove(id) }
+    }
+
+    func dismissPreview() {
+        importGeneration = UUID()
+        importPreview = nil
+        importPhase = .idle
+    }
+
+    func inspectImport(fileURL: URL, passphrase: String) async {
+        guard searchAllowed, let service = backupService as? LocalJournalBackupService else { return }
+        if case .running = importPhase { return }
+        dismissPreview()
+        let token = importGeneration
+        importPhase = .running(progress: nil)
+        do {
+            let review = try await service.inspectForReview(from: fileURL, passphrase: passphrase)
+            try Task.checkCancellation()
+            guard token == importGeneration, searchAllowed else { return }
+            let existing = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+            try Task.checkCancellation()
+            guard token == importGeneration, searchAllowed else { return }
+            importPreview = ImportPreview(archive: review.archive, existing: existing, resume: review.resume)
+            importPhase = .idle
+        } catch is CancellationError {
+            if token == importGeneration { dismissPreview() }
+        } catch {
+            guard token == importGeneration else { return }
+            importPhase = .recoverableFailure(.init(message: String(localized: "Check the file and passphrase."), recovery: .retry))
+        }
+    }
+
+    /// Commit only the bytes reviewed. The original document may have changed.
+    func commitPreview() async {
+        guard searchAllowed, let preview = importPreview,
+              let service = backupService as? LocalJournalBackupService,
+              let reflectionRepository,
+              let applier = repository as? any JournalBackupImportApplying else { return }
+        if case .running = importPhase { return }
+        let token = importGeneration
+        importPhase = .running(progress: nil)
+        do {
+            let existing = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+            try Task.checkCancellation()
+            guard token == importGeneration, searchAllowed else { return }
+            let latest = ImportPreview(archive: preview.archive, existing: existing, resume: preview.resume)
+            guard latest.localVersions == preview.localVersions,
+                  latest.newDays.map(\.id) == preview.newDays.map(\.id) else {
+                importPreview = latest
+                importPhase = .recoverableFailure(.init(message: String(localized: "Journal changed. Review the updated dates."), recovery: .retry))
+                return
+            }
+            var receipt = try await service.applyInspected(
+                preview.accepted, duplicatePolicy: .keepExisting, applyingTo: applier,
+                reflectionRepository: reflectionRepository, resume: preview.resume
+            )
+            guard token == importGeneration, searchAllowed else { return }
+            let taken = Set(preview.newDays.map(\.id)).union(preview.resume.keepBoth)
+            receipt.skippedDayIDs += preview.archive.days.map(\.id).filter { !taken.contains($0) }
+            importPreview = nil
+            importPhase = .success(receipt: receipt)
+            await load()
+        } catch is CancellationError {
+            if token == importGeneration { dismissPreview() }
+        } catch {
+            guard token == importGeneration else { return }
+            importPhase = .recoverableFailure(.init(message: String(localized: "Couldn’t finish this import. Retry with the same backup."), recovery: .retry))
+        }
+    }
+
     func importEncryptedBackup(
         fileURL: URL,
         passphrase: String,
@@ -451,11 +648,13 @@ final class JournalStore {
     }
 
     func resetBackupPhases() {
+        dismissPreview()
         backupPhase = .idle
         importPhase = .idle
     }
 
     func applyVisibleDays() {
+        guard searchAllowed else { days = []; return }
         var filtered = allDays.filter { day in
             (!starredOnly || day.isStarred) && (moodFilter == nil || day.latestMood == moodFilter)
                 && whenFilter.contains(day.day)
@@ -464,7 +663,7 @@ final class JournalStore {
         if !trimmed.isEmpty {
             switch searchState {
             case .ready(let references):
-                let rank = Dictionary(uniqueKeysWithValues: references.enumerated().map { ($0.element.entryID, $0.offset) })
+                let rank = Dictionary(references.enumerated().map { ($0.element.entryID, $0.offset) }, uniquingKeysWith: min)
                 filtered = filtered.filter { rank[$0.id] != nil }.sorted { (rank[$0.id] ?? .max) < (rank[$1.id] ?? .max) }
             case .unavailable, .failed:
                 filtered = filtered.filter { $0.displayText.localizedCaseInsensitiveContains(trimmed) }
@@ -476,6 +675,9 @@ final class JournalStore {
     }
 
     func search() async {
+        guard searchAllowed else { return }
+        let token = UUID()
+        searchGeneration = token
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             searchState = .idle
@@ -491,11 +693,13 @@ final class JournalStore {
         do {
             let references = try await derivedIndex.search(query: trimmed, limit: 40)
             try Task.checkCancellation()
+            guard searchAllowed, token == searchGeneration else { return }
             searchState = .ready(references)
             applyVisibleDays()
         } catch is CancellationError {
             return
         } catch {
+            guard searchAllowed, token == searchGeneration, !Task.isCancelled else { return }
             searchState = .failed(String(localized: "Couldn’t finish search. Showing exact matches."))
             applyVisibleDays()
         }
@@ -503,6 +707,7 @@ final class JournalStore {
 
     private func rebuildDerivedIndex() async {
         guard let derivedIndex else { return }
+        let token = searchGeneration
         searchState = .building(progress: 0, message: String(localized: "Preparing search…"))
         do {
             if let derivedPipeline {
@@ -511,10 +716,13 @@ final class JournalStore {
                 try await derivedIndex.rebuild(entries: allDays.map(JournalEntrySnapshot.init(day:)))
             }
             hasBuiltDerivedIndex = true
+            guard token == searchGeneration, searchAllowed else { return }
             searchState = .idle
         } catch is CancellationError {
+            guard token == searchGeneration else { return }
             searchState = .idle
         } catch {
+            guard token == searchGeneration, searchAllowed else { return }
             searchState = .unavailable(String(localized: "Showing exact matches only."))
         }
     }
@@ -525,21 +733,38 @@ final class JournalStore {
     func appendText(_ text: String, promptID: String? = nil) async -> JournalTextEntry? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        var day = today ?? JournalDayValue(day: Date())
-        let entry = JournalTextEntry(dayID: day.id, blockID: UUID(), createdDay: today == nil)
+        let revision = draft
+        let current = today.flatMap { Calendar.current.isDateInToday($0.day) ? $0 : nil }
+        var day = current ?? JournalDayValue(day: Date())
+        let entry = JournalTextEntry(dayID: day.id, blockID: UUID(), createdDay: current == nil)
         day.blocks.append(.init(id: entry.blockID, dayID: day.id, kind: .text, text: trimmed, promptID: promptID, ordinal: day.blocks.count))
         day.updatedAt = Date()
-        guard await save(day) else { return nil }
-        await clearDraft()
+        guard await commitText(day, clearing: revision) else { return nil }
         return entry
     }
 
-    func saveDraftText(_ text: String, promptID: String?, editPosition: Int? = nil) async {
+    func commitText(_ day: JournalDayValue, clearing revision: JournalDraftValue?) async -> Bool {
+        do {
+            try await repository.saveJournalText(day, clearing: revision)
+            await refreshAfterWriting(day)
+            return true
+        } catch {
+            // Keep the draft on the page. Retry must use the current words.
+            reportProblem(String(localized: "Couldn’t save entry. Try again."))
+            return false
+        }
+    }
+
+    func saveDraftText(
+        _ text: String, promptID: String?, editPosition: Int? = nil, for date: Date? = nil
+    ) async {
         let now = Date()
+        let page = date ?? draft?.day ?? now
+        let destination = today.flatMap { Calendar.current.isDate($0.day, inSameDayAs: page) ? $0 : nil }
         let value = JournalDraftValue(
             id: draft?.id ?? UUID(),
-            dayID: draft?.dayID ?? today?.id ?? UUID(),
-            day: draft?.day ?? today?.day ?? Calendar.current.startOfDay(for: now),
+            dayID: draft?.dayID ?? destination?.id ?? UUID(),
+            day: Calendar.current.startOfDay(for: page),
             text: text,
             mood: draft?.mood,
             energy: draft?.energy,
@@ -566,11 +791,14 @@ final class JournalStore {
         guard let draft else { return }
         do {
             try await repository.deleteJournalDraft(id: draft.id)
-            self.draft = nil
+            if self.draft == draft { self.draft = nil }
         } catch {
             reportProblem(String(localized: "Couldn’t clear the old draft. Your entry was saved."))
         }
     }
+
+    private var savingMood = false
+    private var lastMoodSubmission: (id: UUID, receipt: MoodEntry)?
 
     /// What a mood check-in wrote, so its receipt can take it back.
     struct MoodEntry: Equatable {
@@ -583,24 +811,32 @@ final class JournalStore {
     /// `nil` when the check-in did not reach disk; the caller's haptic and
     /// receipt wait for this answer.
     @discardableResult
-    func appendMood(_ mood: JournalMood, energy: Int?, reasons: [String] = []) async -> MoodEntry? {
+    func appendMood(_ mood: JournalMood, energy: Int?, reasons: [String] = [], feeling: FolioFeeling? = nil,
+                    submissionID: UUID = UUID()) async -> MoodEntry? {
+        guard searchAllowed, !savingMood else { return nil }
+        if let lastMoodSubmission, lastMoodSubmission.id == submissionID {
+            return lastMoodSubmission.receipt
+        }
+        savingMood = true
+        defer { savingMood = false }
         var day = today ?? JournalDayValue(day: Date())
         let now = Date()
         // Reasons live on the mood block's text column, namespaced (no schema change).
-        let block = JournalBlockValue(dayID: day.id, kind: .mood, text: JournalMoodReasons.encode(reasons), mood: mood, energy: energy, createdAt: now, updatedAt: now, ordinal: day.blocks.count)
+        let block = JournalBlockValue(dayID: day.id, kind: .mood, text: JournalMoodReasons.encode(reasons), mood: mood, energy: energy, promptID: feeling?.promptID, createdAt: now, updatedAt: now, ordinal: day.blocks.count)
         day.blocks.append(block)
         day.updatedAt = now
         let previousRepresentative = day.representativeCheckInID
         do {
             let checkIn = MoodEnergyCheckInValue(mood: mood, energy: energy, createdAt: now, representativeDay: day.day, isRepresentative: true)
             day.representativeCheckInID = checkIn.id
-            try await repository.saveMoodCheckIn(checkIn)
-            guard await save(day) else { return nil }
-            return MoodEntry(dayID: day.id, blockID: block.id, checkInID: checkIn.id, previousRepresentativeCheckInID: previousRepresentative)
+            try await repository.saveJournalMood(checkIn, day: day)
+            await refreshAfterWriting(day)
+            let receipt = MoodEntry(dayID: day.id, blockID: block.id, checkInID: checkIn.id, previousRepresentativeCheckInID: previousRepresentative)
+            lastMoodSubmission = (submissionID, receipt)
+            return receipt
         } catch {
-            reportProblem(String(localized: "Couldn’t save check-in.")) { [weak self] in
-                await self?.appendMood(mood, energy: energy, reasons: reasons)
-            }
+            // The picker retains its exact selection and owns the only retry.
+            reportProblem(String(localized: "Couldn’t save check-in. Try again."))
             return nil
         }
     }
@@ -747,6 +983,11 @@ final class JournalStore {
             }
             return false
         }
+        await refreshAfterWriting(day)
+        return true
+    }
+
+    func refreshAfterWriting(_ day: JournalDayValue) async {
         do {
             try await indexingService.upsert(day)
         } catch {
@@ -754,7 +995,6 @@ final class JournalStore {
             hasBuiltDerivedIndex = false
         }
         await load()
-        return true
     }
 
     private var indexingService: JournalIndexingService {

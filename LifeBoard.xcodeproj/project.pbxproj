@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F0110AAB0000000000000001 /* MenuBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0110AAB0000000000000101 /* MenuBar.swift */; };
+		F0110AAB0000000000000002 /* LifeBoardMenuBar.bundle in Embed Menu Bar */ = {isa = PBXBuildFile; fileRef = F0110AAB0000000000000102 /* LifeBoardMenuBar.bundle */; platformFilter = maccatalyst; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F0110AAB0000000000000003 /* LifeBoardMenuBarBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0110AAB0000000000000103 /* LifeBoardMenuBarBridge.swift */; platformFilter = maccatalyst; };
 		413DC25F72E50F015AD71EA2 /* ScenicPass.metal in Sources */ = {isa = PBXBuildFile; fileRef = 413DC25F72E50F015AD71EA3 /* ScenicPass.metal */; };
 		413DC25F72E50F015AD71EA0 /* ScenicSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413DC25F72E50F015AD71EA1 /* ScenicSurface.swift */; };
 		00DDBCF037A6A227C51C34D4 /* ProjectTemplatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9982ABD18E5636F3A697C2 /* ProjectTemplatePicker.swift */; };
@@ -499,6 +502,17 @@
 		AD4A00000000000000000008 /* AdaptiveHomeRenderPlanning.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A00000000000000000007 /* AdaptiveHomeRenderPlanning.swift */; };
 		AD4A0000000000000000000A /* AdaptiveHomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A00000000000000000009 /* AdaptiveHomeSections.swift */; };
 		AD4A0000000000000000000C /* AdaptiveHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A0000000000000000000B /* AdaptiveHomeStore.swift */; };
+		F01A00000000000000000405 /* FolioGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A00000000000000000404 /* FolioGrid.swift */; };
+		F01A00000000000000000403 /* FolioGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A00000000000000000402 /* FolioGallery.swift */; };
+		F01A00000000000000000401 /* FolioDeck.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A00000000000000000400 /* FolioDeck.swift */; };
+		F01A000000000000000003F7 /* TrackSignalSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003F6 /* TrackSignalSources.swift */; };
+		F01A000000000000000003F5 /* TrackSignalContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003F4 /* TrackSignalContent.swift */; };
+		F01A000000000000000003F3 /* FolioSignalBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003F2 /* FolioSignalBoard.swift */; };
+		F01A000000000000000003F1 /* FolioPins.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003F0 /* FolioPins.swift */; };
+		F01A000000000000000003EF /* FolioCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003EE /* FolioCatalog.swift */; };
+		F01A000000000000000003ED /* FolioSidekickPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003EC /* FolioSidekickPicker.swift */; };
+		F01A000000000000000003EB /* FolioSidekickIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003EA /* FolioSidekickIdentity.swift */; };
+		F01A000000000000000003E9 /* FolioSidekick.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003E8 /* FolioSidekick.swift */; };
 		AD4A0000000000000000000E /* DashboardFlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A0000000000000000000D /* DashboardFlowLayout.swift */; };
 		AD4A00000000000000000010 /* HomeContextSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A0000000000000000000F /* HomeContextSections.swift */; };
 		AD4A00000000000000000012 /* HomeDashboardWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A00000000000000000011 /* HomeDashboardWidget.swift */; };
@@ -1124,6 +1138,9 @@
 		A31000000000000000000549 /* LifeMapOnboardingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000548 /* LifeMapOnboardingModels.swift */; };
 		FA265098B06379D120E89168 /* LifeMapOnboardingModels+Scene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6F40EC2FBB313DF638EC95 /* LifeMapOnboardingModels+Scene.swift */; };
 		A31000000000000000000551 /* HeroWelcomeHighCompressMb.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000550 /* HeroWelcomeHighCompressMb.mp4 */; };
+		F01A000000000000000003FD /* botijo.js in Resources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003FC /* botijo.js */; };
+		F01A000000000000000003FB /* BotijoPreviews.png in Resources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003FA /* BotijoPreviews.png */; };
+		F01A000000000000000003F9 /* Botijo-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003F8 /* Botijo-LICENSE.txt */; };
 		A31000000000000000000553 /* LifeMapManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000552 /* LifeMapManagementView.swift */; };
 		A31000000000000000000555 /* MotionDiagnosticsOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000554 /* MotionDiagnosticsOverlay.swift */; };
 		A31000000000000000000557 /* ReflectionNoteRepositoryProtocolExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000556 /* ReflectionNoteRepositoryProtocolExtension.swift */; };
@@ -1216,6 +1233,8 @@
 		A3100000000000000000AA37 /* EvaCalendarSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */; };
 		A3100000000000000000AA3B /* HabitBoardWeekScoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA3A /* HabitBoardWeekScoreTests.swift */; };
 		A3100000000000000000AA3F /* HomeNowActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA3E /* HomeNowActionTests.swift */; };
+		F01A00000000000000000407 /* FolioLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A00000000000000000406 /* FolioLayoutTests.swift */; };
+		F01A000000000000000003FF /* FolioSidekickTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01A000000000000000003FE /* FolioSidekickTests.swift */; };
 		A3100000000000000000AA47 /* FreeWindowClippingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA46 /* FreeWindowClippingTests.swift */; };
 		A3100000000000000000AA49 /* PlanCanvasCommitmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA48 /* PlanCanvasCommitmentTests.swift */; };
 		A3100000000000000000AA4B /* PlanRepairDeckActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000AA4A /* PlanRepairDeckActionsTests.swift */; };
@@ -1942,6 +1961,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		F0110AAB0000000000000402 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 753EFC922445A24500A739E3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0110AAB0000000000000401;
+			remoteInfo = LifeBoardMenuBar;
+		};
 		4366910C09CA606756C5083A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 753EFC922445A24500A739E3 /* Project object */;
@@ -1980,6 +2006,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		F0110AAB0000000000000304 /* Embed Menu Bar */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F0110AAB0000000000000002 /* LifeBoardMenuBar.bundle in Embed Menu Bar */,
+			);
+			name = "Embed Menu Bar";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5308F599925D35F203A0E38B /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -2006,6 +2043,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F0110AAB0000000000000101 /* MenuBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBar.swift; sourceTree = "<group>"; };
+		F0110AAB0000000000000102 /* LifeBoardMenuBar.bundle */ = {isa = PBXFileReference; explicitFileType = "wrapper.plug-in"; includeInIndex = 0; path = LifeBoardMenuBar.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0110AAB0000000000000103 /* LifeBoardMenuBarBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeBoardMenuBarBridge.swift; sourceTree = "<group>"; };
 		413DC25F72E50F015AD71EA3 /* ScenicPass.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; name = ScenicPass.metal; path = LifeBoard/Foundation/Design/ScenicPass.metal; sourceTree = SOURCE_ROOT; };
 		413DC25F72E50F015AD71EA1 /* ScenicSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScenicSurface.swift; path = LifeBoard/Foundation/Design/ScenicSurface.swift; sourceTree = SOURCE_ROOT; };
 		017ECAA6FA89C9A7825A3E8A /* CompositionRoot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CompositionRoot.swift; path = LifeBoard/App/DI/CompositionRoot.swift; sourceTree = SOURCE_ROOT; };
@@ -2501,6 +2541,17 @@
 		AD4A00000000000000000007 /* AdaptiveHomeRenderPlanning.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AdaptiveHomeRenderPlanning.swift; path = LifeBoard/Features/Home/Adaptive/AdaptiveHomeRenderPlanning.swift; sourceTree = SOURCE_ROOT; };
 		AD4A00000000000000000009 /* AdaptiveHomeSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AdaptiveHomeSections.swift; path = LifeBoard/Features/Home/Adaptive/AdaptiveHomeSections.swift; sourceTree = SOURCE_ROOT; };
 		AD4A0000000000000000000B /* AdaptiveHomeStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AdaptiveHomeStore.swift; path = LifeBoard/Features/Home/Adaptive/AdaptiveHomeStore.swift; sourceTree = SOURCE_ROOT; };
+		F01A00000000000000000404 /* FolioGrid.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioGrid.swift"; path = "LifeBoard/Features/Home/Adaptive/FolioGrid.swift"; sourceTree = SOURCE_ROOT; };
+		F01A00000000000000000402 /* FolioGallery.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioGallery.swift"; path = "LifeBoard/Features/Home/Adaptive/FolioGallery.swift"; sourceTree = SOURCE_ROOT; };
+		F01A00000000000000000400 /* FolioDeck.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioDeck.swift"; path = "LifeBoard/Features/Home/Adaptive/FolioDeck.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003F6 /* TrackSignalSources.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "TrackSignalSources.swift"; path = "LifeBoard/Features/Track/UI/TrackSignalSources.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003F4 /* TrackSignalContent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "TrackSignalContent.swift"; path = "LifeBoard/Features/Track/UI/TrackSignalContent.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003F2 /* FolioSignalBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioSignalBoard.swift"; path = "LifeBoard/Features/Track/UI/FolioSignalBoard.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003F0 /* FolioPins.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioPins.swift"; path = "LifeBoard/Features/Home/Adaptive/FolioPins.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003EE /* FolioCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioCatalog.swift"; path = "LifeBoard/Features/Home/Adaptive/FolioCatalog.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003EC /* FolioSidekickPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioSidekickPicker.swift"; path = "LifeBoard/Features/Eva/Views/Shared/FolioSidekickPicker.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003EA /* FolioSidekickIdentity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioSidekickIdentity.swift"; path = "LifeBoard/Features/Eva/Views/Shared/FolioSidekickIdentity.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003E8 /* FolioSidekick.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioSidekick.swift"; path = "LifeBoard/Features/Eva/Views/Shared/FolioSidekick.swift"; sourceTree = SOURCE_ROOT; };
 		AD4A0000000000000000000D /* DashboardFlowLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardFlowLayout.swift; path = LifeBoard/Features/Home/Adaptive/DashboardFlowLayout.swift; sourceTree = SOURCE_ROOT; };
 		AD4A0000000000000000000F /* HomeContextSections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeContextSections.swift; path = LifeBoard/Features/Home/Adaptive/HomeContextSections.swift; sourceTree = SOURCE_ROOT; };
 		AD4A00000000000000000011 /* HomeDashboardWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeDashboardWidget.swift; path = LifeBoard/Features/Home/Adaptive/HomeDashboardWidget.swift; sourceTree = SOURCE_ROOT; };
@@ -3127,6 +3178,9 @@
 		A31000000000000000000548 /* LifeMapOnboardingModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeMapOnboardingModels.swift; path = LifeBoard/Features/Onboarding/LifeMap/LifeMapOnboardingModels.swift; sourceTree = SOURCE_ROOT; };
 		7D6F40EC2FBB313DF638EC95 /* LifeMapOnboardingModels+Scene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "LifeMapOnboardingModels+Scene.swift"; path = "LifeBoard/Features/Onboarding/LifeMap/LifeMapOnboardingModels+Scene.swift"; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000550 /* HeroWelcomeHighCompressMb.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = HeroWelcomeHighCompressMb.mp4; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003FC /* botijo.js */ = {isa = PBXFileReference; lastKnownFileType = file; name = "botijo.js"; path = "LifeBoard/Resources/Botijo/botijo.js"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003FA /* BotijoPreviews.png */ = {isa = PBXFileReference; lastKnownFileType = file; name = "BotijoPreviews.png"; path = "LifeBoard/Resources/Botijo/BotijoPreviews.png"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003F8 /* Botijo-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Botijo-LICENSE.txt"; path = "LifeBoard/Resources/Botijo/Botijo-LICENSE.txt"; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000552 /* LifeMapManagementView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LifeMapManagementView.swift; path = LifeBoard/Features/Onboarding/LifeMap/LifeMapManagementView.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000554 /* MotionDiagnosticsOverlay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MotionDiagnosticsOverlay.swift; path = LifeBoard/DesignSystem/MotionDiagnosticsOverlay.swift; sourceTree = SOURCE_ROOT; };
 		A31000000000000000000556 /* ReflectionNoteRepositoryProtocolExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReflectionNoteRepositoryProtocolExtension.swift; path = LifeBoard/Features/Onboarding/LifeMap/ReflectionNoteRepositoryProtocolExtension.swift; sourceTree = SOURCE_ROOT; };
@@ -3219,6 +3273,8 @@
 		A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaCalendarSelectionTests.swift; path = LifeBoardTests/EvaCalendarSelectionTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA3A /* HabitBoardWeekScoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitBoardWeekScoreTests.swift; path = LifeBoardTests/HabitBoardWeekScoreTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA3E /* HomeNowActionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeNowActionTests.swift; path = LifeBoardTests/HomeNowActionTests.swift; sourceTree = SOURCE_ROOT; };
+		F01A00000000000000000406 /* FolioLayoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioLayoutTests.swift"; path = "LifeBoardTests/FolioLayoutTests.swift"; sourceTree = SOURCE_ROOT; };
+		F01A000000000000000003FE /* FolioSidekickTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "FolioSidekickTests.swift"; path = "LifeBoardTests/FolioSidekickTests.swift"; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA46 /* FreeWindowClippingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FreeWindowClippingTests.swift; path = LifeBoardTests/FreeWindowClippingTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA48 /* PlanCanvasCommitmentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanCanvasCommitmentTests.swift; path = LifeBoardTests/PlanCanvasCommitmentTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000AA4A /* PlanRepairDeckActionsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlanRepairDeckActionsTests.swift; path = LifeBoardTests/PlanRepairDeckActionsTests.swift; sourceTree = SOURCE_ROOT; };
@@ -4001,6 +4057,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		F0110AAB0000000000000302 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5A1100000000000000000302 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -4081,6 +4144,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		F0110AAB0000000000000201 /* LifeBoardMenuBar */ = {
+			isa = PBXGroup;
+			children = (
+				F0110AAB0000000000000101 /* MenuBar.swift */,
+			);
+			path = LifeBoardMenuBar;
+			sourceTree = "<group>";
+		};
 		017D42D408C7902DAA40A8ED /* DataSources */ = {
 			isa = PBXGroup;
 			children = (
@@ -4686,6 +4757,7 @@
 				06EADEB512102BE373776667 /* LifeBoardWatch */,
 				5FB0DDB390A3AF7DE27461B7 /* LifeBoardWatchWidgets */,
 				5A1100000000000000000201 /* LifeBoardShareExtension */,
+				F0110AAB0000000000000201 /* LifeBoardMenuBar */,
 			);
 			sourceTree = "<group>";
 		};
@@ -4699,6 +4771,7 @@
 				E4B4D0D6C85806F24EEF40AD /* LifeBoardWatch.app */,
 				7FA441E9098F3D735062B78C /* LifeBoardWatchWidgets.appex */,
 				5A1100000000000000000104 /* LifeBoardShareExtension.appex */,
+				F0110AAB0000000000000102 /* LifeBoardMenuBar.bundle */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -4719,10 +4792,14 @@
 				30635CDE0810CF009C499B36 /* AppDelegate+Commands.swift */,
 				A8F1D2055E9C44A100112233 /* DeviceOrientationPolicyResolver.swift */,
 				753EFC9F2445A24500A739E3 /* SceneDelegate.swift */,
+				F0110AAB0000000000000103 /* LifeBoardMenuBarBridge.swift */,
 				8555E6A575A2B129DE53B47A /* LaunchHostController.swift */,
 				81FFE43FD753F6457AF656A3 /* SceneDelegate+Launch.swift */,
 				753EFCA62445A24700A739E3 /* Assets.xcassets */,
 				A31000000000000000000550 /* HeroWelcomeHighCompressMb.mp4 */,
+				F01A000000000000000003FC /* botijo.js */,
+				F01A000000000000000003FA /* BotijoPreviews.png */,
+				F01A000000000000000003F8 /* Botijo-LICENSE.txt */,
 				B7C8D9E32F6A100100ABC123 /* Localizable.xcstrings */,
 				753EFCAB2445A24700A739E3 /* Info.plist */,
 				75DFF2B02DF22E6B00EB8850 /* Managers */,
@@ -6136,6 +6213,8 @@
 				A3100000000000000000AA48 /* PlanCanvasCommitmentTests.swift */,
 				A3100000000000000000AA46 /* FreeWindowClippingTests.swift */,
 				A3100000000000000000AA3E /* HomeNowActionTests.swift */,
+				F01A00000000000000000406 /* FolioLayoutTests.swift */,
+				F01A000000000000000003FE /* FolioSidekickTests.swift */,
 				A3100000000000000000AA3A /* HabitBoardWeekScoreTests.swift */,
 				A3100000000000000000AA36 /* EvaCalendarSelectionTests.swift */,
 				A3100000000000000000AA32 /* JournalSearchFloorTests.swift */,
@@ -6681,6 +6760,17 @@
 				AD4A0000000000000000000F /* HomeContextSections.swift */,
 				AD4A0000000000000000000D /* DashboardFlowLayout.swift */,
 				AD4A0000000000000000000B /* AdaptiveHomeStore.swift */,
+				F01A00000000000000000404 /* FolioGrid.swift */,
+				F01A00000000000000000402 /* FolioGallery.swift */,
+				F01A00000000000000000400 /* FolioDeck.swift */,
+				F01A000000000000000003F6 /* TrackSignalSources.swift */,
+				F01A000000000000000003F4 /* TrackSignalContent.swift */,
+				F01A000000000000000003F2 /* FolioSignalBoard.swift */,
+				F01A000000000000000003F0 /* FolioPins.swift */,
+				F01A000000000000000003EE /* FolioCatalog.swift */,
+				F01A000000000000000003EC /* FolioSidekickPicker.swift */,
+				F01A000000000000000003EA /* FolioSidekickIdentity.swift */,
+				F01A000000000000000003E8 /* FolioSidekick.swift */,
 				AD4A00000000000000000009 /* AdaptiveHomeSections.swift */,
 				AD4A00000000000000000007 /* AdaptiveHomeRenderPlanning.swift */,
 				AD4A00000000000000000005 /* AdaptiveHomeRefresh.swift */,
@@ -7007,6 +7097,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		F0110AAB0000000000000401 /* LifeBoardMenuBar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0110AAB0000000000000503 /* Build configuration list for PBXNativeTarget "LifeBoardMenuBar" */;
+			buildPhases = (
+				F0110AAB0000000000000301 /* Sources */,
+				F0110AAB0000000000000302 /* Frameworks */,
+				F0110AAB0000000000000303 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LifeBoardMenuBar;
+			productName = LifeBoardMenuBar;
+			productReference = F0110AAB0000000000000102 /* LifeBoardMenuBar.bundle */;
+			productType = "com.apple.product-type.bundle";
+		};
 		4056B5567C982A9516EE30A5 /* LifeBoardWatchWidgets */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4BC9EFAF85D3D25404A3EB61 /* Build configuration list for PBXNativeTarget "LifeBoardWatchWidgets" */;
@@ -7055,12 +7162,14 @@
 				753EFC972445A24500A739E3 /* Frameworks */,
 				753EFC982445A24500A739E3 /* Resources */,
 				5308F599925D35F203A0E38B /* Embed App Extensions */,
+				F0110AAB0000000000000304 /* Embed Menu Bar */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				0C1A82D27C2126E88A97EF07 /* PBXTargetDependency */,
 				5A1100000000000000000403 /* PBXTargetDependency */,
+				F0110AAB0000000000000403 /* PBXTargetDependency */,
 			);
 			name = LifeBoard;
 			packageProductDependencies = (
@@ -7232,11 +7341,19 @@
 				C0879A7BE527DE0BE4109879 /* LifeBoardWatch */,
 				4056B5567C982A9516EE30A5 /* LifeBoardWatchWidgets */,
 				5A1100000000000000000401 /* LifeBoardShareExtension */,
+				F0110AAB0000000000000401 /* LifeBoardMenuBar */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		F0110AAB0000000000000303 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1FC5738A5DCC1166EBE74EE7 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -7268,6 +7385,9 @@
 				753EFCAA2445A24700A739E3 /* LaunchScreen.storyboard in Resources */,
 				753EFCA72445A24700A739E3 /* Assets.xcassets in Resources */,
 				A31000000000000000000551 /* HeroWelcomeHighCompressMb.mp4 in Resources */,
+				F01A000000000000000003FD /* botijo.js in Resources */,
+				F01A000000000000000003FB /* BotijoPreviews.png in Resources */,
+				F01A000000000000000003F9 /* Botijo-LICENSE.txt in Resources */,
 				B7C8D9E22F6A100100ABC123 /* Localizable.xcstrings in Resources */,
 				E0A10000000000000000000C /* EvaLottie00-lite.json in Resources */,
 				C0FFEE00000000000000CF01 /* LifeBoard/LifeBoardDesign/Animations/lb_confetti.json in Resources */,
@@ -7306,6 +7426,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		F0110AAB0000000000000301 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F0110AAB0000000000000001 /* MenuBar.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		444890A941D398EA707E7C3D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -7555,6 +7683,7 @@
 				75A631612E8BDAB9006EEA59 /* HomeSearchViewModel.swift in Sources */,
 				B8A7AECCD1AAFDC1D12C5936 /* HomeSearchViewModel+Computation.swift in Sources */,
 				753EFCA02445A24500A739E3 /* SceneDelegate.swift in Sources */,
+				F0110AAB0000000000000003 /* LifeBoardMenuBarBridge.swift in Sources */,
 				10547E43BB1F4FF61CBD3934 /* LaunchHostController.swift in Sources */,
 				A4A39BD2BAC039704EF0DEEA /* SceneDelegate+Launch.swift in Sources */,
 				A8F1D2025E9C44A100112233 /* DeviceOrientationPolicyResolver.swift in Sources */,
@@ -8043,6 +8172,17 @@
 				AD4A00000000000000000008 /* AdaptiveHomeRenderPlanning.swift in Sources */,
 				AD4A0000000000000000000A /* AdaptiveHomeSections.swift in Sources */,
 				AD4A0000000000000000000C /* AdaptiveHomeStore.swift in Sources */,
+				F01A00000000000000000405 /* FolioGrid.swift in Sources */,
+				F01A00000000000000000403 /* FolioGallery.swift in Sources */,
+				F01A00000000000000000401 /* FolioDeck.swift in Sources */,
+				F01A000000000000000003F7 /* TrackSignalSources.swift in Sources */,
+				F01A000000000000000003F5 /* TrackSignalContent.swift in Sources */,
+				F01A000000000000000003F3 /* FolioSignalBoard.swift in Sources */,
+				F01A000000000000000003F1 /* FolioPins.swift in Sources */,
+				F01A000000000000000003EF /* FolioCatalog.swift in Sources */,
+				F01A000000000000000003ED /* FolioSidekickPicker.swift in Sources */,
+				F01A000000000000000003EB /* FolioSidekickIdentity.swift in Sources */,
+				F01A000000000000000003E9 /* FolioSidekick.swift in Sources */,
 				AD4A0000000000000000000E /* DashboardFlowLayout.swift in Sources */,
 				AD4A00000000000000000010 /* HomeContextSections.swift in Sources */,
 				AD4A00000000000000000012 /* HomeDashboardWidget.swift in Sources */,
@@ -9132,6 +9272,8 @@
 				A3100000000000000000AA49 /* PlanCanvasCommitmentTests.swift in Sources */,
 				A3100000000000000000AA47 /* FreeWindowClippingTests.swift in Sources */,
 				A3100000000000000000AA3F /* HomeNowActionTests.swift in Sources */,
+				F01A00000000000000000407 /* FolioLayoutTests.swift in Sources */,
+				F01A000000000000000003FF /* FolioSidekickTests.swift in Sources */,
 				A3100000000000000000AA3B /* HabitBoardWeekScoreTests.swift in Sources */,
 				A3100000000000000000AA37 /* EvaCalendarSelectionTests.swift in Sources */,
 				A3100000000000000000AA33 /* JournalSearchFloorTests.swift in Sources */,
@@ -9242,6 +9384,13 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		F0110AAB0000000000000403 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LifeBoardMenuBar;
+			platformFilter = maccatalyst;
+			target = F0110AAB0000000000000401 /* LifeBoardMenuBar */;
+			targetProxy = F0110AAB0000000000000402 /* PBXContainerItemProxy */;
+		};
 		0C1A82D27C2126E88A97EF07 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = LifeBoardWidgets;
@@ -9293,6 +9442,48 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		F0110AAB0000000000000501 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
+				DEVELOPMENT_TEAM = CJ43UNM3AR;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = LifeBoardMenuBarController;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = "$(LIFEBOARD_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.saransh1337.To-Do-List.mac.menu";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				WRAPPER_EXTENSION = bundle;
+			};
+			name = Debug;
+		};
+		F0110AAB0000000000000502 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(LIFEBOARD_BUILD_VERSION)";
+				DEVELOPMENT_TEAM = CJ43UNM3AR;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSPrincipalClass = LifeBoardMenuBarController;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = "$(LIFEBOARD_MARKETING_VERSION)";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.saransh1337.To-Do-List.mac.menu";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				WRAPPER_EXTENSION = bundle;
+			};
+			name = Release;
+		};
 		0067B3688B45AFA44F8C264C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -9800,6 +9991,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		F0110AAB0000000000000503 /* Build configuration list for PBXNativeTarget "LifeBoardMenuBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0110AAB0000000000000501 /* Debug */,
+				F0110AAB0000000000000502 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		0FCE1ACBB578969949385A6B /* Build configuration list for PBXNativeTarget "LifeBoardWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

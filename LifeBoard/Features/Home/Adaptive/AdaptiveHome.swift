@@ -5,6 +5,16 @@ import LifeBoardDomain
 import UIKit
 
 struct AdaptiveHome: View {
+    @ObservedObject private var folio = FolioPins.shared
+    @State private var editFolio = false
+    @State private var editScope = "shared"
+    @State private var lockedContext: String?
+    @State private var showWidgets = false
+    @State private var showLayouts = false
+    @State private var folioBriefing = false
+    #if DEBUG && targetEnvironment(simulator)
+    @State private var previewContext: String?
+    #endif
     let projectionAdapter: HomeProjectionCoordinator
     let preferences: PresentationPreferences
     let router: AppRouter
@@ -134,6 +144,42 @@ struct AdaptiveHome: View {
         ))
     }
 
+    private func folioContext(_ now:HomeNow?) -> String {
+        #if DEBUG && targetEnvironment(simulator)
+        if let previewContext { return previewContext }
+        #endif
+        if let session = lifeOSStore.activeFocusSession, session.state != .ended { return "H06" }
+        let date = lifeOSStore.presentationDate
+        let line = HomeHeaderLine(date:"",facts:lifeOSStore.dayFacts,now:date)
+        if (line.over ?? 0) >= 1800 { return "H05" }
+        if showsWelcomeBack { return "H07" }
+        if gettingStarted != nil && firstActionReceipt.isEmpty && line.taskCount == 0 { return "H10" }
+        let hour = Calendar.current.component(.hour,from:date)
+        if hour >= 18 || hour < 4 { return "H09" }
+        if let now, case .nothingPlanned = now.choice, lifeOSStore.isNothingPlannedToday(hasFinishedTasks: false) { return "H08" }
+        return "H01"
+    }
+
+    private func folioWidgets(_ context:String) -> some View {
+        FolioGrid(pins:folio,context:context,editing:$editFolio,scope:$editScope,gallery:$showWidgets,layouts:$showLayouts) { tile in
+            switch tile.id {
+            case "sidekick":
+                if tile.form == "catch" { captureRouter.request(kind:.task,source:.shell) }
+                else if tile.form == "brief" { folioBriefing = true }
+                else if tile.form == "feeling" { showsMoodDial = true }
+                else { router.activateRoot(.eva) }
+            case "mood": showsMoodDial = true
+            case "writing": router.activateRoot(.journal)
+            case "sleep": router.openLeaf(.wellness(.sleep),in:.track)
+            case "steps","distance","minutes": router.openLeaf(.wellness(.movement),in:.track)
+            case "habits": router.openLeaf(.habitBoard,in:.track)
+            case "routine": router.openLeaf(.routines(.library),in:.track)
+            case "focus","tasks","meetings": router.openLeaf(.planDay,in:.plan)
+            default: router.activateRoot(.track)
+            }
+        }
+    }
+
     var body: some View {
         #if DEBUG
         let _ = ScenicPulse.bodyEvaluated("HomeBody")
@@ -147,6 +193,8 @@ struct AdaptiveHome: View {
         let renderPlan = presentedRenderPlan.displaying(tileDisplay)
         let stage = dayLoopStage
         let now = currentNow
+        let activeContext = lockedContext ?? folioContext(now)
+        let above = activeContext != "H06" && !folio.stackFirst(editFolio ? editScope : activeContext)
         let presentation = nowPresentation(for: now)
         let nowIsShown = presentation.isShown(at: stage)
         let nowCard = HomeNowCardContext(now: now, presentation: presentation, isShown: nowIsShown)
@@ -189,9 +237,23 @@ struct AdaptiveHome: View {
 
                     // The minute clock and habit loader must stay mounted when empty.
                     // Only visible sections add space below the lead.
-                    VStack(alignment: .leading, spacing: 0) {
+                    FolioHomeLayout(
+                        regular: horizontalSizeClass == .regular,
+                        editing: editFolio || store.isCustomizing,
+                        voiceOver: voiceOverEnabled,
+                        typeSize: dynamicTypeSize,
+                        hasSignals: !folio.visible(activeContext).isEmpty,
+                        signalsFirst: above
+                    ) {
+                        if !store.isCustomizing { HomeReviewedMoveReceipt(store: lifeOSStore) }
                         overrunSlot(slots)
+                        if above && !store.isCustomizing {
+                            folioWidgets(activeContext).layoutValue(key: HomeWidgetColumn.self, value: true)
+                        }
                         leadSlot(slots, leadsWithGettingStarted: leadsWithGettingStarted)
+                        if !above && !store.isCustomizing {
+                            folioWidgets(activeContext).layoutValue(key: HomeWidgetColumn.self, value: true)
+                        }
                         eventsSlot(slots)
                         tasksSlot(slots)
                         fromEarlierSlot(slots)
@@ -209,12 +271,46 @@ struct AdaptiveHome: View {
                     legacyCloseLoopSlot(slots)
                     dashboardSlot(slots)
                 }
-                .padding(.horizontal, 20)
+                .frame(maxWidth: 1080)
+                .padding(.horizontal, horizontalSizeClass == .regular ? 28 : 20)
+                .frame(maxWidth: .infinity)
                 .padding(.top, 12)
                 // Clears the floating composer + dock chrome. The shell's
                 // atmosphere background ignores the safe area, so this root
                 // pads explicitly rather than relying on inset propagation.
                 .padding(.bottom, store.isCustomizing ? 16 : 150)
+            }
+            .sheet(item: $lifeOSStore.taskReview) { review in
+                HomeTaskReviewSheet(store: lifeOSStore, review: review, router: router)
+            }
+            .sheet(isPresented:$folioBriefing) { BriefingCard(kind:activeContext == "H09" ? .night : .morning) }
+            #if DEBUG && targetEnvironment(simulator)
+            .onReceive(NotificationCenter.default.publisher(for:Notification.Name("FolioReviewContext"))) { message in
+                guard ProcessInfo.processInfo.arguments.contains("-UI_TESTING"),
+                      ProcessInfo.processInfo.arguments.contains("-DISABLE_CLOUD_SYNC"),
+                      let key = message.object as? String else { return }
+                showsMoodDial = key == "moodDial"
+                editFolio = key == "widgetEdit"
+                showLayouts = key == "layouts"
+                showWidgets = showLayouts || key == "gallery"
+                if let layout = FolioCatalog.presets.first(where: { $0.context == key || "preset-" + $0.id == key }) {
+                    if key.hasPrefix("preset-") {
+                        // Review individual templates without extra pins. Real installs are additive.
+                        folio.reset(layout.context, geometryOnly: false)
+                        for tile in folio.visible(layout.context) where !layout.tiles.contains(where: { $0.id == tile.id }) {
+                            folio.remove(tile.id, in: layout.context)
+                        }
+                    }
+                    previewContext = layout.context
+                    folio.apply(layout,to:layout.context)
+                    folio.dismiss()
+                }
+            }
+            #endif
+            .onChange(of:editFolio) { _,on in
+                lockedContext = on ? activeContext : nil
+                store.setContextFrozen(on, reason:"folio-edit")
+                onCustomizationChanged(on)
             }
             .scrollIndicators(.hidden)
             .scrollPosition($homeScroll)
@@ -595,4 +691,71 @@ extension AdaptiveHome {
         if revision == ritualRevision, !Task.isCancelled { loadedDayMarks = marks }
     }
 
+}
+
+private struct HomeWidgetColumn: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// Keep the widgets, task rows and live session mounted while a window changes
+/// width. Only their positions change. A single scroll view owns both panes.
+struct FolioHomeLayout: Layout {
+    let regular: Bool
+    let editing: Bool
+    let voiceOver: Bool
+    let typeSize: DynamicTypeSize
+    let hasSignals: Bool
+    let signalsFirst: Bool
+
+    struct Columns: Equatable {
+        let width: CGFloat
+        let activityWidth: CGFloat
+        let signalsWidth: CGFloat
+        let activityX: CGFloat
+        let signalsX: CGFloat
+        var isSplit: Bool { signalsWidth > 0 }
+    }
+
+    func columns(for proposedWidth: CGFloat) -> Columns {
+        let width = proposedWidth.isFinite ? max(0, min(1080, proposedWidth)) : 1080
+        let gap: CGFloat = 24
+        // Leave 380 points for Now and two 154-point tiles with a 12-point gap.
+        guard regular, !editing, !voiceOver, typeSize <= .large, hasSignals,
+              width >= 380 + gap + 320 else {
+            return Columns(width: width, activityWidth: width, signalsWidth: 0, activityX: 0, signalsX: 0)
+        }
+        let signals = max(320, ((width - gap) * 0.45).rounded(.down))
+        let activity = width - gap - signals
+        return Columns(
+            width: width, activityWidth: activity, signalsWidth: signals,
+            activityX: signalsFirst ? signals + gap : 0,
+            signalsX: signalsFirst ? 0 : activity + gap
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(columns(for: proposal.width ?? 680), subviews: subviews, origin: nil)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        _ = arrange(columns(for: bounds.width), subviews: subviews, origin: bounds.origin)
+    }
+
+    private func arrange(_ columns: Columns, subviews: Subviews, origin: CGPoint?) -> CGSize {
+        var activityHeight: CGFloat = 0
+        var signalsHeight: CGFloat = 0
+        for child in subviews {
+            let isGrid = columns.isSplit && child[HomeWidgetColumn.self]
+            let width = isGrid ? columns.signalsWidth : columns.activityWidth
+            let proposal = ProposedViewSize(width: width, height: nil)
+            let height = child.sizeThatFits(proposal).height
+            if let origin {
+                let x = isGrid ? columns.signalsX : columns.activityX
+                let y = isGrid ? signalsHeight : activityHeight
+                child.place(at: CGPoint(x: origin.x + x, y: origin.y + y), anchor: .topLeading, proposal: proposal)
+            }
+            if isGrid { signalsHeight += height } else { activityHeight += height }
+        }
+        return CGSize(width: columns.width, height: max(activityHeight, signalsHeight))
+    }
 }

@@ -299,11 +299,16 @@ public enum SystemGlassVariant: Sendable {
 /// The only feature-facing entry point for system Liquid Glass. It owns the
 /// comfort fallback and OS fallback so callers choose a semantic variant and
 /// shape without duplicating availability or accessibility policy.
+public extension EnvironmentValues {
+    @Entry var folioSolidSurfaces: Bool = false
+}
+
 public struct SystemGlassModifier<GlassShape: Shape>: ViewModifier {
     public let variant: SystemGlassVariant
     public let shape: GlassShape
     public let interactive: Bool
 
+    @Environment(\.folioSolidSurfaces) private var solidSurfaces
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public func body(content: Content) -> some View {
@@ -324,7 +329,7 @@ public struct SystemGlassModifier<GlassShape: Shape>: ViewModifier {
     }
 
     private var effectiveReduceTransparency: Bool {
-        reduceTransparency || ProcessInfo.processInfo.arguments.contains(
+        solidSurfaces || reduceTransparency || ProcessInfo.processInfo.arguments.contains(
             "-LIFEBOARD_VISUAL_APPEARANCE=reduced-transparency"
         )
     }

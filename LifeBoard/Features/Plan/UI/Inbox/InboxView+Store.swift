@@ -133,6 +133,7 @@ final class InboxStore {
     }
 
     func undoLast() async {
+        guard !isMutating else { return }
         if let moveUndoState, let moveTasks {
             isMutating = true
             mutationError = nil

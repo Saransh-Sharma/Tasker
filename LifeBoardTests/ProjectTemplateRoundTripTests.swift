@@ -91,6 +91,31 @@ final class ProjectTemplateRoundTripTests: XCTestCase {
         XCTAssertTrue(ProjectTemplateUseCase.isTemplate(template))
     }
 
+    func testProjectTemplateRetryPreservesCompletedStepAndLinkedTask() async throws {
+        let first = try await store.makeTask("Sketch")
+        let initial = try await store.templates.save(projectID: store.project.id)
+        let copy = try await store.dependencies.projectTemplateInstantiationService.instantiate(
+            sourceProjectID: initial.project.id, name: "Launch copy"
+        )
+        let projectID = copy.createdProject.id
+        let kept = try XCTUnwrap(copy.createdTasks.first)
+        let tasks = store.dependencies.taskDefinitionRepository
+        let finish = UpdateTaskDefinitionRequest(id: kept.id, isComplete: true, dateCompleted: Date())
+        let _: TaskDefinition = try await repositoryValue { tasks.update(request: finish, completion: $0) }
+        try await store.makeTask("Review", parent: first)
+        let next = try await store.templates.save(projectID: store.project.id)
+        let changes = try await store.templates.previewChanges(templateID: next.project.id, projectID: projectID)
+        XCTAssertEqual(changes.additions.map(\.title), ["Review"])
+        let before = try await store.tasks(in: projectID)
+        XCTAssertEqual(before.map(\.id), [kept.id])
+        try await store.templates.applyChanges(changes)
+        try await store.templates.applyChanges(changes)
+        let saved = try await store.tasks(in: projectID)
+        XCTAssertEqual(saved.count, 2)
+        XCTAssertEqual(saved.first(where: { $0.id == kept.id })?.isComplete, true)
+        XCTAssertEqual(saved.first(where: { $0.title == "Review" })?.parentTaskID, kept.id)
+    }
+
     func testNamesOfferedAreFree() {
         XCTAssertEqual(ProjectNames.template(for: "Launch", taken: ["Launch"]), "Launch Template")
         XCTAssertEqual(ProjectNames.template(for: "Launch", taken: ["Launch", "launch template"]), "Launch Template 2")

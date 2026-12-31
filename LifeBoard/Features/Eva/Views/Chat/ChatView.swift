@@ -90,6 +90,7 @@ struct ChatView: View {
     @State var contextInvalidationTask: _Concurrency.Task<Void, Never>?
     @State var slashCommandTask: _Concurrency.Task<Void, Never>?
     @State var generationRunID: UUID?
+    @State var generationAuthority: EvaDeliveryAuthority?
     @State var transcriptSnapshot: ChatTranscriptSnapshot = .empty
     @State var pendingResponsePhase: ChatPendingResponsePhase = .idle
     @State var chatOpenTraceInterval: PerformanceInterval?

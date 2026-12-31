@@ -6,6 +6,29 @@ import XCTest
 final class SettingsRowRevealTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
+    func testSettingsKeepsSearchAndChosenPageThroughResizeAndLargeText() throws {
+        var browser = SettingsBrowserState()
+        browser.query = "quiet"
+        XCTAssertEqual(browser.panes(for: .padRegular, accessibilitySize: false).detail, .eva)
+        XCTAssertNil(browser.panes(for: .padCompact, accessibilitySize: false).detail)
+
+        browser.selection = try row(browser.query).destination
+        for layout in [
+            browser.panes(for: .padCompact, accessibilitySize: false),
+            browser.panes(for: .padExpanded, accessibilitySize: true),
+            browser.panes(for: .phone, accessibilitySize: false)
+        ] {
+            XCTAssertNil(layout.sidebarWidth)
+            XCTAssertEqual(layout.detail, .reminders)
+        }
+        let expanded = browser.panes(for: .padExpanded, accessibilitySize: false)
+        XCTAssertEqual(expanded.sidebarWidth, 390)
+        XCTAssertEqual(expanded.detail, .reminders)
+        browser.selection = nil
+        XCTAssertNil(browser.panes(for: .padRegular, accessibilitySize: true).detail)
+        XCTAssertEqual(browser.query, "quiet")
+    }
+
     func testQuietOpensAtQuietHoursOnce() throws {
         let reveal = SettingsRowReveal()
         reveal.request(try row("quiet"), now: now)

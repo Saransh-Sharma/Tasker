@@ -1,3 +1,4 @@
+import LifeBoardContracts
 import SwiftUI
 import SwiftData
 import UIKit
@@ -173,6 +174,15 @@ struct ShellSheets: ViewModifier {
                 PresentationScaffold(mode: .editor, readableWidth: 720) {
                     ScanReviewView(
                         draft: draft,
+                        onSave: { words in
+                            let capture = PendingCapture(id: draft.id, rawText: words, source: "scan")
+                            guard PendingCaptureInbox.append(capture) else { return false }
+                            lifeBoardActionReceipt = ActionReceipt(
+                                transactionID: draft.id, message: String(localized: "Saved to Inbox"), canUndo: false
+                            )
+                            scannedDraft = nil
+                            return true
+                        },
                         onUse: { text in
                             lifeThreadComposer.draftText = text
                             focusesComposerAfterScan = true

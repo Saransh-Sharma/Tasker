@@ -185,7 +185,7 @@ enum EvaCloudActivationRecordStore {
     static func setExplicitOffline(_ offline: Bool, defaults: UserDefaults = .standard) {
         let existing = load(defaults: defaults)
         _ = save(
-            grants: Set(existing?.grants ?? EvaConsentPolicy.Grant.allCases),
+            grants: Set(existing?.grants ?? EvaConsentPolicy.Grant.selectable),
             origin: existing?.origin ?? .automaticDefaults,
             defaults: defaults,
             lastServerConsentRevision: existing?.lastServerConsentRevision,
@@ -249,6 +249,7 @@ final class EvaCloudAccessCoordinator: ObservableObject {
         grants: Set<EvaConsentPolicy.Grant>,
         source: EvaCloudAccessSource
     ) async -> Bool {
+        let grants = grants.subtracting([.journal])
         selectedGrants = grants
         selectCloud()
         EvaCloudActivationRecordStore.save(
@@ -322,8 +323,8 @@ final class EvaCloudAccessCoordinator: ObservableObject {
         }
         self.selectedGrants = Set(
             EvaCloudActivationRecordStore.load(defaults: defaults)?.grants
-                ?? EvaConsentPolicy.Grant.allCases
-        )
+                ?? EvaConsentPolicy.Grant.selectable
+        ).subtracting([.journal])
     }
 
     var isWorking: Bool {
@@ -383,9 +384,9 @@ final class EvaCloudAccessCoordinator: ObservableObject {
             }
             await refreshAccount()
             if let consent = account.consent {
-                selectedGrants = Set(consent.grants)
+                selectedGrants = Set(consent.grants).subtracting([.journal])
             } else if let receipt = EvaCloudActivationRecordStore.load(defaults: defaults) {
-                selectedGrants = Set(receipt.grants)
+                selectedGrants = Set(receipt.grants).subtracting([.journal])
             }
             let resolved = resolveState(previousIdentityKind: previousIdentityKind)
             state = resolved
@@ -434,7 +435,7 @@ final class EvaCloudAccessCoordinator: ObservableObject {
             // A failed refresh must not overwrite an existing account's grants
             // with defaults. The account's activation method preserves server grants.
             let record = EvaCloudActivationRecordStore.load(defaults: defaults)
-            let grants = Set(account.consent?.grants ?? record?.grants ?? EvaConsentPolicy.Grant.allCases)
+            let grants = Set(account.consent?.grants ?? record?.grants ?? EvaConsentPolicy.Grant.selectable).subtracting([.journal])
             if record == nil {
                 EvaCloudActivationRecordStore.save(grants: grants,
                     origin: account.consent == nil ? .automaticDefaults : .userSelection,
@@ -455,7 +456,7 @@ final class EvaCloudAccessCoordinator: ObservableObject {
 
     private func persistCurrentGrants() {
         guard let consent = account.consent else { return }
-        selectedGrants = Set(consent.grants)
+        selectedGrants = Set(consent.grants).subtracting([.journal])
         let previous = EvaCloudActivationRecordStore.load(defaults: defaults)
         let origin: EvaCloudActivationRecord.Origin = previous.map { Set($0.grants) == Set(consent.grants) } == true
             ? (previous?.origin ?? .userSelection) : .userSelection

@@ -50,7 +50,6 @@ struct LifeThreadComposerHost: View {
         composer.state != .working
             && dictationController.phase != .preparing
             && dictationController.phase != .recording
-            && dictationController.phase != .finalizing
     }
 
     var body: some View {
@@ -215,7 +214,7 @@ extension LifeThreadComposerHost {
                         switch dictationController.phase {
                         case .preparing: return String(localized: "Starting…")
                         case .finalizing: return String(localized: "Finishing…")
-                        default: return String(localized: "Recording")
+                        default: return String(localized: "Listening")
                         }
                     }()
                     // The one ambient loop here, and it stops under Reduce
@@ -313,7 +312,13 @@ extension LifeThreadComposerHost {
                 .accessibilityLabel(composer.state == .tools ? "Close tools" : "Open tools")
                 .accessibilityIdentifier("lifeThread.composer.toolsToggle")
 
-                TextField(text: $composer.draftText, selection: $factSelection, axis: .vertical) {
+                TextField(text: Binding(
+                    get: { composer.draftText },
+                    set: { text in
+                        dictationController.acceptManualEdit(text)
+                        composer.draftText = text
+                    }
+                ), selection: $factSelection, axis: .vertical) {
                     Text(visibleComposerHint)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }
@@ -322,7 +327,9 @@ extension LifeThreadComposerHost {
                     // UIKit reads the Return label once on focus.
                     // Keep Send stable as the draft changes.
                     .submitLabel(.send)
-                    .onSubmit { submitLifeThreadComposer(router: router) }
+                    .onSubmit {
+                        if dictationController.phase != .finalizing { submitLifeThreadComposer(router: router) }
+                    }
                     .background {
                         if V2FeatureFlags.captureHighlightingV1Enabled {
                             CaptureHighlightTint(
@@ -354,6 +361,7 @@ extension LifeThreadComposerHost {
                         // never fires `onSubmit`. `ReturnKeyPolicy` tells a
                         // typed Return — anywhere, autocorrected or not — from
                         // a paste, which must never send itself.
+                        guard dictationController.phase != .finalizing else { return }
                         guard dictationController.isRecording == false else {
                             return liveResolveComposerIntent(router: router)
                         }
@@ -448,6 +456,7 @@ extension LifeThreadComposerHost {
                     }
                     .buttonStyle(.plain)
                     .disabled(composer.state == .working)
+                    .disabled(dictationController.phase == .finalizing)
                     .accessibilityLabel("Stop dictation")
                     .accessibilityIdentifier("lifeThread.composer.dictation.done")
                 } else {

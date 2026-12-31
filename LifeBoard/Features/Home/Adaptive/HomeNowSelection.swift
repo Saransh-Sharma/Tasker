@@ -81,6 +81,7 @@ struct HomeNow: Equatable {
     /// The running or finished session, for its minutes.
     var session: FocusSessionV2?
     var pages: [HomeNowID] = []
+    var neighbors: [HomeNowID:String] = [:]
     var pageID: HomeNowID { HomeNowID(choice) }
 
     /// The task the card is about, which the task list then leaves out.
@@ -151,6 +152,17 @@ extension HomeLifeOSProjectionStore {
         let pages = choices.map(HomeNowID.init).filter { seen.insert($0).inserted }
         let selected = selection.visible(in: pages)
         guard let choice = choices.first(where: { HomeNowID($0) == selected }) else { return nil }
+        var neighbors = [HomeNowID:String]()
+        if let current = pages.firstIndex(of: HomeNowID(choice)), pages.count > 1 {
+            for offset in [-1,1] {
+                let key = pages[(current + offset + pages.count) % pages.count]
+                if let neighbor = choices.first(where: { HomeNowID($0) == key }) {
+                    neighbors[key] = hero(for:neighbor, session:session,
+                        isNothingPlanned:isNothingPlannedToday(hasFinishedTasks:hasFinishedTasks),
+                        at:Calendar.current.startOfDay(for:date)).title
+                }
+            }
+        }
         return HomeNow(
             choice: choice,
             hero: hero(
@@ -159,7 +171,7 @@ extension HomeLifeOSProjectionStore {
                 // The day, not the minute: equal content must stay equal.
                 at: Calendar.current.startOfDay(for: date)
             ),
-            session: session, pages: pages
+            session: session, pages: pages, neighbors: neighbors
         )
     }
 
@@ -216,7 +228,7 @@ extension HomeLifeOSProjectionStore {
                 // A day with only an event or a held task on it is not empty.
                 title: isNothingPlanned ? String(localized: "Nothing planned") : String(localized: "Pick what’s next"),
                 detail: inboxCount > 0 ? String(localized: "\(inboxCount) in Inbox") : nil,
-                primaryActionTitle: String(localized: "Pick a task"), generatedAt: date
+                primaryActionTitle: String(localized: "Browse backlog"), generatedAt: date
             )
         case .allDone(let count):
             return .init(

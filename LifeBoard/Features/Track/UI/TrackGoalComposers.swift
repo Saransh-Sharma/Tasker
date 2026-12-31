@@ -228,7 +228,9 @@ private enum GoalComposerCopy {
 struct GoalLinkComposer: View {
     let goal: GoalDefinition
     let sourcePickerRepository: any TypedSourcePickerRepository
-    let save: (GoalLinkSource, UUID) -> Void
+    let save: (GoalLinkSource, UUID) async -> Bool
+    @State private var isSaving = false
+    @State private var failed = false
     @Environment(\.dismiss) private var dismiss
     @State private var selection: TypedSourcePickerItem?
     @State private var showsPicker = false
@@ -237,15 +239,24 @@ struct GoalLinkComposer: View {
         ComposerScaffold(
             title: String(localized: "Link progress"),
             confirmTitle: String(localized: "Link"),
-            isConfirmEnabled: selection != nil,
+            isConfirmEnabled: selection != nil && !isSaving,
             identifier: "goal.link.composer",
             onConfirm: {
-                guard let selection else { return }
-                save(Self.goalSource(for: selection.kind), selection.id)
-                dismiss()
+                guard let selection, !isSaving else { return }
+                isSaving = true
+                Task {
+                    failed = !(await save(Self.goalSource(for: selection.kind), selection.id))
+                    isSaving = false
+                    if !failed { dismiss() }
+                }
             }
         ) {
             GoalLinkSourceSection(selection: selection) { showsPicker = true }
+                .disabled(isSaving)
+            if let target = goal.targetValue, let unit = goal.unitLabel {
+                LabeledContent("Goal", value: "\(target.formatted()) \(unit)")
+            }
+            if failed { Text("Couldn’t link progress. Try again.").foregroundStyle(.secondary) }
         }
         .sheet(isPresented: $showsPicker) {
             TypedSourcePickerView(
@@ -272,10 +283,7 @@ private struct GoalLinkSourceSection: View {
     let choose: () -> Void
 
     var body: some View {
-        ComposerSection(
-            "Progress source",
-            footer: "Only linked items count toward this goal."
-        ) {
+        ComposerSection("Progress source") {
             Button(action: choose) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {

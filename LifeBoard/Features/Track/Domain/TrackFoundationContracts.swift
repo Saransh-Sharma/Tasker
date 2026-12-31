@@ -16,6 +16,7 @@ public protocol TrackFoundationRepository: Sendable {
     func fetchRoutines() async throws -> [RoutineDefinition]
     func fetchArchivedRoutines() async throws -> [RoutineDefinition]
     func saveRoutine(_ value: RoutineDefinition) async throws
+    func saveRoutine(_ value: RoutineDefinition, schedule: RoutineSchedule) async throws
     func deleteRoutine(id: UUID) async throws
     func fetchRoutineRuns(routineID: UUID?) async throws -> [RoutineRun]
     func saveRoutineRun(_ value: RoutineRun) async throws
@@ -33,6 +34,13 @@ public protocol TrackFoundationRepository: Sendable {
     func deleteSleepContextRecord(id: UUID) async throws
     func fetchStarterPackInstallations() async throws -> [StarterPackInstallation]
     func saveStarterPackInstallation(_ value: StarterPackInstallation) async throws
+}
+
+public extension TrackFoundationRepository {
+    func saveRoutine(_ value: RoutineDefinition, schedule: RoutineSchedule) async throws {
+        try await saveRoutine(value)
+        try await saveRoutineSchedule(schedule)
+    }
 }
 
 public protocol GoalSampleRepository: Sendable {

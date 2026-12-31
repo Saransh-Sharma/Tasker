@@ -62,6 +62,7 @@ struct FocusFinishSection: View {
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
+                .disabled(model.noteSaved)
                 .accessibilityIdentifier("focus.finish.note")
 
             if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

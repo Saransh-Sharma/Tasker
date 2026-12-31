@@ -129,6 +129,7 @@ public struct HeroSurfaceModifier: ViewModifier {
     public let cornerRadius: CGFloat
 
     @Environment(\.lifeBoardHeroGlassClaimed) private var claimed
+    @Environment(\.folioSolidSurfaces) private var solidSurfaces
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
@@ -174,7 +175,7 @@ public struct HeroSurfaceModifier: ViewModifier {
     /// enhancement; the decision it carries is not."
     private var usesGlass: Bool {
         guard claimed == false else { return false }
-        guard reduceTransparency == false else { return false }
+        guard !solidSurfaces, reduceTransparency == false else { return false }
         guard contrast != .increased else { return false }
         guard scenePhase == .active else { return false }
         guard VisualAppearanceFixture.active?.usesReducedTransparency != true else { return false }
@@ -276,6 +277,7 @@ private struct HeroGlassSettleModifier: ViewModifier {
     private static let peakStrength: Double = 0.5
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.folioSolidSurfaces) private var solidSurfaces
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.lifeBoardShaderReadiness) private var shaderReadiness
@@ -321,7 +323,7 @@ private struct HeroGlassSettleModifier: ViewModifier {
 
     private var usesFallback: Bool {
         MotionOverride.resolve(reduceMotion)
-            || reduceTransparency
+            || solidSurfaces || reduceTransparency
             || scenePhase != .active
             || shaderReadiness == false
     }
@@ -336,12 +338,13 @@ public struct GlassSurfaceModifier: ViewModifier {
     @Environment(\.previewPlacement) private var previewPlacement
     @Environment(\.lifeBoardRootActivity) private var activity
     #endif
+    @Environment(\.folioSolidSurfaces) private var solidSurfaces
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     public func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if reduceTransparency || contrast == .increased || VisualAppearanceFixture.active?.usesReducedTransparency == true {
+        if solidSurfaces || reduceTransparency || contrast == .increased || VisualAppearanceFixture.active?.usesReducedTransparency == true {
             content.background(Color(SemanticColorTokens.foundationSurfaceSolid), in: shape)
         } else {
             // Apply directly to the content. A separate transparent glass
@@ -450,6 +453,7 @@ private struct ScenicWidgetMaterial: ViewModifier {
     let enabled: Bool
     let homeTile: Bool
 
+    @Environment(\.folioSolidSurfaces) private var solidSurfaces
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var widgetScheme
@@ -462,7 +466,7 @@ private struct ScenicWidgetMaterial: ViewModifier {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var usesGlass: Bool {
-        enabled && !hasGlassParent && !reduceTransparency && contrast != .increased
+        enabled && !hasGlassParent && !solidSurfaces && !reduceTransparency && contrast != .increased
             && VisualAppearanceFixture.active?.usesReducedTransparency != true
     }
 

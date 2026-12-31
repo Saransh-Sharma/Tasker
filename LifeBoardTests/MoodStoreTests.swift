@@ -11,6 +11,45 @@ final class MoodStoreTests: XCTestCase {
         scratch = nil
     }
 
+    func testDelayedEnergySaveCannotRetargetNewerMoodReceipt() async throws {
+        let pair = try await TrackTestRepository.makePair()
+        let track = TrackFoundationStore(repository: pair.track, phaseIIRepository: pair.phaseII,
+                                         correctionReceiptRepository: TrackTestRepository.makeReceipts())
+        _ = await track.quickAddHydration(250)
+        let store = track.mood
+        await store.log(.tired)
+        let first = try XCTUnwrap(store.receipt)
+        let pending = try XCTUnwrap(store.selectEnergy(4, receiptID: first.id))
+        await store.log(.calm)
+        let newer = try XCTUnwrap(store.receipt)
+        await store.saveEnergy(pending)
+        let saved = try await pair.phaseII.fetchMoodCheckIns(from: nil, to: nil)
+        XCTAssertEqual(saved.count, 2)
+        XCTAssertEqual(saved.first { $0.id == first.checkIn.id }?.energy, 4)
+        XCTAssertNil(saved.first { $0.id == newer.checkIn.id }?.energy)
+        XCTAssertEqual(store.receipt, newer)
+        await store.undo()
+        let remaining = try await pair.phaseII.fetchMoodCheckIns(from: nil, to: nil)
+        XCTAssertEqual(remaining.map(\.id), [first.checkIn.id])
+        await track.load()
+        XCTAssertEqual(track.snapshot.hydrationAmountMilliliters, 250)
+    }
+
+    func testOldEnergyAndUndoControlsCannotChangeTheNextCheckIn() async throws {
+        let repository = try await TrackTestRepository.make()
+        let store = MoodStore(repository: repository)
+        await store.log(.tired)
+        let first = try XCTUnwrap(store.receipt)
+        await store.log(.calm)
+        let second = try XCTUnwrap(store.receipt)
+        await store.setEnergy(5, receiptID: first.id)
+        await store.undo(checkInID: first.checkIn.id)
+        let saved = try await repository.fetchMoodCheckIns(from: nil, to: nil)
+        XCTAssertEqual(Set(saved.map(\.id)), [first.checkIn.id, second.checkIn.id])
+        XCTAssertTrue(saved.allSatisfy { $0.energy == nil })
+        XCTAssertEqual(store.receipt, second)
+    }
+
     func testNothingIsPreselected() async throws {
         let repository = try await TrackTestRepository.make()
         let store = MoodStore(repository: repository)

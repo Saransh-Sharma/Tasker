@@ -1,5 +1,6 @@
 import Accessibility
 import Charts
+import LifeBoardUI
 import Observation
 import SwiftUI
 
@@ -125,11 +126,10 @@ struct NutritionView: View {
 
     private func logByHand() { draft = NutritionMealDraft() }
 
-    private func save(_ draft: NutritionMealDraft) {
-        Task {
-            guard await store.save(draft), draft.entry == nil else { return }
-            await offerHealth()
-        }
+    private func save(_ drafts: [NutritionMealDraft]) async -> Bool {
+        guard await store.saveMeal(drafts) else { return false }
+        if drafts.first?.entry == nil { Task { await offerHealth() } }
+        return true
     }
 
     private func logAgain(_ meal: NutritionLogEntry) {
@@ -430,7 +430,19 @@ final class WellnessHistoryStore {
             state = .failed(message: String(localized: "Try again in a moment."))
         }
     }
-    func save(_ sample: BodyMetricSample, kind: BodyMetricKind) async { do { try await repository.save(sample); await load(kind: kind); SystemSurfaceRefresher.requestRefreshSoon() } catch { errorMessage = String(localized: "Couldn’t save measurement") } }
+    @discardableResult
+    func save(_ sample: BodyMetricSample, kind: BodyMetricKind) async -> Bool {
+        guard sample.source.permitsManualCorrection else { return false }
+        do {
+            try await repository.save(sample)
+            await load(kind: kind)
+            SystemSurfaceRefresher.requestRefreshSoon()
+            return true
+        } catch {
+            errorMessage = String(localized: "Couldn’t save measurement")
+            return false
+        }
+    }
     func delete(_ sample: BodyMetricSample, kind: BodyMetricKind) async {
         do {
             try await repository.delete(kind: .bodyMetric, id: sample.id)
@@ -442,8 +454,32 @@ final class WellnessHistoryStore {
             errorMessage = String(localized: "Couldn’t delete measurement")
         }
     }
-    func save(_ value: WorkoutRecord, kind: BodyMetricKind) async { do { try await repository.save(value); await load(kind: kind); SystemSurfaceRefresher.requestRefreshSoon() } catch { errorMessage = String(localized: "Couldn’t save workout") } }
-    func save(_ value: SleepNote, kind: BodyMetricKind) async { do { try await repository.save(value); await load(kind: kind); SystemSurfaceRefresher.requestRefreshSoon() } catch { errorMessage = String(localized: "Couldn’t save sleep note") } }
+    @discardableResult
+    func save(_ value: WorkoutRecord, kind: BodyMetricKind) async -> Bool {
+        guard value.source.permitsManualCorrection else { return false }
+        do {
+            try await repository.save(value)
+            await load(kind: kind)
+            SystemSurfaceRefresher.requestRefreshSoon()
+            return true
+        } catch {
+            errorMessage = String(localized: "Couldn’t save workout")
+            return false
+        }
+    }
+    @discardableResult
+    func save(_ value: SleepNote, kind: BodyMetricKind) async -> Bool {
+        guard value.source.permitsManualCorrection else { return false }
+        do {
+            try await repository.save(value)
+            await load(kind: kind)
+            SystemSurfaceRefresher.requestRefreshSoon()
+            return true
+        } catch {
+            errorMessage = String(localized: "Couldn’t save sleep note")
+            return false
+        }
+    }
     func save(_ value: MovementContextRecord, kind: BodyMetricKind) async { do { try await repository.save(value); await load(kind: kind); SystemSurfaceRefresher.requestRefreshSoon() } catch { errorMessage = String(localized: "Couldn’t save movement") } }
     func delete(kind recordKind: WellnessRecordKind, id: UUID, selectedKind: BodyMetricKind) async { do { try await repository.delete(kind: recordKind, id: id); await load(kind: selectedKind); SystemSurfaceRefresher.requestRefreshSoon() } catch { errorMessage = String(localized: "Couldn’t delete record") } }
 
@@ -662,15 +698,16 @@ struct WellnessView: View {
                     last: store.samples.first,
                     unit: store.preferences.preferredUnit(for: kind)
                 ) { value in
+                    guard await store.save(value, kind: kind) else { return false }
                     Task {
-                        await store.save(value, kind: kind)
                         await HealthCoordinator.shared.jitCoordinator.offerConnectAfterReward(leadDomain: .body, trigger: "wellness_body_metric")
                     }
+                    return true
                 }
             case .workouts:
-                WorkoutCaptureView(existing: editingWorkout) { value in Task { await store.save(value, kind: kind) } }
+                WorkoutCaptureView(existing: editingWorkout) { value in await store.save(value, kind: kind) }
             case .sleep:
-                SleepNoteCaptureView(existing: editingSleep) { value in Task { await store.save(value, kind: kind) } }
+                SleepNoteCaptureView(existing: editingSleep) { value in await store.save(value, kind: kind) }
             case .movement:
                 MovementCaptureView(existing: editingMovement) { value in Task { await store.save(value, kind: kind) } }
             }
@@ -1053,17 +1090,175 @@ extension WellnessView {
     }
 }
 
-/// One recorded reading.
-///
-/// Provenance moves from a grey caption into a chip beside the value, because
-/// "where did this number come from" is the question people actually ask of a
-/// health history, and DESIGN.md requires value, timeframe and source to travel
-/// together. Manual entries get no chip — the absence is the signal, and a chip
-/// reading "Manual" on every hand-typed row is noise.
+/// Persist only timer transitions. The protected file contains no workout
+/// notes and never syncs between devices or workspaces.
+@MainActor
+struct TrackWorkoutDraftFile {
+    let url: URL
+
+    init(scope: String) throws {
+        let files = FileManager.default
+        guard let id = UUID(uuidString: scope) else { throw CocoaError(.fileNoSuchFile) }
+        var directory = try files.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        ).appendingPathComponent("WorkoutDrafts", isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+        url = directory.appendingPathComponent("\(id.uuidString)-v1.json")
+    }
+
+    func read() throws -> TrackWorkoutRecording? {
+        do { return try JSONDecoder().decode(TrackWorkoutRecording.self, from: Data(contentsOf: url)) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
+    }
+
+    func replace(_ expected: TrackWorkoutRecording?, with next: TrackWorkoutRecording?) throws {
+        guard try read() == expected else { throw CocoaError(.fileWriteFileExists) }
+        if let next {
+            try JSONEncoder().encode(next).write(to: url, options: [.atomic, .completeFileProtection])
+        } else if expected != nil {
+            try FileManager.default.removeItem(at: url)
+        }
+    }
+}
+
+private struct TrackWorkoutRecorder: View {
+    let saved: [WorkoutRecord]
+    let onSave: (WorkoutRecord) async -> Bool
+    @Environment(\.trackSignals) private var signals
+    @State private var walk: TrackWorkoutRecording?
+    @State private var isSaving = false
+    @State private var confirmDiscard = false
+    @State private var failure: String?
+    @State private var ready = false
+
+    private var scope: String? { signals?.locked == false ? signals?.scope : nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let walk, let end = walk.endedAt {
+                Text("Review walk").font(.headline)
+                LabeledContent("Started", value: walk.startedAt.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("Ended", value: end.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("Active", value: clock(walk.active(at: end)))
+                LabeledContent("Paused", value: clock(walk.pausedSeconds))
+                HStack {
+                    Button("Discard", role: .destructive) { confirmDiscard = true }
+                    Spacer()
+                    Button("Save workout") { save(walk) }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("wellness.walk.save")
+                }
+            } else if let walk {
+                HStack {
+                    Label(walk.pausedAt == nil ? "Walking" : "Paused", systemImage: "figure.walk")
+                    Spacer()
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(clock(walk.active(at: context.date))).monospacedDigit().font(.title2.bold())
+                            .accessibilityIdentifier("wellness.walk.elapsed")
+                    }
+                }
+                HStack {
+                    Button(walk.pausedAt == nil ? "Pause" : "Resume") {
+                        var tracked = walk
+                        if walk.pausedAt == nil { tracked.pause(at: .now) }
+                        else { tracked.resume(at: .now) }
+                        replace(with: tracked)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("wellness.walk.toggle")
+                    Spacer()
+                    Button("End walk") {
+                        var tracked = walk
+                        tracked.end(at: .now)
+                        replace(with: tracked)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("wellness.walk.end")
+                }
+            } else if ready {
+                Button { replace(with: .init(startedAt: .now)) } label: {
+                    Label("Start walk", systemImage: "figure.walk")
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("wellness.walk.start")
+            }
+            if let failure {
+                Text(failure).font(.footnote)
+                if !ready { Button("Retry", action: restore) }
+            }
+        }
+        .disabled(isSaving)
+        .privacySensitive()
+        .confirmationDialog("Discard this walk?", isPresented: $confirmDiscard) {
+            Button("Discard walk", role: .destructive) { replace(with: nil) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .onChange(of: scope, initial: true) { _, _ in restore() }
+        .onChange(of: saved.map(\.id)) { _, _ in if !isSaving { restore() } }
+    }
+
+    private func clock(_ interval: TimeInterval) -> String {
+        let seconds = Int(max(0, interval.rounded(.down)))
+        return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+    }
+
+    private func restore() {
+        ready = false
+        failure = nil
+        walk = nil
+        guard let scope else { return }
+        do {
+            let file = try TrackWorkoutDraftFile(scope: scope)
+            if let previous = try file.read() {
+                if saved.contains(where: { $0.id == previous.id }) { try file.replace(previous, with: nil) }
+                else { walk = previous }
+            }
+            ready = true
+        } catch { failure = String(localized: "Couldn’t open the walk timer.") }
+    }
+
+    private func replace(with next: TrackWorkoutRecording?) {
+        guard let scope, ready else { return }
+        do {
+            try TrackWorkoutDraftFile(scope: scope).replace(walk, with: next)
+            walk = next
+            failure = nil
+        } catch {
+            restore()
+            failure = String(localized: "Walk changed. Check the timer and try again.")
+        }
+    }
+
+    private func save(_ reviewed: TrackWorkoutRecording) {
+        guard !isSaving, let scope, let value = try? reviewed.reviewedWalk() else { return }
+        guard let file = try? TrackWorkoutDraftFile(scope: scope), (try? file.read()) == reviewed else {
+            restore()
+            return
+        }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            let alreadySaved = saved.contains { $0.id == value.id }
+            if !alreadySaved {
+                guard await onSave(value) else {
+                    failure = String(localized: "Couldn’t save. Try again.")
+                    return
+                }
+            }
+            try? file.replace(reviewed, with: nil)
+            if scope == self.scope { restore() }
+        }
+    }
+}
 
 private struct WorkoutCaptureView: View {
     let existing: WorkoutRecord?
-    let onSave: (WorkoutRecord) -> Void
+    let onSave: (WorkoutRecord) async -> Bool
+    @State private var draftID = UUID()
+    @State private var isSaving = false
     @Environment(\.dismiss) private var dismiss
     @State private var activity: String
     @State private var startedAt: Date
@@ -1073,7 +1268,7 @@ private struct WorkoutCaptureView: View {
     @State private var note: String
     @State private var errorMessage: String?
 
-    init(existing: WorkoutRecord?, onSave: @escaping (WorkoutRecord) -> Void) {
+    init(existing: WorkoutRecord?, onSave: @escaping (WorkoutRecord) async -> Bool) {
         self.existing = existing
         self.onSave = onSave
         let now = Date()
@@ -1089,45 +1284,58 @@ private struct WorkoutCaptureView: View {
         ComposerScaffold(
             title: existing == nil ? String(localized: "Add workout") : String(localized: "Edit workout"),
             confirmTitle: String(localized: "Save"),
-            isConfirmEnabled: activity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && endedAt >= startedAt,
+            isConfirmEnabled: activity.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && endedAt > startedAt && !isSaving && existing?.source.permitsManualCorrection != false,
             identifier: "wellness.workout.capture",
             onConfirm: save
         ) {
             ComposerSection("Workout") {
                 ComposerField("Activity", prompt: "Walk, run, strength…", text: $activity, identifier: "wellness.workout.activity")
                 DateCapsuleRow("Started", selection: $startedAt, identifier: "wellness.workout.started")
+                    .disabled(existing?.recordedPause != nil)
                 DateCapsuleRow("Ended", selection: $endedAt, minimum: startedAt, identifier: "wellness.workout.ended")
+                    .disabled(existing?.recordedPause != nil)
                 ComposerNumberField("Distance", value: $distanceKilometers, unit: "km", identifier: "wellness.workout.distance")
                 ComposerNumberField("Active energy", value: $energyKilocalories, unit: "kcal", identifier: "wellness.workout.energy")
                 ComposerField("Note", prompt: "Optional", text: $note, shape: .prose(lineLimit: 2...5), identifier: "wellness.workout.note")
             }
             CaptureErrorSection(message: errorMessage)
         }
+        .disabled(isSaving)
+        .interactiveDismissDisabled(isSaving)
     }
 
     private func save() {
+        guard !isSaving, endedAt > startedAt, existing?.source.permitsManualCorrection != false else { return }
         do {
             let value = try WorkoutRecord(
-                id: existing?.id ?? UUID(),
+                id: existing?.id ?? draftID,
                 activityKind: activity,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 energyKilocalories: energyKilocalories > 0 ? energyKilocalories : nil,
                 distanceMeters: distanceKilometers > 0 ? distanceKilometers * 1_000 : nil,
                 source: .manual,
+                sourceIdentifier: existing?.sourceIdentifier,
                 note: note,
                 createdAt: existing?.createdAt ?? Date(),
                 updatedAt: Date()
             )
-            onSave(value)
-            dismiss()
+            isSaving = true
+            Task {
+                if await onSave(value) { dismiss() }
+                else { errorMessage = String(localized: "Couldn’t save. Try again.") }
+                isSaving = false
+            }
         } catch { errorMessage = error.localizedDescription }
     }
 }
 
 private struct SleepNoteCaptureView: View {
     let existing: SleepNote?
-    let onSave: (SleepNote) -> Void
+    let onSave: (SleepNote) async -> Bool
+    @State private var capturedZone: TimeZone
+    @State private var draftID = UUID()
+    @State private var isSaving = false
     @Environment(\.dismiss) private var dismiss
     @State private var startedAt: Date
     @State private var endedAt: Date
@@ -1135,12 +1343,15 @@ private struct SleepNoteCaptureView: View {
     @State private var note: String
     @State private var errorMessage: String?
 
-    init(existing: SleepNote?, onSave: @escaping (SleepNote) -> Void) {
+    init(existing: SleepNote?, onSave: @escaping (SleepNote) async -> Bool) {
         self.existing = existing
         self.onSave = onSave
         let now = Date()
         _startedAt = State(initialValue: existing?.startedAt ?? now.addingTimeInterval(-8 * 3_600))
         _endedAt = State(initialValue: existing?.endedAt ?? now)
+        _capturedZone = State(initialValue: existing.flatMap {
+            TimeZone(identifier: $0.capturedTimeZoneIdentifier)
+        } ?? .current)
         _quality = State(initialValue: existing?.quality ?? 0)
         _note = State(initialValue: existing?.note ?? "")
     }
@@ -1149,35 +1360,44 @@ private struct SleepNoteCaptureView: View {
         ComposerScaffold(
             title: existing == nil ? String(localized: "Add sleep note") : String(localized: "Edit sleep note"),
             confirmTitle: String(localized: "Save"),
-            isConfirmEnabled: endedAt >= startedAt,
+            isConfirmEnabled: endedAt > startedAt && !isSaving && existing?.source.permitsManualCorrection != false,
             identifier: "wellness.sleep.capture",
             onConfirm: save
         ) {
             SleepNoteSection(startedAt: $startedAt, endedAt: $endedAt, quality: $quality, note: $note)
+                .environment(\.timeZone, capturedZone)
             CaptureErrorSection(message: errorMessage)
         }
+        .disabled(isSaving)
+        .interactiveDismissDisabled(isSaving)
     }
 
     private func save() {
+        guard !isSaving, endedAt > startedAt, existing?.source.permitsManualCorrection != false else { return }
         do {
             let value = try SleepNote(
-                id: existing?.id ?? UUID(),
+                id: existing?.id ?? draftID,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 quality: quality == 0 ? nil : quality,
                 note: note,
                 source: .manual,
-                capturedTimeZone: existing.flatMap { TimeZone(identifier: $0.capturedTimeZoneIdentifier) } ?? .autoupdatingCurrent,
+                capturedTimeZone: capturedZone,
                 createdAt: existing?.createdAt ?? Date(),
                 updatedAt: Date()
             )
-            onSave(value)
-            dismiss()
+            isSaving = true
+            Task {
+                if await onSave(value) { dismiss() }
+                else { errorMessage = String(localized: "Couldn’t save. Try again.") }
+                isSaving = false
+            }
         } catch { errorMessage = error.localizedDescription }
     }
 }
 
 private struct SleepNoteSection: View {
+    @Environment(\.timeZone) private var timeZone
     @Binding var startedAt: Date
     @Binding var endedAt: Date
     @Binding var quality: Int
@@ -1185,8 +1405,25 @@ private struct SleepNoteSection: View {
 
     var body: some View {
         ComposerSection("Sleep") {
-            DateCapsuleRow("Sleep time", selection: $startedAt, identifier: "wellness.sleep.started")
-            DateCapsuleRow("Wake time", selection: $endedAt, minimum: startedAt, identifier: "wellness.sleep.ended")
+            if timeZone.identifier != TimeZone.current.identifier {
+                Text(timeZone.identifier).font(.caption).foregroundStyle(.secondary)
+                DatePicker("Sleep time", selection: $startedAt)
+                    .accessibilityIdentifier("wellness.sleep.started")
+                DatePicker("Wake time", selection: $endedAt, in: startedAt...)
+                    .accessibilityIdentifier("wellness.sleep.ended")
+            } else {
+                DateCapsuleRow("Sleep time", selection: $startedAt, identifier: "wellness.sleep.started")
+                DateCapsuleRow("Wake time", selection: $endedAt, minimum: startedAt, identifier: "wellness.sleep.ended")
+            }
+            if endedAt > startedAt {
+                let style = Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: timeZone)
+                Text(startedAt.formatted(style) + " – " + endedAt.formatted(style))
+                    .font(.caption).foregroundStyle(.secondary)
+                LabeledContent("Duration", value: LifeBoardDuration.text(seconds: endedAt.timeIntervalSince(startedAt)))
+                    .accessibilityIdentifier("wellness.sleep.duration")
+            } else {
+                Text("Wake time must follow sleep time.").foregroundStyle(.secondary)
+            }
             OptionRail(
                 "Quality",
                 selection: $quality,
@@ -1353,6 +1590,7 @@ extension WellnessView {
     private var workoutsSection: some View {
         let workouts = filteredWorkouts
         return VStack(alignment: .leading, spacing: 16) {
+            TrackWorkoutRecorder(saved: store.workouts) { await store.save($0, kind: kind) }
             if let latest = workouts.first {
                 WellnessHero(
                     label: latest.activityKind,

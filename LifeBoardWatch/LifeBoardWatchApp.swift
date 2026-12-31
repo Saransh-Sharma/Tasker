@@ -1,6 +1,5 @@
 import LifeBoardContracts
 import SwiftUI
-import LifeBoardContracts
 
 @main
 struct LifeBoardWatchApp: App {
@@ -53,6 +52,8 @@ private enum WatchHomeSection: Hashable {
 private struct WatchHomeView: View {
     @ObservedObject var store: WatchJournalCaptureStore
     @State private var snapshot = TaskListWidgetSnapshot.load()
+    @ObservedObject private var taps = WatchHabitTransfers.shared
+    @Environment(\.scenePhase) private var phase
     @State private var confirmingCancelFast: FastingSessionSurfaceSnapshot?
     @State private var confirmingStopRoutine: RoutineRunSurfaceSnapshot?
     /// Shown under the card whose command could not be handed to the phone,
@@ -67,6 +68,18 @@ private struct WatchHomeView: View {
                     header
                     todayCard
                         .id(WatchHomeSection.today)
+                    ForEach(taps.visible(in: snapshot.behaviorWorkspaceID)) { item in
+                        NavigationLink {
+                            WatchHabitTransferDetail(commandID: item.id)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(item.state == nil ? "Pending" : item.state == .saved ? "View day" : "Unavailable")
+                                    .font(.headline)
+                                Text("\(item.title) · \(item.dateLabel)").font(.caption2)
+                            }
+                        }
+                        .privacySensitive()
+                    }
                     if let fast = snapshot.activeFastingSession {
                         fastingCard(fast)
                             .id(WatchHomeSection.fasting)
@@ -114,6 +127,12 @@ private struct WatchHomeView: View {
             }
             .background(WatchBackground())
             .toolbar(.hidden)
+            .onChange(of: phase) { _, next in
+                if next == .active {
+                    taps.reload()
+                    snapshot = TaskListWidgetSnapshot.load()
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .lifeboardWatchSnapshotUpdated)) { _ in
                 snapshot = TaskListWidgetSnapshot.load()
             }
@@ -223,15 +242,15 @@ private struct WatchHomeView: View {
                 // whichever habit happened to be first in the list.
                 if let occurrence = actionableOccurrence(for: habit) {
                     Button {
-                        logHabit(occurrence)
+                        logHabit(occurrence, habit: habit)
                     } label: {
-                        Label("Log \(habit.title)", systemImage: "checkmark.circle.fill")
+                        Label(habit.targetValue == nil ? "Log \(habit.title)" : "Add \(habit.title)", systemImage: "plus.circle.fill")
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(WatchPressStyle())
-                    .accessibilityHint("Marks it done for today")
+                    .accessibilityHint(habit.targetValue == nil ? "Logs the displayed day" : "Adds one step")
                 }
             }
             failureText(for: .today)
@@ -242,26 +261,18 @@ private struct WatchHomeView: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func logHabit(_ occurrence: BehaviorOccurrenceSurfaceSnapshot) {
+    private func logHabit(_ occurrence: BehaviorOccurrenceSurfaceSnapshot, habit: TaskListWidgetHabitPrimary) {
+        guard let workspace = snapshot.behaviorWorkspaceID else { return }
         let command = BehaviorOccurrenceActionCommand(
-            occurrenceID: occurrence.occurrenceID,
-            behaviorID: occurrence.behaviorID,
-            action: .complete
+            occurrenceID: occurrence.occurrenceID, behaviorID: occurrence.behaviorID, action: .complete,
+            origin: BehaviorOccurrenceOrigin(workspaceID: workspace, occurrence: occurrence, habit: habit)
         )
         do {
-            try WatchSnapshotReceiver.shared.transferBehaviorOccurrence(command)
+            try taps.enqueue(command, habit: habit)
+            commandFailure = nil
         } catch {
             WatchHaptics.failure()
-            commandFailure = (.today, "Couldn’t send that to your iPhone. Try again.")
-            return
-        }
-        commandFailure = nil
-        WatchHaptics.success()
-        snapshot.behaviorOccurrences = snapshot.behaviorOccurrences.map {
-            guard $0.occurrenceID == occurrence.occurrenceID else { return $0 }
-            var updated = $0
-            updated.result = .completed
-            return updated
+            commandFailure = (.today, "Couldn’t save this tap. Try again.")
         }
     }
 
@@ -272,9 +283,21 @@ private struct WatchHomeView: View {
     }
 
     private func actionableOccurrence(for habit: TaskListWidgetHabitPrimary) -> BehaviorOccurrenceSurfaceSnapshot? {
-        snapshot.behaviorOccurrences.first {
-            $0.domain == .habit && $0.behaviorID == habit.habitID && $0.result == .unresolved
+        guard let workspace = snapshot.behaviorWorkspaceID, !taps.unavailable,
+              let occurrence = snapshot.behaviorOccurrences.first(where: {
+                  $0.domain == .habit && $0.behaviorID == habit.habitID && $0.result == .unresolved
+              }) else { return nil }
+        var calendar = Calendar.current
+        calendar.timeZone = TimeZone(identifier: occurrence.timezoneID) ?? .current
+        guard calendar.isDateInToday(occurrence.scheduledAt) else { return nil }
+        if let maximum = habit.targetValue {
+            guard habit.stepValue != nil, (habit.currentAmount ?? 0) < maximum else { return nil }
         }
+        for item in taps.visible(in: workspace) where item.command.occurrenceID == occurrence.occurrenceID {
+            guard item.state == .saved, let after = item.command.origin?.amountAfter,
+                  (habit.currentAmount ?? 0) >= after else { return nil }
+        }
+        return occurrence
     }
 
     private func fastingCard(_ fast: FastingSessionSurfaceSnapshot) -> some View {
@@ -720,5 +743,46 @@ private struct WatchCapsuleButtonStyle: ButtonStyle {
             .background(tint.opacity(configuration.isPressed ? 0.72 : 1), in: Capsule())
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .animation(reduceMotion ? nil : .spring(response: 0.18, dampingFraction: 0.76), value: configuration.isPressed)
+    }
+}
+
+private struct WatchHabitTransferDetail: View {
+    let commandID: UUID
+    @ObservedObject private var taps = WatchHabitTransfers.shared
+    @State private var workspace = TaskListWidgetSnapshot.load().behaviorWorkspaceID
+    @State private var retryLabel = "Retry"
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            if let item = taps.visible(in: workspace).first(where: { $0.id == commandID }) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(item.dateLabel).font(.caption)
+                    Text(item.title).font(.headline)
+                    if let amount = item.amount { Text(amount).monospacedDigit() }
+                    if item.state == nil {
+                        Button(retryLabel) {
+                            do {
+                                try taps.retry(item)
+                                retryLabel = "Sent again"
+                            } catch { retryLabel = "Retry" }
+                        }
+                    } else {
+                        Text(item.state == .saved ? "Saved on iPhone" : "Check this habit on iPhone.")
+                            .font(.footnote)
+                        Button("Close") {
+                            taps.dismiss(item.id)
+                            dismiss()
+                        }
+                    }
+                }
+            } else {
+                Button("Close") { dismiss() }
+            }
+        }
+        .privacySensitive()
+        .onReceive(NotificationCenter.default.publisher(for: .lifeboardWatchSnapshotUpdated)) { _ in
+            workspace = TaskListWidgetSnapshot.load().behaviorWorkspaceID
+        }
     }
 }

@@ -204,7 +204,7 @@ private extension FocusSurfaceTransportSection {
             }
             .transition(.opacity.combined(with: .move(edge: .top)))
         } else if pendingOutcome == nil {
-            Button("End session…") {
+            Button("More options", systemImage: "ellipsis.circle") {
                 withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
                     showsEndOptions = true
                 }

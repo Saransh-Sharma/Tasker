@@ -77,7 +77,8 @@ enum JournalWritableDay {
 extension JournalStore {
     /// Saves words on `date`. A future day is refused; today is the usual save.
     func saveEntry(
-        _ text: String, promptID: String?, on date: Date, receipts: DurableReceiptStore, now: Date = Date()
+        _ text: String, promptID: String?, on date: Date, receipts: DurableReceiptStore,
+        now: Date = Date(), fromTodayPage: Bool = false
     ) async -> Bool {
         let calendar = Calendar.current
         guard JournalWritableDay.contains(date, now: now, calendar: calendar) else { return false }
@@ -87,6 +88,8 @@ extension JournalStore {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false else { return false }
 
+        let revision = fromTodayPage ? draft : nil
+        let earlierDraft = dayDrafts.text(for: date)
         let stored: JournalDayValue?
         do {
             stored = try await repository.fetchJournalDay(containing: date)
@@ -103,13 +106,15 @@ extension JournalStore {
         )
         day.blocks.append(block)
         day.updatedAt = now
-        guard await save(day) else {
+        guard await commitText(day, clearing: revision) else {
             // The composer says it.
             errorMessage = nil
             errorRetry = nil
             return false
         }
-        dayDrafts.clear(for: date)
+        if !fromTodayPage, dayDrafts.text(for: date) == earlierDraft {
+            dayDrafts.clear(for: date)
+        }
         leaveSavedReceipt(
             for: JournalTextEntry(dayID: day.id, blockID: block.id, createdDay: stored == nil, isPastDay: true),
             in: receipts

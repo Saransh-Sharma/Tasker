@@ -97,12 +97,13 @@ extension ChatView {
                 ]
             )
         }
+        generationRunID = nil
+        generatingThreadID = nil
+        generationAuthority = nil
         generationTask?.cancel()
         generationTask = nil
         slashCommandTask?.cancel()
         slashCommandTask = nil
-        generationRunID = nil
-        generatingThreadID = nil
         if let promptSubmitTraceInterval {
             PerformanceTrace.end(promptSubmitTraceInterval)
             self.promptSubmitTraceInterval = nil
@@ -142,7 +143,8 @@ extension ChatView {
             traceContext: traceContext,
             gateState: EvaPlanResponseDelivery.GateState(
                 taskCancelled: Task.isCancelled,
-                runIDMatches: generationRunID == traceContext.runID,
+                runIDMatches: traceContext.threadID == threadID &&
+                    acceptsDelivery(runID: traceContext.runID, threadID: threadID),
                 evaluatorCancelled: llm.cancelled
             ),
             usesModelGenerationForDeliveryGate: usesModelGenerationForDeliveryGate,

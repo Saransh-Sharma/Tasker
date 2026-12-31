@@ -5,7 +5,8 @@ import UserNotifications
 
 struct TrackerReminderRequest: Equatable, Sendable {
     var identifier: String
-    var weekday: Int
+    /// A nil weekday uses one daily trigger, leaving room for other reminders.
+    var weekday: Int?
     var hour: Int
     var minute: Int
 }
@@ -377,10 +378,12 @@ public struct MedicationScheduleService: Sendable {
 
 enum TrackerReminderPolicy {
     static func requests(for tracker: TrackerDefinitionValue) -> [TrackerReminderRequest] {
-        guard tracker.isArchived == false, let minutes = tracker.reminderMinutes else { return [] }
-        return tracker.schedule.sorted().map { weekday in
+        guard !tracker.isArchived, let minutes = tracker.reminderMinutes, (0..<1_440).contains(minutes) else { return [] }
+        let days = tracker.schedule.intersection(1...7)
+        let weekdays: [Int?] = days.count == 7 ? [nil] : days.sorted()
+        return weekdays.map { weekday in
             TrackerReminderRequest(
-                identifier: "lifeboard.tracker.\(tracker.id.uuidString).\(weekday)",
+                identifier: "lifeboard.tracker.\(tracker.id.uuidString).\(weekday.map(String.init) ?? "daily")",
                 weekday: weekday,
                 hour: minutes / 60,
                 minute: minutes % 60
@@ -389,7 +392,8 @@ enum TrackerReminderPolicy {
     }
 
     static func identifiers(for trackerID: UUID) -> [String] {
-        (1...7).map { "lifeboard.tracker.\(trackerID.uuidString).\($0)" }
+        // Include the old weekday form when switching to daily, and vice versa.
+        ((1...7).map(String.init) + ["daily"]).map { "lifeboard.tracker.\(trackerID.uuidString).\($0)" }
     }
 }
 
@@ -428,11 +432,13 @@ enum MedicationReminderPolicy {
         medication: MedicationDefinitionValue,
         schedule: MedicationScheduleValue
     ) -> [MedicationReminderRequest] {
-        guard medication.isArchived == false, schedule.reminderEnabled else { return [] }
+        guard medication.isArchived == false, schedule.reminderEnabled,
+              schedule.medicationID == medication.id,
+              (0..<1_440).contains(schedule.windowStartMinutes) else { return [] }
         // Pending notifications are limited, and seven weekly triggers use
         // seven places where one daily trigger uses one.
-        let isDaily = schedule.weekdays.isSuperset(of: 1...7)
-        let weekdays: [Int?] = isDaily ? [nil] : schedule.weekdays.sorted()
+        let days = schedule.weekdays.intersection(1...7)
+        let weekdays: [Int?] = days.count == 7 ? [nil] : days.sorted()
         return weekdays.map { weekday in
             MedicationReminderRequest(
                 identifier: "lifeboard.medication.\(schedule.id.uuidString).\(weekday.map(String.init) ?? "daily")",
@@ -533,6 +539,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
 
     public func deleteTracker(id: UUID) async throws {
         try await write { context in
+            try GoalTrackerHistory.retainProgress(beforeDeleting: id, in: context)
             let entries = NSFetchRequest<NSManagedObject>(entityName: "TrackerEntry")
             entries.predicate = NSPredicate(format: "trackerID == %@", id as CVarArg)
             try context.fetch(entries).forEach(context.delete)
@@ -632,15 +639,26 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
 
     public func saveMoodCheckIn(_ value: MoodEnergyCheckInValue) async throws {
         try await write { context in
-            try HealthPrivacyMigrationAccess.requireValidated(in: context)
-            let object = try Self.upsertLocal(entity: "MoodEnergyCheckIn", id: value.id, in: context)
-            object.setValue(value.id, forKey: "id")
-            object.setValue(value.mood.rawValue, forKey: "moodRaw")
-            object.setValue(value.energy.map(NSNumber.init(value:)), forKey: "energy")
-            object.setValue(value.createdAt, forKey: "createdAt")
-            object.setValue(value.representativeDay, forKey: "representativeDay")
-            object.setValue(value.isRepresentative, forKey: "isRepresentative")
+            try Self.writeMoodCheckIn(value, in: context)
         }
+    }
+
+    public func saveJournalMood(_ checkIn: MoodEnergyCheckInValue, day: JournalDayValue) async throws {
+        try await write { context in
+            try Self.writeMoodCheckIn(checkIn, in: context)
+            try Self.writeJournalDay(day, in: context)
+        }
+    }
+
+    private static func writeMoodCheckIn(_ value: MoodEnergyCheckInValue, in context: NSManagedObjectContext) throws {
+        try HealthPrivacyMigrationAccess.requireValidated(in: context)
+        let object = try Self.upsertLocal(entity: "MoodEnergyCheckIn", id: value.id, in: context)
+        object.setValue(value.id, forKey: "id")
+        object.setValue(value.mood.rawValue, forKey: "moodRaw")
+        object.setValue(value.energy.map(NSNumber.init(value:)), forKey: "energy")
+        object.setValue(value.createdAt, forKey: "createdAt")
+        object.setValue(value.representativeDay, forKey: "representativeDay")
+        object.setValue(value.isRepresentative, forKey: "isRepresentative")
     }
 
     public func deleteMoodCheckIn(id: UUID) async throws {
@@ -767,9 +785,38 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
         }
     }
 
+    // Separate stores and adapters can operate on the same persistent container.
+    // Serialize the active-session check through save, including distinct insert IDs.
+    private static let fastingWriteLock = NSLock()
+
     public func saveFastingSession(_ value: FastingSessionValue) async throws {
-        try await write { context in
+        try await persistFast(value, checkSnapshot: false, expected: nil)
+    }
+
+    public func saveFastingSession(_ value: FastingSessionValue, replacing expected: FastingSessionValue?) async throws {
+        try await persistFast(value, checkSnapshot: true, expected: expected)
+    }
+
+    private func persistFast(_ value: FastingSessionValue, checkSnapshot: Bool, expected: FastingSessionValue?) async throws {
+        let context = container.newBackgroundContext()
+        context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+        try await context.perform {
+            Self.fastingWriteLock.lock()
+            defer { Self.fastingWriteLock.unlock() }
             try HealthPrivacyMigrationAccess.requireValidated(in: context)
+            if checkSnapshot {
+                let stored = try Self.fetchOneLocal(entity: "FastingSession", id: value.id, in: context)
+                guard stored.flatMap(Self.fastingValue) == expected, stored == nil || expected != nil else {
+                    throw FastingTimerStoreError.changedSinceEdit
+                }
+                if value.endedAt == nil {
+                    let active = NSFetchRequest<NSManagedObject>(entityName: "FastingSession")
+                    active.affectedStores = Self.localStores(in: context)
+                    active.fetchLimit = 1
+                    active.predicate = NSPredicate(format: "endedAt == nil AND id != %@", value.id as CVarArg)
+                    guard try context.fetch(active).isEmpty else { throw FastingTimerStoreError.alreadyActive }
+                }
+            }
             let object = try Self.upsertLocal(entity: "FastingSession", id: value.id, in: context)
             object.setValue(value.id, forKey: "id")
             if object.entity.attributesByName["templateID"] != nil {
@@ -787,6 +834,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
             if object.entity.attributesByName["updatedAt"] != nil {
                 object.setValue(value.updatedAt ?? Date(), forKey: "updatedAt")
             }
+            if context.hasChanges { try context.save() }
         }
     }
 
@@ -864,6 +912,19 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
     public func saveJournalDay(_ value: JournalDayValue) async throws {
         try await write { context in
             try Self.writeJournalDay(value, in: context)
+        }
+    }
+
+    /// Commit the entry and remove only the draft we read. Another window
+    /// may already have advanced the same draft while this page was open.
+    public func saveJournalText(_ value: JournalDayValue, clearing revision: JournalDraftValue?) async throws {
+        try await write { context in
+            try Self.writeJournalDay(value, in: context)
+            guard let revision,
+                  let draft = try Self.fetchOne(entity: "JournalDraft", id: revision.id, in: context),
+                  let data = draft.value(forKey: "payloadData") as? Data,
+                  (try? JSONDecoder().decode(JournalDraftValue.self, from: data)) == revision else { return }
+            context.delete(draft)
         }
     }
 
@@ -1014,9 +1075,37 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
         )
     }
 
+    private static func isLockedNote(_ id: UUID, in context: NSManagedObjectContext) throws -> Bool {
+        let note = try fetchOne(entity: "KnowledgeNote", id: id, in: context)
+        return note?.value(forKey: "lockPolicyRaw") as? String == KnowledgeNoteLockPolicy.deviceAuthentication.rawValue
+    }
+
     public func saveKnowledgeNote(_ value: KnowledgeNoteValue) async throws {
+        try await storeKnowledgeNote(value, removingLock: false)
+    }
+
+    public func restoreUnlockedKnowledgeNote(_ note: KnowledgeNoteValue, attachments: [KnowledgeAttachmentValue]) async throws {
+        for attachment in attachments { try await saveKnowledgeAttachment(attachment) }
+        try await storeKnowledgeNote(note, removingLock: true)
+    }
+
+    private func storeKnowledgeNote(_ value: KnowledgeNoteValue, removingLock: Bool) async throws {
         try await write { context in
             let note = try Self.upsert(entity: "KnowledgeNote", id: value.id, in: context)
+            if note.value(forKey: "lockPolicyRaw") as? String == KnowledgeNoteLockPolicy.deviceAuthentication.rawValue {
+                context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+                if removingLock {
+                    let revision = (note.value(forKey: "contentVersion") as? NSNumber)?.intValue ?? 1
+                    guard value.resolvedLockPolicy == .unlocked, (value.contentVersion ?? 1) == revision else {
+                        throw CocoaError(.fileWriteNoPermission)
+                    }
+                } else {
+                    guard value.resolvedLockPolicy == .deviceAuthentication, value.title.isEmpty,
+                          value.blocks.isEmpty, value.tagIDs.isEmpty else { throw CocoaError(.fileWriteNoPermission) }
+                }
+            } else if removingLock {
+                throw CocoaError(.fileWriteNoPermission)
+            }
             note.setValue(value.id, forKey: "id")
             note.setValue(value.spaceID, forKey: "spaceID")
             note.setValue(value.folderID, forKey: "folderID")
@@ -1146,6 +1235,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
 
     public func fetchKnowledgeDraft(noteID: UUID) async throws -> KnowledgeNoteDraftValue? {
         try await read { context in
+            guard try !Self.isLockedNote(noteID, in: context) else { return nil }
             let request = NSFetchRequest<NSManagedObject>(entityName: "KnowledgeNoteDraft")
             request.predicate = NSPredicate(format: "noteID == %@", noteID as CVarArg)
             request.fetchLimit = 1
@@ -1166,6 +1256,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
 
     public func saveKnowledgeDraft(_ value: KnowledgeNoteDraftValue) async throws {
         try await write { context in
+            guard try !Self.isLockedNote(value.noteID, in: context) else { throw CocoaError(.fileWriteNoPermission) }
             let request = NSFetchRequest<NSManagedObject>(entityName: "KnowledgeNoteDraft")
             request.predicate = NSPredicate(format: "noteID == %@", value.noteID as CVarArg)
             request.fetchLimit = 1
@@ -1191,6 +1282,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
 
     public func fetchKnowledgeRevisions(noteID: UUID) async throws -> [KnowledgeNoteRevisionValue] {
         try await read { context in
+            guard try !Self.isLockedNote(noteID, in: context) else { return [] }
             let request = NSFetchRequest<NSManagedObject>(entityName: "KnowledgeNoteRevision")
             request.predicate = NSPredicate(format: "noteID == %@", noteID as CVarArg)
             request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
@@ -1215,6 +1307,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
 
     public func saveKnowledgeRevision(_ value: KnowledgeNoteRevisionValue) async throws {
         try await write { context in
+            guard try !Self.isLockedNote(value.noteID, in: context) else { throw CocoaError(.fileWriteNoPermission) }
             let object = try Self.upsert(entity: "KnowledgeNoteRevision", id: value.id, in: context)
             object.setValue(value.id, forKey: "id")
             object.setValue(value.noteID, forKey: "noteID")
@@ -1234,11 +1327,22 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
         attachments: [KnowledgeSecureAttachmentPayloadValue]
     ) async throws {
         try await write { context in
+            context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+            guard redacted.id == payload.noteID, redacted.resolvedLockPolicy == .deviceAuthentication else {
+                throw CocoaError(.fileWriteNoPermission)
+            }
             let secureRequest = NSFetchRequest<NSManagedObject>(entityName: "KnowledgeNoteSecurePayload")
             secureRequest.predicate = NSPredicate(format: "noteID == %@", payload.noteID as CVarArg)
             secureRequest.fetchLimit = 1
             let secure = try context.fetch(secureRequest).first
                 ?? NSEntityDescription.insertNewObject(forEntityName: "KnowledgeNoteSecurePayload", into: context)
+            if try Self.isLockedNote(redacted.id, in: context) {
+                let version = (Self.attributeValue("contentVersion", from: secure) as? NSNumber)?.intValue ?? 1
+                guard !secure.isInserted, payload.contentVersion == version + 1,
+                      (Self.attributeValue("keyIdentifier", from: secure) as? String ?? redacted.id.uuidString) == payload.keyIdentifier else {
+                    throw CocoaError(.fileWriteNoPermission)
+                }
+            }
             secure.setValue(secure.value(forKey: "id") as? UUID ?? payload.id, forKey: "id")
             secure.setValue(payload.noteID, forKey: "noteID")
             secure.setValue(payload.ciphertext, forKey: "ciphertextData")
@@ -1617,7 +1721,7 @@ public final class CoreDataLifeBoardPhaseIIRepository: PhaseIIRepository, Journa
     }
 
     private static func trackerEntryValue(_ object: NSManagedObject) -> TrackerEntryValue? {
-        guard let id = object.value(forKey: "id") as? UUID,
+        guard !GoalTrackerHistory.isHistory(object), let id = object.value(forKey: "id") as? UUID,
               let trackerID = object.value(forKey: "trackerID") as? UUID else { return nil }
         return .init(
             id: id,

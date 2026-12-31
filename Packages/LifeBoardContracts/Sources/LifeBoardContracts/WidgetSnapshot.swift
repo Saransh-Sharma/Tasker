@@ -794,6 +794,8 @@ public struct TaskListWidgetSnapshot: Codable, Equatable, Sendable {
     public var calendar: TaskListWidgetCalendarSnapshot
     public var timeline: TaskListWidgetTimelineSnapshot
     public var habit: TaskListWidgetHabitSnapshot
+    /// Phone store that produced these occurrences. Absent on older clients.
+    public var behaviorWorkspaceID: UUID?
     public var behaviorOccurrences: [BehaviorOccurrenceSurfaceSnapshot]
     public var activeFastingSession: FastingSessionSurfaceSnapshot?
     public var activeRoutineRun: RoutineRunSurfaceSnapshot?
@@ -863,6 +865,7 @@ public struct TaskListWidgetSnapshot: Codable, Equatable, Sendable {
         case calendar
         case timeline
         case habit
+        case behaviorWorkspaceID
         case behaviorOccurrences
         case activeFastingSession
         case activeRoutineRun
@@ -891,6 +894,7 @@ public struct TaskListWidgetSnapshot: Codable, Equatable, Sendable {
         self.calendar = try container.decodeIfPresent(TaskListWidgetCalendarSnapshot.self, forKey: .calendar) ?? .unavailable
         self.timeline = try container.decodeIfPresent(TaskListWidgetTimelineSnapshot.self, forKey: .timeline) ?? .empty
         self.habit = try container.decodeIfPresent(TaskListWidgetHabitSnapshot.self, forKey: .habit) ?? .empty
+        self.behaviorWorkspaceID = try container.decodeIfPresent(UUID.self, forKey: .behaviorWorkspaceID)
         self.behaviorOccurrences = try container.decodeIfPresent(
             [BehaviorOccurrenceSurfaceSnapshot].self,
             forKey: .behaviorOccurrences
@@ -1054,11 +1058,54 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
     public var isExpired: Bool { expiresAt <= Date() }
 }
 
+/// A dated, absolute transition. Retrying the same step after a lost
+/// acknowledgement cannot add it a second time.
+public struct BehaviorOccurrenceOrigin: Codable, Equatable, Sendable {
+    public let workspaceID: UUID
+    public let scheduledAt: Date
+    public let timezoneID: String
+    public let scheduleTemplateID: UUID
+    public let amountBefore: Double?
+    public let amountAfter: Double?
+    public let target: Double?
+
+    public init(workspaceID: UUID, occurrence: BehaviorOccurrenceSurfaceSnapshot, habit: TaskListWidgetHabitPrimary) {
+        self.workspaceID = workspaceID
+        scheduledAt = occurrence.scheduledAt
+        timezoneID = occurrence.timezoneID
+        scheduleTemplateID = occurrence.scheduleTemplateID
+        target = habit.targetValue
+        if let target, let step = habit.stepValue {
+            let before = habit.currentAmount ?? 0
+            amountBefore = before
+            amountAfter = min(target, before + step)
+        } else {
+            amountBefore = nil
+            amountAfter = nil
+        }
+    }
+}
+
+public struct BehaviorOccurrenceAcknowledgement: Codable, Sendable {
+    public static let key = "lifeboard.behavior_occurrence.receipt.v1"
+    public enum State: String, Codable, Sendable { case saved, unavailable }
+    public let commandID: UUID
+    public let workspaceID: UUID
+    public let state: State
+
+    public init(commandID: UUID, workspaceID: UUID, state: State) {
+        self.commandID = commandID
+        self.workspaceID = workspaceID
+        self.state = state
+    }
+}
+
 public struct BehaviorOccurrenceActionCommand: Codable, Equatable, Sendable {
     public static let transportPayloadKey = "lifeboard.behavior_occurrence.command"
     public static let transportSchemaKey = "lifeboard.behavior_occurrence.schema"
     public static let transportSchemaVersion = 1
 
+    public var origin: BehaviorOccurrenceOrigin?
     public var commandID: UUID
     public var occurrenceID: UUID
     public var behaviorID: UUID
@@ -1071,9 +1118,11 @@ public struct BehaviorOccurrenceActionCommand: Codable, Equatable, Sendable {
         behaviorID: UUID,
         action: BehaviorOccurrenceActionType,
         createdAt: Date = Date(),
-        expiresAt: Date = Date().addingTimeInterval(15 * 60)
+        expiresAt: Date = Date().addingTimeInterval(15 * 60),
+        origin: BehaviorOccurrenceOrigin? = nil
     ) {
-        commandID = occurrenceID
+        self.origin = origin
+        commandID = origin == nil ? occurrenceID : UUID()
         self.occurrenceID = occurrenceID
         self.behaviorID = behaviorID
         self.action = action
@@ -1113,7 +1162,7 @@ public struct BehaviorOccurrenceActionCommand: Codable, Equatable, Sendable {
     /// expiry, or action meaning.
     public func watchUserInfoPayload() throws -> [String: Any] {
         [
-            Self.transportSchemaKey: Self.transportSchemaVersion,
+            Self.transportSchemaKey: origin == nil ? Self.transportSchemaVersion : 2,
             Self.transportPayloadKey: try JSONEncoder().encode(self)
         ]
     }
@@ -1122,11 +1171,11 @@ public struct BehaviorOccurrenceActionCommand: Codable, Equatable, Sendable {
         _ userInfo: [String: Any]
     ) -> BehaviorOccurrenceActionCommand? {
         guard
-            (userInfo[transportSchemaKey] as? Int) == transportSchemaVersion,
-            let data = userInfo[transportPayloadKey] as? Data
-        else {
-            return nil
-        }
-        return try? JSONDecoder().decode(Self.self, from: data)
+            let version = userInfo[transportSchemaKey] as? Int,
+            let data = userInfo[transportPayloadKey] as? Data,
+            let command = try? JSONDecoder().decode(Self.self, from: data),
+            version == (command.origin == nil ? transportSchemaVersion : 2)
+        else { return nil }
+        return command
     }
 }

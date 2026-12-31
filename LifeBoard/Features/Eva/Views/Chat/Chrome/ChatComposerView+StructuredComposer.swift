@@ -122,7 +122,14 @@ extension ChatComposerView {
     }
 
     private var structuredPromptField: some View {
-        TextField(composerPlaceholder, text: $prompt, prompt: Text(composerPlaceholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
+        TextField(composerPlaceholder, text: Binding(
+            get: { prompt },
+            set: { text in
+                dictationController.acceptManualEdit(text)
+                prompt = text
+            }
+        ), selection: $dictationSelection,
+            prompt: Text(composerPlaceholder).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
             .focused($isPromptFocused)
             .accessibilityIdentifier("eva.structured.composer")
             .accessibilityHint("Type / for commands")
@@ -134,8 +141,8 @@ extension ChatComposerView {
             .padding(.vertical, Theme.Spacing.sm)
             .frame(minHeight: 52)
             .lineLimit(1...4)
-            .disabled(isStructuredDictationActive)
-            .onSubmit(onSubmitPrompt)
+            .disabled(isStructuredDictationActive && dictationController.phase != .finalizing)
+            .onSubmit { if !isStructuredDictationActive { onSubmitPrompt() } }
             // Eva is prose: Return breaks the line on the software keyboard,
             // so the key must not say "send". Send, or ⌘Return, sends.
             .submitLabel(.return)
@@ -144,6 +151,7 @@ extension ChatComposerView {
 
     @ViewBuilder
     private var structuredComposerActions: some View {
+        taskScopeButton
         if isStructuredDictationActive {
             structuredDictationButton(
                 systemName: "xmark",
@@ -195,21 +203,32 @@ extension ChatComposerView {
 
     func startStructuredDictation() {
         structuredDeferredFeedback = String(localized: "Starting dictation…")
-        dictationController.start(existingDraft: prompt)
+        dictationController.start(existingDraft: prompt, selection: dictationSelection)
         isPromptFocused = false
     }
 
     func stopStructuredDictation() {
+        guard dictationController.phase != .finalizing else { return }
+        let token = dictationController.sessionID
         Task { @MainActor in
+            guard token == dictationController.sessionID else { return }
             await dictationController.stop()
+            guard token == dictationController.sessionID else { return }
             prompt = dictationController.draftText
+            if let offset = dictationController.caret,
+               let index = prompt.index(prompt.startIndex, offsetBy: offset, limitedBy: prompt.endIndex) {
+                dictationSelection = TextSelection(insertionPoint: index)
+            }
+            isPromptFocused = true
             structuredDeferredFeedback = dictationController.recovery?.message
         }
     }
 
     func cancelStructuredDictation() {
         Task { @MainActor in
+            let cancelled = dictationController.sessionID &+ 1
             await dictationController.cancel()
+            guard dictationController.sessionID == cancelled else { return }
             prompt = dictationController.draftText
             structuredDeferredFeedback = nil
             isPromptFocused = true

@@ -448,7 +448,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
             let object = try Self.upsert(entity: "WorkingHoursProfile", id: value.id, in: context)
             object.setValue(value.id, forKey: "id")
             object.setValue(value.name, forKey: "name")
-            object.setValue(try JSONEncoder().encode(value.intervalsByWeekday), forKey: "intervalsData")
+            object.setValue(try value.encodedHours(), forKey: "intervalsData")
             object.setValue(value.bufferDuration, forKey: "bufferDuration")
             object.setValue(value.isDefault, forKey: "isDefault")
             object.setValue(value.updatedAt, forKey: "updatedAt")
@@ -483,6 +483,10 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
                   receipt.value(forKey: "stateRaw") as? String != "applied" else { return }
             guard let data = receipt.value(forKey: "forwardData") as? Data else { return }
             let mutation = try JSONDecoder().decode(PlanMutation.self, from: data)
+            if let source = receipt.value(forKey: "source") as? String, HomeTaskReview(rawValue: source) != nil {
+                context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+                try Self.validateReviewedMove(mutation, in: context)
+            }
             try Self.apply(mutation, in: context)
             receipt.setValue("applied", forKey: "stateRaw")
             receipt.setValue(Date(), forKey: "appliedAt")
@@ -496,6 +500,10 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
                   receipt.value(forKey: "stateRaw") as? String == "applied" else { return }
             guard let data = receipt.value(forKey: "undoData") as? Data else { return }
             let mutation = try JSONDecoder().decode(PlanMutation.self, from: data)
+            if let source = receipt.value(forKey: "source") as? String, HomeTaskReview(rawValue: source) != nil {
+                context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+                try Self.validateReviewedMove(mutation, in: context)
+            }
             try Self.apply(mutation, in: context)
             receipt.setValue("undone", forKey: "stateRaw")
             receipt.setValue(Date(), forKey: "undoneAt")
@@ -769,6 +777,31 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
         )
     }
 
+    /// Validate every member against the same snapshot before touching any row.
+    /// Both applying and undoing use the before image of their own direction.
+    private static func validateReviewedMove(_ mutation: PlanMutation, in context: NSManagedObjectContext) throws {
+        switch mutation {
+        case .batch(let members):
+            for item in members { try validateReviewedMove(item, in: context) }
+        case .saveTaskMetadata(let before, _):
+            guard let row = try fetchOne(entity: "TaskDefinition", id: before.taskID, in: context),
+                  taskMetadata(row) == before,
+                  (row.value(forKey: "isComplete") as? NSNumber)?.boolValue == false
+            else { throw HomeTaskReviewError.changed }
+        case .setTaskMoveState(let id, let before, _):
+            guard let row = try fetchOne(entity: "TaskDefinition", id: id, in: context),
+                  TaskMoveState(row) == before else { throw HomeTaskReviewError.changed }
+        case .saveTimeBlock(let before, let after):
+            let row = try fetchOne(entity: "InternalTimeBlock", id: after.id, in: context)
+            guard row.flatMap(Self.timeBlock) == before else { throw HomeTaskReviewError.changed }
+        case .deleteTimeBlock(let before):
+            guard let row = try fetchOne(entity: "InternalTimeBlock", id: before.id, in: context),
+                  timeBlock(row) == before else { throw HomeTaskReviewError.changed }
+        case .setTaskCompletion:
+            throw HomeTaskReviewError.changed
+        }
+    }
+
     private static func apply(_ mutation: PlanMutation, in context: NSManagedObjectContext) throws {
         switch mutation {
         case .saveTaskMetadata(_, let metadata):
@@ -999,6 +1032,9 @@ public actor SystemPlanningCalendarContextRepository: PlanningCalendarContextRep
         }
         commitments.sort { lhs, rhs in
             lhs.startAt == rhs.startAt ? lhs.id < rhs.id : lhs.startAt < rhs.startAt
+        }
+        guard Set(selectedCalendarIDs()) == Set(selection), authorization() == .authorized else {
+            return PlanningCalendarContext(authorization: authorization())
         }
         return PlanningCalendarContext(authorization: status, commitments: commitments)
     }

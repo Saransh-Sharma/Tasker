@@ -1246,15 +1246,22 @@ public actor DefaultKnowledgeSecureNoteService: KnowledgeSecureNoteService {
     ) async throws -> KnowledgeSecureEnvelope {
         guard await KnowledgeBiometricAppLock().authenticate(reason: reason) else { throw SecureNoteError.authenticationFailed }
         let key = SymmetricKey(size: .bits256)
-        let identifier = note.id.uuidString
+        // A concurrent lock might have committed while authentication was open.
+        // Never replace the key for the last saved envelope before a new save.
+        let identifier = UUID().uuidString
         try store(key, identifier: identifier)
-        return try seal(
-            note: note,
-            attachments: attachments,
-            links: links,
-            key: key,
-            keyIdentifier: identifier
-        )
+        do {
+            return try seal(
+                note: note,
+                attachments: attachments,
+                links: links,
+                key: key,
+                keyIdentifier: identifier
+            )
+        } catch {
+            try? deleteKey(identifier: identifier)
+            throw error
+        }
     }
 
     public func reseal(
@@ -1345,7 +1352,6 @@ public actor DefaultKnowledgeSecureNoteService: KnowledgeSecureNoteService {
             kSecAttrAccessible: kSecAttrAccessibleWhenUnlocked,
             kSecValueData: data
         ]
-        SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: identifier, kSecAttrSynchronizable: kSecAttrSynchronizableAny] as CFDictionary)
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else { throw SecureNoteError.keychain(status) }
     }

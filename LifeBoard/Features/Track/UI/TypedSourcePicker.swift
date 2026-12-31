@@ -164,6 +164,8 @@ public struct TypedSourcePickerView: View {
     let title: String
     let kinds: [TypedSourceKind]
     let repository: any TypedSourcePickerRepository
+    let confirmation: String?
+    @State private var selectedSource: TypedSourcePickerItem?
     let onSelect: (TypedSourcePickerItem) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -175,11 +177,13 @@ public struct TypedSourcePickerView: View {
         title: String,
         kinds: [TypedSourceKind],
         repository: any TypedSourcePickerRepository,
+        confirmation: String? = nil,
         onSelect: @escaping (TypedSourcePickerItem) -> Void
     ) {
         self.title = title
         self.kinds = kinds.isEmpty ? TypedSourceKind.allCases : kinds
         self.repository = repository
+        self.confirmation = confirmation
         self.onSelect = onSelect
         _kind = State(initialValue: kinds.first ?? .task)
     }
@@ -205,6 +209,10 @@ public struct TypedSourcePickerView: View {
                 case .loaded(let items):
                     List(items) { item in
                         Button {
+                            if confirmation != nil {
+                                selectedSource = item
+                                return
+                            }
                             onSelect(item)
                             dismiss()
                         } label: {
@@ -225,6 +233,18 @@ public struct TypedSourcePickerView: View {
                         .accessibilityIdentifier("sourcePicker.item.\(item.id.uuidString)")
                     }
                 }
+            }
+            .confirmationDialog("Replace source?", isPresented: Binding(
+                get: { selectedSource != nil },
+                set: { if !$0 { selectedSource = nil } }
+            ), titleVisibility: .visible, presenting: selectedSource) { source in
+                Button("Use \(source.title)") {
+                    onSelect(source)
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text(confirmation ?? "")
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

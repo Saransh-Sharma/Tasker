@@ -27,6 +27,7 @@ final class SettingsRowInventoryTests: XCTestCase {
         "settings.chiefOfStaff.persona.disclosure": .eva,
         "settings.aiAssistant.chats.row": .eva,
         "settings.aiAssistant.row": .advanced,
+        "settings.notifications.access": .reminders,
         "settings.notifications.taskReminders.row": .reminders,
         "settings.notifications.dueSoon.row": .reminders,
         "settings.notifications.overdue.row": .reminders,
@@ -114,6 +115,44 @@ final class SettingsRowInventoryTests: XCTestCase {
             SettingsRowCatalog.search("monday", facts: facts).map(\.id),
             ["settings.workspace.weekStart.row"]
         )
+    }
+
+    func testPermissionSearchAndNotificationDeliveryStates() {
+        let permission = SettingsRowCatalog.search("notification permission", facts: [:]).first
+        XCTAssertEqual(permission?.id, "settings.notifications.access")
+        XCTAssertEqual(permission?.destination, .reminders)
+        for state in [NotificationAccessState.checking, .requesting, .unavailable] {
+            XCTAssertNil(state.action)
+            XCTAssertFalse(state.allowsDelivery)
+        }
+        let before = NotificationAccessState.result(.notDetermined, afterRequest: false)
+        let failed = NotificationAccessState.result(.notDetermined, afterRequest: true)
+        XCTAssertEqual(before, .resolved(.notDetermined))
+        XCTAssertEqual(failed, .retry)
+        XCTAssertEqual(before.action, .ask)
+        XCTAssertEqual(failed.action, .ask)
+        let denied = NotificationAccessState.result(.denied, afterRequest: true)
+        XCTAssertEqual(denied.action, .settings)
+        XCTAssertFalse(denied.allowsDelivery)
+        for status in [NotificationAuthorizationStatus.authorized, .ephemeral, .provisional] {
+            let access = NotificationAccessState.result(status, afterRequest: true)
+            XCTAssertTrue(access.allowsDelivery)
+            XCTAssertEqual(access.action, .settings)
+            XCTAssertEqual(SettingsFacts.notifications(status: status, enabledCount: 0), "Off")
+        }
+        XCTAssertEqual(SettingsFacts.notifications(status: .provisional, enabledCount: 5), "Quiet delivery")
+        XCTAssertEqual(SettingsFacts.notifications(status: .ephemeral, enabledCount: 5), "Temporary")
+    }
+
+    func testSummaryDelayShowsActualReleaseDayThroughMidnightAndAtTheBoundary() {
+        var schedule = NotificationPreferences(quietHoursEnabled: true, quietHoursAppliesToDailySummaries: true)
+        XCTAssertEqual(SettingsFacts.summaryDelay(hour: 22, minute: 0, in: schedule), .nextDay)
+        XCTAssertEqual(SettingsFacts.summaryDelay(hour: 6, minute: 59, in: schedule), .sameDay)
+        XCTAssertEqual(SettingsFacts.summaryDelay(hour: 7, minute: 0, in: schedule), .none)
+        schedule.quietHoursStartHour = 5
+        XCTAssertEqual(SettingsFacts.summaryDelay(hour: 6, minute: 0, in: schedule), .sameDay)
+        schedule.quietHoursAppliesToDailySummaries = false
+        XCTAssertEqual(SettingsFacts.summaryDelay(hour: 6, minute: 0, in: schedule), .none)
     }
 
     // MARK: Facts

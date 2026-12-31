@@ -42,7 +42,7 @@ struct SearchRouteView: View {
     }
 
     private func open(_ hit: SearchHit, from model: SearchModel) {
-        model.didOpen(hit)
+        guard model.didOpen(hit) else { return }
         Haptic.pick.play()
         // A setting is a row on its page; the page goes to it.
         if let row = hit.settingsRow { SettingsRowReveal.shared.request(row) }

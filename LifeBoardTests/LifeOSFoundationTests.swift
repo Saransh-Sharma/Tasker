@@ -4463,7 +4463,16 @@ final class LifeOSFoundationContractTests: XCTestCase {
         var archived = tracker
         archived.isArchived = true
         XCTAssertTrue(TrackerReminderPolicy.requests(for: archived).isEmpty)
-        XCTAssertEqual(TrackerReminderPolicy.identifiers(for: trackerID).count, 7)
+        let allIDs = TrackerReminderPolicy.identifiers(for: trackerID)
+        XCTAssertEqual(allIDs.count, 8)
+        var daily = tracker
+        daily.schedule = Set(1...7)
+        let dailyRequests = TrackerReminderPolicy.requests(for: daily)
+        XCTAssertEqual(dailyRequests.map(\.identifier), ["lifeboard.tracker.\(trackerID.uuidString).daily"])
+        XCTAssertNil(dailyRequests.first?.weekday)
+        XCTAssertTrue((dailyRequests + requests).allSatisfy { allIDs.contains($0.identifier) })
+        daily.reminderMinutes = 1_440
+        XCTAssertTrue(TrackerReminderPolicy.requests(for: daily).isEmpty)
     }
 
     func testMedicationReminderPolicyHonorsScheduleAndArchiveState() {

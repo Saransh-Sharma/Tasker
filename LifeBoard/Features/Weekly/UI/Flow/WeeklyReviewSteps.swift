@@ -179,7 +179,7 @@ struct WeeklySortStep: View {
 
     var body: some View {
         if store.couldNotSave {
-            Text("Couldn’t save review. Try again.")
+            Text(store.refreshedTasks ? "Tasks changed. Check your choices." : "Couldn’t save review. Try again.")
                 .lifeboardFont(.support)
                 .foregroundStyle(Color.lifeboard(.statusDanger))
                 .accessibilityIdentifier("weekly.flow.error")
@@ -198,6 +198,7 @@ struct WeeklySortStep: View {
         }
         .disabled(store.flow.step == .commit)
         WeeklyFlowField(title: String(localized: "Focus next week"), text: $store.focus, identifier: "weekly.flow.focus")
+            .disabled(store.flow.step == .commit)
     }
 
     private var heading: some View {
@@ -247,6 +248,9 @@ private struct WeeklySortRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the task")
+            if let due = FolioUrgency.timedDeadline(task.dueDate) {
+                FolioUrgency(due: due)
+            }
             if let notice {
                 Text(notice)
                     .lifeboardFont(.support)

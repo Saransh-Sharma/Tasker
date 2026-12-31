@@ -302,7 +302,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                     )))
                     return
                 }
-                coordinator.resolveHabitOccurrence.execute(watchCommand: command, completion: completion)
+                coordinator.resolveHabitOccurrence.execute(watchCommand: command, amounts: coordinator.logHabitAmount, completion: completion)
             },
             resolveFasting: { command, completion in
                 guard V2FeatureFlags.trackBehaviorFlagshipV1Enabled else {
@@ -477,6 +477,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             onboardingCoordinator?.enqueuePresentation(.fullFlow(source: "home_banner"))
         }
         self.onboardingCoordinator = onboardingCoordinator
+        #if targetEnvironment(macCatalyst)
+        DispatchQueue.main.async { [weak self] in
+            if let self { LifeBoardMenuBarBridge.shared.windowReady(self) }
+        }
+        #endif
 
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-UI_TESTING"),

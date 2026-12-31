@@ -4,6 +4,19 @@ import XCTest
 @testable import LifeBoard
 
 final class NotificationActionTableTests: XCTestCase {
+    func testForegroundHonorsPassiveSilentAndAudibleDelivery() {
+        let content = UNMutableNotificationContent()
+        content.interruptionLevel = .passive
+        content.sound = .default
+        XCTAssertEqual(AppDelegate.foregroundPresentation(for: content), [.list])
+        content.interruptionLevel = .active
+        content.sound = nil
+        XCTAssertEqual(AppDelegate.foregroundPresentation(for: content), [.list, .banner])
+        content.sound = .default
+        content.badge = 2
+        XCTAssertEqual(AppDelegate.foregroundPresentation(for: content), [.list, .banner, .sound, .badge])
+    }
+
     func testEveryCategoryHasItsActionsAndNoOpenOnlyAction() throws {
         let categories = Dictionary(uniqueKeysWithValues: NotificationCategories.all().map { ($0.identifier, $0) })
         func titles(_ category: NotificationReplyCategory) throws -> [String] {
@@ -93,6 +106,44 @@ final class NotificationActionTableTests: XCTestCase {
         let yesterday = now.addingTimeInterval(-86_400)
         XCTAssertEqual(EveningReminder.filledIn(request, tasks: tasks, left: [planned.id], now: yesterday, calendar: .current), request)
         XCTAssertEqual(EveningReminder.filledIn(request, tasks: tasks, left: nil, now: now, calendar: .current), request)
+    }
+
+    func testSnoozeDoesNotRepeatAnExpiredRelativeInterval() {
+        let content = UNMutableNotificationContent()
+        content.title = "Call"
+        content.body = "Due in 15 min"
+        content.categoryIdentifier = NotificationReplyCategory.task.identifier
+        content.userInfo = [LocalNotificationRequest.UserInfoKey.kind: LocalNotificationKind.dueSoon.rawValue]
+        let request = UNNotificationRequest(identifier: "task.dueSoon.1", content: content, trigger: nil)
+        let repeatRequest = LaterReminder.request(repeating: request, deliveredAt: Date(), after: 3600)
+        XCTAssertEqual(repeatRequest.content.title, content.title)
+        XCTAssertEqual(repeatRequest.content.body, "")
+        XCTAssertEqual(repeatRequest.content.categoryIdentifier, content.categoryIdentifier)
+    }
+
+    func testSnoozedAllDayReminderShowsTheDateWithoutAMidnightDeadline() {
+        let content = UNMutableNotificationContent()
+        content.title = "Renew"
+        content.body = "Due today"
+        let day = Calendar.current.startOfDay(for: Date())
+        content.userInfo = [LaterReminder.dueKey: String(day.timeIntervalSince1970)]
+        let request = UNNotificationRequest(identifier: "task.reminder.1", content: content, trigger: nil)
+        XCTAssertEqual(LaterReminder.body(for: request), "Due \(day.formatted(date: .abbreviated, time: .omitted))")
+    }
+
+    func testSnoozingTwicePastMidnightPreservesTheOriginalTaskListAndDay() {
+        let now = Date()
+        let evening = Calendar.current.startOfDay(for: now).addingTimeInterval(-120)
+        let id = UUID()
+        let request = LocalNotificationRequest(id: "daily.nightly.1", kind: .nightlyRetrospective,
+            title: "Close the day", body: "", fireDate: evening, route: .homeDone)
+        var info = EveningReminder.filledIn(request, tasks: [], left: [id], now: evening, calendar: .current).userInfo
+        info[LocalNotificationRequest.UserInfoKey.fireDateUnix] = String(evening.timeIntervalSince1970)
+        var first = LaterReminder.carriedInfo(from: info, now: now)
+        first[LocalNotificationRequest.UserInfoKey.fireDateUnix] = String(now.timeIntervalSince1970)
+        let second = LaterReminder.carriedInfo(from: first, now: now)
+        XCTAssertEqual(LaterReminder.about(second), evening)
+        XCTAssertEqual(EveningReminder.taskIDs(in: second), [id])
     }
 
     func testAReconcileKeepsWhatWasPutOff() {

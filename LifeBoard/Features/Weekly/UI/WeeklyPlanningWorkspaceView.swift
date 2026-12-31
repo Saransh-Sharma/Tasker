@@ -87,6 +87,9 @@ struct WeeklyPlanningWorkspaceView: View {
     @State var mutationCoordinator = WeeklyWorkspaceMutationCoordinator()
     @FocusState var composerFocused: Bool
     @Namespace private var placementNamespace
+    // A task can be visible in both panes. Sharing the source frame moves
+    // the day row into the clipped tray, leaving an empty row on the board.
+    @Namespace private var sidebarNamespace
     /// The weekly plan's own focus statement and outcomes.
     ///
     /// Reuses `WeeklyPlannerViewModel` rather than reimplementing the weekly
@@ -342,7 +345,7 @@ struct WeeklyPlanningWorkspaceView: View {
             pendingMutationIDs: pendingMutationIDs,
             usesSideBySideLayout: usesSideBySideLayout,
             triageTrigger: triageTrigger,
-            namespace: placementNamespace,
+            namespace: usesSideBySideLayout ? sidebarNamespace : placementNamespace,
             lane: $lane,
             traySearch: $traySearch,
             shelfDetent: $shelfDetent,

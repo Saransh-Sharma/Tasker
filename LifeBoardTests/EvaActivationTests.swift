@@ -1737,7 +1737,7 @@ final class EvaContextEnvelopeTests: XCTestCase {
 
     func testRouteManifestUsesAdaptiveMinimumInsteadOfEveryDomain() {
         XCTAssertEqual(EvaContextRouteManifest.categories(for: .knowledgeAnswer), [.knowledge])
-        XCTAssertEqual(EvaContextRouteManifest.categories(for: .journalAnswer), [.journal])
+        XCTAssertEqual(EvaContextRouteManifest.categories(for: .journalAnswer), [])
         XCTAssertTrue(EvaContextRouteManifest.categories(for: .dailyBrief).contains(.capacity))
         XCTAssertFalse(EvaContextRouteManifest.categories(for: .dailyBrief).contains(.knowledge))
         XCTAssertTrue(EvaContextRouteManifest.categories(for: .chat).contains(.retrospective))
@@ -2061,7 +2061,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let results = await [launch, chat]
         XCTAssertEqual(results, [true, true])
         XCTAssertEqual(activations, 1)
-        XCTAssertEqual(grants, [.journal])
+        XCTAssertEqual(grants, [], "Old Journal grants cannot authorize fresh requests")
         XCTAssertEqual(EvaCloudActivationRecordStore.load(defaults: defaults)?.origin, .userSelection)
         XCTAssertNil(EvaCloudActivationReceiptStore.load(defaults: defaults))
         XCTAssertEqual(coordinator.state, .ready)

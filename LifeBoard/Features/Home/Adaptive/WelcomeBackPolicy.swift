@@ -31,7 +31,7 @@ enum WelcomeBackPolicy {
         #endif
         if daysAway >= awayDays { defaults.set(today, forKey: welcomeDayKey) }
         BriefingReturn.record(daysAway: daysAway, now: now, defaults: defaults, calendar: calendar)
-        EasingBack(daysAway: daysAway, returning: now, calendar: calendar)?.begin(defaults: defaults)
+        EasingBack(daysAway: daysAway, returning: now, calendar: calendar)?.begin(defaults: defaults, now: now, calendar: calendar)
         defaults.set(now, forKey: lastVisitKey)
         return (defaults.object(forKey: welcomeDayKey) as? Date) == today
     }

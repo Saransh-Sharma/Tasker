@@ -45,9 +45,62 @@ final class HabitWatchLogTests: XCTestCase {
         XCTAssertEqual(fixture.occurrences.all.first?.state, .skipped)
     }
 
+    func testWatchAndWidgetReplayKeepOneGlassOnTheOriginalDay() async throws {
+        let habit = HabitLoggingFixture.habit(target: .quantitative(value: 8, unit: "glasses"), createdAt: noon(daysAgo: 2))
+        let yesterday = HabitLoggingFixture.occurrence(of: habit, on: noon(daysAgo: 1), .missed)
+        let today = HabitLoggingFixture.occurrence(of: habit, on: noon(daysAgo: 0), .pending)
+        let fixture = HabitLoggingFixture(habits: [habit], occurrences: [yesterday, today])
+        let scope = UUID()
+        let origin = BehaviorOccurrenceOrigin(
+            workspaceID: scope, occurrence: snapshot(yesterday, habit: habit, .unresolved),
+            habit: .init(habitID: habit.id, title: "Water", currentAmount: 0, targetValue: 8, stepValue: 1)
+        )
+        let tap = BehaviorOccurrenceActionCommand(
+            occurrenceID: yesterday.id, behaviorID: habit.id, action: .complete,
+            createdAt: noon(daysAgo: 1), origin: origin
+        )
+        let payload = try tap.watchUserInfoPayload()
+        let received = try XCTUnwrap(BehaviorOccurrenceActionCommand.decodeWatchUserInfo(payload))
+        XCTAssertEqual(received, tap)
+        XCTAssertEqual(received.origin?.workspaceID, scope)
+        XCTAssertNotEqual(received.commandID, received.occurrenceID)
+        try await apply(received, to: fixture)
+        let settled = await withCheckedContinuation { continuation in
+            fixture.resolve.apply(widgetCommand: tap, otherBehavior: fixture.resolveOther, amounts: fixture.logAmount) {
+                continuation.resume(returning: $0)
+            }
+        }
+        XCTAssertTrue(settled)
+        XCTAssertEqual(fixture.occurrences.all.first { $0.id == yesterday.id }?.recordedValue, 1)
+        XCTAssertNotEqual(fixture.occurrences.all.first { $0.id == yesterday.id }?.state, .completed)
+        XCTAssertNil(fixture.occurrences.all.first { $0.id == today.id }?.recordedValue)
+        XCTAssertEqual(fixture.occurrences.all.count, 2)
+    }
+
+    func testADeletedWatchOccurrenceCannotRecreateOrCompleteItsReplacement() async throws {
+        let habit = HabitLoggingFixture.habit(createdAt: noon(daysAgo: 1))
+        let removed = HabitLoggingFixture.occurrence(of: habit, on: noon(daysAgo: 0), .pending)
+        let replacement = HabitLoggingFixture.occurrence(of: habit, on: noon(daysAgo: 0), .pending)
+        let fixture = HabitLoggingFixture(habits: [habit], occurrences: [replacement])
+        do {
+            try await apply(command(for: removed, habit: habit, madeAt: Date()), to: fixture)
+            XCTFail("A stale occurrence should be unavailable")
+        } catch HabitRuntimeError.occurrenceNotFound {}
+        XCTAssertEqual(fixture.occurrences.all, [replacement])
+    }
+
+    func testOlderSnapshotWithoutWorkspaceStillDecodes() throws {
+        let data = try JSONEncoder().encode(TaskListWidgetSnapshot())
+        XCTAssertNil(try JSONDecoder().decode(TaskListWidgetSnapshot.self, from: data).behaviorWorkspaceID)
+        var next = TaskListWidgetSnapshot()
+        next.behaviorWorkspaceID = UUID()
+        let decoded = try JSONDecoder().decode(TaskListWidgetSnapshot.self, from: JSONEncoder().encode(next))
+        XCTAssertEqual(decoded.behaviorWorkspaceID, next.behaviorWorkspaceID)
+    }
+
     private func apply(_ command: BehaviorOccurrenceActionCommand, to fixture: HabitLoggingFixture) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            fixture.resolve.execute(watchCommand: command) { continuation.resume(with: $0) }
+            fixture.resolve.execute(watchCommand: command, amounts: fixture.logAmount) { continuation.resume(with: $0) }
         }
     }
 

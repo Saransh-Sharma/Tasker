@@ -41,6 +41,13 @@ final class JournalTrash {
     /// The journal on screen says when it is open. Until then nothing here is
     /// counted, listed or restored from the list.
     var isUnlocked = false
+    @ObservationIgnored private var restoring: Set<UUID> = []
+
+    func beginRestore(_ id: UUID) -> Bool {
+        items.contains { $0.id == id } && restoring.insert(id).inserted
+    }
+
+    func finishRestore(_ id: UUID) { restoring.remove(id) }
 
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let clock: @MainActor () -> Date
@@ -124,9 +131,18 @@ final class JournalTrash {
     }
 
     func returnRecordings(of item: JournalTrashItem) -> Bool {
+        let files = FileManager.default
         for path in item.day.audioRelativePaths {
-            guard let live = try? JournalAudioFiles.url(relativePath: path),
-                  move(folder(item.id).appendingPathComponent(path), to: live) else { return false }
+            guard let live = try? JournalAudioFiles.url(relativePath: path) else { return false }
+            let kept = folder(item.id).appendingPathComponent(path)
+            if files.fileExists(atPath: live.path) {
+                // Never replace a live clip, even after an interrupted restore.
+                if files.fileExists(atPath: kept.path),
+                   !files.contentsEqual(atPath: kept.path, andPath: live.path) { return false }
+                continue
+            }
+            guard files.fileExists(atPath: kept.path), move(kept, to: live),
+                  files.fileExists(atPath: live.path) else { return false }
         }
         return true
     }
@@ -196,8 +212,9 @@ final class JournalTrash {
     private func move(_ source: URL, to destination: URL) -> Bool {
         let files = FileManager.default
         guard files.fileExists(atPath: source.path) else { return true }
-        // The same recording: names are unique.
-        if files.fileExists(atPath: destination.path) { try? files.removeItem(at: destination) }
+        guard !files.fileExists(atPath: destination.path) else {
+            return files.contentsEqual(atPath: source.path, andPath: destination.path)
+        }
         try? files.moveItem(at: source, to: destination)
         // A moved file keeps its old protection, whatever that was.
         try? files.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: destination.path)

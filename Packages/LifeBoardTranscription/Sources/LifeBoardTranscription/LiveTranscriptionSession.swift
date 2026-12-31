@@ -152,8 +152,11 @@ public final class LiveTranscriptionSession: @unchecked Sendable {
         startResultsTask()
 
         do {
+            try Task.checkCancellation()
             try await analyzer.prepareToAnalyze(in: analyzerFormat)
+            try Task.checkCancellation()
             try await analyzer.start(inputSequence: inputSequence)
+            try Task.checkCancellation()
 
             let inputNode = audioEngine.inputNode
             let recordingFormat = inputNode.outputFormat(forBus: 0)

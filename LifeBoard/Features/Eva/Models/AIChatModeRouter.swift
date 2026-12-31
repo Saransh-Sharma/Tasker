@@ -31,7 +31,12 @@ struct AIRuntimeSnapshot {
     let userInterfaceIdiom: AppManager.LayoutType
 
     static func current(defaults: UserDefaults = .standard) -> AIRuntimeSnapshot {
-        let persistedState = LLMPersistedModelSelection.normalize(defaults: defaults)
+        // Routing is read during SwiftUI layout. Migrations and cache cleanup
+        // belong to runtime initialization, never to a view's read path.
+        let persistedState = LLMPersistedModelSelection.normalizedState(
+            installedModels: LLMPersistedModelSelection.loadInstalledModels(defaults: defaults),
+            currentModelName: defaults.string(forKey: LLMPersistedModelSelection.currentModelKey)
+        )
 
         #if os(visionOS)
         let layout: AppManager.LayoutType = .vision

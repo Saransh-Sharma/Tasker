@@ -20,7 +20,10 @@ struct HomeOverrunRow: View {
             let isOver = line.over != nil
             VStack(spacing: 0) {
                 if isOver, SlippingDayLog.shared.allows(now: now), let text = line.overrunText {
-                    button(text, spoken: line.spokenOverrun ?? text)
+                    HStack(spacing:8) {
+                        FolioUrgency(overrun:Int(ceil((line.over ?? 0) / 60)),showsLabel:false)
+                        button(text, spoken: line.spokenOverrun ?? text)
+                    }
                 }
             }
             .notesSlippingDay(isOver: facts == nil ? nil : isOver, now: now)

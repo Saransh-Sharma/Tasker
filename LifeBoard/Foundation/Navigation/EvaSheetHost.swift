@@ -26,7 +26,8 @@ struct EvaSheetHost: View {
     var body: some View {
         PresentationScaffold(mode: .focused, readableWidth: 720) {
             AtmosphereSnapshotReader { _ in
-                content()
+                StableDestinationRoot(makeRoot: content)
+                    .id(request.id)
             }
             .safeAreaInset(edge: .top) {
                 EvaSheetHeader(

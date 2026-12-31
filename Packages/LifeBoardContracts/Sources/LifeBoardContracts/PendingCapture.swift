@@ -79,14 +79,18 @@ public extension PendingCapture {
     ///
     /// A link and the words shared with it go into the notes. Text without a
     /// link is the capture itself.
-    static func shared(title: String, text: String?, url: URL?, sourceTitle: String?) -> PendingCapture? {
+    static func shared(
+        title: String, text: String?, url: URL?, sourceTitle: String?,
+        id: UUID = UUID(), createdAt: Date = Date()
+    ) -> PendingCapture? {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard let url else {
             let lines = [title, text == title ? "" : text].filter { $0.isEmpty == false }
             guard lines.isEmpty == false else { return nil }
             return PendingCapture(
-                rawText: lines.joined(separator: "\n"), source: "share-extension", sourceTitle: sourceTitle
+                id: id, rawText: lines.joined(separator: "\n"), createdAt: createdAt,
+                source: "share-extension", sourceTitle: sourceTitle
             )
         }
         let link = url.absoluteString
@@ -95,8 +99,8 @@ public extension PendingCapture {
             ? link
             : (text.contains(link) ? text : "\(text)\n\(link)")
         return PendingCapture(
-            rawText: title.isEmpty ? url.host() ?? link : title,
-            source: "share-extension",
+            id: id, rawText: title.isEmpty ? url.host() ?? link : title,
+            createdAt: createdAt, source: "share-extension",
             sharedURL: url,
             sourceTitle: sourceTitle,
             notes: notes

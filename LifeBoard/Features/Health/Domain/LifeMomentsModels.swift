@@ -129,7 +129,18 @@ public protocol LifeMomentRepository: Sendable {
     func moment(id: UUID) async throws -> LifeMoment?
     func save(_ moment: LifeMoment) async throws
     func archive(id: UUID, at date: Date) async throws
+    func setArchived(_ archived: Bool, matching moment: LifeMoment, at date: Date) async throws -> Bool
     func delete(id: UUID) async throws
+}
+
+public extension LifeMomentRepository {
+    func setArchived(_ archived: Bool, matching moment: LifeMoment, at date: Date) async throws -> Bool {
+        guard var current = try await self.moment(id: moment.id), current == moment else { return false }
+        current.isArchived = archived
+        current.updatedAt = max(date, current.updatedAt)
+        try await save(current)
+        return true
+    }
 }
 
 public actor InMemoryLifeMomentRepository: LifeMomentRepository {
@@ -157,6 +168,14 @@ public actor InMemoryLifeMomentRepository: LifeMomentRepository {
         value.isArchived = true
         value.updatedAt = max(date, value.createdAt)
         values[id] = value
+    }
+
+    public func setArchived(_ archived: Bool, matching moment: LifeMoment, at date: Date) -> Bool {
+        guard var current = values[moment.id], current == moment else { return false }
+        current.isArchived = archived
+        current.updatedAt = max(date, current.updatedAt)
+        values[moment.id] = current
+        return true
     }
 
     public func delete(id: UUID) throws {

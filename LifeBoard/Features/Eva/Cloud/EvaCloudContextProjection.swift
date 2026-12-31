@@ -56,7 +56,7 @@ enum EvaCloudContextProjection {
                 value: isRedacted ? nil : event.numericValue
             ))
         }
-        return [EvaCloudContextSection.Category.journal, .health, .lifeMoments].compactMap { category in
+        return [EvaCloudContextSection.Category.health, .lifeMoments].compactMap { category in
             if category == .health {
                 // Days instead of records, from the same capped records as before.
                 let isHealth = { (event: NormalizedLifeEvent) in
@@ -77,7 +77,7 @@ enum EvaCloudContextProjection {
         grants: Set<EvaConsentPolicy.Grant>
     ) -> EvaCloudContextSection.Category? {
         switch domain.lowercased() {
-        case "journal": grants.contains(.journal) ? .journal : nil
+        case "journal": nil
         case "mood", "medication", "care", "hydration", "body", "workout", "sleep", "movement":
             grants.contains(.health) ? .health : nil
         case "lifemoment", "life_moment", "moment", "countdown":

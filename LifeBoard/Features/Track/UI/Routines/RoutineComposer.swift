@@ -198,7 +198,7 @@ private struct RoutineComposer: View {
 
     var body: some View {
         ComposerScaffold(
-            title: isNew ? String(localized: "New routine") : String(localized: "Edit routine"),
+            title: isNew ? String(localized: "New routine") : String(localized: "Edit next run"),
             identifier: "track.routine.composer"
         ) {
             RoutineNameSection(draft: $draft, offersTemplates: isNew)
@@ -431,6 +431,9 @@ private struct RoutineStepKindFields: View {
                 value: $step.durationMinutes,
                 in: 1...120
             )
+            if step.durationMinutes <= 0 {
+                Text("Set at least one minute.").foregroundStyle(.secondary)
+            }
         case .choice:
             ComposerField("Choices", prompt: "Tea, coffee", text: $step.choices, identifier: "routine.step.choices")
             ForEach(step.parsedChoices, id: \.self) { choice in

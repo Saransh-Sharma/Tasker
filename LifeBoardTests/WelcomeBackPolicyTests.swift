@@ -127,6 +127,24 @@ final class WelcomeBackPolicyTests: XCTestCase {
         return HabitStreakReading(habitID: UUID(), title: title, run: .daily(entries), now: now, calendar: calendar)
     }
 
+    func testLighterDaysFollowLocalDatesAndIgnoreRepeatedSuggestions() throws {
+        let defaults = try makeDefaults()
+        let suggestion = try XCTUnwrap(EasingBack(daysAway: 7, returning: now, calendar: calendar))
+        EasingBack.choose(days: 3, now: now, defaults: defaults, calendar: calendar)
+        WelcomeBackPolicy.dismiss(defaults: defaults)
+        suggestion.begin(defaults: defaults, now: now, calendar: calendar)
+        let period = EasingBack.current(now: now, defaults: defaults, calendar: calendar)
+        XCTAssertEqual(period?.lastDay, calendar.startOfDay(for: day(2)))
+        var local = calendar
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let last = try XCTUnwrap(local.date(from: DateComponents(year: 2026, month: 12, day: 31)))
+        XCTAssertEqual(EasingBack.current(now: last, defaults: defaults, calendar: local)?.lastDay, last)
+        XCTAssertNil(EasingBack.current(now: day(3), defaults: defaults, calendar: calendar))
+        EasingBack.end(defaults: defaults, calendar: calendar)
+        suggestion.begin(defaults: defaults, now: now, calendar: calendar)
+        XCTAssertNil(EasingBack.current(now: now, defaults: defaults, calendar: calendar))
+    }
+
     private func makeDefaults() throws -> UserDefaults {
         let suite = "WelcomeBackPolicyTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

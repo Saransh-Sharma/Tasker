@@ -7,12 +7,31 @@ import Foundation
 enum SettingsFacts {
     static func notifications(status: NotificationAuthorizationStatus, enabledCount: Int) -> String {
         switch status {
-        case .authorized, .provisional, .ephemeral:
-            return String(localized: "\(enabledCount) on")
+        case .authorized:
+            return enabledCount == 0 ? String(localized: "Off") : String(localized: "\(enabledCount) on")
+        case .provisional:
+            return enabledCount == 0 ? String(localized: "Off") : String(localized: "Quiet delivery")
+        case .ephemeral:
+            return enabledCount == 0 ? String(localized: "Off") : String(localized: "Temporary")
         case .notDetermined, .denied:
             // Nothing can arrive, however many switches are on.
             return String(localized: "Off")
         }
+    }
+
+    enum SummaryDelay: Equatable { case none, sameDay, nextDay }
+
+    /// Mirror the scheduler's half-open interval. The end minute is deliverable.
+    static func summaryDelay(hour: Int, minute: Int, in preferences: NotificationPreferences) -> SummaryDelay {
+        guard preferences.quietHoursEnabled, preferences.quietHoursAppliesToDailySummaries else { return .none }
+        let start = preferences.quietHoursStartHour * 60 + preferences.quietHoursStartMinute
+        let end = preferences.quietHoursEndHour * 60 + preferences.quietHoursEndMinute
+        let time = hour * 60 + minute
+        if start > end {
+            if time >= start { return .nextDay }
+            return time < end ? .sameDay : .none
+        }
+        return time >= start && time < end ? .sameDay : .none
     }
 
     static func health(
@@ -75,15 +94,17 @@ extension SettingsFacts {
     @MainActor
     static func rows(for viewModel: SettingsViewModel, journalIsLocked: Bool, sharesUsageData: Bool) -> [String: String] {
         let preferences = viewModel.preferences
-        func value(_ isOn: Bool, _ fact: String) -> String {
-            isOn ? fact : onOff(false)
+        func notificationValue(_ isOn: Bool, _ fact: String) -> String {
+            guard isOn else { return onOff(false) }
+            return viewModel.notificationAccess.allowsDelivery ? fact : String(localized: "Paused")
         }
         return [
-            "settings.notifications.taskReminders.row": onOff(preferences.taskRemindersEnabled),
-            "settings.notifications.dueSoon.row": value(preferences.dueSoonEnabled, viewModel.dueSoonLeadTimeSummary),
-            "settings.notifications.overdue.row": onOff(preferences.overdueNudgesEnabled),
-            "settings.notifications.morningAgenda.row": value(preferences.morningAgendaEnabled, viewModel.morningAgendaSummary),
-            "settings.notifications.nightly.row": value(preferences.nightlyRetrospectiveEnabled, viewModel.nightlyRetrospectiveSummary),
+            "settings.notifications.access": viewModel.notificationStatusLabel,
+            "settings.notifications.taskReminders.row": notificationValue(preferences.taskRemindersEnabled, onOff(true)),
+            "settings.notifications.dueSoon.row": notificationValue(preferences.dueSoonEnabled, viewModel.dueSoonLeadTimeSummary),
+            "settings.notifications.overdue.row": notificationValue(preferences.overdueNudgesEnabled, onOff(true)),
+            "settings.notifications.morningAgenda.row": notificationValue(preferences.morningAgendaEnabled, viewModel.morningAgendaSummary),
+            "settings.notifications.nightly.row": notificationValue(preferences.nightlyRetrospectiveEnabled, viewModel.nightlyRetrospectiveSummary),
             "settings.notifications.quietHours.row": viewModel.quietHoursSummary,
             "settings.calendar.access.row": viewModel.calendarAccessStatusLabel,
             "settings.calendar.selection.row": viewModel.calendarStatusSummary,

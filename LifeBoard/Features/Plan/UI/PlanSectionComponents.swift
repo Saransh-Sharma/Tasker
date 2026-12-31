@@ -161,9 +161,7 @@ struct PlanCalendarStateSection: View {
 
     var body: some View {
         switch snapshot.calendarState {
-        case .notRequested:
-            FeatureHintRow(location: .plan)
-        case .denied:
+        case .notRequested, .denied:
             EmptyView()
         case .loading:
             HStack(spacing: 12) {

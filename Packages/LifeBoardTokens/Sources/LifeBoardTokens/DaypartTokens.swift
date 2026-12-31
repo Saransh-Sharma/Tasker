@@ -104,7 +104,7 @@ public enum DaypartTokens {
         layerTwo: "#FFF3D2",
         coolMist: "#CFD8CE",
         decorativeHighlight: "#FFFEFA",
-        foreground: "#2B2118",
+        foreground: "#183B35",
         foregroundSecondary: "#453727",
         daypart: .morning
     )
@@ -119,7 +119,7 @@ public enum DaypartTokens {
         layerTwo: "#F8E6B6",
         coolMist: "#C3C9C0",
         decorativeHighlight: "#FFFDF4",
-        foreground: "#2B2118",
+        foreground: "#183B35",
         foregroundSecondary: "#453727",
         daypart: .afternoon
     )
@@ -134,13 +134,13 @@ public enum DaypartTokens {
         layerTwo: "#D89A94",
         coolMist: "#A294A8",
         decorativeHighlight: "#F9D9BE",
-        foreground: "#2B2118",
+        foreground: "#183B35",
         foregroundSecondary: "#453727",
         daypart: .evening
     )
 
     public static let night = DaypartPalette(
-        canvas: "#151B2D",
+        canvas: "#101F25",
         canvasSecondary: "#24243B",
         celestialPrimary: "#F3E6C8",
         celestialCore: "#C8B7D5",
@@ -179,7 +179,7 @@ public enum DaypartTokens {
     public static let afternoonDark = DaypartPalette(
         canvas: "#1A1E28",
         canvasSecondary: "#232833",
-        celestialPrimary: "#F0CD87",
+        celestialPrimary: "#B4DFCC",
         celestialCore: "#E5B972",
         layerOne: "#33384A",
         layerTwo: "#424860",
@@ -235,7 +235,7 @@ public enum DaypartTokens {
         if colorScheme == .dark { return darkPalette(for: daypart) }
         guard daypart == .night else { return palette(for: daypart) }
         return DaypartPalette(
-            canvas: "#FFF7D8",
+            canvas: "#F4F4EC",
             canvasSecondary: "#F5ECC9",
             celestialPrimary: night.celestialPrimary,
             celestialCore: night.celestialCore,
@@ -259,7 +259,7 @@ public enum DaypartTokens {
 
 public extension SemanticColorTokens {
     static let foundationCanvas = UIColor { traits in
-        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#151B2D" : "#FFF7D8")
+        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#101F25" : "#F4F4EC")
     }
     /// A quietly lifted background band. The dark value used to be `#24243B`,
     /// byte-identical to `foundationSurfaceSolid`, so any card resting on a soft
@@ -290,10 +290,10 @@ public extension SemanticColorTokens {
     static let foundationSurfaceSelected = UIColor { traits in
         UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#3A3D5E" : "#F8EED0")
     }
-    static let foundationSunAccent = UIColor(lifeboardHex: "#F0CD87")
+    static let foundationSunAccent = UIColor(lifeboardHex: "#B4DFCC")
     /// Cocoa ink is the verified foreground for every celestial/daypart accent,
     /// including the pale lunar lavender used by the dark appearance.
-    static let foundationOnCelestialAccent = UIColor(lifeboardHex: "#2B2118")
+    static let foundationOnCelestialAccent = UIColor(lifeboardHex: "#183B35")
     // A sunrise gradient rather than the previous peach → pink → lavender ramp,
     // which was the only cool/violet surface in the product and read as a
     // different app sitting on the warm canvas. Contrast against
@@ -301,7 +301,7 @@ public extension SemanticColorTokens {
     static let foundationSettingsHeroStart = UIColor(lifeboardHex: "#F2C6AE")
     static let foundationSettingsHeroMiddle = UIColor(lifeboardHex: "#EFB98F")
     static let foundationSettingsHeroEnd = UIColor(lifeboardHex: "#E9CE94")
-    static let foundationOnSettingsHero = UIColor(lifeboardHex: "#2B2118")
+    static let foundationOnSettingsHero = UIColor(lifeboardHex: "#183B35")
     static let foundationApricotAccent = UIColor(lifeboardHex: "#E7BB7E")
     static let foundationSageAccent = UIColor(lifeboardHex: "#C9C6BA")
     /// The three warm accents above are *fills*: fixed pale values that sit at
@@ -315,7 +315,7 @@ public extension SemanticColorTokens {
     static let foundationSageInk = accentInk(light: "#5E6650", lightHighContrast: "#454C3A",
                                              dark: "#C9C6BA", darkHighContrast: "#E3E1D8")
     static let foundationSunInk = accentInk(light: "#7F5C0E", lightHighContrast: "#634708",
-                                            dark: "#F0CD87", darkHighContrast: "#F8E3B5")
+                                            dark: "#B4DFCC", darkHighContrast: "#F8E3B5")
 
     /// The tint handed to system controls: the SwiftUI root and the UIKit
     /// window. System controls draw *white* on their tint (a graphical date
@@ -325,7 +325,7 @@ public extension SemanticColorTokens {
     /// in dark that clears 3:1 against every dark plane *and* under white text.
     /// The window had no tint at all, so UIKit-presented surfaces fell back to
     /// system blue.
-    static let foundationSystemTint = accentInk(light: "#2B2118", lightHighContrast: "#1A140E",
+    static let foundationSystemTint = accentInk(light: "#183B35", lightHighContrast: "#1A140E",
                                                 dark: "#C0843A", darkHighContrast: "#D1964B")
 
     private static func accentInk(
@@ -360,7 +360,7 @@ public extension SemanticColorTokens {
         UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#F3E6C8" : "#5A3D1E")
     }
     static let inkPrimary = UIColor { traits in
-        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#F7F1E7" : "#2B2118")
+        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#F7F1E7" : "#183B35")
     }
     // Small dates, hints and captions remain reading text in either appearance.
     static let inkSecondary = accentInk(light: "#534433", lightHighContrast: "#35291D",
@@ -397,7 +397,7 @@ public extension SemanticColorTokens {
     /// the floating plane and for the hero's opaque fallback, which must read as
     /// the topmost object on the screen without reaching for glass.
     static let foundationSurfaceRaised = UIColor { traits in
-        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#2F3150" : "#FDF7E9")
+        UIColor(lifeboardHex: traits.userInterfaceStyle == .dark ? "#24383F" : "#F8F8F1")
     }
     static let foundationHairline = UIColor { traits in
         let dark = traits.accessibilityContrast == .high ? "#777C9B" : "#4D526D"
@@ -423,7 +423,7 @@ public extension SemanticColorTokens {
     }
     static let warmMenuGlass = UIColor { traits in
         UIColor(
-            lifeboardHex: traits.userInterfaceStyle == .dark ? "#343754" : "#FFF7D8",
+            lifeboardHex: traits.userInterfaceStyle == .dark ? "#343754" : "#F4F4EC",
             alpha: traits.userInterfaceStyle == .dark ? 0.94 : 0.88
         )
     }

@@ -12,8 +12,10 @@ public struct ScannedDraft: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let pageCount: Int
     public var text: String
+    public let unreadablePages: [Int]
 
-    public init(id: UUID = UUID(), pageCount: Int, text: String) {
+    public init(id: UUID = UUID(), pageCount: Int, text: String, unreadablePages: [Int] = []) {
+        self.unreadablePages = unreadablePages
         self.id = id
         self.pageCount = pageCount
         self.text = text
@@ -91,40 +93,50 @@ public struct DocumentScannerView: UIViewControllerRepresentable {
             _ controller: VNDocumentCameraViewController,
             didFinishWith scan: VNDocumentCameraScan
         ) {
-            let pages = (0..<scan.pageCount).compactMap { scan.imageOfPage(at: $0).jpegData(compressionQuality: 0.92) }
+            let pages = (0..<scan.pageCount).map { scan.imageOfPage(at: $0).jpegData(compressionQuality: 0.92) }
             let pageCount = scan.pageCount
             Task {
                 do {
-                    let text = try await Self.recognize(pages)
+                    let (text, skipped) = try await Self.recognize(pages)
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard trimmed.isEmpty == false else {
                         completion(.failure(DocumentScanError.noReadableText))
                         return
                     }
-                    completion(.success(.init(pageCount: pageCount, text: trimmed)))
+                    completion(.success(.init(pageCount: pageCount, text: trimmed, unreadablePages: skipped)))
                 } catch {
                     completion(.failure(error))
                 }
             }
         }
 
-        private nonisolated static func recognize(_ pages: [Data]) async throws -> String {
+        private nonisolated static func recognize(_ pages: [Data?]) async throws -> (String, [Int]) {
             try await Task.detached(priority: .userInitiated) {
                 var pageTexts: [String] = []
-                for page in pages {
+                var skipped: [Int] = []
+                for (index, page) in pages.enumerated() {
                     try Task.checkCancellation()
-                    guard let image = UIImage(data: page)?.cgImage else { continue }
+                    guard let page, let image = UIImage(data: page)?.cgImage else {
+                        skipped.append(index + 1)
+                        continue
+                    }
                     let request = VNRecognizeTextRequest()
                     request.recognitionLevel = .accurate
                     request.usesLanguageCorrection = true
-                    try VNImageRequestHandler(cgImage: image).perform([request])
+                    do {
+                        try VNImageRequestHandler(cgImage: image).perform([request])
+                    } catch {
+                        skipped.append(index + 1)
+                        continue
+                    }
                     let text = (request.results ?? [])
                         .compactMap { $0.topCandidates(1).first?.string }
                         .joined(separator: "\n")
-                    if text.isEmpty == false { pageTexts.append(text) }
+                    if text.isEmpty { skipped.append(index + 1) }
+                    else { pageTexts.append(text) }
                 }
                 guard pageTexts.isEmpty == false else { throw DocumentScanError.noReadableText }
-                return pageTexts.joined(separator: "\n\n")
+                return (pageTexts.joined(separator: "\n\n"), skipped)
             }.value
         }
     }
@@ -134,14 +146,21 @@ public struct ScanReviewView: View {
     private let pageCount: Int
     private let onUse: (String) -> Void
     private let onCancel: () -> Void
+    private let unreadablePages: [Int]
+    private let onSave: ((String) -> Bool)?
+    @State private var saveFailed = false
+    @State private var saved = false
     @State private var text: String
 
     public init(
         draft: ScannedDraft,
+        onSave: ((String) -> Bool)? = nil,
         onUse: @escaping (String) -> Void,
         onCancel: @escaping () -> Void
     ) {
         pageCount = draft.pageCount
+        unreadablePages = draft.unreadablePages
+        self.onSave = onSave
         _text = State(initialValue: draft.text)
         self.onUse = onUse
         self.onCancel = onCancel
@@ -150,11 +169,14 @@ public struct ScanReviewView: View {
     public var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Review text")
-                    .lifeboardFont(.metric)
-                Text("Fix any words before using it.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                if !unreadablePages.isEmpty {
+                    Label("Unreadable pages · \(unreadablePages.map(String.init).joined(separator: ", "))",
+                          systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                }
+                if saveFailed {
+                    Label("Couldn’t save. Your text is still here.", systemImage: "exclamationmark.triangle")
+                }
                 TextEditor(text: $text)
                     .font(.body)
                     .keyboardBar()
@@ -166,19 +188,31 @@ public struct ScanReviewView: View {
                             .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
                     }
                     .accessibilityLabel("Scanned text")
+                if onSave != nil {
+                    Button("Use in composer") { onUse(text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                        .disabled(saved || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
                 Text(pageCount == 1 ? "1 page · read on this device" : "\(pageCount) pages · read on this device")
                     .font(.caption)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
             }
             .padding(20)
             .background(Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea())
+            .navigationTitle("Review")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Use text") {
-                        onUse(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                    Button(onSave == nil ? "Use text" : "Save to Inbox") {
+                        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if let onSave {
+                            saved = onSave(words)
+                            saveFailed = !saved
+                        } else {
+                            onUse(words)
+                        }
                     }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(saved || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }

@@ -109,7 +109,7 @@ struct LifeWeaveDraft: Codable, Equatable {
     /// Optional for synthesized decoding of schema 8/9 drafts. New writes always
     /// persist the selected grant identifiers so an interrupted reveal resumes
     /// with exactly the choices the person saw.
-    var evaSelectedGrantIDs: [String]? = EvaConsentPolicy.Grant.allCases.map(\.rawValue)
+    var evaSelectedGrantIDs: [String]? = EvaConsentPolicy.Grant.selectable.map(\.rawValue)
     var evaActivationPending: Bool? = false
 
     // MARK: Power-Up journey
@@ -161,8 +161,8 @@ struct LifeWeaveDraft: Codable, Equatable {
     var desiredChange: LifeMapDesiredChange? { intent?.desiredChange }
 
     var resolvedEvaGrants: Set<EvaConsentPolicy.Grant> {
-        let identifiers = evaSelectedGrantIDs ?? EvaConsentPolicy.Grant.allCases.map(\.rawValue)
-        return Set(identifiers.compactMap(EvaConsentPolicy.Grant.init(rawValue:)))
+        let identifiers = evaSelectedGrantIDs ?? EvaConsentPolicy.Grant.selectable.map(\.rawValue)
+        return Set(identifiers.compactMap(EvaConsentPolicy.Grant.init(rawValue:))).subtracting([.journal])
     }
 
     var resolvedLifecyclePhase: LifeWeaveLifecyclePhase {

@@ -508,7 +508,14 @@ public enum NutritionError: Error, Equatable, Sendable {
     case externalLookupNotEnabled
 }
 
+public struct NutritionMealItem: Sendable {
+    public let food: FoodItem
+    public let entry: NutritionLogEntry
+}
+
 public protocol NutritionRepository: Sendable {
+    func saveMeal(_ items: [NutritionMealItem]) async throws
+    func deleteLogs(ids: [UUID]) async throws
     func foods(query: String) async throws -> [FoodItem]
     func food(barcode: String) async throws -> FoodItem?
     func recentFoods(limit: Int) async throws -> [FoodItem]
@@ -638,6 +645,20 @@ public actor InMemoryNutritionRepository: NutritionRepository {
 
     public func deleteFood(id: UUID) throws {
         guard foodsByID.removeValue(forKey: id) != nil else { throw NutritionError.recordNotFound }
+    }
+
+    public func saveMeal(_ items: [NutritionMealItem]) throws {
+        guard !items.isEmpty, Set(items.map(\.entry.id)).count == items.count,
+              items.allSatisfy({ $0.food.id == $0.entry.foodID }) else { throw NutritionError.invalidFood }
+        for item in items {
+            foodsByID[item.food.id] = item.food
+            logsByID[item.entry.id] = item.entry
+        }
+    }
+
+    public func deleteLogs(ids: [UUID]) throws {
+        guard ids.allSatisfy({ logsByID[$0] != nil }) else { throw NutritionError.recordNotFound }
+        for id in ids { logsByID[id] = nil }
     }
 
     public func deleteLog(id: UUID) throws {

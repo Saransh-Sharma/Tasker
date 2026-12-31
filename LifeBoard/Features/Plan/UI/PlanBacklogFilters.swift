@@ -159,6 +159,17 @@ struct BacklogFilters: Equatable {
 }
 
 extension BacklogFilters {
+    /// Always project the newest tasks through the current search and chips.
+    /// A delayed refresh never carries the filters from when it began.
+    func results(in tasks: [PlanningTaskSummary], search: String) -> [PlanningTaskSummary] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen: Set<UUID> = []
+        return tasks.filter { task in
+            (query.isEmpty || task.title.localizedCaseInsensitiveContains(query))
+                && matches(task) && seen.insert(task.id).inserted
+        }
+    }
+
     func matches(_ task: PlanningTaskSummary) -> Bool {
         matchesContext(task) && matchesReadiness(task) && matchesEnergy(task) && matchesDuration(task) && matchesProject(task)
     }

@@ -49,7 +49,7 @@ final class NoteLockRemovalTests: XCTestCase {
         ) throws -> KnowledgeSecureEnvelope {
             let sealed = Sealed(note: note, attachments: attachments, links: links)
             return KnowledgeSecureEnvelope(
-                noteID: note.id, keyIdentifier: note.id.uuidString, algorithmVersion: 1, contentVersion: 1,
+                noteID: note.id, keyIdentifier: note.id.uuidString, algorithmVersion: 1, contentVersion: note.contentVersion ?? 1,
                 ciphertext: try JSONEncoder().encode(sealed),
                 attachmentCiphertexts: Dictionary(uniqueKeysWithValues: attachments.map { ($0.id, $0.payload) })
             )
@@ -80,6 +80,45 @@ final class NoteLockRemovalTests: XCTestCase {
 
     private func note(_ id: UUID, in store: KnowledgeStore) throws -> KnowledgeNoteValue {
         try XCTUnwrap(store.notes.first { $0.id == id })
+    }
+
+    func testStaleLockedSessionCannotReplaceNewerCiphertextOrCreatePlaintextDraft() async throws {
+        let (store, id) = try await makeLockedStore()
+        let placeholder = try note(id, in: store)
+        var first = try await store.unlock(placeholder)
+        var stale = first
+        first.note.title = "Newest title"
+        stale.note.title = "Old window"
+        try await store.saveLocked(first)
+        do {
+            try await store.saveLocked(stale)
+            XCTFail("Stale ciphertext replaced a newer revision")
+        } catch {}
+        do {
+            try await store.repository.saveKnowledgeDraft(.init(noteID: id, snapshot: Data("Old window".utf8)))
+            XCTFail("A stale editor must not write a plaintext draft")
+        } catch {}
+        let draft = try await store.repository.fetchKnowledgeDraft(noteID: id)
+        XCTAssertNil(draft)
+        let stored = try await store.unlock(placeholder)
+        XCTAssertEqual(stored.note.title, "Newest title")
+        XCTAssertEqual(stored.attachments.map(\.payload), [Data("492".utf8)])
+        let visible = try await KnowledgeStore.mayInspect(stale.note, in: store.repository)
+        XCTAssertFalse(visible)
+    }
+
+    func testReferenceAccessFollowsLockRemovalEvenWhenCiphertextRemains() async throws {
+        let (store, id) = try await makeLockedStore()
+        let placeholder = try note(id, in: store)
+        await store.removeLock(placeholder)
+        let sealed = try await store.repository.fetchKnowledgeSecurePayload(noteID: id)
+        XCTAssertNotNil(sealed)
+        let opened = try note(id, in: store)
+        let authorized = try await KnowledgeStore.mayInspect(opened, in: store.repository)
+        XCTAssertTrue(authorized)
+        await store.lock(opened)
+        let revoked = try await KnowledgeStore.mayInspect(opened, in: store.repository)
+        XCTAssertFalse(revoked)
     }
 
     func testRemovingALockNeedsAuthentication() async throws {

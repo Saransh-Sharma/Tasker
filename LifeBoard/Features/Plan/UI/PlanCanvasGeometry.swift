@@ -26,6 +26,14 @@ enum PlanCanvasDropResolver {
 /// Pure geometry and wording for the day canvas, kept out of the view so the
 /// rules are testable.
 enum PlanCanvasGeometry {
+    /// A fractional zoom can put an exact quarter hour one floating point
+    /// step below its minute. Avoid sending that tap to the previous quarter.
+    static func openTimeTap(y: CGFloat, hourHeight: CGFloat, after origin: Date, calendar: Calendar = .current) -> Date {
+        guard hourHeight.isFinite, hourHeight > 0, y.isFinite else { return origin }
+        let minutes = min(1_440, max(0, y / hourHeight * 60))
+        return date(atWallClockMinutes: Int(minutes + 0.000001), after: origin, calendar: calendar)
+    }
+
     /// Hours between two instants as a wall clock reads them. The ruler counts
     /// clock hours, so positions must too: measuring elapsed seconds drew
     /// everything after a daylight-saving change an hour away from its label.

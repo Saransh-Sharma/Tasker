@@ -30,7 +30,9 @@ extension SceneDelegate {
     ) {
         // A button changes data, not the screen; the notification center's
         // delegate has already taken it.
-        guard NotificationReply(identifier: actionIdentifier) == nil else { return }
+        guard NotificationReply(identifier: actionIdentifier) == nil,
+              actionIdentifier == UNNotificationDefaultActionIdentifier || NotificationActionID(rawValue: actionIdentifier) != nil
+        else { return }
         if deferWhileOnboardingCovers({ [weak self] in
             self?.handleNotificationLaunch(request: request, actionIdentifier: actionIdentifier)
         }) {
@@ -39,7 +41,7 @@ extension SceneDelegate {
         // Habit, tracker, medication and focus reminders name their subject
         // with a deep link; a cold-launch tap opens that subject, as a warm
         // tap does through `NotificationActionUseCase`.
-        if actionIdentifier == UNNotificationDefaultActionIdentifier,
+        if actionIdentifier == UNNotificationDefaultActionIdentifier || actionIdentifier == NotificationActionID.open.rawValue,
            let link = NotificationSubjectLink.url(from: request.content.userInfo) {
             handleIncomingURL(link)
             return
@@ -90,7 +92,13 @@ extension SceneDelegate {
         case .openToday: return .homeToday(taskID: taskID)
         case .openWeeklyPlanner: return .weeklyPlanner
         case .openWeeklyReview: return .weeklyReview
-        case .openDone: return .homeDone
+        case .openDone:
+            // Older actions can arrive after midnight. Preserve the date of
+            // the evening they reference when it was supplied.
+            switch payloadRoute {
+            case .dailySummary(.nightly, _), .dayCompass(.eveningReview, _): return payloadRoute
+            default: return .homeDone
+            }
         case .complete, .snooze15m, .snooze30m, .snooze60m: return nil
         }
     }

@@ -282,8 +282,11 @@ public struct InboxReader: Sendable {
         }
 
         let matching = query.matchingDispositions
+        // A crash can leave the newly filed task and its original capture
+        // side by side. Keep the actionable capture until filing finishes.
+        let pendingIDs = Set(results.map(\.id))
         let tasks = try await openTasks()
-            .filter { matching.contains($0.metadata.unscheduledDisposition) }
+            .filter { !pendingIDs.contains($0.id) && matching.contains($0.metadata.unscheduledDisposition) }
             // A task with a planning day has been triaged by definition, even if
             // its disposition still reads `.inbox`.
             .filter { query.scope != .untriaged || $0.metadata.planningDay == nil }
@@ -307,12 +310,12 @@ public struct InboxReader: Sendable {
     /// full page fetch, and capped so a neglected inbox shows "99+" rather than
     /// scanning thousands of rows to render a number nobody reads precisely.
     public func untriagedCount(cap: Int = 99) async throws -> Int {
-        let captures = pendingCaptures().count
-        guard captures < cap else { return cap }
+        let pendingIDs = Set(pendingCaptures().map(\.id))
+        guard pendingIDs.count < cap else { return cap }
         let tasks = try await openTasks()
-            .filter { $0.metadata.unscheduledDisposition == .inbox && $0.metadata.planningDay == nil }
+            .filter { !pendingIDs.contains($0.id) && $0.metadata.unscheduledDisposition == .inbox && $0.metadata.planningDay == nil }
             .count
-        return min(captures + tasks, cap)
+        return min(pendingIDs.count + tasks, cap)
     }
 }
 

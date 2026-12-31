@@ -199,7 +199,7 @@ struct GoalRouteView: View {
                             }
                             Spacer()
                             if resolved.source == nil {
-                                Button("Relink") { repairingLink = resolved.link }
+                                Button("Reconnect") { repairingLink = resolved.link }
                                     .buttonStyle(.lifeBoardChip)
                                     .controlSize(.small)
                             }
@@ -229,12 +229,21 @@ struct GoalRouteView: View {
             UndoReceiptInset(receipts: .track, identifier: "goal.progress.receipt")
         }
         .sheet(item: $repairingLink) { link in
-            TypedSourcePickerView(
-                title: String(localized: "Relink source"),
-                kinds: [sourceKind(link.source)],
-                repository: sourceRepository
-            ) { source in
-                Task { await repair(link, with: source) }
+            if link.source == .trackerMeasure, let repository, let loadedGoal {
+                GoalTrackerRepairSheet(link: link, repository: repository, sources: sourceRepository,
+                                       goal: loadedGoal, current: currentProgress) {
+                    SystemSurfaceRefresher.requestRefreshSoon()
+                    await load()
+                }
+            } else {
+                TypedSourcePickerView(
+                    title: String(localized: "Relink source"),
+                    kinds: [sourceKind(link.source)],
+                    repository: sourceRepository,
+                    confirmation: String(localized: "Progress and history will be recalculated.")
+                ) { source in
+                    Task { await repair(link, with: source) }
+                }
             }
         }
         .sheet(isPresented: $showsEditor) {
@@ -254,14 +263,17 @@ struct GoalRouteView: View {
         .sheet(isPresented: $showsLinker) {
             if let loadedGoal {
                 GoalLinkComposer(goal: loadedGoal, sourcePickerRepository: sourceRepository) { source, sourceID in
-                    Task {
-                        do {
-                            try await repository?.saveGoalLink(.init(goalID: loadedGoal.id, source: source, sourceID: sourceID))
+                    guard let repository else { return false }
+                    do {
+                        let links = try await repository.fetchGoalLinks(goalID: loadedGoal.id)
+                        if !links.contains(where: { $0.source == source && $0.sourceID == sourceID }) {
+                            try await repository.saveGoalLink(.init(goalID: loadedGoal.id, source: source, sourceID: sourceID))
                             SystemSurfaceRefresher.requestRefreshSoon()
                             await load()
-                        } catch {
-                            actionError = error.localizedDescription
                         }
+                        return true
+                    } catch {
+                        return false
                     }
                 }
             }
@@ -370,14 +382,18 @@ struct GoalRouteView: View {
 
     private func repair(_ link: GoalLink, with source: TypedSourcePickerItem) async {
         guard let repository else { return }
-        var repaired = link
-        repaired.sourceID = source.id
         do {
-            try await repository.saveGoalLink(repaired)
-            repairingLink = nil
+            let candidates = try await sourceRepository.candidates(for: sourceKind(link.source), query: "")
+            guard candidates.contains(source) else {
+                actionError = String(localized: "That source is no longer available.")
+                return
+            }
+            try await repository.replaceGoalSource(link, with: source.id)
+            SystemSurfaceRefresher.requestRefreshSoon()
             await load()
         } catch {
-            state = .failed(error.localizedDescription)
+            await load()
+            actionError = error.localizedDescription
         }
     }
 
@@ -444,6 +460,137 @@ struct GoalRouteView: View {
             } catch {
                 actionError = error.localizedDescription
             }
+        }
+    }
+}
+
+private struct GoalTrackerRepairSheet: View {
+    let link: GoalLink
+    let repository: CoreDataTrackFoundationRepository
+    let sources: any TypedSourcePickerRepository
+    let goal: GoalDefinition
+    let current: GoalProgressSnapshot?
+    let didSave: () async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var candidates: [TypedSourcePickerItem]?
+    @State private var selection: TypedSourcePickerItem?
+    @State private var effective = Date()
+    @State private var preview: GoalTrackerRepair?
+    @State private var failure: String?
+    @State private var saving = false
+    @State private var revision = 0
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(goal.title) {
+                    LabeledContent("Previous total", value: GoalFact.amount(goal, progress: current)
+                                   ?? String(localized: "Nothing logged"))
+                }
+                if let selection {
+                    Section("New source") {
+                        LabeledContent("Tracker", value: selection.title)
+                        DatePicker("Count from", selection: $effective, in: ...Date(),
+                                   displayedComponents: [.date, .hourAndMinute])
+                            .accessibilityIdentifier("goal.repair.date")
+                        if let preview = validPreview {
+                            if let amount = preview.projected {
+                                LabeledContent("Progress", value: GoalFact.value(amount, of: preview.converted))
+                            }
+                            if let target = preview.converted.targetValue {
+                                LabeledContent("Target", value: GoalFact.value(target, of: preview.converted))
+                            }
+                        } else if failure == nil {
+                            ProgressView()
+                        }
+                        Button("Choose another tracker") {
+                            self.selection = nil
+                            preview = nil
+                            failure = nil
+                            candidates = nil
+                            revision += 1
+                        }
+                    }
+                    .task(id: effective) { await review(selection, at: effective) }
+                } else if let candidates {
+                    Section("Choose a tracker") {
+                        if candidates.isEmpty { Text("No available trackers").foregroundStyle(.secondary) }
+                        ForEach(candidates) { item in
+                            Button {
+                                failure = nil
+                                selection = item
+                            } label: {
+                                LabeledContent(item.title, value: item.subtitle ?? "")
+                            }
+                            .accessibilityIdentifier("sourcePicker.item.\(item.id.uuidString)")
+                        }
+                    }
+                } else if failure == nil {
+                    ProgressView()
+                }
+                if let failure {
+                    Text(failure).foregroundStyle(.secondary)
+                    if selection == nil { Button("Try again") { revision += 1 } }
+                }
+                if selection != nil {
+                    Button("Link goal") {
+                        guard let value = validPreview, !saving else { return }
+                        saving = true
+                        Task { await commit(value) }
+                    }
+                    .buttonStyle(.lifeBoardPrimary)
+                    .disabled(validPreview == nil || saving)
+                    .accessibilityIdentifier("goal.repair.commit")
+                }
+            }
+            .disabled(saving)
+            .interactiveDismissDisabled(saving)
+            .navigationTitle("Reconnect goal")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.disabled(saving)
+                }
+            }
+            .task(id: revision) {
+                failure = nil
+                do {
+                    let fetched = try await sources.candidates(for: .trackerMeasure, query: "")
+                    guard !Task.isCancelled else { return }
+                    candidates = fetched.filter { $0.id != link.sourceID }
+                } catch { failure = TrackFoundationStore.readableFailure(error) }
+            }
+        }
+    }
+
+    private var validPreview: GoalTrackerRepair? {
+        guard let preview, preview.effective == effective, preview.replacement == selection else { return nil }
+        return preview
+    }
+
+    private func review(_ source: TypedSourcePickerItem, at date: Date) async {
+        preview = nil
+        failure = nil
+        do {
+            let result = try await repository.previewGoalRepair(link, with: source, effective: date)
+            guard !Task.isCancelled, selection == source, date == effective else { return }
+            preview = result
+        } catch {
+            guard !Task.isCancelled, selection == source, date == effective else { return }
+            failure = TrackFoundationStore.readableFailure(error)
+        }
+    }
+
+    private func commit(_ value: GoalTrackerRepair) async {
+        defer { saving = false }
+        do {
+            try await repository.commitGoalRepair(value)
+            await didSave()
+            dismiss()
+        } catch {
+            preview = nil
+            failure = TrackFoundationStore.readableFailure(error)
         }
     }
 }

@@ -12,6 +12,33 @@ final class HabitPauseTests: XCTestCase {
         return calendar
     }()
 
+    func testPauseUndoPreservesLaterBreakAndRestoresOneReminder() async throws {
+        let fixture = try await HabitTimeOffFixture(titles: ["Water"])
+        let id = fixture.ids[0]
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 8)))
+        let pause = try await fixture.store.pause(.habit(id), for: .week, now: date, calendar: calendar)
+        let days = Set([20, 21].map { PlanningDay(year: 2027, month: 1, day: $0, timeZoneIdentifier: calendar.timeZone.identifier) })
+        try await fixture.store.changeDaysOff(adding: days, removing: [], for: .habit(id))
+        try await fixture.store.undo(XCTUnwrap(pause))
+        let restored = try await fixture.store.status(of: .habit(id), now: date, calendar: calendar)
+        XCTAssertEqual(restored.pause, .active)
+        XCTAssertEqual(restored.policy?.offDays, days)
+        XCTAssertEqual(requests(row(), policy: restored.policy, now: date).count, 1)
+    }
+
+    func testUndoFromAnEarlierPausePreservesTheNewVacation() async throws {
+        let fixture = try await HabitTimeOffFixture(titles: ["Read"])
+        let id = fixture.ids[0]
+        let first = try await fixture.store.pause(.habit(id), for: .week, now: day(4), calendar: calendar)
+        _ = try await fixture.store.resume(.habit(id), now: day(5), calendar: calendar)
+        _ = try await fixture.store.pause(.habit(id), for: .week, now: day(6), calendar: calendar)
+        let before = try await fixture.policy(of: id)
+        try await fixture.store.undo(XCTUnwrap(first))
+        let after = try await fixture.policy(of: id)
+        XCTAssertEqual(after?.vacationRanges, before?.vacationRanges)
+        XCTAssertEqual(after?.resumeDate(after: day(7), calendar: calendar), day(13))
+    }
+
     func testPauseForAWeekIsAVacationWithAResumeDate() async throws {
         let fixture = try await HabitTimeOffFixture(titles: ["Read"])
         let id = fixture.ids[0]

@@ -7,6 +7,7 @@ final class SensitiveTrackerPrivacyTests: XCTestCase {
         let sensitive = TrackerDefinitionValue(title: "Panic attacks", kind: .count, reminderMinutes: 540, privacyClass: .sensitive)
         let content = TrackReminderContent.tracker(sensitive)
         XCTAssertEqual(content.title, "Tracker reminder")
+        XCTAssertEqual(content.threadIdentifier, "lifeboard.trackers")
         XCTAssertFalse("\(content.title) \(content.subtitle) \(content.body) \(content.userInfo)".contains(sensitive.title))
 
         let standard = TrackerDefinitionValue(title: "Reading", kind: .count, reminderMinutes: 540, privacyClass: .standard)

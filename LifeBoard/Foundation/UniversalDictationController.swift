@@ -13,6 +13,7 @@
 
 import Foundation
 import Observation
+import SwiftUI
 #if canImport(LifeBoardTranscription)
 import LifeBoardTranscription
 #endif
@@ -86,6 +87,45 @@ public struct UniversalDictationRecovery: Sendable, Equatable {
     }
 }
 
+/// The range belongs to the text visible when the microphone was tapped.
+/// Rebuild from that snapshot for each cumulative result. A correction in
+/// the field always takes priority over a late result.
+struct DictationInsertion {
+    let original: String
+    private let prefix: String
+    private let suffix: String
+    private(set) var correction: String?
+    private(set) var caret: Int?
+
+    init(_ text: String = "", selection: TextSelection? = nil) {
+        original = text
+        if let selection, case .selection(let range) = selection.indices,
+           let lower = range.lowerBound.samePosition(in: text),
+           let upper = range.upperBound.samePosition(in: text), lower <= upper {
+            prefix = String(text[..<lower])
+            suffix = String(text[upper...])
+        } else {
+            prefix = text
+            suffix = ""
+        }
+    }
+
+    mutating func corrected(_ text: String) {
+        correction = text
+        caret = nil
+    }
+
+    mutating func replacingSpeech(with transcript: String) -> String {
+        if let correction { return correction }
+        guard !transcript.isEmpty else { return original }
+        let before = prefix.last.map { $0.isWhitespace ? "" : " " } ?? ""
+        let after = suffix.first.map { $0.isWhitespace || $0.isPunctuation ? "" : " " } ?? ""
+        let start = prefix + before + transcript
+        caret = start.count
+        return start + after + suffix
+    }
+}
+
 /// Reusable microphone-to-SpeechAnalyzer streaming controller shared by
 /// the universal input shell composer and the EVA structured composer.
 ///
@@ -112,8 +152,9 @@ public final class UniversalDictationController {
     public private(set) var recordingStartedAt: Date?
     public private(set) var elapsedSeconds: Int = 0
 
-    private var prefixSnapshot: String = ""
-    private var finalizedText: String = ""
+    private var insertion = DictationInsertion()
+    var caret: Int? { insertion.caret }
+    var sessionID: UInt { generation }
     private var latestTranscript: String = ""
     private var session: AnyBoxedSession?
     private var startupTask: Task<Void, Never>?
@@ -123,24 +164,19 @@ public final class UniversalDictationController {
 
     public init() {}
 
-    /// Begin a dictation session. `existingDraft` is the text already
-    /// present in the composer and is preserved as a prefix so typing +
-    /// dictation never collide.
-    public func start(existingDraft: String) {
+    public func start(existingDraft: String, selection: TextSelection? = nil) {
         guard phase != .preparing, phase != .recording, phase != .finalizing else { return }
         cancelPendingWork()
         generation &+= 1
         let startGeneration = generation
-        prefixSnapshot = existingDraft
-        finalizedText = ""
+        insertion = DictationInsertion(existingDraft, selection: selection)
         latestTranscript = ""
         volatileSegment = ""
         recovery = nil
         elapsedSeconds = 0
-        recordingStartedAt = Date()
+        recordingStartedAt = nil
         phase = .preparing
         draftText = existingDraft
-        startTicker()
 
         startupTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -148,57 +184,61 @@ public final class UniversalDictationController {
         }
     }
 
-    /// Stop recording and await analyzer finalization. The final
-    /// transcript becomes the committed draft.
-    public func stop() async {
-        guard isRecording || phase == .preparing || phase == .finalizing else {
-            return
-        }
-        phase = .finalizing
-        generation &+= 1
-        let startup = startupTask
-        startupTask = nil
-        startup?.cancel()
-        await startup?.value
-
-        var terminalPhase: UniversalDictationPhase = .idle
-        if let session {
-            do {
-                try await session.stop()
-            } catch {
-                recovery = UniversalDictationRecovery(
-                    phase: .failed,
-                    message: String(localized: "Couldn’t finish the transcript. Your text is kept.")
-                )
-                terminalPhase = .failed
-            }
-        }
-        commitLatestTranscript()
-        completeSession(phase: terminalPhase)
+    /// Invoked only by the editable field, never by an analyzer update.
+    func acceptManualEdit(_ text: String) {
+        guard phase == .finalizing else { return }
+        insertion.corrected(text)
+        draftText = text
+        volatileSegment = ""
     }
 
-    /// Cancel the recording; restore the pre-dictation draft.
+    /// Stop the input tap first. Let the event consumer drain the analyzer's
+    /// final words before it is torn down. Cancel invalidates both awaits.
+    public func stop() async {
+        guard phase == .recording || phase == .preparing else { return }
+        if phase == .preparing {
+            await cancel()
+            return
+        }
+        let token = generation
+        phase = .finalizing
+        isRecording = false
+        tickerTask?.cancel()
+        recordingStartedAt = nil
+        do {
+            try await session?.stop()
+            await streamTask?.value
+        } catch {
+            guard token == generation, phase == .finalizing else { return }
+            let failedSession = session
+            commitLatestTranscript()
+            fail(phase: .failed, message: String(localized: "Couldn’t finish the transcript. Your text is kept."))
+            await failedSession?.cancel()
+            return
+        }
+        guard token == generation, phase == .finalizing else { return }
+        commitLatestTranscript()
+        completeSession(phase: .idle)
+    }
+
+    /// Invalidate the stream before releasing the audio session. A cancelled
+    /// permission prompt or download must not hold the text field hostage.
     public func cancel() async {
         generation &+= 1
-        let startup = startupTask
-        startupTask = nil
-        startup?.cancel()
-        await startup?.value
-        if let session {
-            await session.cancel()
-        }
-        draftText = prefixSnapshot
-        finalizedText = ""
+        let previous = session
+        draftText = insertion.original
         latestTranscript = ""
         volatileSegment = ""
         recovery = nil
         completeSession(phase: .idle)
         elapsedSeconds = 0
+        await previous?.cancel()
     }
 
     /// Reset to the idle state without audio side effects. Safe to call
     /// after `stop()` completes.
     public func reset() {
+        generation &+= 1
         session = nil
         cancelPendingWork()
         phase = .idle
@@ -237,6 +277,8 @@ public final class UniversalDictationController {
                 }
                 session = boxed
                 isRecording = true
+                recordingStartedAt = Date()
+                startTicker()
                 phase = .recording
                 startupTask = nil
                 startStreamingEvents(from: boxed)
@@ -282,13 +324,15 @@ public final class UniversalDictationController {
 
     private func startStreamingEvents(from session: AnyBoxedSession) {
         let box = session
+        let token = generation
         streamTask?.cancel()
         streamTask = Task { @MainActor [weak self] in
             guard let self else { return }
             for await event in box.events {
-                if Task.isCancelled { break }
+                guard !Task.isCancelled, self.isCurrent(token) else { return }
                 self.handle(event)
             }
+            guard !Task.isCancelled, self.isCurrent(token) else { return }
             if self.phase == .recording {
                 self.commitLatestTranscript()
                 self.completeSession(phase: .idle)
@@ -314,15 +358,15 @@ public final class UniversalDictationController {
     /// Internal visibility keeps the transcript-preservation invariant
     /// directly testable without opening an audio session.
     func consumeCumulativeTranscript(_ text: String) {
+        guard insertion.correction == nil else { return }
         latestTranscript = text.trimmingCharacters(in: .whitespacesAndNewlines)
         volatileSegment = latestTranscript
-        draftText = joinNonEmpty(prefixSnapshot, "", volatileSegment)
+        draftText = insertion.replacingSpeech(with: latestTranscript)
     }
 
     func commitLatestTranscript() {
-        finalizedText = latestTranscript
         volatileSegment = ""
-        draftText = joinNonEmpty(prefixSnapshot, finalizedText, "")
+        draftText = insertion.replacingSpeech(with: latestTranscript)
     }
 
     private func completeSession(phase terminalPhase: UniversalDictationPhase) {
@@ -368,13 +412,6 @@ public final class UniversalDictationController {
         streamTask = nil
         tickerTask?.cancel()
         tickerTask = nil
-    }
-
-    private func joinNonEmpty(_ parts: String...) -> String {
-        parts
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { $0.isEmpty == false }
-            .joined(separator: " ")
     }
 
     private func requestMicrophoneAuthorization() async throws {

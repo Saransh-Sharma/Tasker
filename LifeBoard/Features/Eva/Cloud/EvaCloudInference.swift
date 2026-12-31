@@ -19,9 +19,19 @@ private struct EvaCloudStreamWireEvent: Decodable {
 }
 
 extension EvaCloudTransport {
-    func inference(_ request: EvaInferenceRequest) async throws -> AsyncThrowingStream<EvaStreamEvent, Error> {
+    func inference(
+        _ request: EvaInferenceRequest,
+        beforeSend: (@MainActor @Sendable () async throws -> Void)? = nil
+    ) async throws -> AsyncThrowingStream<EvaStreamEvent, Error> {
+        // A cached envelope or direct transport caller can predate the policy.
+        guard request.route != .journalAnswer, !request.context.contains(where: { $0.category == .journal }) else {
+            throw EvaProviderError.consentRequired
+        }
         let body = try JSONEncoder.evaCloud.encode(request)
         let urlRequest = try await makeRequest(path: "/v1/eva/responses", method: "POST", body: body, authenticated: true, attested: true)
+        try Task.checkCancellation()
+        try await beforeSend?()
+        try Task.checkCancellation()
         let (bytes, response) = try await inferenceSession.bytes(for: urlRequest)
         try validate(response: response, errorData: nil)
 

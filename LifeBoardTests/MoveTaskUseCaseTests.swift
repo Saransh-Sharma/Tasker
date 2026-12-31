@@ -29,6 +29,94 @@ final class MoveTaskUseCaseTests: XCTestCase {
         move = MoveTaskUseCase(reader: reader, ledger: planning, blocks: planning)
     }
 
+    func testClearDayWaitsForCurrentPlanAndRestoresBacklog() async throws {
+        let id = try await makeTask(planned: nil, due: nil, estimate: 20 * 60)
+        let before = try await reader.movableTasks(ids: [id])
+        let open = try await planning.fetchOpenPlanningTasks()
+        let choices = HomeTaskReview.anytime.eligible(open, now: now)
+        XCTAssertEqual(choices.map(\.id), [id])
+        let result = try await move.moveReviewed(try XCTUnwrap(choices.first), to: .anytime, now: now)
+        XCTAssertEqual(result.taskIDs, [id])
+        let added = try await reader.movableTasks(ids: [id])
+        XCTAssertTrue(added[0].isPlanned(on: now, calendar: calendar))
+        XCTAssertEqual(added[0].estimatedDuration, 1200)
+        XCTAssertEqual(added[0].state, before[0].state)
+        let allBlocks = try await blocks()
+        XCTAssertTrue(allBlocks.isEmpty)
+        let remaining = try await planning.fetchOpenPlanningTasks()
+        XCTAssertTrue(HomeTaskReview.anytime.eligible(remaining, now: now).isEmpty)
+        let relaunched = MoveTaskUseCase(reader: reader, ledger: planning, blocks: planning)
+        try await relaunched.undo(result)
+        let restored = try await reader.movableTasks(ids: [id])
+        XCTAssertEqual(restored, before)
+        let backlog = try await planning.fetchOpenPlanningTasks()
+        XCTAssertEqual(HomeTaskReview.anytime.eligible(backlog, now: now).map(\.id), [id])
+    }
+
+    func testEarlierReviewKeepsEligibleSelectionAndProtectsNewerEdits() async throws {
+        var ids: [UUID] = []
+        for _ in 0..<4 { ids.append(try await makeTask(planned: -20, due: day(-20))) }
+        let before = try await reader.movableTasks(ids: ids)
+        let open = try await planning.fetchOpenPlanningTasks()
+        let review = HomeTaskReview.earlier
+        let selected = try XCTUnwrap(review.eligible(open, now: now).first { $0.id == ids[1] })
+        let result = try await move.moveReviewed(selected, to: review, now: now)
+        XCTAssertEqual(result.taskIDs, [ids[1]])
+        let receipts = try await planning.fetchMutationReceipts(since: nil)
+        XCTAssertEqual(receipts.filter { $0.state == .applied }.map(\.receipt.source), [review.rawValue])
+        for _ in 0..<2 {
+            let remaining = try await planning.fetchOpenPlanningTasks()
+            XCTAssertEqual(Set(review.eligible(remaining, now: now).map(\.id)), Set([ids[0], ids[2], ids[3]]))
+        }
+        let moved = try await reader.movableTasks(ids: ids)
+        XCTAssertTrue(moved[1].rests(as: .someday, calendar: calendar))
+        for i in [0, 2, 3] { XCTAssertEqual(moved[i], before[i]) }
+        try await move.undo(result)
+        let restored = try await reader.movableTasks(ids: ids)
+        XCTAssertEqual(restored, before)
+        let second = try await move.moveReviewed(selected, to: review, now: now.addingTimeInterval(10))
+        _ = try await move.move(taskIDs: [ids[1]], to: .day(day(3)), now: now.addingTimeInterval(30))
+        do {
+            try await move.undo(second)
+            XCTFail("A newer edit must win over a restored Undo")
+        } catch HomeTaskReviewError.changed {}
+        let after = try await reader.movableTasks(ids: ids)
+        XCTAssertTrue(after[1].isPlanned(on: day(3), calendar: calendar))
+        for i in [0, 2, 3] { XCTAssertEqual(after[i], before[i]) }
+    }
+
+    func testFitBatchReplaysReceiptWithoutRepeatingSelectedMoves() async throws {
+        let a = try await makeTask(planned: 0, due: day(4), estimate: 45 * 60)
+        let b = try await makeTask(planned: 0, due: day(4), estimate: 30 * 60)
+        _ = try await makeTask(planned: 0, due: day(4), estimate: 145 * 60)
+        for _ in 0..<6 { _ = try await makeTask(planned: 0, due: nil) }
+        let before = try await reader.movableTasks(ids: [a, b])
+        let tasks = try await planning.fetchOpenPlanningTasks()
+        let hours = DateInterval(start: now, duration: 3600)
+        var preview = FitDraft(day: FitDay(now: now, tasks: tasks, workingHours: [hours]))
+        XCTAssertEqual(preview.fit.over, 160 * 60)
+        XCTAssertEqual(preview.fit.missingEstimateCount, 6)
+        preview.move(a, to: .tomorrow)
+        preview.move(b, to: .tomorrow)
+        XCTAssertEqual(preview.fit.over, 85 * 60)
+        try await makeBlock(for: a, at: now.addingTimeInterval(7200))
+        try await makeBlock(for: b, at: now.addingTimeInterval(10800))
+        let originalBlocks = try await blocks()
+        let fit = FitPlanUseCase(moves: move, ledger: LostFitAcknowledgement(base: planning))
+        let result = try await fit.apply(preview.changes, now: now)
+        XCTAssertEqual(Set(result.taskIDs), Set([a, b]))
+        let receipts = try await planning.fetchMutationReceipts(since: nil)
+        XCTAssertEqual(receipts.map(\.id), [try XCTUnwrap(result.receiptID)])
+        let saved = try await reader.movableTasks(ids: [a, b])
+        XCTAssertEqual(saved.map(\.state.moveCount), [1, 1])
+        XCTAssertEqual(saved.map(\.state.dueDate), [day(4), day(4)])
+        try await move.undo(result)
+        let restored = try await reader.movableTasks(ids: [a, b])
+        let restoredBlocks = try await blocks()
+        XCTAssertEqual(restored, before)
+        XCTAssertEqual(restoredBlocks, originalBlocks)
+    }
+
     func testFutureDeadlineStaysArrivedMoves() async throws {
         let ahead = try await makeTask(planned: 0, due: day(4))
         let arrived = try await makeTask(planned: 0, due: day(0))
@@ -241,16 +329,38 @@ final class MoveTaskUseCaseTests: XCTestCase {
         try await planning.fetchTimeBlocks(from: .distantPast, to: .distantFuture)
     }
 
-    private func makeTask(planned: Int?, due: Date?, start: Date? = nil, moveCount: Int = 0) async throws -> UUID {
+    private func makeTask(planned: Int?, due: Date?, start: Date? = nil, moveCount: Int = 0, estimate: TimeInterval? = nil) async throws -> UUID {
         var request = CreateTaskDefinitionRequest(title: "Pay rent", projectID: ProjectConstants.inboxProjectID)
         request.plannedDate = planned.map(day)
         request.dueDate = due
         request.scheduledStartAt = start
         request.scheduledEndAt = start?.addingTimeInterval(45 * 60)
         request.replanCount = moveCount
+        request.estimatedDuration = estimate
         let task: TaskDefinition = try await withCheckedThrowingContinuation { continuation in
             tasks.create(request: request) { continuation.resume(with: $0) }
         }
         return task.id
+    }
+}
+
+/// The store commits successfully, then loses the acknowledgement once.
+private struct LostFitAcknowledgement: PlanningMutationRepository {
+    struct Disconnected: Error {}
+    let base: CoreDataPlanningRepository
+    func prepare(_ change: PlanMutation, source: String, summary: String) async throws -> PlanMutationReceipt {
+        try await base.prepare(change, source: source, summary: summary)
+    }
+    func apply(receiptID: UUID) async throws {
+        try await base.apply(receiptID: receiptID)
+        throw Disconnected()
+    }
+    func undo(receiptID: UUID) async throws { try await base.undo(receiptID: receiptID) }
+    func hasAppliedReceipt(source: String) async throws -> Bool { try await base.hasAppliedReceipt(source: source) }
+    func appliedReceiptSources(in sources: Set<String>) async throws -> Set<String> {
+        try await base.appliedReceiptSources(in: sources)
+    }
+    func fetchMutationReceipts(since: Date?) async throws -> [PlanningReceiptRecord] {
+        try await base.fetchMutationReceipts(since: since)
     }
 }

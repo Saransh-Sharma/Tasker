@@ -100,7 +100,7 @@ struct JournalDayEntries: View {
             HStack(spacing: 8) {
                 Image(mood.faceAssetName).resizable().scaledToFit().frame(width: 28, height: 28)
                     .accessibilityHidden(true)
-                Text("\(mood.displayName)\(block.energy.map { " · " + String(localized: "Energy \($0) of 5") } ?? "")")
+                Text("\(FolioFeeling.read(block.promptID)?.word ?? mood.displayName)\(block.energy.map { " · " + String(localized: "Energy \($0) of 5") } ?? "")")
             }
         }
         if block.kind == .dayClose {

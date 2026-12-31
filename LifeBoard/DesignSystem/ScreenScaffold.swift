@@ -154,9 +154,9 @@ public struct AppRootHeader: View {
                     }
                     Text(model.title)
                         .font(.system(
-                            .title2,
-                            design: .rounded,
-                            weight: .bold
+                            .title,
+                            design: .serif,
+                            weight: .semibold
                         ))
                         .foregroundStyle(primaryInk)
                         .accessibilityAddTraits(.isHeader)

@@ -123,7 +123,7 @@ extension LifeThreadComposerHost {
             return
         }
         composer.beginDictating()
-        dictationController.start(existingDraft: composer.draftText)
+        dictationController.start(existingDraft: composer.draftText, selection: factSelection)
     }
 
     /// Stop the live dictation session: end input, await analyzer
@@ -132,8 +132,13 @@ extension LifeThreadComposerHost {
     /// dictated text.
 
     func stopComposerDictation() {
+        guard dictationController.phase != .finalizing else { return }
+        if dictationController.phase == .preparing { cancelComposerDictation(); return }
+        let sessionID = dictationController.sessionID
         Task { @MainActor in
+            guard sessionID == dictationController.sessionID else { return }
             await dictationController.stop()
+            guard sessionID == dictationController.sessionID else { return }
             if let recovery = dictationController.recovery, recovery.phase == .failed {
                 runtime.router.activeAlert = .init(
                     title: "Dictation paused",
@@ -141,6 +146,12 @@ extension LifeThreadComposerHost {
                 )
             }
             composer.finishDictating(composedText: dictationController.draftText)
+            let text = composer.draftText
+            if let offset = dictationController.caret,
+               let index = text.index(text.startIndex, offsetBy: offset, limitedBy: text.endIndex) {
+                factSelection = TextSelection(insertionPoint: index)
+            }
+            lifeThreadComposerIsFocused = true
         }
     }
 
@@ -160,7 +171,9 @@ extension LifeThreadComposerHost {
         controller: UniversalDictationController
     ) {
         Task { @MainActor in
+            let cancelled = controller.sessionID &+ 1
             await controller.cancel()
+            guard controller.sessionID == cancelled else { return }
             composer.cancelDictating(restoringText: controller.draftText)
         }
     }

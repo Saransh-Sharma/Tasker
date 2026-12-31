@@ -4,6 +4,20 @@ import XCTest
 
 @MainActor
 final class WeeklyBulkReviewTests: XCTestCase {
+    func testLegacyWeeklyLinkPreservesOneWorkspaceAndItsCivilDate() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let router = AppRouter(defaults: defaults)
+        let url = try XCTUnwrap(URL(string: "lifeboard://weekly?date=2027-01-01"))
+        XCTAssertTrue(router.handle(url: url))
+        XCTAssertTrue(router.handle(url: url))
+        XCTAssertEqual(router.path(for: .plan), [.weeklyPlanner])
+        let selected = try XCTUnwrap(router.weeklyLinkDay)
+        XCTAssertEqual([selected.year, selected.month, selected.day], [2027, 1, 1])
+        XCTAssertNil(WeeklyLinkDate.resolve(try XCTUnwrap(URL(string: "tasker://weekly/2027-02-30"))))
+    }
+
     func testEachBulkChoicePreviewsOneExceptionAndUndoesTheWholeSet() async throws {
         for destination in WeeklyReviewTaskDisposition.allCases {
             let suite = UUID().uuidString
@@ -93,10 +107,17 @@ final class WeeklyBulkReviewTests: XCTestCase {
         await store.load()
         store.next()
         store.all(.later)
+        store.wins = "Sent the final draft"
+        store.focus = "Proofread"
         _ = try await fixture.moves.move(taskIDs: [id], to: .day(fixture.weeks.planned.start))
         let before = try await fixture.moves.tasks(ids: [id])
         let saved = await store.commit()
         XCTAssertFalse(saved)
+        XCTAssertEqual(store.flow.step, .sort)
+        XCTAssertTrue(store.refreshedTasks)
+        XCTAssertEqual(store.wins, "Sent the final draft")
+        XCTAssertEqual(store.focus, "Proofread")
+        XCTAssertNil(store.decision(for: id))
         let after = try await fixture.moves.tasks(ids: [id])
         XCTAssertEqual(after, before)
     }

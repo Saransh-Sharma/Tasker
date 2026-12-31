@@ -19,6 +19,30 @@ final class JournalTrashTests: XCTestCase {
         createdFiles = []
     }
 
+    func testJournalSearchRejectsFallbackAfterAccessLoss() async throws {
+        let repository = try await TrackTestRepository.make()
+        let index = DelayedSearchIndex()
+        let store = try JournalTestStore.make(repository, scratch: scratch, index: index)
+        for offset in 0..<10 {
+            let day = JournalDayValue(day: Date(timeIntervalSince1970: 1_796_000_000 + Double(offset * 86_400)),
+                                      summary: "Private match")
+            try await repository.saveJournalDay(day)
+        }
+        await store.load()
+        XCTAssertEqual(store.days.count, 10)
+        store.searchText = "Private"
+        let pending = _Concurrency.Task { await store.search() }
+        await index.waitForSearch()
+        store.setSearchAccess(false)
+        await index.finish()
+        await pending.value
+        XCTAssertEqual(store.searchState, .idle)
+        XCTAssertTrue(store.days.isEmpty)
+        XCTAssertTrue(store.searchText.isEmpty)
+        store.setSearchAccess(true)
+        XCTAssertEqual(store.days.count, 10)
+    }
+
     func testDeletedDayRestoresAndLeavesSearch() async throws {
         let repository = try await TrackTestRepository.make()
         let index = RecordingJournalIndex()
@@ -288,4 +312,25 @@ private actor RecordingJournalIndex: JournalDerivedIndexRepository {
     func remove(entryID: UUID) async throws { removed.append(entryID) }
     func search(query: String, limit: Int) async throws -> [JournalEvidenceReference] { [] }
     func invalidate() async throws {}
+}
+
+
+private actor DelayedSearchIndex: JournalDerivedIndexRepository {
+    private var started: CheckedContinuation<Void, Never>?
+    private var pending: CheckedContinuation<Void, Never>?
+    func rebuild(entries: [JournalEntrySnapshot]) async throws {}
+    func upsert(entry: JournalEntrySnapshot) async throws {}
+    func remove(entryID: UUID) async throws {}
+    func invalidate() async throws {}
+    func waitForSearch() async {
+        if pending == nil { await withCheckedContinuation { started = $0 } }
+    }
+    func finish() {
+        pending?.resume()
+        pending = nil
+    }
+    func search(query: String, limit: Int) async throws -> [JournalEvidenceReference] {
+        await withCheckedContinuation { pending = $0; started?.resume(); started = nil }
+        throw CocoaError(.fileReadUnknown)
+    }
 }

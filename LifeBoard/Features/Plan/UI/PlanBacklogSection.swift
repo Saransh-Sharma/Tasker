@@ -33,7 +33,21 @@ struct PlanBacklogSection: View {
         // restated because the parent's no longer reaches these children.
         LazyVStack(spacing: 16) {
             if let snapshot = store.backlogSnapshot {
+                let filtered = snapshot.groups.mapValues { filteredBacklogTasks($0) }
                 backlogControls
+                if !filters.active.isEmpty || !backlogSearch.isEmpty {
+                    let count = Set(filtered.values.flatMap { $0.map(\.id) }).count
+                    if count > 0 {
+                        HStack {
+                            Text(count == 1 ? String(localized: "1 match") : String(localized: "\(count) matches"))
+                                .monospacedDigit()
+                            Spacer()
+                            Button(filters.active.isEmpty ? "Clear search" : "Clear filters", action: clearFilters)
+                                .frame(minHeight: 44)
+                        }
+                        .lifeboardFont(.support)
+                    }
+                }
                 if let undoState = store.backlogDeletionUndoState {
                     deletionUndoBanner(undoState)
                 } else if let receipt = store.receipt {
@@ -42,7 +56,6 @@ struct PlanBacklogSection: View {
                     changeReceiptBar(receipt)
                 }
                 if !selectedTaskIDs.isEmpty { bulkActionBar }
-                let filtered = snapshot.groups.mapValues { filteredBacklogTasks($0) }
                 ForEach(PlanBacklogGrouping.sections(filtered)) { entry in
                     let values = entry.tasks
                     if !values.isEmpty {
@@ -76,7 +89,8 @@ struct PlanBacklogSection: View {
                     )
                 } else if filtered.values.allSatisfy(\.isEmpty) {
                     StatusSurface(state: .empty, title: String(localized: "No matching tasks"), message: "",
-                                  actionTitle: String(localized: "Clear filters"), action: clearFilters)
+                                  actionTitle: filters.active.isEmpty ? String(localized: "Clear search") : String(localized: "Clear filters"),
+                                  action: clearFilters)
                 }
             } else {
                 // Loading and empty are different states, and this branch is the
@@ -88,8 +102,11 @@ struct PlanBacklogSection: View {
     }
 
     private func clearFilters() {
-        backlogSearch = ""
-        apply(BacklogFilters())
+        if filters.active.isEmpty {
+            backlogSearch = ""
+        } else {
+            apply(BacklogFilters())
+        }
     }
 
     /// Search, then one wrapping line of controls: the filter menu, the filters
@@ -311,9 +328,6 @@ struct PlanBacklogSection: View {
     }
 
     private func filteredBacklogTasks(_ values: [PlanningTaskSummary]) -> [PlanningTaskSummary] {
-        let query = backlogSearch.trimmingCharacters(in: .whitespacesAndNewlines)
-        return values.filter { task in
-            (query.isEmpty || task.title.localizedCaseInsensitiveContains(query)) && filters.matches(task)
-        }
+        filters.results(in: values, search: backlogSearch)
     }
 }

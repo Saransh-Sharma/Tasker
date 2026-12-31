@@ -1182,7 +1182,7 @@ public struct JournalEvidenceSummary: Sendable {
     public let aiExclusion: JournalAIExclusion
 }
 
-public protocol PhaseIIRepository: KnowledgeRepository, Sendable {
+public protocol PhaseIIRepository: KnowledgeRepository, FastingSessionWriting, Sendable {
     func fetchTrackers() async throws -> [TrackerDefinitionValue]
     func saveTracker(_ value: TrackerDefinitionValue) async throws
     func deleteTracker(id: UUID) async throws
@@ -1205,14 +1205,14 @@ public protocol PhaseIIRepository: KnowledgeRepository, Sendable {
     func fetchMedicationEvents(from: Date, to: Date) async throws -> [MedicationEventValue]
     func saveMedicationEvent(_ value: MedicationEventValue) async throws
 
-    func fetchFastingSessions(limit: Int) async throws -> [FastingSessionValue]
-    func saveFastingSession(_ value: FastingSessionValue) async throws
     func fetchFastingTemplates(includeArchived: Bool) async throws -> [FastingTemplateValue]
     func saveFastingTemplate(_ value: FastingTemplateValue) async throws
 
     func fetchJournalDays(search: String?, starredOnly: Bool, mood: JournalMood?) async throws -> [JournalDayValue]
     func fetchJournalDay(containing date: Date) async throws -> JournalDayValue?
     func saveJournalDay(_ value: JournalDayValue) async throws
+    func saveJournalText(_ value: JournalDayValue, clearing revision: JournalDraftValue?) async throws
+    func saveJournalMood(_ checkIn: MoodEnergyCheckInValue, day: JournalDayValue) async throws
     func deleteJournalDay(id: UUID) async throws
     func fetchJournalDraft(dayID: UUID?) async throws -> JournalDraftValue?
     func saveJournalDraft(_ value: JournalDraftValue) async throws
@@ -1259,6 +1259,31 @@ public protocol PhaseIIRepository: KnowledgeRepository, Sendable {
 }
 
 public extension PhaseIIRepository {
+    /// Older adapters can only retire a revision after its entry has landed.
+    /// A failed cleanup must not make a successful save appear to need retry.
+    func saveJournalText(_ value: JournalDayValue, clearing revision: JournalDraftValue?) async throws {
+        try await saveJournalDay(value)
+        guard let revision, (try? await fetchJournalDraft(dayID: revision.dayID)) == revision else { return }
+        try? await deleteJournalDraft(id: revision.id)
+    }
+
+    /// Fallback for older adapters. The Core Data implementation stages both
+    /// objects on a single background context and saves them together.
+    func saveJournalMood(_ checkIn: MoodEnergyCheckInValue, day: JournalDayValue) async throws {
+        let previous = try await fetchMoodCheckIns(from: nil, to: nil).first { $0.id == checkIn.id }
+        try await saveMoodCheckIn(checkIn)
+        do {
+            try await saveJournalDay(day)
+        } catch {
+            if let previous {
+                try await saveMoodCheckIn(previous)
+            } else {
+                try await deleteMoodCheckIn(id: checkIn.id)
+            }
+            throw error
+        }
+    }
+
     func fetchJournalEvidence(from: Date, to: Date) async throws -> [JournalEvidenceSummary] {
         try await fetchJournalDays(from: from, to: to).map {
             JournalEvidenceSummary(id: $0.id, day: $0.day, updatedAt: $0.updatedAt, aiExclusion: $0.aiExclusion)

@@ -26,7 +26,7 @@ struct PlanDayProjectionInputs: Sendable {
                 workingIntervals: intervals,
                 fixedCalendarCommitments: externalCommitments.map { DateInterval(start: $0.startAt, end: $0.endAt) },
                 internalFixedBlocks: blocks.filter(\.isFixed).map { DateInterval(start: $0.startAt, end: $0.endAt) },
-                userBuffer: workingProfile?.bufferDuration ?? 30 * 60,
+                userBuffer: workingProfile?.hours(on: day)?.buffer ?? workingProfile?.bufferDuration ?? 30 * 60,
                 plannedEstimates: planned.map(\.estimatedDuration)
             )
         }
@@ -107,14 +107,7 @@ struct PlanDayProjectionInputs: Sendable {
     }
 
     private func workingIntervals(for day: PlanningDay) -> [DateInterval] {
-        guard let start = day.startDate(calendar: calendar) else { return [] }
-        let weekday = calendar.component(.weekday, from: start)
-        return (workingProfile?.intervalsByWeekday[weekday] ?? []).compactMap { interval in
-            guard let intervalStart = calendar.date(byAdding: .minute, value: interval.startMinute, to: start),
-                  let intervalEnd = calendar.date(byAdding: .minute, value: interval.endMinute, to: start),
-                  intervalEnd > intervalStart else { return nil }
-            return DateInterval(start: intervalStart, end: intervalEnd)
-        }
+        workingProfile?.intervals(on: day, calendar: calendar) ?? []
     }
 
     private func externalCommitments(for bounds: (start: Date, end: Date)) -> [CalendarCommitment] {

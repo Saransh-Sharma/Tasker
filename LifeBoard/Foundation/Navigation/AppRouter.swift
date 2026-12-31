@@ -217,6 +217,9 @@ public enum RecordRouteResolver {
 public final class AppRouter {
     /// The one receipt the shell shows above the composer. See `ShellReceipt`.
     public var shellReceipt: ShellReceipt?
+    /// A URL names a civil date, independent of the arrival time zone.
+    /// Kept per window, outside persisted AppRoute payloads.
+    private(set) var weeklyLinkDay: PlanningDay?
 
     public var selectedDestination: Destination {
         willSet {
@@ -244,7 +247,13 @@ public final class AppRouter {
         }
     }
     public var paths: [Destination: [AppRoute]] {
-        didSet { persist() }
+        didSet {
+            if weeklyLinkDay != nil, oldValue[.plan]?.contains(where: { $0.weeklyPlanningEntry == .week }) == true,
+               paths[.plan]?.contains(where: { $0.weeklyPlanningEntry == .week }) != true {
+                weeklyLinkDay = nil
+            }
+            persist()
+        }
     }
     public var dashboardMode: DashboardMode {
         didSet { persist() }
@@ -453,7 +462,10 @@ public final class AppRouter {
             if host == "weekly", segments.first?.lowercased() == "review" {
                 push(.weeklyReview, in: .plan)
             } else if host == "weekly" {
-                push(.weeklyPlanner, in: .plan)
+                weeklyLinkDay = WeeklyLinkDate.resolve(url)
+                if path(for: .plan).last?.weeklyPlanningEntry != .week {
+                    push(.weeklyPlanner, in: .plan)
+                }
             } else if segments.first?.lowercased() == "day" {
                 push(.planDay, in: .plan)
             } else if host == "calendar", [nil, "schedule"].contains(segments.first?.lowercased()) {

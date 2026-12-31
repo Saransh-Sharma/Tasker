@@ -1,7 +1,7 @@
 import LifeBoardTokens
 import LifeBoardUI
 import SwiftUI
-import UserNotifications
+import LifeBoardDomain
 
 /// The receipt: facts only, and only facts that are true.
 ///
@@ -67,6 +67,7 @@ struct LifeWeaveRevealStep: View {
     let pillNamespace: Namespace.ID
     @StateObject private var evaAccess = EvaCloudAccessCoordinator.shared
     @State private var healthStore = HealthCoordinator.shared.connectionStore
+    @State private var choosesSidekick = false
     @State private var showsHours = false
     @State private var showsEvaData = false
     /// Drives the check marks drawing in, once, when the receipt appears.
@@ -94,6 +95,17 @@ struct LifeWeaveRevealStep: View {
 
             receipt
 
+            Button {
+                choosesSidekick = true
+            } label: {
+                Label("Choose your sidekick", systemImage: "face.smiling")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .accessibilityIdentifier("onboarding.sidekick")
+
             if model.offersStarterHabits {
                 LifeWeaveStarterHabitRow(model: model)
             }
@@ -111,6 +123,7 @@ struct LifeWeaveRevealStep: View {
                 receiptSettled = true
             }
         }
+        .sheet(isPresented: $choosesSidekick) { FolioSidekickPicker() }
         .sheet(isPresented: $showsHours) {
             LifeWeaveDayShapeSheet(model: model) { showsHours = false }
         }
@@ -221,7 +234,10 @@ struct LifeWeaveRevealStep: View {
 
             // Reminders are a system permission, not a connector with its own
             // sheet, so the row asks in place.
-            LifeWeaveRemindersRow(requestAccess: model.powerUps.requestNotificationAccess)
+            LifeWeaveRemindersRow(
+                readAccess: model.powerUps.notificationStatus,
+                requestAccess: model.powerUps.requestNotificationAccess
+            )
 
             evaNotice
         }
@@ -327,22 +343,24 @@ private struct LifeWeaveReceiptCheck: View {
     }
 }
 
-/// Turns on reminders from Ready. Asks iOS in place; once iOS has recorded a
-/// refusal the only way back is Settings, so the row opens it.
+/// Ready stays optional throughout. A denied request can only be changed in
+/// Settings, so check again every time the scene becomes active.
 private struct LifeWeaveRemindersRow: View {
+    let readAccess: () async -> NotificationAuthorizationStatus?
     let requestAccess: () async -> Bool
 
-    @State private var status: UNAuthorizationStatus = .notDetermined
-    @State private var isRequesting = false
-
-    private var isOn: Bool {
-        status == .authorized || status == .provisional || status == .ephemeral
-    }
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var access: NotificationAccessState = .checking
+    @State private var readID = 0
 
     private var detail: String {
-        if isOn { return LifeWeaveCopy.Connection.remindersOn }
-        if status == .denied { return LifeWeaveCopy.Connection.remindersOff }
-        return LifeWeaveCopy.Connection.remindersValue
+        switch access {
+        case .resolved(.authorized): LifeWeaveCopy.Connection.remindersOn
+        case .resolved(.denied): LifeWeaveCopy.Connection.remindersOff
+        case .resolved(.notDetermined): LifeWeaveCopy.Connection.remindersValue
+        case .retry: String(localized: "Couldn’t request notifications. Tap to retry.")
+        default: access.title
+        }
     }
 
     var body: some View {
@@ -353,6 +371,7 @@ private struct LifeWeaveRemindersRow: View {
                     .foregroundStyle(Color.lifeboard(.accentPrimary))
                     .frame(width: 36, height: 36)
                     .background(Color.lifeboard(.accentWash), in: Circle())
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LifeWeaveCopy.Connection.reminders)
                         .lifeboardFont(.bodyStrong)
@@ -364,13 +383,17 @@ private struct LifeWeaveRemindersRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Theme.Spacing.xs)
-                if isRequesting {
-                    ProgressView()
-                } else {
-                    Image(systemName: isOn ? "checkmark.circle.fill" : "chevron.right")
-                        .lifeboardFont(isOn ? .title3 : .caption1)
-                        .foregroundStyle(Color.lifeboard(isOn ? .statusSuccess : .textTertiary))
-                        .contentTransition(.symbolEffect(.replace))
+                if access.isBusy {
+                    ProgressView().accessibilityHidden(true)
+                } else if access.allowsDelivery {
+                    Image(systemName: "checkmark.circle.fill")
+                        .lifeboardFont(.title3)
+                        .foregroundStyle(Color.lifeboard(.statusSuccess))
+                        .accessibilityHidden(true)
+                } else if access.action != nil {
+                    Image(systemName: access.action == .settings ? "arrow.up.forward" : "chevron.right")
+                        .lifeboardFont(.caption1)
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
                         .accessibilityHidden(true)
                 }
             }
@@ -381,34 +404,55 @@ private struct LifeWeaveRemindersRow: View {
             .lifeBoardClaySurface(.resting, cornerRadius: Radius.row)
         }
         .buttonStyle(LifeMapPressButtonStyle())
-        .disabled(isOn || isRequesting)
-        .lifeBoardMotion(.selection, value: isOn)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .disabled(access.action == nil)
+        .lifeBoardMotion(.selection, value: access.allowsDelivery)
+        .accessibilityLabel(Text(LifeWeaveCopy.Connection.reminders))
+        .accessibilityValue(Text(detail))
+        .accessibilityHint(Text(hint))
         .accessibilityIdentifier("onboarding.connection.reminders")
-        .task { await refreshStatus() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active, access != .requesting else { return }
+            await readStatus(afterRequest: false)
+        }
+    }
+
+    private var hint: String {
+        switch access.action {
+        case .ask: String(localized: "Requests notification permission.")
+        case .settings: String(localized: "Opens system notification settings for LifeBoard.")
+        case nil: ""
+        }
     }
 
     private func tap() {
-        switch status {
-        case .denied:
-            PermissionRecoveryCard.openSystemSettings()
-        case .notDetermined:
-            isRequesting = true
+        switch access.action {
+        case .settings:
+            NotificationAccessState.openSettings()
+        case .ask:
+            readID &+= 1
+            access = .requesting
             Task { @MainActor in
-                let granted = await requestAccess()
-                await refreshStatus()
-                isRequesting = false
-                if granted { Haptic.commit.play() }
+                _ = await requestAccess()
+                await readStatus(afterRequest: true)
+                if access.allowsDelivery { Haptic.commit.play() }
+                AccessibilityNotification.Announcement(detail).post()
             }
-        default:
+        case nil:
             break
         }
     }
 
     @MainActor
-    private func refreshStatus() async {
-        status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    private func readStatus(afterRequest: Bool) async {
+        readID &+= 1
+        let id = readID
+        let status = await readAccess()
+        guard id == readID, !Task.isCancelled else { return }
+        if let status {
+            access = .result(status, afterRequest: afterRequest || access == .retry)
+        } else {
+            access = .unavailable
+        }
     }
 }
 

@@ -214,44 +214,17 @@ private struct JournalAccessSection: View {
 
 private struct JournalSharingSection: View {
     @Bindable var controller: JournalPrivacyController
-    @State private var isAskingForEva = false
 
     var body: some View {
         ComposerSection(
             String(localized: "Sharing"),
-            footer: controller.policy.requiresAuthentication
-                ? String(localized: "Eva can’t read a locked journal. Excluded entries stay private.")
-                : String(localized: "Eva is off by default. Excluded entries stay private.")
+            footer: String(localized: "Journal entries stay out of assistant requests.")
         ) {
             Toggle("Redact sensitive entries", isOn: Binding(
                 get: { controller.policy.excludesSensitiveEntriesFromExport },
                 set: { isOn in controller.change { $0.excludesSensitiveEntriesFromExport = isOn } }
             ))
                 .toggleStyle(.lifeBoardClay)
-            Toggle("Let Eva read your journal", isOn: Binding(
-                get: { controller.letsEvaRead && controller.policy.requiresAuthentication == false },
-                set: { isOn in
-                    if isOn == false { controller.stopEva() }
-                    else if controller.policy.confirmedCloudForEva == true { controller.allowEva() }
-                    else { isAskingForEva = true }
-                }
-            ))
-            .toggleStyle(.lifeBoardClay)
-            .disabled(controller.policy.requiresAuthentication)
-            .accessibilityIdentifier("journal.privacy.eva")
-            // An alert, not a dialog: the dialog hides its cancel button here,
-            // and a question about consent has to show both answers.
-            .alert("Let Eva read your journal?", isPresented: $isAskingForEva) {
-                Button("Allow") {
-                    controller.allowEva()
-                    Task { await Self.shareJournalWithCloud() }
-                }
-                Button("Not now", role: .cancel) {}
-            } message: {
-                Text("When you ask about your days, matching entries go through LifeBoard’s server to OpenAI. Excluded entries never do.")
-            }
-            // The Home journal card was hard-coded to a degraded state with no
-            // way to grant consent anywhere in the app. This is that switch.
             Toggle("Show Journal on Home", isOn: Binding(
                 get: { JournalHomeConsentStore.isGranted },
                 set: { JournalHomeConsentStore.isGranted = $0 }
@@ -262,15 +235,7 @@ private struct JournalSharingSection: View {
     }
 }
 
-private extension JournalSharingSection {
-    /// "Allow" here also turns on Journal in Eva’s own sharing choices, so one
-    /// yes is enough. If Eva is not connected yet, its first sheet asks.
-    static func shareJournalWithCloud() async {
-        let access = EvaCloudAccessCoordinator.shared
-        guard access.hasConfirmedCloudConsent, access.selectedGrants.contains(.journal) == false else { return }
-        _ = await access.confirmCloudConsent(grants: access.selectedGrants.union([.journal]), source: .setupCenter)
-    }
-}
+
 
 private struct JournalRecoverySection: View {
     let onCreateBackup: () -> Void

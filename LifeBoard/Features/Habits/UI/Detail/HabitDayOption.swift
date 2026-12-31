@@ -82,6 +82,9 @@ extension HabitTodayLogger {
         _ option: HabitDayOption, of row: HabitLibraryRow, on day: Date,
         now: Date = Date(), calendar: Calendar = .current
     ) async throws -> HabitLogReceipt? {
+        let requested = calendar.startOfDay(for: day)
+        guard requested <= calendar.startOfDay(for: now) else { return nil }
+        if let created = row.createdAt, requested < calendar.startOfDay(for: created) { return nil }
         let isToday = calendar.isDate(day, inSameDayAs: now)
         let moment = isToday ? now : day
         guard let receipt = try await write(option, of: row, on: moment, isToday: isToday) else { return nil }
@@ -130,6 +133,7 @@ extension HabitTodayLogger {
     private func logHalf(_ amount: Double, of row: HabitLibraryRow, on day: Date) async throws -> HabitLogReceipt? {
         guard let amounts else { return nil }
         let before = try await snapshot(of: row.habitID, on: day)
+        guard before.amount != amount || before.state != .success else { return nil }
         do {
             _ = try await amounts.execute(habitID: row.habitID, change: .set(amount), on: day)
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

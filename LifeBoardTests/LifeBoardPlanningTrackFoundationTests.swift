@@ -1153,6 +1153,32 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         XCTAssertGreaterThan(expected, observed)
     }
 
+    func testGoalRepairRejectsDuplicateAndStaleLinks() async throws {
+        let container = try await makeTrackFoundationContainer()
+        let repository = CoreDataTrackFoundationRepository(container: container)
+        let goal = GoalDefinition(title: "Move", type: .completion)
+        try await repository.saveGoal(goal)
+        let first = GoalLink(goalID: goal.id, source: .task, sourceID: UUID())
+        let second = GoalLink(goalID: goal.id, source: .task, sourceID: UUID())
+        try await repository.saveGoalLink(first)
+        try await repository.saveGoalLink(second)
+        let original = try await repository.fetchGoalLinks(goalID: goal.id)
+        let stored = try XCTUnwrap(original.first { $0.id == first.id })
+        do {
+            try await repository.replaceGoalSource(stored, with: second.sourceID)
+            XCTFail("A duplicate link was accepted")
+        } catch CoreDataTrackFoundationRepository.RepairError.duplicate {}
+        let replacement = UUID()
+        try await repository.replaceGoalSource(stored, with: replacement)
+        do {
+            try await repository.replaceGoalSource(stored, with: UUID())
+            XCTFail("A stale link was accepted")
+        } catch CoreDataTrackFoundationRepository.RepairError.changed {}
+        let links = try await repository.fetchGoalLinks(goalID: goal.id)
+        XCTAssertEqual(links.count, 2)
+        XCTAssertEqual(links.first { $0.id == first.id }?.sourceID, replacement)
+    }
+
     func testGoalLifecyclePersistsImmutableStatusHistoryAndUndoAppendsCompensation() async throws {
         let container = try await makeTrackFoundationContainer()
         let repository = CoreDataTrackFoundationRepository(container: container)

@@ -3,14 +3,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// "Save to LifeBoard" from the share sheet.
-///
-/// It used to save silently and dismiss the moment it appeared: the sheet just
-/// vanished, nobody knew whether anything was kept, and an image or file shared
-/// alongside text was dropped without a word. Now it shows what will be saved,
-/// lets the person fix the title, and says plainly what it can't keep yet.
-/// It goes into the App Group `PendingCapture` queue, which the Inbox reads; a
-/// link goes into the new task's notes.
+/// Review text and links locally. The Inbox receives one atomic batch, only
+/// after Save. No attachment data or file-system paths leave this extension.
 @MainActor
 final class ShareViewController: UIViewController {
     private let model = ShareCaptureModel()
@@ -50,34 +44,38 @@ final class ShareViewController: UIViewController {
 
     private func loadSharedItems() async {
         let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-        let sourceTitle = items.compactMap { $0.attributedTitle?.string }.first
-        let providers = items.flatMap { $0.attachments ?? [] }
-
-        var sharedURL: URL?
-        var text: String?
+        var rows: [SharedCaptureDraft] = []
         var unsupported: Set<ShareUnsupportedKind> = []
-        for provider in providers {
-            if sharedURL == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-               let item = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
-               let url = Self.url(from: item) {
-                // A file shared from Files arrives as a file URL. Its path means
-                // nothing once the share sheet closes, so it isn't saved.
-                if url.isFileURL {
-                    unsupported.insert(.file)
-                } else {
-                    sharedURL = url
+        for item in items {
+            let source = item.attributedTitle?.string
+            let start = rows.count
+            for provider in item.attachments ?? [] {
+                guard model.phase == .loading else { return }
+                if let kind = ShareUnsupportedKind(provider: provider) { unsupported.insert(kind) }
+                var url: URL?
+                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
+                   let value = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
+                   let loaded = Self.url(from: value) {
+                    if loaded.isFileURL { unsupported.insert(.file); continue }
+                    url = loaded
                 }
+                var text = ""
+                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                   let value = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) {
+                    text = Self.text(from: value)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                }
+                guard !text.isEmpty || url != nil else {
+                    if ShareUnsupportedKind(provider: provider) == nil { unsupported.insert(.file) }
+                    continue
+                }
+                rows.append(SharedCaptureDraft(text: text, url: url, sourceTitle: source))
             }
-            if text == nil, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-               let item = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) {
-                text = Self.text(from: item)
-            }
-            if let kind = ShareUnsupportedKind(provider: provider) {
-                unsupported.insert(kind)
+            if rows.count == start, let text = item.attributedContentText?.string,
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                rows.append(SharedCaptureDraft(text: text, url: nil, sourceTitle: source))
             }
         }
-
-        model.prepare(text: text, sharedURL: sharedURL, sourceTitle: sourceTitle, unsupported: unsupported)
+        model.prepare(rows: rows, unsupported: unsupported)
     }
 
     nonisolated private static func url(from item: NSSecureCoding?) -> URL? {
@@ -118,6 +116,33 @@ enum ShareUnsupportedKind: Hashable {
     }
 }
 
+struct SharedCaptureDraft: Identifiable {
+    let id = UUID()
+    let createdAt = Date()
+    let sourceTitle: String?
+    let url: URL?
+    var text: String
+    var note: String?
+
+    init(text: String, url: URL?, sourceTitle: String?) {
+        self.sourceTitle = sourceTitle
+        self.url = url
+        if let url {
+            let title = PendingCapture.sharedTitle(sourceTitle: sourceTitle, text: text, url: url)
+            self.text = title
+            let words = text.replacingOccurrences(of: url.absoluteString, with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            note = words.isEmpty || words == title ? nil : words
+        } else {
+            self.text = text
+        }
+    }
+
+    var capture: PendingCapture? {
+        PendingCapture.shared(title: text, text: note, url: url, sourceTitle: sourceTitle, id: id, createdAt: createdAt)
+    }
+}
+
 @MainActor
 final class ShareCaptureModel: ObservableObject {
     enum Phase: Equatable {
@@ -130,54 +155,36 @@ final class ShareCaptureModel: ObservableObject {
     }
 
     @Published var phase: Phase = .loading
-    @Published var title = ""
-    @Published private(set) var bodyText: String?
-    @Published private(set) var sharedURL: URL?
+    @Published var rows: [SharedCaptureDraft] = []
     @Published private(set) var unsupported: Set<ShareUnsupportedKind> = []
-
+    @Published var acceptsTextOnly = false
     var onFinish: ((Bool) -> Void)?
-    private var sourceTitle: String?
 
-    /// What the Inbox receives, or nil when there is nothing to save.
-    var capture: PendingCapture? {
-        PendingCapture.shared(title: title, text: bodyText, url: sharedURL, sourceTitle: sourceTitle)
+    var canSave: Bool {
+        (phase == .ready || phase == .failed) && (unsupported.isEmpty || acceptsTextOnly) &&
+            !rows.isEmpty && rows.allSatisfy { $0.capture != nil }
     }
 
-    /// One line about attachments that won't come along, or nil.
     var unsupportedNote: String? {
-        guard unsupported.isEmpty == false else { return nil }
+        guard !unsupported.isEmpty else { return nil }
         let nouns = [ShareUnsupportedKind.image, .video, .audio, .file]
             .filter(unsupported.contains)
             .map(\.pluralNoun)
-        let subject = ListFormatter.localizedString(byJoining: nouns)
-        if phase == .nothingToSave {
-            return "\(subject) can’t be saved to LifeBoard yet."
-        }
-        let kept = switch (bodyText != nil, sharedURL != nil) {
-        case (true, true): "the text and link"
-        case (false, true): "the link"
-        default: "the text"
-        }
-        return "\(subject) can’t be saved yet. Only \(kept) will be saved."
+        return ListFormatter.localizedString(byJoining: nouns) + " won’t be included."
     }
 
-    func prepare(text: String?, sharedURL: URL?, sourceTitle: String?, unsupported: Set<ShareUnsupportedKind>) {
-        let trimmedText = text?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.bodyText = trimmedText?.isEmpty == false ? trimmedText : nil
-        self.sharedURL = sharedURL
-        self.sourceTitle = sourceTitle
+    func prepare(rows: [SharedCaptureDraft], unsupported: Set<ShareUnsupportedKind>) {
+        guard phase == .loading else { return }
+        self.rows = rows
         self.unsupported = unsupported
-
-        title = PendingCapture.sharedTitle(sourceTitle: sourceTitle, text: bodyText, url: sharedURL)
-        phase = (bodyText == nil && sharedURL == nil) ? .nothingToSave : .ready
+        phase = rows.isEmpty ? .nothingToSave : .ready
     }
 
     func save() {
-        guard phase == .ready || phase == .failed else { return }
-        guard let capture else { return }
+        guard canSave else { return }
+        let captures = rows.compactMap(\.capture)
         phase = .saving
-        let saved = PendingCaptureInbox.append(capture)
-        guard saved else {
+        guard PendingCaptureInbox.upsert(captures) else {
             UINotificationFeedbackGenerator().notificationOccurred(.error)
             phase = .failed
             return
@@ -192,6 +199,9 @@ final class ShareCaptureModel: ObservableObject {
     }
 
     func cancel() {
+        guard phase != .saving, phase != .saved else { return }
+        rows.removeAll()
+        phase = .nothingToSave
         onFinish?(false)
     }
 }
@@ -200,7 +210,6 @@ struct ShareCaptureView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @ObservedObject var model: ShareCaptureModel
-    @FocusState private var titleFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -216,7 +225,7 @@ struct ShareCaptureView: View {
                             .ignoresSafeArea()
                     }
                 }
-                .navigationTitle("Save to LifeBoard")
+                .navigationTitle("Review")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if model.phase != .saved {
@@ -227,7 +236,7 @@ struct ShareCaptureView: View {
                     if model.phase == .ready || model.phase == .failed || model.phase == .saving {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Save to Inbox") { model.save() }
-                                .disabled(model.capture == nil || model.phase == .saving)
+                                .disabled(!model.canSave)
                         }
                     }
                 }
@@ -260,27 +269,24 @@ struct ShareCaptureView: View {
             }
         case .ready, .saving, .failed:
             Form {
-                Section("Title") {
-                    TextField("Title", text: $model.title, axis: .vertical)
-                        .lineLimit(1...3)
-                        .focused($titleFocused)
-                        .submitLabel(.done)
-                }
-                if model.bodyText != nil || model.sharedURL != nil {
-                    Section("Saving") {
-                        if let bodyText = model.bodyText, bodyText != model.title.trimmingCharacters(in: .whitespacesAndNewlines) {
-                            Text(bodyText)
-                                .font(.subheadline)
-                                .lineLimit(6)
-                        }
-                        if let url = model.sharedURL {
-                            Label {
-                                Text(url.absoluteString)
+                Section("Inbox") {
+                    ForEach($model.rows) { $row in
+                        VStack(alignment: .leading, spacing: 8) {
+                            TextField("Shared text", text: $row.text, axis: .vertical)
+                                .lineLimit(1...10)
+                                .privacySensitive()
+                                .accessibilityLabel("Shared text")
+                            if let url = row.url {
+                                Label(url.absoluteString, systemImage: "link")
                                     .font(.subheadline)
                                     .lineLimit(2)
                                     .truncationMode(.middle)
-                            } icon: {
-                                Image(systemName: "link")
+                                if row.note != nil {
+                                    TextField("Note", text: Binding(
+                                        get: { row.note ?? "" }, set: { row.note = $0 }
+                                    ), axis: .vertical)
+                                        .privacySensitive()
+                                }
                             }
                         }
                     }
@@ -290,6 +296,8 @@ struct ShareCaptureView: View {
                         Label(note, systemImage: "info.circle")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                        Toggle(model.rows.contains { $0.url != nil } ? "Use text and links only" : "Use text only",
+                               isOn: $model.acceptsTextOnly)
                     }
                 }
                 if model.phase == .failed {

@@ -87,7 +87,7 @@ struct RoutineStepAnswerControl: View {
             if step.choices.isEmpty {
                 ComposerField(
                     "Answer",
-                    prompt: "Optional",
+                    prompt: step.needsAnswer ? String(localized: "Answer") : String(localized: "Optional"),
                     text: text,
                     shape: .prose(lineLimit: 1...4),
                     showsLabel: false,

@@ -140,6 +140,9 @@ struct EvaTaskCardSnapshot: Codable, Equatable, Hashable {
     /// When the task was last written, on a "before" only. Every edit stamps
     /// it, a change of planning day included. `nil` on cards saved earlier.
     var updatedAt: Date?
+    /// Earlier proposals omitted child IDs. Capture them even when empty so
+    /// the first inserted step invalidates a preview with an unchanged title.
+    var stepIDs: [UUID]?
 }
 
 struct EvaProposalCard: Identifiable, Codable, Equatable, Hashable, Sendable {

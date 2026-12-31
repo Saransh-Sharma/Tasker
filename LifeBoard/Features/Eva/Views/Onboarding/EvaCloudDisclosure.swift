@@ -126,7 +126,7 @@ struct EvaCloudConsentSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                EvaCloudDisclosure(grants: EvaConsentPolicy.Grant.allCases.map { grant in
+                EvaCloudDisclosure(grants: EvaConsentPolicy.Grant.selectable.map { grant in
                     (grant, grant.onboardingTitle, binding(for: grant))
                 }, isWorking: isConfirming, identifierPrefix: identifierPrefix)
                 .padding(24)

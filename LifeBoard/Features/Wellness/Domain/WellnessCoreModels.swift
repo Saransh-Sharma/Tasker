@@ -316,6 +316,58 @@ public struct WellnessSourceConflictDetector: Sendable {
     }
 }
 
+/// A walk stays a local draft until its review is confirmed. Pauses are
+/// measured against dates so backgrounding never adds phantom timer ticks.
+struct TrackWorkoutRecording: Codable, Equatable, Identifiable, Sendable {
+    let id: UUID
+    let startedAt: Date
+    private(set) var pausedAt: Date?
+    private(set) var pausedSeconds: TimeInterval = 0
+    private(set) var endedAt: Date?
+    private var changedAt: Date
+
+    init(startedAt: Date, id: UUID = UUID()) {
+        self.id = id
+        self.startedAt = startedAt
+        changedAt = startedAt
+    }
+
+    func active(at date: Date) -> TimeInterval {
+        max(0, (endedAt ?? pausedAt ?? date).timeIntervalSince(startedAt) - pausedSeconds)
+    }
+
+    mutating func pause(at date: Date) {
+        guard endedAt == nil, pausedAt == nil, date >= changedAt else { return }
+        pausedAt = date
+        changedAt = date
+    }
+
+    mutating func resume(at date: Date) {
+        guard endedAt == nil, let start = pausedAt, date >= changedAt else { return }
+        pausedSeconds += date.timeIntervalSince(start)
+        pausedAt = nil
+        changedAt = date
+    }
+
+    mutating func end(at date: Date) {
+        guard endedAt == nil, date >= changedAt, active(at: date) > 0 else { return }
+        resume(at: date)
+        endedAt = date
+        changedAt = date
+    }
+
+    func reviewedWalk() throws -> WorkoutRecord {
+        guard let end = endedAt, end >= startedAt, active(at: end) > 0, pausedSeconds >= 0 else {
+            throw WellnessRepositoryError.invalidInterval
+        }
+        return try WorkoutRecord(
+            id: id, activityKind: "Walk", startedAt: startedAt, endedAt: end,
+            sourceIdentifier: "lifeboard.walk.v1/\(id.uuidString)/\(pausedSeconds)",
+            createdAt: startedAt, updatedAt: end
+        )
+    }
+}
+
 public struct WorkoutRecord: Codable, Hashable, Identifiable, Sendable {
     public let id: UUID
     public var activityKind: String
@@ -361,7 +413,18 @@ public struct WorkoutRecord: Codable, Hashable, Identifiable, Sendable {
         self.updatedAt = max(updatedAt, createdAt)
     }
 
-    public var duration: TimeInterval { endedAt.timeIntervalSince(startedAt) }
+    /// Only the recorder owns this immutable manual source. Legacy entries and
+    /// external identifiers are never reinterpreted or rewritten.
+    var recordedPause: TimeInterval? {
+        let prefix = "lifeboard.walk.v1/\(id.uuidString)/"
+        guard source == .manual, let sourceIdentifier, sourceIdentifier.hasPrefix(prefix),
+              let seconds = TimeInterval(sourceIdentifier.dropFirst(prefix.count)),
+              seconds.isFinite, seconds >= 0, seconds < endedAt.timeIntervalSince(startedAt)
+        else { return nil }
+        return seconds
+    }
+
+    public var duration: TimeInterval { endedAt.timeIntervalSince(startedAt) - (recordedPause ?? 0) }
 
     private static func isValidOptionalMeasure(_ value: Double?) -> Bool {
         value.map { $0.isFinite && $0 >= 0 } ?? true
@@ -737,19 +800,30 @@ public enum HealthFirstMovementSummaryResolver {
         now: Date = Date(),
         calendar: Calendar = .autoupdatingCurrent
     ) -> MovementSummaryProjection {
-        if let snapshot,
-           healthCanLead(snapshot.statuses[.activity]) || healthCanLead(snapshot.statuses[.energy]),
-           [.steps, .walkingRunningDistance, .activeEnergy].contains(where: { snapshot.aggregates[$0] != nil }) {
-            let aggregates = snapshot.aggregates
-            return MovementSummaryProjection(
-                steps: aggregates[.steps].map { Int($0.value.rounded()) },
-                distanceMeters: aggregates[.walkingRunningDistance]?.value,
-                activeEnergyKilocalories: aggregates[.activeEnergy]?.value,
-                source: .appleHealth,
-                updatedAt: [.steps, .walkingRunningDistance, .activeEnergy]
-                    .compactMap { aggregates[$0]?.end }
-                    .max()
-            )
+        if let snapshot {
+            if snapshot.statuses.values.contains(where: { $0.signal == .protectedDataLocked }) {
+                return MovementSummaryProjection(
+                    steps: nil, distanceMeters: nil, activeEnergyKilocalories: nil,
+                    source: .lifeBoard, updatedAt: nil
+                )
+            }
+            func reading(_ metric: HealthMetric) -> HealthAggregateValue? {
+                guard healthCanLead(snapshot.statuses[metric.domain]),
+                      let value = snapshot.aggregates[metric], value.metric == metric,
+                      calendar.isDate(value.start, inSameDayAs: now), value.hasReading else { return nil }
+                return value
+            }
+            let steps = reading(.steps)
+            let distance = reading(.walkingRunningDistance)
+            let energy = reading(.activeEnergy)
+            if let latest = [steps, distance, energy].compactMap({ $0?.end }).max() {
+                return MovementSummaryProjection(
+                    steps: steps.flatMap { Int(exactly: $0.value.rounded()) },
+                    distanceMeters: distance?.value,
+                    activeEnergyKilocalories: energy?.value,
+                    source: .appleHealth, updatedAt: latest
+                )
+            }
         }
 
         let today = records.filter {
@@ -772,9 +846,9 @@ public enum HealthFirstMovementSummaryResolver {
         guard let status else { return false }
         return switch status.signal {
         case .recorded, .explicitZero, .partial, .stale, .offline,
-             .unavailable, .protectedDataLocked, .writeDenied:
+             .unavailable, .writeDenied:
             true
-        case .loading, .setupRequired, .noRecord:
+        case .loading, .setupRequired, .noRecord, .protectedDataLocked:
             false
         }
     }

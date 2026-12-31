@@ -73,19 +73,23 @@ enum FocusPomodoroNotificationPlan {
         for _ in 0..<(totalRounds * 2) {
             switch kind {
             case .focus:
-                alerts.append(.init(
-                    fireDate: endsAt,
-                    title: String(localized: "Break"),
-                    body: String(localized: "Round \(round) of \(totalRounds) done · \(LifeBoardDuration.text(minutes: Int((breakDuration / 60).rounded()))) break")
-                ))
+                // With no break the next phase already alerts at this instant.
+                if breakDuration > 0 {
+                    alerts.append(.init(
+                        fireDate: endsAt,
+                        title: String(localized: "\(LifeBoardDuration.text(seconds: breakDuration)) break"),
+                        body: String(localized: "Round \(round) of \(totalRounds) complete")
+                    ))
+                }
                 kind = .rest
                 endsAt = endsAt.addingTimeInterval(max(0, breakDuration))
             case .rest:
                 if round >= totalRounds {
                     alerts.append(.init(
                         fireDate: endsAt,
-                        title: String(localized: "Focus done"),
-                        body: String(localized: "All \(totalRounds) rounds done")
+                        title: String(localized: "Focus complete"),
+                        body: totalRounds == 1 ? String(localized: "One round")
+                            : String(localized: "\(totalRounds) rounds")
                     ))
                     return alerts.filter { $0.fireDate > now }
                 }
@@ -199,16 +203,6 @@ actor FocusNotificationFallbackCoordinator {
         case .authorized, .provisional, .ephemeral: true
         default: false
         }
-        let identifier = Self.identifier(for: session.id)
-        let phasePrefix = Self.phaseIdentifierPrefix(for: session.id)
-        let stalePhases = await center.pendingNotificationRequests()
-            .map(\.identifier)
-            .filter { $0.hasPrefix(phasePrefix) }
-        await NotificationGate.shared.remove(owner: .focus, ids: [identifier] + stalePhases)
-
-        // Pomodoro phase ends are announced whether or not a Live Activity is
-        // showing: the activity counts down, it does not alert. Paused or
-        // ended sessions get none — the removal above cancelled them.
         var phaseAlerts: [FocusPomodoroNotificationPlan.Alert] = []
         if authorized, session.state == .running {
             let companion = try? await FocusSessionCompanionStore.shared.companion(sessionID: session.id, now: now)
@@ -216,52 +210,55 @@ actor FocusNotificationFallbackCoordinator {
                 FocusPomodoroNotificationPlan.alerts(for: companion, now: now),
                 alarmIsSet: alarmIsSet
             )
-            await schedule(phaseAlerts, for: session, prefix: phasePrefix, now: now)
         }
 
-        guard case let .schedule(delay) = FocusEndAlertPolicy.decision(
-            for: session,
-            now: now,
-            notificationsAuthorized: authorized,
-            phaseAlerts: phaseAlerts,
-            alarmIsSet: alarmIsSet
-        ) else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = FocusEndFacts.title(title)
-        content.body = FocusEndFacts.body(duration: session.targetDuration)
-        content.categoryIdentifier = NotificationReplyCategory.focusEnd.identifier
-        content.sound = .default
-        content.userInfo = Self.userInfo(for: session)
-        let request = UNNotificationRequest(
-            identifier: identifier,
-            content: content,
-            trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
+        // Focus permits one active session. Replace its entire plan in one
+        // pass so a pause also removes deferred phases and an older session
+        // cannot re-add more phases while a new plan is being prepared.
+        guard latest?.session == session, latest?.title == title else { return }
+        let notifications = Self.notifications(
+            for: session, title: title, now: now, authorized: authorized,
+            phaseAlerts: phaseAlerts, alarmIsSet: alarmIsSet
         )
-        await NotificationGate.shared.replace(owner: .focus, ids: [identifier], with: [.init(request)])
+        await NotificationGate.shared.replace(owner: .focus, with: notifications)
     }
 
-    private func schedule(
-        _ alerts: [FocusPomodoroNotificationPlan.Alert],
-        for session: FocusSessionV2,
-        prefix: String,
-        now: Date
-    ) async {
-        for (index, alert) in alerts.enumerated() {
+    static func notifications(
+        for session: FocusSessionV2, title: String, now: Date, authorized: Bool,
+        phaseAlerts: [FocusPomodoroNotificationPlan.Alert], alarmIsSet: Bool
+    ) -> [GatedNotification] {
+        guard authorized, session.state == .running else { return [] }
+        func notification(
+            id: String, title: String, body: String, delay: TimeInterval, category: String = ""
+        ) -> GatedNotification {
             let content = UNMutableNotificationContent()
-            content.title = alert.title
-            content.body = alert.body
+            content.title = title
+            content.body = body
+            content.categoryIdentifier = category
+            content.threadIdentifier = "lifeboard.focus.\(session.id.uuidString)"
             content.sound = .default
             content.userInfo = Self.userInfo(for: session)
-            let request = UNNotificationRequest(
-                identifier: "\(prefix)\(index)",
-                content: content,
-                trigger: UNTimeIntervalNotificationTrigger(
-                    timeInterval: max(1, alert.fireDate.timeIntervalSince(now)),
-                    repeats: false
-                )
+            return GatedNotification(
+                identifier: id, content: content,
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
             )
-            await NotificationGate.shared.replace(owner: .focus, ids: [request.identifier], with: [.init(request)])
+        }
+        if case let .schedule(delay) = FocusEndAlertPolicy.decision(
+            for: session, now: now, notificationsAuthorized: authorized,
+            phaseAlerts: phaseAlerts, alarmIsSet: alarmIsSet
+        ) {
+            return [notification(
+                id: identifier(for: session.id), title: FocusEndFacts.title(title),
+                body: FocusEndFacts.body(duration: session.targetDuration), delay: delay,
+                category: NotificationReplyCategory.focusEnd.identifier
+            )]
+        }
+        let prefix = phaseIdentifierPrefix(for: session.id)
+        return phaseAlerts.enumerated().map { index, alert in
+            notification(
+                id: "\(prefix)\(index)", title: alert.title,
+                body: alert.body, delay: alert.fireDate.timeIntervalSince(now)
+            )
         }
     }
 

@@ -14,15 +14,17 @@ final class DayJourneyUITests: XCTestCase {
     func testE01StartTheDayAndUndo() throws {
         launch([established, "-LIFEBOARD_TEST_SEED_DAY_OPEN", "-LIFEBOARD_FORCE_DAY_OPEN"])
         defer { app.terminate() }
-        let door = button("home.dayRitual")
-        expect("Home counts today’s open tasks") {
+        // The header mounts before Home has loaded the agenda and ledger.
+        let door = require(button("home.dayRitual"), timeout: 30)
+        expect("Home counts today’s open tasks", timeout: 15) {
             door.exists && door.label.contains("Start the day") && door.label.contains("tasks")
         }
         let homeCount = try XCTUnwrap(numbers(door.label).first)
         capture("E01-01-Home-before-start")
-        door.tap()
-        let count = require(element("dayOpen.count"))
-        XCTAssertTrue(text("Must do").exists)
+        tapSettledRitual(door)
+        let count = require(element("dayOpen.count"), timeout: 15)
+        require(element("dayOpen.mustDo"))
+        require(text("What comes first?"))
         let tally = numbers(count.label)
         XCTAssertEqual(tally, [3, homeCount])
         let rows = buttons(prefix: "dayOpen.proposal.")
@@ -47,40 +49,62 @@ final class DayJourneyUITests: XCTestCase {
             count.label == "3 of \(homeCount)" && commit.label.contains("3 tasks")
         }
         commit.tap()
-        let undo = require(undoButton)
+        let undo = require(undoButton, timeout: 20)
         require(text("Day started · 3 tasks"))
-        let hero = require(nowTask)
+        let hero = require(nowTask, timeout: 15)
+        expect("Home shows the first committed priority", timeout: 15) {
+            hero.exists && hero.identifier == self.homeTaskPrefix + chosenID && hero.isHittable
+        }
         XCTAssertEqual(hero.identifier, homeTaskPrefix + chosenID)
         XCTAssertTrue(hero.isHittable, "The first confirmed task should be on Home")
         visible(require(button("Start")))
         capture("E01-03-Start-receipt-and-next-task")
-        undo.tap()
-        expect("Undo clears the receipt and the three-pick commitment") {
-            !undo.exists && door.exists && door.label.contains("\(homeCount) tasks")
+        tapSettledRitual(undo, x: 0.5)
+        // The receipt clears as soon as the write succeeds. Home publishes
+        // the updated task metadata in a separate projection refresh.
+        let restoredDoor = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "home.dayRitual", "\(homeCount) tasks")
+        ).firstMatch
+        expect("Undo clears the receipt and the three-pick commitment", timeout: 30) {
+            !self.undoButton.exists && restoredDoor.exists
         }
-        door.tap()
-        require(commit)
+        tapSettledRitual(restoredDoor)
+        require(commit, timeout: 15)
         XCTAssertFalse(element("dayOpen.started").exists)
         XCTAssertEqual(numbers(require(element("dayOpen.count")).label), [3, homeCount])
         capture("E01-04-Restored-proposal")
     }
 
     func testE02CloseTheDayRelaunchAndUndo() throws {
-        launch([established, "-LIFEBOARD_TEST_SEED_DAY_CLOSE", "-LIFEBOARD_FORCE_DAY_CLOSE"])
+        // Before 3 AM the ritual closes yesterday. The open-day seed places
+        // the same three tasks on yesterday, the close-day seed on today.
+        let now = Date()
+        let calendar = Calendar.current
+        let late = calendar.component(.hour, from: now) < 3
+        let seed = late ? "-LIFEBOARD_TEST_SEED_DAY_OPEN" : "-LIFEBOARD_TEST_SEED_DAY_CLOSE"
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: now))
+        let weekday = yesterday.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "en_US")))
+        let closeTitle = late ? "Close \(weekday)" : "Close the day"
+        let carryTitle = late ? "Today" : "Tomorrow"
+        launch([established, seed, "-LIFEBOARD_FORCE_DAY_CLOSE"])
         defer { app.terminate() }
-        let door = require(button("home.dayRitual"), timeout: 15)
-        XCTAssertTrue(door.label.contains("Close"), door.label)
+        let door = require(button("home.dayRitual"), timeout: 30)
+        expect("Home counts the tasks on the day being closed", timeout: 15) {
+            door.label.contains(closeTitle) && door.label.contains("left")
+        }
+        let homeLeft = try XCTUnwrap(numbers(door.label).first)
         tapSettledRitual(door)
-        let facts = require(element("dayClose.facts"))
+        let facts = require(element("dayClose.facts"), timeout: 15)
         let left = try XCTUnwrap(numbers(require(element("dayClose.deck.left")).label).first)
         XCTAssertGreaterThanOrEqual(left, 3)
+        XCTAssertEqual(left, homeLeft)
         XCTAssertTrue(facts.label.contains("\(left) left"), facts.label)
         XCTAssertFalse(text("Calendar not connected").exists)
-        let close = require(button("Close the day"))
+        let close = require(button(closeTitle))
         visible(close)
         let choices = buttons(prefix: "dayClose.direction.")
         XCTAssertEqual(choices.count, 4)
-        for (id, label) in [("tomorrow", "Tomorrow"), ("someday", "Someday"),
+        for (id, label) in [("tomorrow", carryTitle), ("someday", "Someday"),
                             ("doneAnyway", "Already done"), ("release", "Let it go")] {
             XCTAssertTrue(require(button("dayClose.direction." + id)).label.contains(label))
         }
@@ -102,8 +126,8 @@ final class DayJourneyUITests: XCTestCase {
         visible(require(button("dayClose.undo")))
         capture("E02-02-Closed-with-one-undo")
         let done = require(button("Done"))
-        done.tap()
-        expect("Done returns to Home before the app quits") {
+        tapSettledRitual(done, x: 0.5)
+        expect("Done returns to Home before the app quits", timeout: 30) {
             door.exists && door.isHittable && !done.exists
         }
 
@@ -111,14 +135,14 @@ final class DayJourneyUITests: XCTestCase {
         // in a new process without that override, reset, or any workspace seed.
         app.terminate()
         launch([], reset: false)
-        expect("Home restores the saved close and its time", timeout: 15) {
+        expect("Home restores the saved close and its time", timeout: 30) {
             door.exists && door.label.contains("Day closed") && door.label.contains(":")
         }
         capture("E02-03-Persisted-Home-row")
         tapSettledRitual(door)
         require(text(summary))
         require(button("dayClose.undo")).tap()
-        expect("Undo restores all the original cards") {
+        expect("Undo restores all the original cards", timeout: 30) {
             let line = self.element("dayClose.deck.left")
             return line.exists && self.numbers(line.label).first == left && !self.button("dayClose.undo").exists
         }
@@ -128,7 +152,7 @@ final class DayJourneyUITests: XCTestCase {
     func testE03MakeTodayFitOneReceiptAndUndo() throws {
         launch([established, overload])
         defer { app.terminate() }
-        let over = require(button("home.header.daySize"))
+        let over = require(button("home.header.daySize"), timeout: 30)
         XCTAssertTrue(over.label.localizedCaseInsensitiveContains("over"), over.label)
         capture("E03-01-Day-over-capacity")
         over.tap()
@@ -154,11 +178,13 @@ final class DayJourneyUITests: XCTestCase {
         XCTAssertTrue(apply.label.contains("Move"), apply.label)
         capture("E03-03-Changed-remainder")
         tapInView(apply)
-        let undo = require(undoButton)
+        let undo = require(undoButton, timeout: 20)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Undo'")).count, 1)
         capture("E03-04-One-move-receipt")
         undo.tap()
-        expect("Undo restores the over-capacity row") { !undo.exists && over.exists && over.isHittable }
+        expect("Undo restores the over-capacity row", timeout: 30) {
+            !undo.exists && over.exists && over.isHittable && over.label.localizedCaseInsensitiveContains("over")
+        }
         over.tap()
         require(button(priceID))
         let restored = Set(rows.allElementsBoundByIndex.map(\.identifier))
@@ -167,8 +193,8 @@ final class DayJourneyUITests: XCTestCase {
         button("plan.fit.close").tap()
         app.terminate()
         launch([established, overload], plan: true)
-        require(button("plan.header.makeItFit")).tap()
-        require(text("Make today fit"))
+        tapSettledRitual(require(button("plan.header.makeItFit"), timeout: 20), x: 0.5)
+        require(text("Make today fit"), timeout: 15)
         require(button(launchID))
         require(button(priceID))
         require(element("plan.fit.remainder"))
@@ -233,10 +259,10 @@ final class DayJourneyUITests: XCTestCase {
         capture("E04-06-Review-two-rows")
         add.tap()
         let added = require(text("Added 2 tasks"))
-        let undo = require(undoButton)
+        let undo = require(undoButton, timeout: 20)
         capture("E04-07-Added-two-one-undo")
         undo.tap()
-        expect("The batch receipt goes away on Undo") { !added.exists && !undo.exists }
+        expect("The batch receipt goes away on Undo", timeout: 20) { !added.exists && !undo.exists }
 
         let composer = openComposer()
         composer.typeText(call)
@@ -270,7 +296,7 @@ final class DayJourneyUITests: XCTestCase {
     func testE05EditorStepsWrapAndNotePersistence() throws {
         launch([established])
         defer { app.terminate() }
-        let home = require(buttons(prefix: homeTaskPrefix).firstMatch)
+        let home = require(buttons(prefix: homeTaskPrefix).firstMatch, timeout: 30)
         let id = home.identifier
         XCTAssertNil(home.label.range(of: #"\b\d{1,2}:\d{2}\b"#, options: .regularExpression),
                      "Day-only work must not introduce midnight")
@@ -311,11 +337,17 @@ final class DayJourneyUITests: XCTestCase {
         let name = require(app.textFields["task.editor.subtask.name"].firstMatch)
         name.tap()
         name.typeText(step + "\n")
-        require(button(step))
+        let savedStep = require(button(step))
+        let keyboard = app.keyboards.firstMatch
+        expect("The saved step is reachable above the keyboard") {
+            savedStep.isHittable && (!keyboard.exists || savedStep.frame.maxY <= keyboard.frame.minY)
+        }
+        visible(savedStep)
         capture("E05-03-Added-step")
         backFromEditor()
         require(button(id)).tap()
         require(button(step))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", step)).count, 1)
         XCTAssertTrue(value(notes).isEmpty || value(notes) == "Notes")
         capture("E05-04-Clear-and-step-persist")
     }
@@ -365,9 +397,27 @@ final class DayJourneyUITests: XCTestCase {
             XCTAssertLessThanOrEqual(chip.frame.maxX, app.frame.maxX + 1)
         }
         if app.frame.width < 500 {
-            XCTAssertTrue(require(button("plan.day.anytime.more")).label.contains("more anytime"))
+            let more = require(button("plan.day.anytime.more"))
+            XCTAssertTrue(more.label.contains("more anytime"))
+            let hidden = try XCTUnwrap(numbers(more.label).first)
+            let expected = anytime.count - 1 + hidden
+            XCTAssertEqual(expected, 6, "The established workspace has six untimed tasks")
+            capture("E06-03-Anytime-overflow")
+            more.tap()
+            // The drawer is mounted only while the tray is open. Its
+            // heading must account for both the chips and their overflow.
+            let handle = require(app.buttons.matching(NSPredicate(
+                format: "label CONTAINS %@", "\(expected) anytime today"
+            )).firstMatch)
+            expect("The expanded tray replaces the shelf") { !more.exists && handle.isHittable }
+            capture("E06-03b-Anytime-tray")
+            handle.tap()
+            expect("Closing the tray restores the same overflow") {
+                !handle.exists && more.exists && more.isHittable && self.numbers(more.label).first == hidden
+            }
+        } else {
+            capture("E06-03-Anytime-overflow")
         }
-        capture("E06-03-Anytime-overflow")
         let allBlocks = app.descendants(matching: .any).matching(NSPredicate(
             format: "identifier BEGINSWITH 'plan.canvas.block.' OR (identifier == 'plan.day.canvas' AND label CONTAINS ' to ' AND NOT label BEGINSWITH 'Free time,')"
         ))
@@ -403,7 +453,7 @@ final class DayJourneyUITests: XCTestCase {
     func testE07FinishFocusKeepOpenAndReturnHome() throws {
         launch([established])
         defer { app.terminate() }
-        let row = require(nowTask)
+        let row = require(nowTask, timeout: 30)
         let id = row.identifier
         let originalLabel = row.label
         row.tap()
@@ -425,7 +475,10 @@ final class DayJourneyUITests: XCTestCase {
         try showInNow(id)
         capture("E07-00-Estimated-task-in-Now")
         require(button("Start")).tap()
-        let dial = require(element("focus.surface.dial"))
+        let dial = require(element("focus.surface.dial"), timeout: 30)
+        expect("The running session shows the original task and time remaining", timeout: 15) {
+            dial.exists && self.value(dial).contains("left") && self.app.staticTexts[name].firstMatch.exists
+        }
         require(app.staticTexts[name].firstMatch)
         let ends = require(text("ends "))
         XCTAssertTrue(ends.label.contains(":"), ends.label)
@@ -442,14 +495,16 @@ final class DayJourneyUITests: XCTestCase {
         // changes after half a minute, even though the digits tick each second.
         let initial = try XCTUnwrap(numbers(value(dial)).first)
         XCTAssertTrue(value(dial).contains("left"))
-        RunLoop.current.run(until: Date().addingTimeInterval(31))
-        expect("The timer is advancing") {
-            guard let current = self.numbers(self.value(dial)).first else { return false }
+        let startedObserving = Date()
+        expect("The countdown advances during a recordable session", timeout: 66) {
+            guard Date().timeIntervalSince(startedObserving) >= 31, dial.exists,
+                  let current = self.numbers(self.value(dial)).first else { return false }
             return current < initial
         }
         require(button("focus.surface.finish")).tap()
-        let question = require(element("focus.finish.title"), timeout: 8)
+        let question = require(element("focus.finish.title"), timeout: 20)
         XCTAssertTrue(question.label.contains("?"), question.label)
+        XCTAssertTrue(value(question).contains(name), value(question))
         let done = require(button("focus.finish.markDone"))
         let keep = require(button("focus.finish.keepOpen"))
         visible(question)
@@ -460,8 +515,12 @@ final class DayJourneyUITests: XCTestCase {
         capture("E07-02-Visible-finish-question")
         keep.tap()
         expect("Keep it open resolves the question") { !keep.exists }
-        let close = button("focus.surface.close")
-        if close.exists { close.tap() } else { require(button("focus.surface.done")).tap() }
+        let back = require(button("focus.surface.done"), timeout: 15)
+        XCTAssertTrue(back.label.contains("Home"), back.label)
+        back.tap()
+        expect("Focus returns to Home after the transition", timeout: 20) {
+            self.button("foundation.more.home").exists && !self.element("plan.header").exists
+        }
         require(button("foundation.more.home"))
         XCTAssertFalse(element("plan.header").exists)
         if !button(id).exists { try showInNow(id) }
@@ -469,7 +528,10 @@ final class DayJourneyUITests: XCTestCase {
         XCTAssertTrue(sameTask.label.contains(name))
         capture("E07-03-Return-to-the-same-Home-task")
         sameTask.tap()
-        let time = require(element("task.editor.focus-time"))
+        let time = require(element("task.editor.focus-time"), timeout: 15)
+        expect("The editor has loaded both the estimate and the saved session", timeout: 15) {
+            time.label.contains("30 min planned") && time.label.contains("focused")
+        }
         XCTAssertTrue(time.label.contains("30 min planned") && time.label.contains("focused"), time.label)
         capture("E07-04-Planned-and-recorded-focus")
     }
@@ -478,10 +540,10 @@ final class DayJourneyUITests: XCTestCase {
 
     /// During launch, accessibility can expose a row before its final layout.
     /// Confirm the target is stable and reachable, then send exactly one tap.
-    private func tapSettledRitual(_ row: XCUIElement) {
+    private func tapSettledRitual(_ row: XCUIElement, x: CGFloat = 0.28) {
         var previous: CGRect?
-        expect("Ritual row stays in place and accepts a tap") {
-            guard row.exists, row.isHittable else {
+        expect("Ritual control stays in place and accepts a tap", timeout: 15) {
+            guard row.exists, row.isEnabled, row.isHittable else {
                 previous = nil
                 return false
             }
@@ -490,7 +552,8 @@ final class DayJourneyUITests: XCTestCase {
             return frame == previous && self.app.frame.contains(frame)
         }
         visible(row)
-        row.tap()
+        // Use the row title away from the changing count, or the center of the pinned action.
+        row.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
     }
 
     private func launch(_ arguments: [String], reset: Bool = true, plan: Bool = false) {
@@ -525,8 +588,12 @@ final class DayJourneyUITests: XCTestCase {
     private func setDestination(_ id: String, to destination: String) {
         let row = require(button(id))
         guard value(row) != destination else { return }
-        tapInView(row)
-        require(button(destination)).tap()
+        if row.isHittable, app.frame.contains(row.frame) {
+            tapSettledRitual(row, x: 0.5)
+        } else {
+            tapInView(row)
+        }
+        require(button(destination), timeout: 15).tap()
         expect("The destination changes to \(destination)") { self.value(row) == destination }
     }
 
@@ -534,13 +601,14 @@ final class DayJourneyUITests: XCTestCase {
     /// under the drawer before breakfast or above the viewport at night.
     /// Hit the exposed part of the interval, never the overlaid drawer.
     private func tapVisibleTime(_ window: XCUIElement, below chips: XCUIElement) {
-        let drawer = require(element("plan.day.unscheduled.drawer"))
+        let canvas = require(app.scrollViews.containing(.any, identifier: "plan.day.canvas").firstMatch)
         let origin = app.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<12 {
-            let top = chips.frame.maxY + 22
-            let bottom = drawer.frame.minY - 12
-            guard bottom - top > 44 else { return XCTFail("No visible timeline between the chips and drawer") }
-            let viewport = CGRect(x: 0, y: top, width: app.frame.width, height: bottom - top)
+            let frame = canvas.frame.intersection(app.frame)
+            let top = max(chips.frame.maxY + 22, frame.minY + 12)
+            let bottom = frame.maxY - 12
+            guard bottom - top > 44 else { return XCTFail("No visible timeline below the chips") }
+            let viewport = CGRect(x: frame.minX, y: top, width: frame.width, height: bottom - top)
             let interval = window.frame
             let visible = viewport.intersection(interval)
             if visible.height > 28, visible.width > 44 {
@@ -549,18 +617,18 @@ final class DayJourneyUITests: XCTestCase {
             }
 
             let later = interval.midY > viewport.midY
-            let x = app.frame.midX
+            let x = viewport.midX
             let start = origin.withOffset(CGVector(dx: x, dy: later ? bottom : top))
             let end = origin.withOffset(CGVector(dx: x, dy: later ? top : bottom))
             start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
         }
-        XCTFail("The free interval never became reachable above the drawer")
+        XCTFail("The free interval never became reachable in the canvas")
     }
 
     private func showCanvas() {
         let toggle = button("plan.day.presentation.toggle")
         if !element("plan.day.canvas").exists, toggle.exists && toggle.label.contains("timeline") { toggle.tap() }
-        require(element("plan.day.canvas"))
+        require(element("plan.day.canvas"), timeout: 20)
     }
 
     private func openBacklog() {
@@ -577,8 +645,13 @@ final class DayJourneyUITests: XCTestCase {
 
     private func openComposer() -> XCUIElement {
         let field = app.textFields["home.lifeThread.composer"].firstMatch
-        if !field.exists && element("lifeThread.composer.orb").exists { element("lifeThread.composer.orb").tap() }
-        require(field).tap()
+        if !field.exists {
+            let capture = app.buttons.matching(NSPredicate(
+                format: "identifier IN %@", ["folio.dock.capture", "lifeThread.composer.orb"]
+            )).firstMatch
+            require(capture, timeout: 15).tap()
+        }
+        require(field, timeout: 15).tap()
         return field
     }
 

@@ -43,6 +43,9 @@ struct PlanRootView: View {
     @State private var inboxStore: InboxStore
     @State private var taskExecutionStore: TaskExecutionStore
     @State private var lens: PlanLens = .day
+    #if DEBUG && targetEnvironment(simulator)
+    @State private var reviewRestore: (PlanLens, PlanDayPresentation, BacklogDurationFilter, BacklogReadinessFilter)?
+    #endif
     @State private var dayPresentation: PlanDayPresentation = .canvas
     @State private var scheduleGrouping: PlanScheduleGrouping = .timeOfDay
     @State private var showsBlockComposer = false
@@ -455,10 +458,62 @@ extension PlanRootView {
                 guard rootActivity.performsContinuousWork else { return }
                 Task { await store.load() }
             }
+            #if DEBUG && targetEnvironment(simulator)
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("FolioReviewPlan"))) { notification in
+                guard let route = notification.object as? String,
+                      ProcessInfo.processInfo.arguments.contains("-UI_TESTING"),
+                      ProcessInfo.processInfo.arguments.contains("-DISABLE_CLOUD_SYNC"),
+                      ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-LIFEBOARD_REVIEW=") }) else { return }
+                reviewPresentation(route)
+            }
+            #endif
             .onChange(of: lens) { _, selectedLens in
+                #if DEBUG && targetEnvironment(simulator)
+                if reviewRestore != nil { return }
+                #endif
                 PlanLensRestoration.save(selectedLens)
             }
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    /// Exercise the real root's controls without persisting a lens change.
+    private func reviewPresentation(_ route: String) {
+        if route == "dismiss" {
+            guard let previous = reviewRestore else { return }
+            showsBlockComposer = false
+            showsWorkingHours = false
+            showsTaskLibrary = false
+            showsProjectTemplates = false
+            showsProjects = false
+            showsMakeItFitToday = false
+            pendingFocusSetup = nil
+            (lens, dayPresentation, backlogDurationFilter, backlogReadinessFilter) = previous
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                reviewRestore = nil
+            }
+            return
+        }
+        guard rootActivity.performsContinuousWork, reviewRestore == nil else { return }
+        reviewRestore = (lens, dayPresentation, backlogDurationFilter, backlogReadinessFilter)
+        switch route {
+        case "inbox": lens = .inbox
+        case "agenda": lens = .day; dayPresentation = .agenda
+        case "workingHours": showsWorkingHours = true
+        case "makeItFit": showsMakeItFitToday = true
+        case "projects": showsProjects = true
+        case "projectTemplates": showsProjectTemplates = true
+        case "taskLibrary": showsTaskLibrary = true
+        case "planBlock": showsBlockComposer = true
+        case "focusSetup":
+            guard let task = store.tasks.first(where: { $0.id == HomeProductionEvidenceProfile.reviewTask }) else { return }
+            pendingFocusSetup = FocusSetupContext(taskID: task.id, title: task.title, suggestedDuration: task.estimatedDuration ?? 1500)
+        case "backlogQuick": lens = .backlog; backlogDurationFilter = .quick
+        case "backlogBlocked": lens = .backlog; backlogReadinessFilter = .blocked
+        default: break
+        }
+    }
+    #endif
 
     /// "Show in Plan" from a task: lands on the task's day, in the Day lens.
     private func consumeDayHandoff() async {
@@ -477,9 +532,7 @@ extension PlanRootView {
                 .presentationDetents([.medium])
             }
             .sheet(isPresented: $showsWorkingHours) {
-                PlanWorkingHoursComposer(profile: store.workingProfile) { weekdays, start, end, buffer in
-                    Task { await store.saveWorkingHours(activeWeekdays: weekdays, startMinute: start, endMinute: end, bufferDuration: buffer) }
-                }
+                PlanWorkingHoursComposer(store: store)
             }
             .sheet(isPresented: $showsTaskLibrary) {
                 NavigationStack {
@@ -542,6 +595,8 @@ extension PlanRootView {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let receipt = projectTemplateReceipt {
                     projectTemplateReceiptBar(receipt)
+                } else if let restored = CaptureBatchUndo.restored {
+                    RestoredCaptureBar(receipt: restored).id(restored.id)
                 }
             }
     }
@@ -642,3 +697,39 @@ private struct PlanRootScrollContainer<Content: View>: View {
     }
 }
 
+
+
+private struct RestoredCaptureBar: View {
+    let receipt: DurableReceipt
+    @State private var pending = false
+    @State private var failed = false
+
+    var body: some View {
+        ReceiptBar(
+            ActionReceiptPresentation(
+                id: receipt.id,
+                message: receipt.message,
+                detail: failed ? String(localized: "Couldn’t undo. Check for changed tasks.") : nil
+            ),
+            undo: {
+                guard !pending else { return }
+                pending = true
+                Task {
+                    defer { pending = false }
+                    do { try await CaptureBatchUndo.undo(receipt.id) }
+                    catch { failed = true }
+                }
+            },
+            onDismiss: { DurableReceiptStore.shared.remove(receipt.id) }
+        )
+        .disabled(pending)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .task(id: receipt.id) {
+            do {
+                try await Task.sleep(for: .seconds(max(0, receipt.expiresAt.timeIntervalSinceNow)))
+                if !Task.isCancelled { DurableReceiptStore.shared.remove(receipt.id) }
+            } catch {}
+        }
+    }
+}

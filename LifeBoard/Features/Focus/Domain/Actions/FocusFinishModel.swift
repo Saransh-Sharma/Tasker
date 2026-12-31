@@ -36,6 +36,7 @@ final class FocusFinishModel {
     let question: FocusFinishQuestion
     private(set) var phase: Phase = .asking
     private(set) var errorMessage: String?
+    private(set) var noteSaved = false
     @ObservationIgnored private let tasks: FocusTaskCapability
     /// Saves the note, or closes the session's reflection when it is nil.
     @ObservationIgnored private let saveNote: @MainActor (String?) async -> Bool
@@ -77,8 +78,13 @@ final class FocusFinishModel {
         phase = .saving
         errorMessage = nil
         let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard await saveNote(note.isEmpty ? nil : note) else {
-            return fail(String(localized: "Couldn’t save note. Try again."))
+        // Task completion can fail independently after the reflection saved.
+        // Keep its answer editable only until that first successful save.
+        if !noteSaved {
+            guard await saveNote(note.isEmpty ? nil : note) else {
+                return fail(String(localized: "Couldn’t save note. Try again."))
+            }
+            noteSaved = true
         }
         if answer == .markedDone, await tasks.setCompletion(taskID: question.taskID, to: true) == false {
             return fail(String(localized: "Couldn’t complete task. Try again."))

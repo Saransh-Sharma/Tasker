@@ -121,7 +121,6 @@ extension ChatView {
         guard let thread = ensureCurrentThread() else { return }
         EvaPendingActivationDraftStore.clear(threadID: activationDraftThreadID)
         let threadID = thread.id
-        generatingThreadID = threadID
 
         activationFocusTask?.cancel()
         activationFocusTask = nil
@@ -131,6 +130,8 @@ extension ChatView {
         }
         let runID = UUID()
         generationRunID = runID
+        generatingThreadID = threadID
+        generationAuthority = .current
         llm.beginUserTurn(runID: runID)
         promptSubmitTraceInterval = PerformanceTrace.begin("ChatPromptSubmitToFirstStateChange")
         if let evaRoute, evaRoute != .chatAnswer {
@@ -238,6 +239,46 @@ extension ChatView {
     }
 }
 
+/// Bind a send to its original destination and grants. A refresh of unrelated
+/// account data such as credits must not interrupt the current answer.
+struct EvaDeliveryAuthority: Equatable, Sendable {
+    let provider: String
+    let authenticated: Bool
+    let revision: Int?
+    let grants: Set<EvaConsentPolicy.Grant>
+
+    @MainActor
+    static var current: Self {
+        let provider = EvaProviderRouter.Preference.resolvedStoredPreference()
+        let account = EvaCloudAccountState.shared
+        let consent = provider == .cloud ? account.consent : nil
+        return Self(
+            provider: provider.rawValue,
+            authenticated: provider == .cloud && account.isAuthenticated,
+            revision: consent?.revision,
+            grants: Set(consent?.grants ?? []).subtracting([.journal])
+        )
+    }
+
+    func accepts(
+        runID: UUID, threadID: UUID, activeRun: UUID?, activeThread: UUID?,
+        visibleThread: UUID?, current: Self
+    ) -> Bool {
+        self == current && runID == activeRun && threadID == activeThread && threadID == visibleThread
+    }
+}
+
+extension ChatView {
+    @MainActor
+    func acceptsDelivery(runID: UUID, threadID: UUID) -> Bool {
+        guard !Task.isCancelled, let generationAuthority else { return false }
+        return generationAuthority.accepts(
+            runID: runID, threadID: threadID, activeRun: generationRunID,
+            activeThread: generatingThreadID, visibleThread: currentThread?.id, current: .current
+        )
+    }
+}
+
 // MARK: - Transient generation failures
 
 /// A failed turn. It lives in view state only: the thread never stores it, so
@@ -267,7 +308,7 @@ extension ChatView {
         threadID: UUID,
         runID: UUID
     ) {
-        guard generationRunID == nil || generationRunID == runID else { return }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         guard llm.cancelled == false else { return }
         let userMessageID = thread(matching: threadID)?
             .sortedMessagesSnapshot()
@@ -323,5 +364,112 @@ extension ChatView {
         slashDraft = nil
         prompt = failure.prompt
         generate()
+    }
+}
+
+/// A one-use, read-only question. Keep the stored fields small enough that the
+/// preview can show the complete user message. No thread or projection enters it.
+struct EvaSingleTaskQuestion: Sendable {
+    struct Source: Identifiable, Equatable, Sendable {
+        let id: UUID
+        let title: String
+        let updatedAt: Date
+
+        @MainActor
+        static func openTasks() async throws -> [Source] {
+            guard let repository = LLMContextRepositoryFactory.taskReadModelRepository else {
+                throw EvaProviderError.unavailable(String(localized: "Couldn’t read tasks. Try again."))
+            }
+            let pageSize = 500
+            var result: [Source] = []
+            var seen = Set<UUID>()
+            var offset = 0
+            while true {
+                try Task.checkCancellation()
+                let query = TaskReadQuery(includeCompleted: false, limit: pageSize, offset: offset)
+                let page: [TaskDefinition] = try await withCheckedThrowingContinuation { continuation in
+                    repository.fetchTasks(query: query) { result in
+                        continuation.resume(with: result.map { $0.tasks })
+                    }
+                }
+                let count = seen.count
+                for task in page where !task.isComplete && seen.insert(task.id).inserted {
+                    result.append(Source(id: task.id, title: task.title, updatedAt: task.updatedAt))
+                }
+                guard page.count == pageSize, seen.count > count else { break }
+                offset += pageSize
+            }
+            return result
+        }
+    }
+
+    let source: Source
+    let question: String
+    let authority: EvaDeliveryAuthority
+
+    var reviewedText: String { source.title + "\n\n" + question }
+
+    var prompt: LLMChatPromptSnapshot {
+        LLMChatPromptSnapshot(messages: [.user(reviewedText)], systemPromptCharacterCount: 0, buildDurationMs: 0)
+    }
+
+    func permits(current: EvaDeliveryAuthority, available: [Source]) -> Bool {
+        current == authority && available.contains(source)
+    }
+
+    @MainActor
+    private func recheck() async throws {
+        let tasks = try await Source.openTasks()
+        try Task.checkCancellation()
+        guard permits(current: .current, available: tasks) else {
+            throw EvaProviderError.unavailable(String(localized: "The task or access changed. Review again."))
+        }
+    }
+
+    @MainActor
+    func ask(localModel: String?) async throws -> String {
+        guard authority == .current else { throw EvaProviderError.consentRequired }
+        let model = localModel.flatMap { MLXLMCommon.ModelConfiguration.getModelByName($0) } ?? .defaultModel
+        let runtime = try EvaTurnRuntime.resolve(localModelName: localModel, offlineModel: model)
+        let response: String
+        if runtime.usesCloud {
+            guard authority.provider == EvaProviderRouter.Preference.cloud.rawValue,
+                  let revision = authority.revision, runtime.consentRevision == revision else {
+                throw EvaProviderError.consentRequired
+            }
+            let request = try EvaInferenceRequest.make(
+                route: .chat, promptSnapshot: prompt, consentRevision: revision,
+                contractVersion: runtime.contractVersion
+            )
+            let provider = EvaCloudProvider(beforeSend: {
+                // Auth, attestation and any refresh finish before the final check.
+                try await recheck()
+                try runtime.validateCurrentAuthority()
+            })
+            try await recheck()
+            let output = try await provider.generate(request: request) { _ in }
+            response = EvaCloudOutputNormalizer.normalize(output)
+        } else {
+            guard authority.provider == EvaProviderRouter.Preference.offline.rawValue else {
+                throw EvaProviderError.consentRequired
+            }
+            let ready = await EvaRuntimePreparation.ensureReady(runtime: runtime)
+            guard ready.ready, ready.resolvedModelName == runtime.modelName else {
+                throw EvaProviderError.unavailable(String(localized: "Check the downloaded model in Settings."))
+            }
+            try await recheck()
+            let evaluator = LLMRuntimeCoordinator.shared.evaluator
+            guard !evaluator.running else {
+                throw EvaProviderError.unavailable(String(localized: "Eva is busy. Try again."))
+            }
+            response = await evaluator.generate(
+                modelName: runtime.modelName, promptSnapshot: prompt,
+                requestOptions: .interactiveChat(for: model), turnRuntime: runtime
+            )
+        }
+        try await recheck()
+        let text = response.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !text.hasPrefix("Failed:") else { throw EvaProviderError.invalidResponse }
+        return text
     }
 }

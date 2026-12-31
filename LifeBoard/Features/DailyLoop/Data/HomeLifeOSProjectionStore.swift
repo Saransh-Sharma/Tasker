@@ -124,6 +124,7 @@ final class HomeLifeOSProjectionStore {
     @ObservationIgnored var loadedRepairProposals: [PlanRepairProposal] = []
     @ObservationIgnored private var changingTaskIDs: Set<UUID> = []
     @ObservationIgnored private var reversingReceipts: Set<UUID> = []
+    var taskReview: HomeTaskReview?
     @ObservationIgnored var setAsideReceiptID: UUID?
     private let phaseIIRepository: (any PhaseIIRepository)?
     let fastingTimerStore: FastingTimerStore?

@@ -30,6 +30,20 @@ extension DayCloseStore {
         if let moveTasks { result = try await moveTasks.settling(result, now: now) }
         switch result.source {
         case .dayClose:
+            // A late close files yesterday's work on the chosen day. It must
+            // not push an explicit deadline forward just because time passed.
+            if let tomorrowStart, now >= tomorrowStart {
+                let carried = Set(result.proposedMutations.compactMap { mutation -> UUID? in
+                    guard case .saveTaskMetadata(_, let after) = mutation, after.planningDay == carryDay else { return nil }
+                    return after.taskID
+                })
+                result.proposedMutations = result.proposedMutations.map { mutation in
+                    guard case .setTaskMoveState(let id, let before, var after) = mutation,
+                          carried.contains(id) else { return mutation }
+                    after.dueDate = before.dueDate
+                    return .setTaskMoveState(taskID: id, before: before, after: after)
+                }
+            }
             if let anchorTaskID, let anchorStart, let task = unfinished.first(where: { $0.id == anchorTaskID }) {
                 result.proposedMutations = DayCloseFirstTomorrow.placing(
                     task, at: anchorStart, in: result.proposedMutations, now: now

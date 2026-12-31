@@ -9,6 +9,15 @@ final class HabitBoardCreationDateTests: XCTestCase {
         return calendar
     }()
 
+    func testFirstDayHasSixBeforeStartDatesAndOneOpenDay() {
+        let week = cells(created: day(7), marks: [])
+        let kinds = week.map { $0.markKind(now: day(7), calendar: calendar) }
+        XCTAssertEqual(kinds, [.notStarted, .notStarted, .notStarted, .notStarted, .notStarted, .notStarted, .openToday])
+        let formatter = Date.FormatStyle(date: .complete, time: .omitted, timeZone: calendar.timeZone)
+        XCTAssertEqual(Set(week.map { $0.date.formatted(formatter) }).count, 7)
+        XCTAssertEqual(score([row(week)]), HabitBoardWeekScore(done: 0, due: 1))
+    }
+
     func testDaysBeforeCreationAreNotDue() {
         let cells = cells(created: day(5, hour: 18), marks: [mark(5, .none), mark(6, .none)])
 

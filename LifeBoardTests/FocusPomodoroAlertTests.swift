@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import LifeBoard
 
 /// A Pomodoro's target is its first focus phase, so the generic end alert used
@@ -24,6 +25,27 @@ final class FocusPomodoroAlertTests: XCTestCase {
             FocusEndAlertPolicy.decision(for: session, now: now, notificationsAuthorized: true, phaseAlerts: alerts),
             .cancel
         )
+    }
+
+    func testPhaseNotificationsAreGroupedAndDoNotCollideWhenBreakIsZero() {
+        let session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        let mode = FocusMode.pomodoro(focus: 1_500, breakDuration: 0, rounds: 2)
+        let alerts = FocusPomodoroNotificationPlan.alerts(for: companion(mode, session: session), now: start)
+        XCTAssertEqual(alerts.map(\.fireDate), [start.addingTimeInterval(1_500), start.addingTimeInterval(3_000)])
+        let notifications = FocusNotificationFallbackCoordinator.notifications(
+            for: session, title: "Draft", now: start, authorized: true, phaseAlerts: alerts, alarmIsSet: false
+        )
+        XCTAssertEqual(notifications.count, 2)
+        for request in notifications.map(\.request) {
+            XCTAssertEqual(request.content.threadIdentifier, "lifeboard.focus.\(session.id.uuidString)")
+            XCTAssertEqual(NotificationSubjectLink.url(from: request.content.userInfo)?.absoluteString,
+                           "lifeboard://focus/\(session.id.uuidString)")
+            XCTAssertTrue(request.content.categoryIdentifier.isEmpty)
+        }
+        let denied = FocusNotificationFallbackCoordinator.notifications(
+            for: session, title: "Draft", now: start, authorized: false, phaseAlerts: alerts, alarmIsSet: false
+        )
+        XCTAssertTrue(denied.isEmpty)
     }
 
     func testCountdownKeepsItsEndAlert() {

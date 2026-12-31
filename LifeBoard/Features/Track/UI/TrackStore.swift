@@ -372,7 +372,20 @@ final class TrackStore {
         case .medication(let value):
             guard case .medication(let oldValue) = old else { throw TrackCorrectionReceiptFailure.mismatchedPayload }
             try await MedicationDoseLog(repository: repository).save(value, replacing: oldValue)
-        case .fasting(let value): try await repository.saveFastingSession(value)
+        case .fasting(let value):
+            guard case .fasting(let expected) = old, value.id == expected.id else {
+                throw TrackCorrectionReceiptFailure.mismatchedPayload
+            }
+            let sessions = try await repository.fetchFastingSessions(limit: 100)
+            guard let current = sessions.first(where: { $0.id == value.id }) else {
+                throw FastingTimerStoreError.sessionNotFound
+            }
+            guard current == expected else {
+                await FastingReminderScheduler.reconcileStaleEditor(expected, current: current)
+                throw FastingTimerStoreError.changedSinceEdit
+            }
+            try await repository.saveFastingSession(value, replacing: expected)
+            await FastingReminderScheduler.synchronize(value)
         case .hydration, .sleep: throw TrackCorrectionReceiptFailure.mismatchedPayload
         }
     }

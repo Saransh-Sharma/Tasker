@@ -37,7 +37,9 @@ extension HomeLifeOSProjectionStore {
     /// superseded first pass can publish tasks and Track but no plan, and the
     /// pass that follows it no longer counts as loading.
     var isAwaitingFirstPlan: Bool {
-        planningRepository != nil && planSnapshot == nil && loadFailed == false
+        guard planningRepository != nil, !loadFailed else { return false }
+        guard let planSnapshot, let day = planSnapshot.day.startDate(calendar: .current) else { return true }
+        return !Calendar.current.isDate(day, inSameDayAs: presentationDate)
     }
 
     /// Home's own load. One `load` is one read: a task saved during it rejects
@@ -54,7 +56,8 @@ extension HomeLifeOSProjectionStore {
 
     /// Nothing was planned today, as opposed to everything planned being done.
     func isNothingPlannedToday(hasFinishedTasks: Bool) -> Bool {
-        guard loadState == .loaded, let planSnapshot,
+        guard loadState == .loaded, !isAwaitingFirstPlan,
+              Calendar.current.isDate(taskAgendaDate, inSameDayAs: presentationDate), let planSnapshot,
               hasFinishedTasks == false, lastCompletedTask == nil else { return false }
         let now = presentationDate
         return planSnapshot.plannedTasks.isEmpty

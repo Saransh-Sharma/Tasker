@@ -55,7 +55,7 @@ enum EvaDisclosure {
     }
 
     static var alwaysIncluded: [Category] { categories.filter { $0.grant == nil } }
-    static var choices: [Category] { categories.filter { $0.grant != nil } }
+    static var choices: [Category] { categories.filter { $0.grant != nil && $0.grant != .journal } }
 
     static func title(for grant: EvaConsentPolicy.Grant) -> String {
         choices.first { $0.grant == grant }?.title ?? ""
@@ -112,12 +112,11 @@ enum EvaDisclosure {
         JournalEvaGate.resolve(policy: policy, hasCloudJournalGrant: true) == .locked
     }
 
-    /// A row that reads "Locked" shows no switch, so confirming the sheet is
-    /// not a yes to the journal.
+    /// The lock no longer changes eligibility. Old selections remain readable.
     static func grantsToConfirm(
         _ selected: Set<EvaConsentPolicy.Grant>,
         isJournalLocked: Bool
     ) -> Set<EvaConsentPolicy.Grant> {
-        isJournalLocked ? selected.subtracting([.journal]) : selected
+        selected.subtracting([.journal])
     }
 }

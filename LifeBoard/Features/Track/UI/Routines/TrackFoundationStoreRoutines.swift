@@ -15,6 +15,10 @@ extension TrackFoundationStore {
     }
 
     func startRoutine(_ routine: RoutineDefinition, length: RoutineLength = .full) async {
+        guard !isChangingRoutineRun else { return }
+        guard activeRoutineRun == nil else { return reopenRoutine() }
+        isChangingRoutineRun = true
+        defer { isChangingRoutineRun = false }
         let run = routineService.begin(routine.limited(to: length), at: Date())
         do {
             try await repository.saveRoutineRun(run)
@@ -70,11 +74,11 @@ extension TrackFoundationStore {
             return
         }
         do {
-            try await repository.saveRoutine(routine)
+            errorMessage = nil
             let existingSchedule = existing.flatMap { definition in
                 routineSchedules.first(where: { $0.routineID == definition.id })
             }
-            try await repository.saveRoutineSchedule(.init(
+            try await repository.saveRoutine(routine, schedule: .init(
                 id: existingSchedule?.id ?? UUID(),
                 routineID: routine.id,
                 weekdays: weekdays,
@@ -101,8 +105,11 @@ extension TrackFoundationStore {
         } catch { errorMessage = Self.readableFailure(error) }
     }
 
-    func advanceRoutine(response: String? = nil, skip: Bool = false) async {
-        guard let activeRoutineRun else { return }
+    func advanceRoutine(response: String? = nil, skip: Bool = false,
+                        expectedRunID: UUID? = nil, expectedStepID: UUID? = nil) async {
+        guard let activeRoutineRun,
+              expectedRunID == nil || activeRoutineRun.id == expectedRunID,
+              expectedStepID == nil || activeRoutineRun.currentStepID == expectedStepID else { return }
         let key = "\(activeRoutineRun.id.uuidString):\(activeRoutineRun.currentStepID?.uuidString ?? "end"):user"
         let command: RoutineRunCommand = skip
             ? .skip(reason: response ?? "Skipped by user", idempotencyKey: key)
@@ -138,6 +145,10 @@ extension TrackFoundationStore {
         guard let activeRoutineRun, isChangingRoutineRun == false else { return }
         isChangingRoutineRun = true
         let transition = routineService.apply(command: command, to: activeRoutineRun, at: Date())
+        guard transition.run != activeRoutineRun else {
+            isChangingRoutineRun = false
+            return
+        }
         let idempotencyKey: String? = switch command {
         case let .advance(_, key), let .skip(_, key): key
         case .pause, .resume, .interrupt, .stop: nil
@@ -163,13 +174,17 @@ extension TrackFoundationStore {
                         targetID: targetID,
                         idempotencyKey: idempotencyKey
                     )
+                guard receipt.runID == activeRoutineRun.id, receipt.stepID == stepID,
+                      receipt.targetID == targetID, receipt.mutation == mutation else {
+                    throw TrackCorrectionReceiptFailure.mismatchedPayload
+                }
                 if receipt.status == .prepared {
                     try await repository.saveRoutineLinkedMutationReceipt(receipt)
-                    if try await linkedMutationApplier.isApplied(mutation, targetID: targetID, at: Date()) {
+                    if try await linkedMutationApplier.isApplied(mutation, targetID: targetID, at: receipt.preparedAt) {
                         receipt.status = .reconciled
                         receipt.reconciledAt = Date()
                     } else {
-                        try await linkedMutationApplier.apply(mutation, targetID: targetID, at: Date())
+                        try await linkedMutationApplier.apply(mutation, targetID: targetID, at: receipt.preparedAt)
                         receipt.status = .applied
                         receipt.appliedAt = Date()
                     }
@@ -255,6 +270,8 @@ extension TrackFoundationStore {
             String(localized: "Add at least one step.")
         case .emptyTitle:
             String(localized: "Name every step.")
+        case .invalidDuration:
+            String(localized: "Set a duration for each timer.")
         case .duplicateStepID:
             String(localized: "Two steps conflict. Delete one and add it again.")
         case .duplicateOrdinal:

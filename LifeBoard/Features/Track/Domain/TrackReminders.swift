@@ -9,7 +9,8 @@ enum TrackReminderContent {
         content.title = tracker.effectivePrivacyClass == .sensitive
             ? String(localized: "Tracker reminder")
             : tracker.title
-        content.body = String(localized: "Add today’s log.")
+        content.body = String(localized: "Log today’s entry.")
+        content.threadIdentifier = "lifeboard.trackers"
         content.sound = .default
         content.userInfo = ["trackerID": tracker.id.uuidString]
         return content
@@ -28,6 +29,7 @@ enum TrackReminderContent {
         content.title = String(localized: "Medication")
         content.body = String(localized: "Due \(time)")
         content.sound = .default
+        content.threadIdentifier = "lifeboard.medication"
         content.categoryIdentifier = NotificationReplyCategory.medication.identifier
         content.userInfo = ["medicationID": id.uuidString]
         return content
@@ -111,7 +113,7 @@ enum MedicationDoseReminder {
 /// can carry names, or use seven weekly triggers for a daily dose, so they are
 /// scheduled again once.
 enum TrackReminderPrivacyRefresh {
-    static let defaultsKey = "lifeboard.track.reminderPrivacy.v2"
+    static let defaultsKey = "lifeboard.track.reminderPrivacy.v3"
 
     static func runOnce(repository: any PhaseIIRepository) async throws {
         guard UserDefaults.standard.bool(forKey: defaultsKey) == false else { return }
@@ -123,7 +125,8 @@ enum TrackReminderPrivacyRefresh {
                 await MedicationReminderCoordinator.shared.synchronize(medication: medication, schedule: schedule)
             }
         }
-        for tracker in trackers where tracker.effectivePrivacyClass == .sensitive {
+        // Convert all older seven-trigger daily schedules, including standard trackers.
+        for tracker in trackers {
             await TrackerReminderCoordinator.shared.synchronize(tracker)
         }
         UserDefaults.standard.set(true, forKey: defaultsKey)

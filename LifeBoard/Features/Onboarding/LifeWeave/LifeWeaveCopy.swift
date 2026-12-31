@@ -167,8 +167,8 @@ enum LifeWeaveCopy {
         }
 
         static let reminders = String(localized: "Reminders")
-        static let remindersValue = String(localized: "When a task is due")
-        static let remindersOn = String(localized: "On")
+        static let remindersValue = String(localized: "Task alerts and daily summaries")
+        static let remindersOn = String(localized: "Notifications allowed")
         static let remindersOff = String(localized: "Off. Turn on in Settings")
 
         static let connected = String(localized: "Connected")

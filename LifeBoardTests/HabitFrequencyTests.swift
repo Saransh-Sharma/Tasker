@@ -23,6 +23,35 @@ final class HabitFrequencyTests: XCTestCase {
         XCTAssertEqual(read.reminderWindowEnd, "", "One time, no window")
     }
 
+    func testReplayOfDoneCreatesOneWeeklyHabitAndOneReminder() async throws {
+        let fixture = HabitEditorFixture()
+        let composer = fixture.composer()
+        composer.habitName = "Climb"
+        composer.draft.amountChoice = .amount
+        composer.draft.targetConfig.dayAmount = composer.draft.targetConfig.dayAmount?.resized(to: 8).renamed(unit: "flights")
+        composer.draft.frequency = .timesAWeek(3)
+        composer.draft.hasReminder = true
+        let first = try await create(composer)
+        let original = try XCTUnwrap(fixture.schedules.template(for: first.id))
+        let replay = try await create(composer)
+        XCTAssertEqual(first.id, replay.id)
+        XCTAssertEqual(fixture.habits.all.map(\.id), [first.id])
+        let templates: [ScheduleTemplateDefinition] = try await withCheckedThrowingContinuation { callback in
+            fixture.schedules.fetchTemplates { callback.resume(with: $0) }
+        }
+        XCTAssertEqual(templates.filter { $0.sourceID == first.id }.map(\.id), [original.id])
+        let read = try fixture.savedDraft(of: replay)
+        XCTAssertEqual(read.frequency, .timesAWeek(3))
+        XCTAssertEqual(read.targetConfig.dayAmount?.target, .quantitative(value: 8, unit: "flights"))
+        XCTAssertEqual(read.reminderWindowStart, "07:00")
+        XCTAssertEqual(read.reminderWindowEnd, "")
+        composer.resetForm()
+        composer.habitName = "Floss"
+        let second = try await create(composer)
+        XCTAssertNotEqual(first.id, second.id)
+        XCTAssertEqual(fixture.habits.all.count, 2)
+    }
+
     func testEveryChoiceReadsBackAsItself() {
         let choices: [HabitFrequency] = [
             .everyDay, .someDays([2, 4]), .timesAWeek(5), .timesAMonth(12), .everyFewDays(4),

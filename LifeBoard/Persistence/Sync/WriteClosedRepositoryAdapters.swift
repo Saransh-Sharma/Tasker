@@ -760,3 +760,21 @@ final class WriteClosedTombstoneRepositoryAdapter: TombstoneRepositoryProtocol {
         }
     }
 }
+
+
+extension WriteClosedTaskDefinitionRepositoryAdapter: EvaChecklistWriting {
+    func performChecklist(_ request: EvaChecklistRequest,
+                          completion: @escaping @Sendable (Result<EvaChecklistResult, Error>) -> Void) {
+        guard let writer = base as? any EvaChecklistWriting else {
+            completion(.failure(EvaChecklistFailure.unavailable))
+            return
+        }
+        if case .review = request {
+            writer.performChecklist(request, completion: completion)
+            return
+        }
+        gate.performWrite(operation: "TaskDefinitionRepository.performChecklist", completion: completion) {
+            writer.performChecklist(request, completion: completion)
+        }
+    }
+}

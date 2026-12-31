@@ -106,7 +106,7 @@ public final class CoreDataWellnessRepository: WellnessRepository, @unchecked Se
                         endDate: value.endedAt,
                         workout: .init(
                             activityName: value.activityKind,
-                            duration: value.endedAt.timeIntervalSince(value.startedAt),
+                            duration: value.duration,
                             energyKilocalories: value.energyKilocalories,
                             distanceMeters: value.distanceMeters
                         )

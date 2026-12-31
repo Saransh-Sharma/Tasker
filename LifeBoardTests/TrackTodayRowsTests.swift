@@ -5,10 +5,98 @@ import XCTest
 /// Each care module says one fact, or offers its one action.
 @MainActor
 final class TrackTodayRowsTests: XCTestCase {
+    func testTrackFitsTwoReadableLanesAndCollapsesForAssistiveReading() {
+        for width in [320, 390, 600, 704, 820, 903] {
+            XCTAssertFalse(TrackColumnPolicy.useTwo(width: CGFloat(width), type: .large, voiceOver: false))
+        }
+        for width in [904, 980, 1080, 1440] {
+            XCTAssertTrue(TrackColumnPolicy.useTwo(width: CGFloat(width), type: .xLarge, voiceOver: false))
+            XCTAssertFalse(TrackColumnPolicy.useTwo(width: CGFloat(width), type: .xxLarge, voiceOver: false))
+            XCTAssertFalse(TrackColumnPolicy.useTwo(width: CGFloat(width), type: .accessibility3, voiceOver: false))
+            XCTAssertFalse(TrackColumnPolicy.useTwo(width: CGFloat(width), type: .large, voiceOver: true))
+        }
+    }
+
     private let calendar = Calendar.current
     private lazy var now = calendar.date(bySettingHour: 14, minute: 0, second: 0, of: Date()) ?? Date()
 
     // MARK: Water
+
+    func testSignalLinkStaysLocalAndClearsWhenPermissionChanges() throws {
+        let suite = "SignalLinks.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = try XCTUnwrap(TrackSignalLinks(scope: UUID().uuidString, defaults: defaults))
+        let other = try XCTUnwrap(TrackSignalLinks(scope: UUID().uuidString, defaults: defaults))
+        let item = UUID()
+        XCTAssertNil(TrackSignalLinks(scope: "local", defaults: defaults))
+        first.set("reading", tracker: item)
+        first.set("weight", tracker: item)
+        first.validate(against: [item])
+        XCTAssertEqual(first.source("reading"), item)
+        XCTAssertNil(first.source("weight"))
+        XCTAssertNil(other.source("reading"))
+        first.validate(against: [])
+        XCTAssertNil(first.source("reading"))
+    }
+
+    func testSignalDatesIncludeTheDSTBoundaryAndDoNotFillMissingDays() throws {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let now = try XCTUnwrap(local.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12)))
+        let dates = TrackSignalSeries.dates(count: 7, now: now, calendar: local)
+        XCTAssertEqual(dates.map { local.component(.day, from: $0) }, [4, 5, 6, 7, 8, 9, 10])
+        XCTAssertEqual(dates[5].timeIntervalSince(dates[4]), 23 * 3600)
+        var series = TrackSignalSeries()
+        series.points[dates[6]] = .init(value: 0, unit: "steps", source: "Manual")
+        XCTAssertNil(series.points[dates[5]])
+        XCTAssertEqual(series.points[dates[6]]?.value, 0)
+    }
+
+    func testSignalLayoutRejectsDuplicateIDsAndUnknownSettings() throws {
+        let original = TrackSignalPlacement(.find("water"))
+        var invalid = original
+        invalid.days = -1
+        invalid.size = "huge"
+        invalid.form = "unknown"
+        let data = try JSONEncoder().encode([invalid, original])
+        XCTAssertEqual(TrackSignalPlacement.decode(data), [original])
+        XCTAssertEqual(TrackSignalPlacement.decode(try JSONEncoder().encode([TrackSignalPlacement]())), [])
+    }
+
+    func testSameReadingFeedsHomeAndTrackWithoutSharingPlacement() throws {
+        let suite = "TrackPlacement.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let placement = TrackSignalPlacement(.find("steps"))
+        let saved = try JSONEncoder().encode([placement, TrackSignalPlacement(.find("water"))])
+        let pins = FolioPins(defaults: defaults, isolated: true)
+        pins.pin("steps", size: "small", form: "bars", days: 7)
+        pins.move("steps", to: 3, in: "shared")
+        let home = FolioPins(defaults: defaults, isolated: true).visible("shared")
+        let track = TrackSignalPlacement.decode(saved)
+        XCTAssertEqual(home.firstIndex { $0.id == "steps" }, 3)
+        let homeSteps = try XCTUnwrap(home.first { $0.id == "steps" })
+        let trackSteps = try XCTUnwrap(track.first)
+        XCTAssertEqual(homeSteps.size, "small")
+        XCTAssertEqual(trackSteps, placement)
+        XCTAssertEqual(trackSteps.size, "large")
+        let today = calendar.startOfDay(for: now)
+        for count in [3_420.0, 3_510.0] {
+            let snapshot = HealthMetricsSnapshot(
+                aggregates: [.steps: .init(metric: .steps, value: count, start: today, end: now)],
+                statuses: [.activity: .init(domain: .activity, signal: .recorded)]
+            )
+            let reading = TrackSignalSources.movementSeries(
+                trackSteps.id, dates: [today], snapshot: snapshot, history: [:], records: [], calendar: calendar
+            )
+            let pinned = TrackSignalSources.movementSeries(
+                homeSteps.id, dates: [today], snapshot: snapshot, history: [:], records: [], calendar: calendar
+            )
+            XCTAssertEqual(pinned.points[today]?.value, count)
+            XCTAssertEqual(reading.points, pinned.points)
+        }
+    }
 
     func testWaterFacts() {
         XCTAssertEqual(

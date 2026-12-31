@@ -19,6 +19,7 @@ struct RecoveryCenterView: View {
     let onExportDiagnostics: () -> Void
 
     @State private var runner = RecoveryRunner(actions: .live)
+    @State private var previewDiagnostics = false
 
     private var spacing: SemanticSpacingTokens {
         tokens.spacing
@@ -28,6 +29,7 @@ struct RecoveryCenterView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing.cardStackVertical) {
                 headline
+                storageCheck
 
                 ForEach(status.areas) { area in
                     areaRow(area)
@@ -159,15 +161,42 @@ struct RecoveryCenterView: View {
         }
     }
 
+    private var storageCheck: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                Task {
+                    await runner.checkStorage()
+                    await onRebuilt()
+                }
+            } label: {
+                if runner.checkingStorage {
+                    ProgressView("Checking storage")
+                } else {
+                    Label("Check storage", systemImage: "internaldrive")
+                }
+            }
+            .buttonStyle(.lifeBoardChip)
+            .disabled(runner.isRunning)
+            .accessibilityIdentifier("settings.recoveryCenter.checkStorage")
+            if let result = runner.storageResult {
+                Text(result).font(.footnote)
+            }
+        }
+    }
+
     private var diagnosticsRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider().overlay(Color.lifeboard.strokeHairline)
-            Button("Copy diagnostics", action: onExportDiagnostics)
-                .buttonStyle(.lifeBoardChip)
-                .accessibilityIdentifier("settings.recoveryCenter.diagnostics")
-            Text("Counts and timings only. Never your content.")
-                .font(.footnote)
-                .foregroundStyle(Color.lifeboard.textTertiary)
+            DisclosureGroup("Preview diagnostics", isExpanded: $previewDiagnostics) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("App version, build, storage mode, reason and time of copy.")
+                        .font(.footnote)
+                    Button("Copy diagnostics", action: onExportDiagnostics)
+                        .buttonStyle(.lifeBoardChip)
+                        .accessibilityIdentifier("settings.recoveryCenter.diagnostics")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 8)

@@ -451,11 +451,13 @@ enum TaskDefinitionMutationApplier {
 }
 
 public final class CoreDataTaskDefinitionRepository: TaskDefinitionRepositoryProtocol, @unchecked Sendable {
+    private let checklistContext: NSManagedObjectContext
     private let viewContext: NSManagedObjectContext
     let backgroundContext: NSManagedObjectContext
 
     /// Initializes a new instance.
     public init(container: NSPersistentContainer) {
+        self.checklistContext = container.newBackgroundContext()
         self.viewContext = container.viewContext
         self.backgroundContext = container.newBackgroundContext()
         self.backgroundContext.mergePolicy = NSMergePolicy(merge: .mergeByPropertyObjectTrumpMergePolicyType)
@@ -1327,5 +1329,171 @@ public final class CoreDataTaskTagLinkRepository: TaskTagLinkRepositoryProtocol,
                 completion(.failure(error))
             }
         }
+    }
+}
+
+
+/// A local preview. The approval identifier is also the new step's identifier.
+/// Nothing is sent to a provider or committed when creating this value.
+public struct EvaChecklistReview: Identifiable, Sendable {
+    public let id: UUID
+    public let task: TaskDefinition
+    public let steps: [TaskDefinition]
+}
+
+public enum EvaChecklistRequest: Sendable {
+    case review(UUID)
+    case approve(EvaChecklistReview, title: String)
+    case undo(taskID: UUID, approvalID: UUID)
+
+    fileprivate var taskID: UUID {
+        switch self {
+        case .review(let id), .undo(let id, _): return id
+        case .approve(let review, _): return review.task.id
+        }
+    }
+}
+
+public enum EvaChecklistResult: Sendable {
+    case review(EvaChecklistReview)
+    case changed(EvaChecklistReview)
+    case added(EvaChecklistReview, approvalID: UUID)
+    case undone(EvaChecklistReview)
+}
+
+public enum EvaChecklistFailure: Error {
+    case unavailable, changed, invalidTitle
+}
+
+public protocol EvaChecklistWriting: Sendable {
+    func performChecklist(_ request: EvaChecklistRequest,
+                          completion: @escaping @Sendable (Result<EvaChecklistResult, Error>) -> Void)
+}
+
+extension CoreDataTaskDefinitionRepository: EvaChecklistWriting {
+    // Multiple scenes may have independent repositories over the same store.
+    private static let approvalLock = NSLock()
+
+    public func performChecklist(_ request: EvaChecklistRequest,
+                                 completion: @escaping @Sendable (Result<EvaChecklistResult, Error>) -> Void) {
+        checklistContext.perform { [self] in
+            let result = Result {
+                try Self.approvalLock.withLock {
+                    defer { checklistContext.reset() }
+                    return try Self.performChecklist(request, in: checklistContext)
+                }
+            }
+            completion(result)
+        }
+    }
+
+    private static func performChecklist(_ request: EvaChecklistRequest,
+                                         in context: NSManagedObjectContext) throws -> EvaChecklistResult {
+        let taskID = request.taskID
+        func rows(_ entity: String, _ predicate: NSPredicate) throws -> [NSManagedObject] {
+            let fetch = NSFetchRequest<NSManagedObject>(entityName: entity)
+            fetch.predicate = predicate
+            return try context.fetch(fetch)
+        }
+        func taskRows(_ id: UUID) throws -> [NSManagedObject] {
+            try rows("TaskDefinition", NSPredicate(format: "taskID == %@ OR id == %@", id as CVarArg, id as CVarArg))
+        }
+        func snapshot() throws -> EvaChecklistReview {
+            let parents = try taskRows(taskID)
+            guard parents.count == 1, let task = try mapTaskDefinitions(parents, context: context).first,
+                  task.id == taskID else { throw EvaChecklistFailure.unavailable }
+            let children = try rows("TaskDefinition", NSPredicate(format: "parentTaskID == %@", taskID as CVarArg))
+            let steps = try mapTaskDefinitions(children, context: context)
+                .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+            guard Set(steps.map(\.id)).count == steps.count else { throw EvaChecklistFailure.unavailable }
+            return EvaChecklistReview(id: UUID(), task: task, steps: steps)
+        }
+
+        let current = try snapshot()
+        if case .review = request { return .review(current) }
+        let approvalID: UUID
+        switch request {
+        case .approve(let review, _): approvalID = review.id
+        case .undo(_, let id): approvalID = id
+        case .review: return .review(current)
+        }
+        let runs = try rows("AssistantActionRun", NSPredicate(format: "id == %@", approvalID as CVarArg))
+        let matches = try taskRows(approvalID)
+        let source = "eva.step." + taskID.uuidString
+        if let receipt = runs.first {
+            guard runs.count == 1, receipt.value(forKey: "threadID") as? String == source else {
+                throw EvaChecklistFailure.changed
+            }
+            let status = receipt.value(forKey: "status") as? String
+            if status == AssistantActionStatus.undone.rawValue, case .undo = request, matches.isEmpty {
+                return .undone(current)
+            }
+            guard status == AssistantActionStatus.applied.rawValue, matches.count == 1,
+                  let row = matches.first, row.value(forKey: "source") as? String == "eva.step",
+                  let step = current.steps.first(where: { $0.id == approvalID }),
+                  step.parentTaskID == taskID,
+                  receipt.value(forKey: "appliedAt") as? Date == step.updatedAt,
+                  receipt.value(forKey: "createdAt") as? Date == step.createdAt else {
+                throw EvaChecklistFailure.changed
+            }
+            if case .approve(_, let title) = request {
+                guard step.title == title.trimmingCharacters(in: .whitespacesAndNewlines) else {
+                    throw EvaChecklistFailure.changed
+                }
+                return .added(current, approvalID: approvalID)
+            }
+
+            // Refuse to cascade into a nested step, tag or dependency, including
+            // links written by legacy clients that only populated foreign keys.
+            guard !step.isComplete, step.tagIDs.isEmpty, step.dependencies.isEmpty,
+                  step.actualDuration == nil, step.details == nil,
+                  (row.value(forKey: "version") as? NSNumber)?.intValue == 1 else {
+                throw EvaChecklistFailure.changed
+            }
+            for relation in row.entity.relationshipsByName.values where relation.deleteRule == .cascadeDeleteRule {
+                guard (row.value(forKey: relation.name) as? NSSet)?.count == 0 else { throw EvaChecklistFailure.changed }
+            }
+            for (entity, field) in [("TaskDefinition", "parentTaskID"), ("TaskDependency", "dependsOnTaskID"),
+                                    ("TaskDependency", "taskID"), ("TaskTagLink", "taskID")] {
+                guard try rows(entity, NSPredicate(format: "%K == %@", field, approvalID as CVarArg)).isEmpty else {
+                    throw EvaChecklistFailure.changed
+                }
+            }
+            context.delete(row)
+            receipt.setValue(AssistantActionStatus.undone.rawValue, forKey: "status")
+            receipt.setValue(AssistantRollbackStatus.verified.rawValue, forKey: "rollbackStatus")
+            receipt.setValue(Date(), forKey: "rollbackVerifiedAt")
+            try context.save()
+            return .undone(try snapshot())
+        }
+
+        guard case .approve(let reviewed, let input) = request, matches.isEmpty else {
+            throw EvaChecklistFailure.changed
+        }
+        guard !current.task.isComplete, reviewed.task == current.task, reviewed.steps == current.steps else {
+            return .changed(current)
+        }
+        let title = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw EvaChecklistFailure.invalidTitle }
+        let parent = current.task
+        let create = CreateTaskDefinitionRequest(
+            id: approvalID, title: title, projectID: parent.projectID, lifeAreaID: parent.lifeAreaID,
+            sectionID: parent.sectionID, parentTaskID: taskID, type: parent.type, energy: parent.energy,
+            category: parent.category, context: parent.context, isEveningTask: parent.type == .evening
+        )
+        let child = NSEntityDescription.insertNewObject(forEntityName: "TaskDefinition", into: context)
+        TaskDefinitionMutationApplier.applyCreateRequest(create, to: child)
+        child.setValue("eva.step", forKey: "source")
+        // Same CloudSync store and same save as the child. No task or draft text
+        // is copied into the assistant log. Undo only targets this approval ID.
+        let receipt = NSEntityDescription.insertNewObject(forEntityName: "AssistantActionRun", into: context)
+        receipt.setValue(approvalID, forKey: "id")
+        receipt.setValue(source, forKey: "threadID")
+        receipt.setValue(AssistantActionStatus.applied.rawValue, forKey: "status")
+        receipt.setValue(create.createdAt, forKey: "createdAt")
+        receipt.setValue(create.createdAt, forKey: "confirmedAt")
+        receipt.setValue(child.value(forKey: "updatedAt"), forKey: "appliedAt")
+        try context.save()
+        return .added(try snapshot(), approvalID: approvalID)
     }
 }

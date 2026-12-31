@@ -32,6 +32,8 @@ struct HabitPauseReceipt: Identifiable, Equatable, Sendable {
         /// As they were before.
         let isPaused: Bool
         let vacations: [HabitVacationRange]
+        var expectedPaused: Bool?
+        var expectedVacations: [HabitVacationRange]?
     }
 
     let id: UUID
@@ -142,13 +144,17 @@ struct HabitTimeOffStore: Sendable {
         guard length == .untilResumed || vacation != nil else { return nil }
         let active = try await load(scope, now: now, calendar: calendar).filter { $0.state == .active }
         let changes = try await apply(to: active) { habit in
-            guard let vacation else { return try await setPaused(habit.id, true) }
+            guard let vacation else {
+                try await setPaused(habit.id, true)
+                return (true, habit.policy?.vacationRanges ?? [])
+            }
             var policy = habit.policy ?? HabitResiliencePolicy(habitID: habit.id)
             // Its own identity on every habit.
             policy.vacationRanges.append(HabitVacationRange(
                 startDay: vacation.startDay, endDay: vacation.endDay, label: vacation.label
             ))
             try await save(policy)
+            return (habit.isPaused, policy.vacationRanges)
         }
         guard changes.isEmpty == false else { return nil }
         let name = Self.name(active)
@@ -165,11 +171,14 @@ struct HabitTimeOffStore: Sendable {
     ) async throws -> HabitPauseReceipt? {
         let paused = try await load(scope, now: now, calendar: calendar).filter { $0.state != .active }
         let changes = try await apply(to: paused) { habit in
+            var ranges = habit.policy?.vacationRanges ?? []
             if var policy = habit.policy, policy.resumeDate(after: now, calendar: calendar) != nil {
                 policy.endVacation(on: now, calendar: calendar)
+                ranges = policy.vacationRanges
                 try await save(policy)
             }
             if habit.isPaused { try await setPaused(habit.id, false) }
+            return (false, ranges)
         }
         guard changes.isEmpty == false else { return nil }
         return HabitPauseReceipt(message: String(localized: "\(Self.name(paused)) resumed"), changes: changes)
@@ -177,21 +186,24 @@ struct HabitTimeOffStore: Sendable {
 
     /// Puts every habit back as it was.
     func undo(_ receipt: HabitPauseReceipt) async throws {
-        try await restore(receipt.changes)
-        await finish(receipt.changes.map(\.habitID))
+        let restored = try await restore(receipt.changes, checkingReceipt: true)
+        await finish(restored)
     }
 
     // MARK: Steps
 
     /// All or nothing: when one habit does not save, the earlier ones go back.
-    private func apply(to habits: [Habit], _ change: (Habit) async throws -> Void) async throws -> [HabitPauseReceipt.Change] {
+    private func apply(to habits: [Habit], _ change: (Habit) async throws -> (Bool, [HabitVacationRange])) async throws -> [HabitPauseReceipt.Change] {
         var done: [HabitPauseReceipt.Change] = []
         for habit in habits {
             done.append(.init(habitID: habit.id, isPaused: habit.isPaused, vacations: habit.policy?.vacationRanges ?? []))
             do {
-                try await change(habit)
+                let after = try await change(habit)
+                let index = done.count - 1
+                done[index].expectedPaused = after.0
+                done[index].expectedVacations = after.1
             } catch {
-                try? await restore(done)
+                _ = try? await restore(done)
                 throw error
             }
         }
@@ -199,10 +211,20 @@ struct HabitTimeOffStore: Sendable {
         return done
     }
 
-    private func restore(_ changes: [HabitPauseReceipt.Change]) async throws {
+    private func restore(_ changes: [HabitPauseReceipt.Change], checkingReceipt: Bool = false) async throws -> [UUID] {
+        var restored: [UUID] = []
         let policies = try await daysOff.storedPolicies()
         let paused = Dictionary(try await all().map { ($0.id, $0.isPaused) }) { first, _ in first }
         for change in changes {
+            if checkingReceipt {
+                // A later pause or resume owns this habit now. Preserve that
+                // change, while still allowing independent edits to days off.
+                guard let current = paused[change.habitID],
+                      change.expectedPaused.map({ $0 == current }) ?? true,
+                      change.expectedVacations.map({ $0 == (policies[change.habitID]?.vacationRanges ?? []) }) ?? true
+                else { continue }
+            }
+            restored.append(change.habitID)
             if var policy = policies[change.habitID], policy.vacationRanges != change.vacations {
                 policy.vacationRanges = change.vacations
                 try await save(policy)
@@ -211,6 +233,7 @@ struct HabitTimeOffStore: Sendable {
                 try await setPaused(change.habitID, change.isPaused)
             }
         }
+        return restored
     }
 
     private func save(_ policy: HabitResiliencePolicy) async throws {

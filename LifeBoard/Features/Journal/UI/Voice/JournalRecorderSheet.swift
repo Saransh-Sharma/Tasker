@@ -6,6 +6,8 @@ struct JournalRecorderSheet: View {
     let store: JournalStore
     /// `nil` is today.
     let dayID: UUID?
+    var date: Date? = nil
+    @State private var openedAt = Date()
     /// For a caller outside the journal, whose store may be empty or stale.
     var loadsJournal = false
 
@@ -18,7 +20,7 @@ struct JournalRecorderSheet: View {
         JournalAudioCapture(
             onSave: { path, duration, _ in
                 guard await prepare() else { return false }
-                return await store.addRecording(relativePath: path, duration: duration, to: dayID, receipts: .shared)
+                return await store.addRecording(relativePath: path, duration: duration, to: dayID, date: date ?? openedAt, receipts: .shared)
             },
             onTranscription: { path, text in
                 await store.updateAudioTranscription(relativePath: path, text: text)
@@ -42,7 +44,7 @@ struct JournalRecorderSheet: View {
             guard store.errorMessage == nil else { return false }
         }
         if isReady == false {
-            entry = store.entryToJoin(on: dayID)
+            entry = store.entryToJoin(on: dayID, date: date ?? openedAt)
             isReady = true
         }
         return true
@@ -52,7 +54,7 @@ struct JournalRecorderSheet: View {
         guard let entry else { return nil }
         return JournalAudioCapture.JoinableEntry(startedAt: entry.startedAt) { path, duration in
             await store.addRecording(
-                relativePath: path, duration: duration, joining: entry.id, to: dayID, receipts: .shared
+                relativePath: path, duration: duration, joining: entry.id, to: dayID, date: date ?? openedAt, receipts: .shared
             )
         }
     }

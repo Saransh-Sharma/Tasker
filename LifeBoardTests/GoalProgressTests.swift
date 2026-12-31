@@ -30,6 +30,101 @@ final class GoalProgressTests: XCTestCase {
         GoalFact.line(goal, links: store.goalLinks, progress: store.goalProgress(goal))
     }
 
+    func testGoalRepairRejectsMissingSourceAndPreservesConvertedTotal() async throws {
+        let container = try await TrackTestRepository.makeContainer()
+        let goals = CoreDataTrackFoundationRepository(container: container)
+        let events = CoreDataLifeBoardPhaseIIRepository(container: container)
+        let samples = CoreDataGoalSampleRepository(container: container)
+        let cutoff = Date(timeIntervalSince1970: 1_700_000_000)
+        let old = TrackerDefinitionValue(title: "Old walks", kind: .quantity, unitLabel: "km")
+        let walking = GoalDefinition(title: "Walk farther", type: .quantity, targetValue: 10, unitLabel: "km",
+                                     createdAt: cutoff.addingTimeInterval(-86_400), baselineValue: 1)
+        let other = GoalDefinition(title: "Read", type: .count, targetValue: 12)
+        let link = GoalLink(goalID: walking.id, source: .trackerMeasure, sourceID: old.id, createdAt: walking.createdAt)
+        try await goals.saveGoal(walking)
+        try await goals.saveGoal(other)
+        try await goals.saveGoalLink(link)
+        try await events.saveTracker(old)
+        try await events.saveTrackerEntry(.init(trackerID: old.id, timestamp: cutoff.addingTimeInterval(-60), numericValue: 4))
+        let before = try await goals.fetchGoals()
+        try await events.deleteTracker(id: old.id)
+        let historical = try await samples.samples(for: [link], asOf: cutoff)
+        XCTAssertEqual(historical.first?.value, 4)
+
+        let removed = TrackerDefinitionValue(title: "Removed", kind: .quantity, unitLabel: "m")
+        try await events.saveTracker(removed)
+        let missing = TypedSourcePickerItem(id: removed.id, kind: .trackerMeasure, title: removed.title, subtitle: "m")
+        let obsolete = try await goals.previewGoalRepair(link, with: missing, effective: cutoff)
+        try await events.deleteTracker(id: removed.id)
+        do {
+            try await goals.commitGoalRepair(obsolete)
+            XCTFail("A tracker deleted after preview must not replace the source")
+        } catch CoreDataTrackFoundationRepository.RepairError.unavailable {}
+        let unchanged = try await goals.fetchGoalLinks(goalID: walking.id)
+        XCTAssertEqual(unchanged, [link])
+        let saved = try await goals.fetchGoals()
+        XCTAssertEqual(saved, before)
+
+        let next = TrackerDefinitionValue(title: "Walking", kind: .quantity, unitLabel: "m")
+        try await events.saveTracker(next)
+        try await events.saveTrackerEntry(.init(trackerID: next.id, timestamp: cutoff.addingTimeInterval(-1), numericValue: 75))
+        let candidate = TypedSourcePickerItem(id: next.id, kind: .trackerMeasure, title: next.title, subtitle: "m")
+        let review = try await goals.previewGoalRepair(link, with: candidate, effective: cutoff)
+        XCTAssertEqual(review.previous, 4)
+        XCTAssertEqual(review.projected, 4_000)
+        try await goals.commitGoalRepair(review)
+        do {
+            try await goals.commitGoalRepair(review)
+            XCTFail("An obsolete preview must not scale the same goal twice")
+        } catch CoreDataTrackFoundationRepository.RepairError.changed {}
+        let reloaded = try await goals.fetchGoals()
+        let converted = try XCTUnwrap(reloaded.first { $0.id == walking.id })
+        XCTAssertEqual(converted.targetValue, 10_000)
+        XCTAssertEqual(converted.baselineValue, 1_000)
+        XCTAssertEqual(converted.unitLabel, "m")
+        XCTAssertEqual(reloaded.first { $0.id == other.id }, before.first { $0.id == other.id })
+        let links = try await goals.fetchGoalLinks(goalID: walking.id)
+        XCTAssertEqual(links.map(\.id), [link.id])
+        XCTAssertEqual(links.map(\.sourceID), [next.id])
+        let past = try await samples.samples(for: links, asOf: cutoff.addingTimeInterval(-1))
+        XCTAssertEqual(past.first?.value, 4_000)
+        try await events.saveTrackerEntry(.init(trackerID: next.id, timestamp: cutoff, numericValue: 250))
+        let after = try await samples.samples(for: links, asOf: cutoff)
+        XCTAssertEqual(after.first?.value, 4_250)
+        let readings = try await events.fetchTrackerEntries(trackerID: nil)
+        XCTAssertEqual(readings.count, 2, "Goal history must stay out of daily tracker logs")
+    }
+
+    func testGoalRepairRejectsIncompatibleUnitsAndAnEditAfterPreview() async throws {
+        let pair = try await TrackTestRepository.makePair()
+        let goal = GoalDefinition(title: "Walk", type: .quantity, targetValue: 10, unitLabel: "km")
+        let link = GoalLink(goalID: goal.id, source: .trackerMeasure, sourceID: UUID())
+        try await pair.track.saveGoal(goal)
+        try await pair.track.saveGoalLink(link)
+        let mass = TrackerDefinitionValue(title: "Weight", kind: .quantity, unitLabel: "kg")
+        try await pair.phaseII.saveTracker(mass)
+        let wrong = TypedSourcePickerItem(id: mass.id, kind: .trackerMeasure, title: mass.title, subtitle: "kg")
+        do {
+            _ = try await pair.track.previewGoalRepair(link, with: wrong, effective: Date())
+            XCTFail("Mass cannot become a distance")
+        } catch CoreDataTrackFoundationRepository.RepairError.units {}
+        let distance = TrackerDefinitionValue(title: "Distance", kind: .quantity, unitLabel: "m")
+        try await pair.phaseII.saveTracker(distance)
+        let valid = TypedSourcePickerItem(id: distance.id, kind: .trackerMeasure, title: distance.title, subtitle: "m")
+        let review = try await pair.track.previewGoalRepair(link, with: valid, effective: Date())
+        var changed = goal
+        changed.targetValue = 15
+        try await pair.track.saveGoal(changed)
+        do {
+            try await pair.track.commitGoalRepair(review)
+            XCTFail("An edit after the preview must survive")
+        } catch CoreDataTrackFoundationRepository.RepairError.changed {}
+        let remaining = try await pair.track.fetchGoals()
+        XCTAssertEqual(remaining.first?.targetValue, 15)
+        let links = try await pair.track.fetchGoalLinks(goalID: goal.id)
+        XCTAssertEqual(links, [link])
+    }
+
     func testPlusOneAdvancesACountGoal() async throws {
         let store = try await makeStore()
         let goal = try await addGoal(form("Read", target: "12", unit: "books"), to: store)

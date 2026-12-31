@@ -30,6 +30,7 @@ struct JournalTodayLens: View {
 
     @State private var isPickingMood = false
     @State private var isSavingMood = false
+    @State private var moodSubmission = UUID()
     /// The check-in just saved, while "What’s behind it?" is on offer.
     @State private var moodEntry: JournalStore.MoodEntry?
     @State private var followUp: JournalStore.MoodEntry?
@@ -78,6 +79,14 @@ struct JournalTodayLens: View {
             usedFacts = []
             JournalUsedFacts().save([])
         }
+        .onChange(of: selection) { _, cursor in
+            guard let cursor, case .selection(let range) = cursor.indices,
+                  let index = range.lowerBound.samePosition(in: text) else { return }
+            writer.movedCursor(
+                to: text.distance(from: text.startIndex, to: index), text: text,
+                promptID: chosenPrompt?.id, store: store
+            )
+        }
         .onChange(of: store.today?.id) { isEditing = false }
         .sheet(isPresented: $showsPrompts, onDismiss: {
             guard writesAfterPrompts else { return }
@@ -103,7 +112,7 @@ struct JournalTodayLens: View {
         return VStack(alignment: .leading, spacing: typeSize.isAccessibilitySize ? 8 : 12) {
             dateLine(state)
             if isPickingMood {
-                JournalMoodFaces(isSaving: isSavingMood, onPick: saveMood)
+                JournalFeelingPicker(isSaving: isSavingMood, onPick: saveMood)
                     .transition(.opacity)
             }
             if let moodEntry, state.blocks.contains(where: { $0.id == moodEntry.blockID }) {
@@ -149,9 +158,10 @@ struct JournalTodayLens: View {
                     JournalDayStar(isStarred: store.today?.isStarred == true)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                JournalMoodButton(mood: state.latestMoodBlock?.mood, isOpen: isPickingMood) {
+                JournalMoodButton(mood: state.latestMoodBlock?.mood, word: FolioFeeling.read(state.latestMoodBlock?.promptID)?.word, isOpen: isPickingMood) {
                     Haptic.pick.play()
                     withAnimation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion)) {
+                        if !isPickingMood { moodSubmission = UUID() }
                         isPickingMood.toggle()
                     }
                 }
@@ -191,6 +201,10 @@ struct JournalTodayLens: View {
             .accessibilityLabel("Entry")
             .accessibilityIdentifier("journal.today.write")
 
+            if let day = store.draft?.day, !Calendar.current.isDateInToday(day), state.canSave {
+                Text("Writing for \(day.formatted(.dateTime.month().day()))")
+                    .font(.subheadline)
+            }
             if state.canSave {
                 Button("Save entry", action: saveEntry)
                     .buttonStyle(.lifeBoardPrimaryCompact)
@@ -200,9 +214,15 @@ struct JournalTodayLens: View {
             // On a written day, photo and recording live in the "…" menu.
             if state.hasEntry == false || isWriting || state.canSave {
                 OptionFlow(spacing: typeSize.isAccessibilitySize ? 16 : 8) {
-                    if state.hasEntry == false {
-                        chip("Voice", symbol: "waveform", action: onAddRecording)
-                        chip("Photo", symbol: "photo", action: onAddPhoto)
+                    if !isWriting {
+                        Menu {
+                            Button(action: onAddPhoto) { Label("Photo", systemImage: "photo") }
+                            Button(action: onAddRecording) { Label("Voice", systemImage: "waveform") }
+                        } label: {
+                            Label("Add", systemImage: "plus")
+                        }
+                        .buttonStyle(.lifeBoardChip)
+                        .accessibilityIdentifier("journal.today.add")
                     }
                     chip("Prompts", symbol: "text.quote") { showsPrompts = true }
                         .accessibilityIdentifier("journal.prompts.open")
@@ -282,16 +302,21 @@ struct JournalTodayLens: View {
             text = incoming + "\n\n" + text
         } else {
             text = incoming
+            if let offset = store.draft?.editPosition, offset >= 0,
+               let cursor = incoming.index(incoming.startIndex, offsetBy: offset, limitedBy: incoming.endIndex) {
+                selection = TextSelection(insertionPoint: cursor)
+            }
         }
     }
 
     // MARK: Mood
 
-    private func saveMood(_ mood: JournalMood) {
-        guard isSavingMood == false else { return }
+    private func saveMood(_ mood: JournalMood, feeling: FolioFeeling?) {
+        guard isPickingMood, !isSavingMood else { return }
         isSavingMood = true
+        let submission = moodSubmission
         Task {
-            let saved = await store.appendMood(mood, energy: nil)
+            let saved = await store.appendMood(mood, energy: nil, feeling: feeling, submissionID: submission)
             isSavingMood = false
             guard let saved else {
                 Haptic.fail.play()

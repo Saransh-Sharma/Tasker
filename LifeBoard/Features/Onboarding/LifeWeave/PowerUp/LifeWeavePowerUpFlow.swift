@@ -28,6 +28,7 @@ struct LifeMapPowerUpDependencies {
     /// Events in the coming week, used only to decide whether the opening
     /// prompt may mention the calendar at all.
     var upcomingEventCount: () async -> Int? = { nil }
+    var notificationStatus: () async -> NotificationAuthorizationStatus? = { nil }
     var requestNotificationAccess: () async -> Bool = { false }
     var connectHealth: (Set<HealthDomain>, Bool) async -> Void = { _, _ in }
     var setHealthWriteEnabled: (Bool, HealthDomain) async -> Void = { _, _ in }

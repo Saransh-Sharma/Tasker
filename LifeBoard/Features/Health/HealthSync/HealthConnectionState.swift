@@ -76,7 +76,8 @@ enum HealthMovementFacts {
             (.walkingRunningDistance, String(localized: "Distance"))
         ]
         return metrics.compactMap { metric, label in
-            aggregates[metric].map { aggregate in
+            aggregates[metric].flatMap { aggregate -> Fact? in
+                guard aggregate.hasReading else { return nil }
                 let value = metric == .walkingRunningDistance
                     ? HealthHubFormat.value(aggregate.value, metric: metric)
                     : aggregate.value.formatted(.number.precision(.fractionLength(0)))

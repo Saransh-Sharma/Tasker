@@ -1,6 +1,6 @@
 import LifeBoardContracts
 import Foundation
-import LifeBoardContracts
+import Combine
 import WidgetKit
 
 #if canImport(WatchConnectivity)
@@ -42,7 +42,9 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject {
     }
 
     func transferBehaviorOccurrence(_ command: BehaviorOccurrenceActionCommand) throws {
-        guard WCSession.isSupported() else { return }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else {
+            throw CocoaError(.fileWriteUnknown)
+        }
         WCSession.default.transferUserInfo(try command.watchUserInfoPayload())
     }
 
@@ -60,6 +62,11 @@ final class WatchSnapshotReceiver: NSObject, ObservableObject {
         guard let destinationURL = destinationURL(for: fileName) else { return }
         do {
             let data = try Data(contentsOf: sourceURL)
+            if fileName == AppGroupConstants.taskListSnapshotFileName {
+                let next = try JSONDecoder().decode(TaskListWidgetSnapshot.self, from: data)
+                if let current = try? JSONDecoder().decode(TaskListWidgetSnapshot.self, from: Data(contentsOf: destinationURL)),
+                   current.updatedAt > next.updatedAt { return }
+            }
             try data.write(to: destinationURL, options: .atomic)
             if fileName == AppGroupConstants.taskListSnapshotFileName,
                let backupURL = AppGroupConstants.taskListSnapshotBackupURL {
@@ -113,6 +120,11 @@ extension WatchSnapshotReceiver: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        if let data = userInfo[BehaviorOccurrenceAcknowledgement.key] as? Data,
+           let receipt = try? JSONDecoder().decode(BehaviorOccurrenceAcknowledgement.self, from: data) {
+            Task { @MainActor in WatchHabitTransfers.shared.receive(receipt) }
+            return
+        }
         guard let receipt = try? WatchCaptureReceipt.decoded(
             from: userInfo,
             namespace: .lifeBoard,
@@ -138,4 +150,111 @@ final class WatchSnapshotReceiver: ObservableObject {
 
 extension Notification.Name {
     static let lifeboardWatchSnapshotUpdated = Notification.Name("LifeBoardWatchSnapshotUpdated")
+}
+
+/// A separate protected outbox for habit taps. A successful WCSession enqueue
+/// says only that the tap is pending. The paired phone confirms persistence.
+@MainActor
+final class WatchHabitTransfers: ObservableObject {
+    static let shared = WatchHabitTransfers()
+    struct Item: Codable, Identifiable {
+        var id: UUID { command.commandID }
+        let command: BehaviorOccurrenceActionCommand
+        let title: String
+        let amount: String?
+        var state: BehaviorOccurrenceAcknowledgement.State?
+
+        var dateLabel: String {
+            guard let origin = command.origin else { return "" }
+            var format = Date.FormatStyle().month(.abbreviated).day()
+            format.timeZone = TimeZone(identifier: origin.timezoneID) ?? .current
+            return origin.scheduledAt.formatted(format)
+        }
+    }
+
+    @Published private(set) var items: [Item] = []
+    @Published private(set) var unavailable = false
+    private let url: URL
+
+    private init() {
+        url = URL.applicationSupportDirectory.appendingPathComponent("WatchHabitTaps-v1.json")
+        reload()
+    }
+
+    func reload() {
+        do {
+            items = try JSONDecoder().decode([Item].self, from: Data(contentsOf: url))
+            unavailable = false
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            items = []
+            unavailable = false
+        } catch {
+            items = []
+            unavailable = true
+        }
+    }
+
+    func visible(in workspace: UUID?) -> [Item] {
+        guard let workspace else { return [] }
+        return items.filter { $0.command.origin?.workspaceID == workspace }
+    }
+
+    func enqueue(_ command: BehaviorOccurrenceActionCommand, habit: TaskListWidgetHabitPrimary) throws {
+        guard let origin = command.origin, !unavailable,
+              origin.workspaceID == TaskListWidgetSnapshot.load().behaviorWorkspaceID,
+              !visible(in: origin.workspaceID).contains(where: {
+                  $0.state == nil && $0.command.occurrenceID == command.occurrenceID
+              }) else { throw CocoaError(.fileWriteUnknown) }
+        let amount: String?
+        if let before = origin.amountBefore, let after = origin.amountAfter {
+            let timed = habit.targetIsTimed == true
+            let delta = (after - before) / (timed ? 60 : 1)
+            let unit = timed ? "min" : habit.targetUnit ?? ""
+            amount = "+\(delta.formatted()) \(unit)"
+        } else { amount = nil }
+        let item = Item(command: command, title: habit.title, amount: amount)
+        let remaining = items.filter {
+            $0.command.origin?.workspaceID != origin.workspaceID || $0.state == nil
+        }
+        try store([item] + remaining)
+        // Keep the row on disk if connectivity is temporarily unavailable.
+        try? WatchSnapshotReceiver.shared.transferBehaviorOccurrence(command)
+    }
+
+    func retry(_ item: Item) throws {
+        guard item.state == nil, items.contains(where: { $0.id == item.id && $0.state == nil }),
+              item.command.origin?.workspaceID == TaskListWidgetSnapshot.load().behaviorWorkspaceID
+        else { return }
+        try WatchSnapshotReceiver.shared.transferBehaviorOccurrence(item.command)
+    }
+
+    func receive(_ receipt: BehaviorOccurrenceAcknowledgement) {
+        if unavailable { reload() }
+        var next = items
+        guard let index = next.firstIndex(where: {
+            $0.id == receipt.commandID && $0.command.origin?.workspaceID == receipt.workspaceID && $0.state == nil
+        }) else { return }
+        next[index].state = receipt.state
+        do {
+            try store(next)
+            if receipt.state == .saved, receipt.workspaceID == TaskListWidgetSnapshot.load().behaviorWorkspaceID {
+                WatchHaptics.success()
+            }
+        } catch { return }
+    }
+
+    func dismiss(_ id: UUID) {
+        try? store(items.filter { $0.id != id || $0.state == nil })
+    }
+
+    private func store(_ next: [Item]) throws {
+        guard !unavailable else { throw CocoaError(.fileWriteUnknown) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(next).write(to: url, options: [.atomic, .completeFileProtection])
+        var protectedURL = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try protectedURL.setResourceValues(values)
+        items = next
+    }
 }

@@ -69,7 +69,18 @@ final class LifeMapCommitCoordinator {
         _ draft: LifeMapDraft,
         onProgress: ((LifeMapDraft) -> Void)? = nil
     ) async throws -> LifeMapDraft {
+        guard draft.commitPhase < .captureWritten else { return draft }
         var committed = draft
+        // The process may have exited after inserting the last task but before
+        // saving the final draft phase. A stale draft must never reapply setup
+        // choices over the task, working hours or layout that now exist.
+        if let capture = draft.stagedCapture, capture.isReviewed,
+           let saved = try await dependencies.fetchTask(capture.id), saved.id == capture.id {
+            committed.stagedCapture?.kind = .task
+            committed.commitPhase = .captureWritten
+            onProgress?(committed)
+            return committed
+        }
         let templates = draft.orderedLifeAreaTemplateIDs.compactMap { id in
             StarterWorkspaceCatalog.allLifeAreas.first { $0.id == id }
         }
@@ -148,8 +159,8 @@ final class LifeMapCommitCoordinator {
     /// which is precisely what "merge mode" exists to prevent.
     private func resolvedLayout(for draft: LifeMapDraft) async throws -> DashboardLayoutValue {
         let recommended = OnboardingModuleCatalog.homePlacements(for: selectedModuleIDs(from: draft))
-        guard draft.entryContext == .establishedWorkspace,
-              let current = try await dependencies.fetchHomeLayout(),
+        // A restored first-run draft can predate a layout installed elsewhere.
+        guard let current = try await dependencies.fetchHomeLayout(),
               current.placements.isEmpty == false
         else {
             return DashboardLayoutValue(mode: .smart, isDefault: true, placements: recommended)

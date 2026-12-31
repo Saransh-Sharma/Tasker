@@ -147,6 +147,120 @@ final class JournalDeleteUndoTests: XCTestCase {
         XCTAssertTrue(store.trash.items.isEmpty, "Words back in the draft are not deleted words")
     }
 
+    func testJournalImportResumesWithStableConflictDecisions() async throws {
+        let repository = try await makeRepository()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        scratch = root
+        let recordings = root.appendingPathComponent("Recordings")
+        let backups = root.appendingPathComponent("Backups")
+        let source = try LocalJournalBackupService(rootURL: backups, audioRootURL: root, kdfIterations: 100)
+        let samples = Data("recording".utf8)
+        try samples.write(to: root.appendingPathComponent("source.m4a"))
+        let date = Date(timeIntervalSince1970: 1_798_675_200)
+        var days = (0..<16).map { JournalDayValue(day: date.addingTimeInterval(Double($0) * 86_400)) }
+        for day in days.prefix(3) { try await repository.saveJournalDay(day) }
+        var local = days[15]
+        local.summary = "On this device"
+        try await repository.saveJournalDay(local)
+        days[15].summary = "From backup"
+        let media = JournalMediaValue(dayID: local.id, kind: .audio, relativePath: "source.m4a",
+                                      syncPolicy: .protectedLocalOnly)
+        days[15].media = [media]
+        days[15].blocks = [.init(dayID: local.id, kind: .audio, mediaID: media.id)]
+        let file = try await source.createBackup(days: days, reflections: [], passphrase: "review fixture")
+        func destination() throws -> LocalJournalBackupService {
+            try LocalJournalBackupService(rootURL: backups, audioRootURL: recordings, kdfIterations: 100)
+        }
+        func open(_ service: LocalJournalBackupService) async throws -> JournalStore.ImportPreview {
+            let review = try await service.inspectForReview(from: file.fileURL, passphrase: "review fixture")
+            let existing = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+            return JournalStore.ImportPreview(archive: review.archive, existing: existing, resume: review.resume)
+        }
+        let first = try destination()
+        var preview = try await open(first)
+        XCTAssertEqual(preview.count, 12)
+        XCTAssertEqual(preview.duplicateCount, 3)
+        XCTAssertEqual(preview.conflicts.map(\.id), [local.id])
+        preview.resume.keepBoth.insert(local.id)
+        let copy = try XCTUnwrap(preview.additionalDays.first)
+        let copyMedia = try XCTUnwrap(copy.media.first)
+        // Simulate termination immediately after staging one protected clip.
+        try await first.checkpoint(preview.resume)
+        let name = try XCTUnwrap(preview.resume.audioNames[copyMedia.id]).uuidString + ".m4a"
+        try samples.write(to: recordings.appendingPathComponent(name), options: [.atomic, .completeFileProtection])
+        let restarted = try destination()
+        let resumed = try await open(restarted)
+        XCTAssertEqual(resumed.count, 13)
+        XCTAssertEqual(resumed.additionalDays, [copy])
+        let reports = try LocalWeeklyReflectionHistoryRepository(rootURL: root)
+        let receipt = try await restarted.applyInspected(resumed.accepted, duplicatePolicy: .keepExisting,
+            applyingTo: repository, reflectionRepository: reports, resume: resumed.resume)
+        XCTAssertEqual(receipt.insertedDayIDs.count, 13)
+        let replay = try await open(try destination())
+        XCTAssertEqual(replay.count, 0)
+        XCTAssertEqual(replay.duplicateCount, 16)
+        let stored = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+        XCTAssertEqual(stored.first(where: { $0.id == local.id })?.summary, "On this device")
+        XCTAssertEqual(stored.first(where: { $0.id == copy.id })?.media.first?.relativePath, name)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: recordings.path), [name])
+    }
+
+    func testJournalReviewKeepsOnlyTheChosenConflictAndClearsOnLock() async throws {
+        let days = [JournalDayValue(day: Date(timeIntervalSince1970: 0)),
+                    JournalDayValue(day: Date(timeIntervalSince1970: 86_400))]
+        var local = days
+        local[0].summary = "One"
+        local[1].summary = "Two"
+        let repository = try await makeRepository()
+        for day in local { try await repository.saveJournalDay(day) }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        scratch = root
+        let service = try LocalJournalBackupService(rootURL: root, audioRootURL: root, kdfIterations: 100)
+        let file = try await service.createBackup(days: days, reflections: [], passphrase: "review fixture")
+        let store = JournalStore(repository: repository, derivedIndex: QuietJournalIndex(),
+                                 spotlight: RecordingJournalSpotlight(),
+                                 reflectionRepository: try LocalWeeklyReflectionHistoryRepository(rootURL: root),
+                                 backupService: service)
+        await store.inspectImport(fileURL: file.fileURL, passphrase: "review fixture")
+        store.setKeepBoth(true, for: days[1].id)
+        XCTAssertEqual(store.importPreview?.accepted.days.map(\.day), [days[1].day])
+        store.setSearchAccess(false)
+        XCTAssertNil(store.importPreview)
+        await store.commitPreview()
+        let stored = try await repository.fetchJournalDays(search: nil, starredOnly: false, mood: nil)
+        XCTAssertEqual(Set(stored.map(\.id)), Set(local.map(\.id)))
+    }
+
+    func testJournalRestoreResumesAfterSaveBeforeTrashCleanup() async throws {
+        let repository = try await makeRepository()
+        let store = try makeStore(repository)
+        let audio = try makeAudioFile()
+        let original = try Data(contentsOf: audio)
+        var day = try await seedDay(audio: audio, in: repository)
+        day.blocks.append(.init(dayID: day.id, kind: .text, text: "Third", ordinal: 2))
+        try await repository.saveJournalDay(day)
+        await store.load()
+        let deleted = await store.trashEntry(dayID: day.id, blockID: day.blocks[1].id)
+        let item = try XCTUnwrap(deleted)
+        await store.appendText("Fourth")
+        let saved = try await repository.fetchJournalDay(containing: day.day)
+        let combined = try XCTUnwrap(saved).joined(with: item.day, at: item.entryIndex)
+        XCTAssertTrue(store.trash.returnRecordings(of: item))
+        try await repository.saveJournalDay(combined)
+        let reopened = try JournalTestStore.make(repository, scratch: XCTUnwrap(scratch))
+        await reopened.load()
+        let retried = await reopened.restore(item)
+        let repeated = await reopened.restore(item)
+        XCTAssertTrue(retried)
+        XCTAssertFalse(repeated)
+        XCTAssertTrue(reopened.trash.items.isEmpty)
+        let current = try await repository.fetchJournalDay(containing: day.day)
+        XCTAssertEqual(current?.blocks.map(\.text), ["Before", nil, "Third", "Fourth"])
+        XCTAssertEqual(current?.updatedAt, combined.updatedAt)
+        XCTAssertEqual(current?.media.map(\.id), day.media.map(\.id))
+        XCTAssertEqual(try Data(contentsOf: audio), original)
+    }
+
     // MARK: Fixtures
 
     private func seedDay(

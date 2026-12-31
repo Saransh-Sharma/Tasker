@@ -30,6 +30,21 @@ struct DayCloseRoute: View {
     /// rating for everyone who never touched it.
     @State var energy: Int?
     @State var note = ""
+    @State private var reflectionID = UUID()
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.briefingRouter) private var router
+    @AppStorage(JournalPrivacyPolicyPersistence.defaultsKey, store: JournalPrivacyPolicyPersistence.sharedDefaults)
+    private var journalPolicy: Data?
+
+    var canWriteReflection: Bool {
+        let policy = JournalPrivacyPolicyPersistence.load(from: JournalPrivacyPolicyPersistence.sharedDefaults)
+        return phase == .active && (!policy.requiresAuthentication || router?.isJournalAccessUnlocked == true)
+    }
+
+    var savingReflection: Bool {
+        if case .running = reflectionPhase { return true }
+        return false
+    }
     @State var showsNote = false
     @Environment(\.insideNightBriefing) private var insideNightBriefing
     @State private var briefing: BriefingKind?
@@ -74,6 +89,10 @@ struct DayCloseRoute: View {
             .accessibilityIdentifier("dayClose.root")
             .modifier(DayCloseLoading(store: store))
             .toolbar { briefingControls }
+            .onChange(of: journalPolicy) { _, _ in noteIsFocused = false }
+            .onChange(of: canWriteReflection) { _, allowed in
+                if !allowed { noteIsFocused = false }
+            }
             .sheet(item: $briefing, onDismiss: {
                 if restoreNoteFocus { noteIsFocused = true }
                 restoreNoteFocus = false
@@ -177,11 +196,11 @@ struct DayCloseRoute: View {
     }
 
     func saveReflection() async {
-        guard let reflections else { return }
+        guard let reflections, canWriteReflection, !savingReflection else { return }
         // Energy alone is a valid record. A day someone had no words for is
         // still a day worth keeping, so the text may be empty.
         let entry = ReflectionNote(
-            id: UUID(),
+            id: reflectionID,
             kind: .dayClose,
             energy: energy,
             noteText: note.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -209,11 +228,13 @@ struct DayCloseRoute: View {
     /// reading `ReflectionNote`; the journal is where the words are read back.
     private func mirrorToJournal(_ saved: ReflectionNote) async {
         guard let journal else { return }
-        let day = store.noteDate()
+        let day = saved.createdAt
+        guard canWriteReflection else { journalMirrorFailed = true; return }
         do {
             let existing = try await journal.fetchJournalDay(containing: day) ?? JournalDayValue(day: day)
+            guard canWriteReflection else { journalMirrorFailed = true; return }
             guard let merged = JournalDayCloseWriter.merged(
-                day: existing, noteID: saved.id, text: note, energy: energy, at: day
+                day: existing, noteID: saved.id, text: saved.noteText, energy: saved.energy, at: day
             ) else { return }
             try await journal.saveJournalDay(merged)
             journalMirrorFailed = false

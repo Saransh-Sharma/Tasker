@@ -18,6 +18,14 @@ struct PlanTaskCard: View {
     @Environment(\.homeStartFocus) private var startFocusNow
     @Environment(PlanCanvasDrag.self) private var canvasDrag: PlanCanvasDrag?
 
+    private var supportingFact: String? {
+        var row = task
+        // The live marker already gives the deadline. Keep the scheduled
+        // time, duration and dependency in the ordinary metadata line.
+        if FolioUrgency.timedDeadline(row.dueDate) != nil { row.dueDate = nil }
+        return PlanTaskFact.text(for: row, namesToday: lens == .backlog)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
@@ -62,7 +70,10 @@ struct PlanTaskCard: View {
                                 .background(Color(SemanticColorTokens.foundationApricotAccent).opacity(0.22), in: Capsule())
                         }
                     }
-                    if let fact = PlanTaskFact.text(for: task, namesToday: lens == .backlog) {
+                    if let due = FolioUrgency.timedDeadline(task.dueDate) {
+                        FolioUrgency(due: due)
+                    }
+                    if let fact = supportingFact {
                         Text(fact)
                             .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                     }

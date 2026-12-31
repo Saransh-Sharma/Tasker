@@ -12,7 +12,7 @@ final class JournalDayMenuTests: XCTestCase {
     func testAClosedJournalHasOneRowAboutAccess() {
         XCTAssertEqual(
             items(.included, evaCanRead: false),
-            [.edit, .addPhoto, .addRecording, .evaCannotRead, .star, .askEva, .delete]
+            [.edit, .addPhoto, .addRecording, .evaCannotRead, .hideFromSummaries, .star, .delete]
         )
         for exclusion in JournalAIExclusion.allCases {
             for canRead in [true, false] {

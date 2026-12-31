@@ -153,7 +153,7 @@ struct FastingHistoryView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .sheet(item: $editingTimesSession) { session in
                 FastingTimesEditor(session: session) { startedAt, endedAt in
-                    Task { await onSetTimes?(session, startedAt, endedAt) }
+                    await onSetTimes?(session, startedAt, endedAt)
                 }
             }
         }

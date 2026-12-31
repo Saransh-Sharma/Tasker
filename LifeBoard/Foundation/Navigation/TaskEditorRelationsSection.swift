@@ -9,7 +9,12 @@ struct TaskEditorRelationsSection: View {
     let content: Content
     /// Opens a step as a task of its own.
     var onOpenStep: (UUID) -> Void = { _ in }
+    var onEditingStep: (Bool) -> Void = { _ in }
     @State private var addsStep = false
+    @State private var showingSuggestion = false
+    @State private var approvedStep: UUID?
+    @State private var undoProblem: String?
+    @State private var undoingStep = false
 
     var body: some View {
         switch content {
@@ -50,6 +55,13 @@ struct TaskEditorRelationsSection: View {
             HStack {
                 TaskEditorControls.header("Steps", symbol: "list.bullet.indent")
                 Spacer()
+                if V2FeatureFlags.assistantBreakdownEnabled && !editor.draft.task.isComplete {
+                    Button("Ask Eva", systemImage: "sparkles") { showingSuggestion = true }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("Ask Eva for a step")
+                        .accessibilityIdentifier("task.editor.eva.step")
+                }
                 Button {
                     Haptic.pick.play()
                     addsStep = true
@@ -61,7 +73,39 @@ struct TaskEditorRelationsSection: View {
                 .accessibilityIdentifier("task.editor.subtask.add")
             }
             ForEach(editor.steps, id: \.id) { stepRow($0) }
-            if addsStep { newStep }
+            if addsStep { newStep.id("task.editor.newStep") }
+            if let approvedStep {
+                HStack {
+                    Text(undoProblem ?? String(localized: "Step added")).font(.subheadline)
+                    Spacer()
+                    Button("Undo") {
+                        undoingStep = true
+                        Task {
+                            defer { undoingStep = false }
+                            do {
+                                _ = try await editor.evaChecklist(.undo(taskID: editor.draft.task.id, approvalID: approvedStep))
+                                self.approvedStep = nil
+                            } catch EvaChecklistFailure.changed {
+                                undoProblem = String(localized: "Step changed. Nothing removed.")
+                            } catch {
+                                undoProblem = String(localized: "Couldn’t undo. Try again.")
+                            }
+                        }
+                    }
+                    .disabled(undoingStep)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("task.editor.eva.undo")
+                    Button("Dismiss", systemImage: "xmark") { self.approvedStep = nil }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+        }
+        .sheet(isPresented: $showingSuggestion) {
+            EvaStepReviewSheet(editor: editor) { id in
+                approvedStep = id
+                undoProblem = nil
+            }
         }
         .taskEditorSurface()
         .lifeBoardMotion(.cardReflow, value: addsStep)
@@ -107,6 +151,7 @@ struct TaskEditorRelationsSection: View {
                 failure: String(localized: "Couldn’t add step. Try again."),
                 identifier: "task.editor.subtask.name",
                 takesFocus: true,
+                onFocusChange: onEditingStep,
                 onAdd: { await editor.addStep(titled: $0) }
             )
             if linkableSteps.isEmpty == false {
@@ -204,3 +249,107 @@ struct TaskEditorRelationsSection: View {
     private func taskTitle(_ id: UUID, editor: TaskEditorStore) -> String {
         editor.taskCandidates.first(where: { $0.id == id })?.title ?? String(localized: "Unavailable task")
     }}
+
+
+private struct EvaStepReviewSheet: View {
+    let editor: TaskEditorStore
+    let approved: (UUID) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var review: EvaChecklistReview?
+    @State private var text = ""
+    @State private var problem: String?
+    @State private var busy = false
+    @State private var generating = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let review {
+                    Section {
+                        TextField("Step name", text: $text, axis: .vertical)
+                            .accessibilityIdentifier("task.editor.eva.wording")
+                            .disabled(busy || generating)
+                        if let name = TaskBreakdownRouteDecision.current().modelName,
+                           !EvaModelSelection.isCloud(name) {
+                            Button("Suggest another on this device") {
+                                generating = true
+                                Task {
+                                    defer { generating = false }
+                                    if let next = await TaskBreakdownService.shared.localStep(for: review.task.title) {
+                                        text = next
+                                    }
+                                }
+                            }
+                            .disabled(busy || generating)
+                        }
+                    } header: {
+                        Text(review.task.title).font(.headline).textCase(nil)
+                    }
+                }
+                if let problem {
+                    Text(problem).foregroundStyle(.secondary)
+                }
+                if let review {
+                    if !review.steps.isEmpty {
+                        Section("Current steps") {
+                            ForEach(review.steps) { child in
+                                Label(child.title, systemImage: child.isComplete ? "checkmark.circle" : "circle")
+                            }
+                        }
+                    }
+                    Button("Add to task") {
+                        Task { await run(.approve(review, title: text)) }
+                    }
+                    .disabled(busy || generating || review.task.isComplete || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("task.editor.eva.approve")
+                } else if busy {
+                    ProgressView()
+                } else {
+                    Button("Try again") { Task { await load() } }
+                }
+            }
+            .navigationTitle("Ask Eva")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.disabled(busy)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled(busy)
+        .task { await load() }
+    }
+
+    private func load() async {
+        await editor.flushAutosave()
+        guard !Task.isCancelled else { return }
+        await run(.review(editor.draft.task.id))
+    }
+
+    private func run(_ request: EvaChecklistRequest) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            switch try await editor.evaChecklist(request) {
+            case .review(let current):
+                review = current
+                text = TaskBreakdownService.firstStep(for: current.task.title)
+                problem = nil
+            case .changed(let current):
+                review = current
+                problem = current.task.isComplete
+                    ? String(localized: "This task is complete.")
+                    : String(localized: "The checklist changed. Review it before adding your step.")
+            case .added(_, let id):
+                approved(id)
+                dismiss()
+            case .undone:
+                break
+            }
+        } catch {
+            problem = String(localized: "Couldn’t check the task. Your step hasn’t been confirmed.")
+        }
+    }
+}

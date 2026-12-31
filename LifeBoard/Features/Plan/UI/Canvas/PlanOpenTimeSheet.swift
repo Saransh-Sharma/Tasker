@@ -11,6 +11,12 @@ struct PlanOpenTimeDraft: Equatable, Identifiable {
 
     var id: Date { start }
 
+    static func canPlace(start: Date, duration: TimeInterval, in windows: [FreeWindow], now: Date) -> Bool {
+        guard start >= now, duration.isFinite, duration > 0 else { return false }
+        let end = start.addingTimeInterval(max(15 * 60, duration))
+        return windows.contains { $0.startAt <= start && $0.endAt >= end }
+    }
+
     /// `nil` where nothing can be placed any more: a past day, or the last
     /// minutes of today.
     init?(tapped: Date, in window: FreeWindow, now: Date, calendar: Calendar = .current) {
@@ -42,9 +48,9 @@ struct PlanOpenTimeDraft: Equatable, Identifiable {
     /// Work that could go here: ready, not on the canvas yet, what fits first.
     @MainActor
     func tasks(from snapshot: PlanDaySnapshot, calendar: Calendar = .current) -> [PlanningTaskSummary] {
-        let placed = Set(snapshot.blocks.compactMap(\.taskID))
+        var placed = Set(snapshot.blocks.compactMap(\.taskID))
         let waiting = PlanAnytimeRow.tasks(from: snapshot, calendar: calendar) + snapshot.unscheduledTasks
-        let ready = waiting.filter { $0.dependenciesReady && placed.contains($0.id) == false }
+        let ready = waiting.filter { $0.dependenciesReady && placed.insert($0.id).inserted }
         let fits = ready.filter { PlanCanvasDrag.duration(of: $0) <= room }
         let tooLong = ready.filter { PlanCanvasDrag.duration(of: $0) > room }
         return Array((fits + tooLong).prefix(Self.taskLimit))
@@ -145,7 +151,7 @@ struct PlanOpenTimeSheet: View {
             .accessibilityIdentifier("plan.openTime.error")
     }
 
-    private static var failureText: String { String(localized: "Couldn’t add task. Try again.") }
+    private static var failureText: String { String(localized: "Block not added. Check the time or choose a shorter block.") }
 
     private var range: String {
         let end = draft.start.addingTimeInterval(TimeInterval(minutes * 60))
@@ -215,8 +221,8 @@ struct PlanOpenTimeSheet: View {
         guard isSaving == false else { return }
         isSaving = true
         couldNotSave = false
-        // Read again: the sheet may have been open past its own start.
-        let start = PlanCanvasDropResolver.notBeforeNow(draft.start, now: Date())
+        // Never move the block silently if the selected time has passed.
+        let start = draft.start
         Task {
             if await onAdd(title, start, duration, taskID) {
                 // Still saving as far as taps go, until the sheet is gone.
@@ -234,6 +240,31 @@ extension PlanStore {
     /// Saves what the open-time sheet asked for. The sheet shows a failure, so
     /// the plan's own alert stays out of its way.
     func addBlockInOpenTime(_ title: String, start: Date, duration: TimeInterval, taskID: UUID?) async -> Bool {
+        guard !isPlacingTask else { return false }
+        isPlacingTask = true
+        defer { isPlacingTask = false }
+        let day = selectedDay
+        let wasConnected: Bool
+        switch calendarState {
+        case .fresh, .offlineCached, .staleCached: wasConnected = true
+        default: wasConnected = false
+        }
+        await load()
+        guard errorMessage == nil, !isLoading, !Task.isCancelled,
+              day == selectedDay, let snapshot = daySnapshot, snapshot.day == day,
+              let date = day.startDate(calendar: calendar), calendar.isDate(date, inSameDayAs: start),
+              PlanOpenTimeDraft.canPlace(start: start, duration: duration, in: snapshot.freeWindows, now: Date()) else {
+            return false
+        }
+        if wasConnected {
+            guard case .fresh = calendarState else { return false }
+        }
+        if let taskID {
+            guard let task = task(for: taskID), task.dependenciesReady,
+                  !snapshot.blocks.contains(where: { $0.taskID == taskID }),
+                  (PlanAnytimeRow.tasks(from: snapshot, calendar: calendar) + snapshot.unscheduledTasks)
+                    .contains(where: { $0.id == taskID }) else { return false }
+        }
         let saved = await createBlock(
             title: title,
             start: start,

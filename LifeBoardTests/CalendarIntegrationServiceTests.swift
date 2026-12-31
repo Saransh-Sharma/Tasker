@@ -1031,6 +1031,27 @@ final class CalendarIntegrationServiceTests: XCTestCase {
         XCTAssertEqual(service.snapshot.nextMeeting?.event.id, "timed")
     }
 
+    func testLateEventsCannotRepopulateCalendarAfterPermissionRevocation() {
+        let provider = CalendarEventsProviderRaceStub()
+        provider.calendars = [calendar(id: "work", title: "Work")]
+        let store = WorkspacePreferencesStore(defaults: defaults)
+        store.save(WorkspacePreferences(selectedCalendarIDs: ["work"]))
+        let service = CalendarIntegrationService(provider: provider, workspacePreferencesStore: store)
+        service.refreshContext(referenceDate: todayDate(hour: 8))
+        provider.completeCalendarRequest(at: 0)
+        waitForMainQueue(seconds: 0.05)
+        provider.authorizationStatusValue = .denied
+        provider.completeEventRequest(at: 0, events: [
+            event(id: "revoked", calendarID: "work", start: todayDate(hour: 9), end: todayDate(hour: 10))
+        ])
+        waitForMainQueue(seconds: 0.05)
+        XCTAssertEqual(service.snapshot.authorizationStatus, .denied)
+        XCTAssertFalse(service.snapshot.isLoading)
+        XCTAssertTrue(service.snapshot.eventsInRange.isEmpty)
+        XCTAssertTrue(service.snapshot.busyBlocks.isEmpty)
+        XCTAssertNil(service.snapshot.nextMeeting)
+    }
+
     func testRefreshContextIgnoresStaleEventFetchResults() {
         let provider = CalendarEventsProviderRaceStub()
         provider.authorizationStatusValue = .authorized

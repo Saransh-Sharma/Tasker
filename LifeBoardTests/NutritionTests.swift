@@ -13,6 +13,32 @@ final class NutritionTests: XCTestCase {
         return draft
     }
 
+    func testMealValidationRetryAndUndoCoverEveryServing() async throws {
+        var soup = draft("Soup", calories: "300")
+        soup.slot = .dinner
+        var side = draft("Bread", calories: "bad")
+        let refused = await store.saveMeal([soup, side])
+        XCTAssertFalse(refused)
+        let before = await repository.logs(from: nil, to: nil)
+        XCTAssertTrue(before.isEmpty)
+        let library = await repository.foods(query: "")
+        XCTAssertTrue(library.isEmpty)
+        side.amounts[.calories] = "80"
+        side.quantity = 1.5
+        for _ in 0..<2 {
+            let saved = await store.saveMeal([soup, side])
+            XCTAssertTrue(saved)
+            XCTAssertEqual(store.entries.count, 2)
+            XCTAssertEqual(Set(store.entries.map(\.id)), [soup.id, side.id])
+            XCTAssertTrue(store.entries.allSatisfy { $0.mealSlot == .dinner && $0.loggedAt == soup.loggedAt })
+            XCTAssertEqual(store.summary.calories, 420)
+            XCTAssertTrue(store.goals.isEmpty)
+        }
+        store.receipts.hide()
+        await store.receipts.undo()
+        XCTAssertTrue(store.entries.isEmpty)
+    }
+
     func testBlankIsUnknownNotZero() async throws {
         await store.save(draft("Soup", calories: "300", protein: "0"))
         let soup = try XCTUnwrap(store.entries.first).resolvedMacrosSnapshot

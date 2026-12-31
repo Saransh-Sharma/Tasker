@@ -64,6 +64,14 @@ struct FitDraft: Equatable, Sendable {
         return seconds
     }
 
+    func isFixed(_ id: UUID) -> Bool {
+        day.blocks.contains { $0.isFixed && $0.taskID == id }
+    }
+
+    var freedTime: TimeInterval {
+        day.tasks.filter { destination(of: $0.id) != .today }.compactMap(Self.estimate).reduce(0, +)
+    }
+
     var movedCount: Int { day.tasks.filter { destination(of: $0.id) != .today }.count }
 
     /// True while a third move waits for its answer.
@@ -84,7 +92,7 @@ struct FitDraft: Equatable, Sendable {
     var canKeepOne: Bool {
         guard let plan = KeepOneScenarioBuilder.make(from: day.tasks) else { return false }
         return destination(of: plan.keptID) != .today
-            || plan.decisions.contains { destination(of: $0.taskID) == .today }
+            || plan.decisions.contains { !isFixed($0.taskID) && destination(of: $0.taskID) == .today }
     }
 
     func offersEstimate(_ task: PlanningTaskSummary) -> Bool {
@@ -101,7 +109,7 @@ struct FitDraft: Equatable, Sendable {
     }
 
     mutating func move(_ taskID: UUID, to destination: MoveDestination) {
-        guard day.tasks.contains(where: { $0.id == taskID }) else { return }
+        guard !isFixed(taskID), day.tasks.contains(where: { $0.id == taskID }) else { return }
         if focusTaskID == taskID { focusTaskID = nil }
         let resolved = destination.resolved(now: day.now, calendar: calendar)
         decisions[taskID] = resolved == .today ? nil : FitDecision(taskID: taskID, destination: resolved)
@@ -110,6 +118,7 @@ struct FitDraft: Equatable, Sendable {
     /// The answer to a third move. Picking a day in the row's own menu is the
     /// same answer as "Pick a day…" on the card.
     mutating func answer(_ choice: ThirdMoveChoice, for taskID: UUID) {
+        guard !isFixed(taskID) else { return }
         guard ThirdMove.asks(moveCount: day.moveCounts[taskID] ?? 0) else {
             move(taskID, to: choice.destination)
             return

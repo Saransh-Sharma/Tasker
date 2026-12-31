@@ -847,6 +847,7 @@ public enum RoutineRunCommand: Codable, Hashable, Sendable {
 public enum RoutineValidationIssue: Codable, Hashable, Sendable {
     case noSteps
     case emptyTitle(stepID: UUID)
+    case invalidDuration(stepID: UUID)
     case duplicateStepID(UUID)
     case duplicateOrdinal(Int)
     case invalidChoice(stepID: UUID, choice: String)
