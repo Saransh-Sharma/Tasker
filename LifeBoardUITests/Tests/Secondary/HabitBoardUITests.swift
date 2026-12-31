@@ -5,7 +5,6 @@ final class HabitBoardUITests: BaseUITest {
         [
             XCUIApplication.LaunchArgumentKey.disableCloudSync.rawValue,
             XCUIApplication.LaunchArgumentKey.testSeedHabitBoardWorkspace.rawValue,
-            XCUIApplication.LaunchArgumentKey.testPresentHabitBoard.rawValue,
             "\(XCUIApplication.LaunchArgumentKey.testHabitDetailEditorSupportDelayMilliseconds.rawValue):350"
         ]
     }
@@ -134,10 +133,18 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertGreaterThanOrEqual(field.frame.height, 44)
     }
 
+    /// A full flick at accessibility sizes can send the row from below
+    /// the dock to above the header. Use short drags and stop momentum.
     private func reveal(_ element: XCUIElement) {
-        for _ in 0..<12 where !element.isHittable {
-            if element.exists && element.frame.midY < app.frame.midY { app.swipeDown() }
-            else { app.swipeUp() }
+        let height = app.frame.height
+        for _ in 0..<18 {
+            let found = element.exists
+            if found && element.isHittable { return }
+            let distance = found ? element.frame.midY - app.frame.midY : height
+            let travel = min(height * 0.27, max(72, abs(distance)))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: distance > 0 ? 0.62 : 0.35))
+            let end = start.withOffset(CGVector(dx: 0, dy: distance > 0 ? -travel : travel))
+            start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
         }
     }
 
@@ -229,35 +236,17 @@ final class HabitBoardUITests: BaseUITest {
     }
 
     private func openHabitBoard(file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<12 {
-            if waitForHabitBoardVisible(timeout: 1) {
-                return
-            }
-        }
-
+        // The board is reached through Home. Wait for the seeded page to
+        // load instead of polling a sheet that is not presented on launch.
+        let board = app.otherElements[AccessibilityIdentifiers.HabitBoard.view]
+        if board.exists { return }
+        let home = app.descendants(matching: .any)["home.header"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20), file: file, line: line)
         let openBoardButton = app.buttons[AccessibilityIdentifiers.Home.habitsTodayBoard]
-
-        var foundBoardButton = openBoardButton.waitForExistence(timeout: 4)
-        if !foundBoardButton || !openBoardButton.isHittable {
-            // At accessibility text sizes Home is several screens tall and a
-            // swipe can carry the link past the top; steer by where it is
-            // rather than only swiping one way.
-            for _ in 0..<16 {
-                if openBoardButton.exists && openBoardButton.isHittable {
-                    foundBoardButton = true
-                    break
-                }
-                if openBoardButton.exists, openBoardButton.frame.maxY < app.frame.height * 0.2 {
-                    app.swipeDown()
-                } else {
-                    app.swipeUp()
-                }
-                foundBoardButton = openBoardButton.exists
-            }
+        reveal(openBoardButton)
+        guard waitForElementToBeHittable(openBoardButton, timeout: 4, file: file, line: line) else {
+            return XCTFail("All habits must be reachable on Home", file: file, line: line)
         }
-
-        XCTAssertTrue(foundBoardButton, "Home habits section should expose the Habit Board entry point", file: file, line: line)
-        XCTAssertTrue(waitForElementToBeHittable(openBoardButton, timeout: 4, file: file, line: line))
         openBoardButton.tap()
         XCTAssertTrue(waitForHabitBoardVisible(timeout: 5), "Habit Board should appear after tapping the Home entry point", file: file, line: line)
     }

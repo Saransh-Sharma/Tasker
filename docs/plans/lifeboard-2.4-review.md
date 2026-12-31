@@ -27,3 +27,11 @@ This is the review plan for the iOS candidate. The [delivery log](waves-4-5-deli
 ## Release checks
 
 Review [#95](https://github.com/Saransh-Sharma/Tasker/pull/95), [#96](https://github.com/Saransh-Sharma/Tasker/pull/96) and [#97](https://github.com/Saransh-Sharma/Tasker/pull/97) as a set. Check the final tree against master. Run the keyboard suite together and replay the journeys and native audits on one simulator. Verify the archive identifiers, signatures, privacy manifest and version numbers for the app and its extensions. Match the build in App Store Connect before submitting. Keep upload, review and public release as separate milestones.
+
+## Findings from the release rehearsal
+
+- At 6 am the free-time caption was measured against a ten-hour slot. Four appearances failed contrast. The caption now has a separate background and a larger weight, while the interval keeps its range and tap action. All five Plan configurations passed together after the repair.
+- The native audit intermittently reported partial Dynamic Type support for the Plan title. The measured height was 26.3 points at standard size and 67 at maximum. The same five checks passed again without a title change. Check the title on hardware and keep every native finding visible.
+- A fast swipe at the largest text size could move All habits from below the dock to 480 points above the screen. The test now uses short controlled drags. Three consecutive runs passed. The calendar access, dismissal and recovery cases also passed three consecutive runs each.
+- The capture test now chooses a weekday three days away. It previously expected “Fri” on Thursday, when the app correctly said “Tomorrow”. The day view test uses the real drawer edge to find a visible free slot. Both checks passed in the morning.
+- The root npm audit passed after patching js-yaml and ws. The separate teaser film tools still need a dependency update. The release build also reported compiler warnings about deprecated surfaces and actor isolation. Triage those before a major SDK upgrade.
