@@ -1,0 +1,96 @@
+import AVFoundation
+import CChotu
+import CUccharan
+
+enum SpeechVoice: String, Sendable, CaseIterable { case heart = "af_heart", michael = "am_michael" }
+enum SpeechError: Error { case engine(String), phonemes, unpronounceable(Character), format }
+
+/// Text to the ids the model wants. nil/throw = hand the line to the system voice.
+final class Phonemizer {
+    private let handle: OpaquePointer
+    private let vocab: [Character: Int32]
+    init(packs: [Data], vocab: Data) throws {
+        guard let h = uccharan_new() else { throw SpeechError.phonemes }
+        handle = h
+        let raw = try JSONDecoder().decode([String: Int32].self, from: vocab)
+        self.vocab = Dictionary(uniqueKeysWithValues: raw.compactMap { k, v in k.unicodeScalars.count == 1 ? (Character(k), v) : nil })
+        for p in packs {
+            let rc = p.withUnsafeBytes { uccharan_load_pack(h, $0.bindMemory(to: UInt8.self).baseAddress, UInt(p.count)) }
+            guard rc == 0 else { throw SpeechError.engine("pack rc \(rc)") }
+        }
+    }
+    deinit { uccharan_free(handle) }
+    /// Latin letters only: any other script goes to the system voice.
+    static func isPronounceable(_ s: String) -> Character? {
+        s.first { $0.isLetter && !$0.unicodeScalars.allSatisfy { $0.value < 0x250 || (0x300...0x36F).contains($0.value) } }
+    }
+    func ipa(_ text: String) throws -> String {
+        if let bad = Self.isPronounceable(text) { throw SpeechError.unpronounceable(bad) }
+        guard let c = uccharan_phonemize(handle, text, "en-us", "kokoro", 0) else { throw SpeechError.phonemes }
+        defer { uccharan_string_free(c) }
+        return String(cString: c)
+    }
+    func ids(_ text: String) throws -> [Int32] {
+        let s = try ipa(text)
+        let body = s.unicodeScalars.compactMap { vocab[Character($0)] }
+        // punctuation and spaces alone ("!!!", an emoji) are not speech
+        guard s.unicodeScalars.contains(where: { $0.properties.isAlphabetic && vocab[Character($0)] != nil }) else { throw SpeechError.phonemes }
+        return [0] + body + [0]
+    }
+}
+
+/// One serial actor owns the engine (the C handle is not thread safe).
+actor Speaker {
+    private let engine: OpaquePointer
+    private let phonemizer: Phonemizer
+    private let voices: [SpeechVoice: Data]
+    private var loaded: SpeechVoice?
+
+    init(model: Data, voices: [SpeechVoice: Data], vocab: Data, packs: [Data]) throws {
+        guard let e = ctts_create() else { throw SpeechError.engine("create") }
+        ctts_h_set_threads(e, 1)
+        let ok = model.withUnsafeBytes { ctts_h_load_model(e, $0.bindMemory(to: UInt8.self).baseAddress!, model.count) }
+        guard ok == 1 else { let m = String(cString: ctts_h_last_error(e)); ctts_destroy(e); throw SpeechError.engine(m) }
+        ctts_h_set_windows(e, 28, 58)   // upstream's default
+        engine = e; self.voices = voices
+        phonemizer = try Phonemizer(packs: packs, vocab: vocab)
+    }
+    isolated deinit { ctts_destroy(engine) }
+
+    func ipa(_ t: String) throws -> String { try phonemizer.ipa(t) }
+    func ids(_ t: String) throws -> [Int32] { try phonemizer.ids(t) }
+
+    private func select(_ v: SpeechVoice) throws {
+        guard loaded != v else { return }
+        guard let d = voices[v],
+              d.withUnsafeBytes({ ctts_h_load_voice(engine, $0.bindMemory(to: UInt8.self).baseAddress!, d.count) }) == 1
+        else { throw SpeechError.engine(String(cString: ctts_h_last_error(engine))) }
+        loaded = v
+    }
+    /// Streams 24 kHz mono float chunks. `deliver` returns false to stop (mute, pause).
+    func speak(_ text: String, voice: SpeechVoice, deliver: @Sendable ([Float]) -> Bool) throws {
+        try select(voice)
+        let ids = try phonemizer.ids(text)
+        ctts_h_stream_init(engine)
+        var pos = 0, chunk = 2
+        while pos < ids.count {
+            let commit = min(chunk, ids.count - pos), window = min(commit + 2, ids.count - pos)
+            let n = ids.withUnsafeBufferPointer { ctts_h_stream_step(engine, $0.baseAddress! + pos, Int32(window), Int32(commit)) }
+            if n > 0, let p = ctts_h_get_audio_ptr(engine), !deliver(Array(UnsafeBufferPointer(start: p, count: Int(n)))) { return }
+            pos += commit; chunk += 8
+        }
+    }
+    func whole(_ ids: [Int32], voice: SpeechVoice) throws -> [Float] {
+        try select(voice)
+        let n = ctts_h_synthesize(engine, ids, Int32(ids.count))
+        guard n > 0, let p = ctts_h_get_audio_ptr(engine) else { return [] }
+        return Array(UnsafeBufferPointer(start: p, count: Int(n)))
+    }
+    static func buffer(_ s: [Float]) throws -> AVAudioPCMBuffer {
+        guard let f = AVAudioFormat(standardFormatWithSampleRate: Double(ctts_sample_rate()), channels: 1),
+              let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: AVAudioFrameCount(s.count)) else { throw SpeechError.format }
+        b.frameLength = AVAudioFrameCount(s.count)
+        s.withUnsafeBufferPointer { b.floatChannelData![0].update(from: $0.baseAddress!, count: s.count) }
+        return b
+    }
+}

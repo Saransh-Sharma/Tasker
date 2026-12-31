@@ -68,6 +68,8 @@ struct EvaDayHabitCard: Codable, Equatable, Hashable, Identifiable, Sendable {
     let last14Days: [HabitDayMark]
     let statusChips: [EvaDayStatusChip]
     let actions: [EvaDayHabitAction]
+    /// Nil on cards saved before the goal was kept with them.
+    var targetConfig: HabitTargetConfig?
 
     var id: UUID { habitID }
 }

@@ -156,18 +156,19 @@ public struct DayCloseCompletionMark: Codable, Hashable, Identifiable, Sendable 
 public struct DayCloseRingSummary: Codable, Hashable, Sendable {
     public var plannedMinutes: Int?
     public var focusedMinutes: Int?
-    public var completedCount: Int
+    /// `nil` when the completions could not be read, which is not zero.
+    public var completedCount: Int?
     public var unfinishedCount: Int
 
     public init(
         plannedMinutes: Int? = nil,
         focusedMinutes: Int? = nil,
-        completedCount: Int = 0,
+        completedCount: Int? = 0,
         unfinishedCount: Int = 0
     ) {
         self.plannedMinutes = plannedMinutes.map { max(0, $0) }
         self.focusedMinutes = focusedMinutes.map { max(0, $0) }
-        self.completedCount = max(0, completedCount)
+        self.completedCount = completedCount.map { max(0, $0) }
         self.unfinishedCount = max(0, unfinishedCount)
     }
 
@@ -232,30 +233,7 @@ public struct DayCloseRibbon: Codable, Hashable, Sendable {
     }
 }
 
-// MARK: - Ritual structure
-
-/// The five beats, in order.
-///
-/// Modelled explicitly rather than as an index so the store can report where it
-/// is without the view owning the sequence, and so a skipped act (no anchor
-/// candidates left) is a state rather than an off-by-one.
-public enum DayCloseAct: String, Codable, CaseIterable, Hashable, Sendable {
-    case ribbon
-    case reconcile
-    case reflect
-    case anchor
-    case close
-
-    public var title: String {
-        switch self {
-        case .ribbon: String(localized: "Today")
-        case .reconcile: String(localized: "What’s left")
-        case .reflect: String(localized: "Note")
-        case .anchor: String(localized: "First thing tomorrow")
-        case .close: String(localized: "Close the day")
-        }
-    }
-}
+// MARK: - Loading
 
 /// What the ritual can be doing.
 ///

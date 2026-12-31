@@ -14,12 +14,11 @@ struct RecoveryCenterView: View {
     @Environment(\.lifeboardTokens) private var tokens
 
     let status: RecoveryStatus
-    /// Returns the human-readable outcome to announce when the work finishes.
-    let onRecover: (RecoveryStatus.Recovery) async -> String
+    /// Re-reads the status, so a repaired row stops asking.
+    let onRebuilt: () async -> Void
     let onExportDiagnostics: () -> Void
 
-    @State private var runningRecovery: RecoveryStatus.Recovery?
-    @State private var lastOutcome: String?
+    @State private var runner = RecoveryRunner(actions: .live)
 
     private var spacing: SemanticSpacingTokens {
         tokens.spacing
@@ -37,11 +36,11 @@ struct RecoveryCenterView: View {
                     }
                 }
 
-                if let lastOutcome {
-                    Text(lastOutcome)
+                if case .done(_, let receipt) = runner.phase {
+                    Text(receipt)
                         .font(.footnote)
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                        .accessibilityAddTraits(.updatesFrequently)
+                        .accessibilityIdentifier("settings.recoveryCenter.receipt")
                         .padding(.top, 4)
                 }
 
@@ -88,27 +87,31 @@ struct RecoveryCenterView: View {
                 Spacer(minLength: 0)
             }
 
-            if let recovery = area.recovery {
+            if let recovery = area.recovery, runner.canRun(recovery) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(recovery.reassurance)
+                    Text(failureText(for: recovery) ?? recovery.reassurance)
                         .font(.footnote)
-                        .foregroundStyle(Color.lifeboard.textTertiary)
+                        .foregroundStyle(failureText(for: recovery) == nil
+                            ? Color.lifeboard.textTertiary
+                            : Color.lifeboard.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Button {
                         run(recovery)
                     } label: {
-                        if runningRecovery == recovery {
+                        if runner.phase == .running(recovery) {
                             HStack(spacing: 8) {
                                 ProgressView()
                                 Text("Rebuilding…")
                             }
+                        } else if failureText(for: recovery) != nil {
+                            Text("Try again")
                         } else {
                             Text(recovery.actionTitle)
                         }
                     }
                     .buttonStyle(.lifeBoardChip)
-                    .disabled(runningRecovery != nil)
+                    .disabled(runner.isRunning)
                     .accessibilityIdentifier("settings.recoveryCenter.\(area.id).action")
                 }
                 .padding(.leading, 22)
@@ -170,16 +173,22 @@ struct RecoveryCenterView: View {
         .padding(.top, 8)
     }
 
+    private func failureText(for recovery: RecoveryStatus.Recovery) -> String? {
+        guard case .failed(recovery, let message) = runner.phase else { return nil }
+        return message
+    }
+
     private func run(_ recovery: RecoveryStatus.Recovery) {
-        guard runningRecovery == nil else { return }
-        runningRecovery = recovery
-        lastOutcome = nil
         Task {
-            let outcome = await onRecover(recovery)
-            await MainActor.run {
-                runningRecovery = nil
-                lastOutcome = outcome
+            let succeeded = await runner.run(recovery)
+            switch runner.phase {
+            case .done(_, let message), .failed(_, let message):
+                (succeeded ? Haptic.commit : Haptic.fail).play()
+                AccessibilityNotification.Announcement(message).post()
+            case .idle, .running:
+                return
             }
+            if succeeded { await onRebuilt() }
         }
     }
 }

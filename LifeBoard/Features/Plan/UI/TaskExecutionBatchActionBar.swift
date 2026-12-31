@@ -14,6 +14,7 @@ struct TaskExecutionBatchActionBar: View {
     let sectionsByProjectID: [UUID: [ProjectSectionDefinition]]
     let isApplyingBatch: Bool
     let applyBatch: (TaskBatchMutation) -> Void
+    let move: () -> Void
     @Binding var destructiveMutation: TaskBatchMutation?
 
     var body: some View {
@@ -25,28 +26,15 @@ struct TaskExecutionBatchActionBar: View {
 
             Spacer(minLength: 4)
 
-            Menu {
-                Button("Today") {
-                    applyBatch(
-                        .schedule(
-                            planningDay: PlanningDay(date: Date()),
-                            startAt: nil,
-                            endAt: nil
-                        )
-                    )
+            // A finished task has nowhere left to go.
+            if scope != .completed {
+                Button(action: move) {
+                    Label("Move…", systemImage: "arrow.right.circle")
+                        .frame(minWidth: 44, minHeight: 44)
                 }
-                Button("Tomorrow") {
-                    applyBatch(.deferTo(planningDay(daysFromToday: 1)))
-                }
-                Button("Next week") {
-                    applyBatch(.deferTo(planningDay(daysFromToday: 7)))
-                }
-            } label: {
-                Label("Plan", systemImage: "calendar")
-                    .frame(minWidth: 44, minHeight: 44)
+                .disabled(isApplyingBatch)
+                .accessibilityIdentifier("plan.taskLibrary.batch.move")
             }
-            .disabled(isApplyingBatch)
-            .accessibilityIdentifier("plan.taskLibrary.batch.plan")
 
             Menu {
                 if tags.isEmpty == false {
@@ -134,10 +122,5 @@ struct TaskExecutionBatchActionBar: View {
         .overlay(alignment: .top) {
             Divider()
         }
-    }
-
-    private func planningDay(daysFromToday offset: Int) -> PlanningDay {
-        let date = Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date()
-        return PlanningDay(date: date)
     }
 }

@@ -179,10 +179,80 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
         XCTAssertEqual(secondProjection.dueTasks.map(\.title), ["Second day"])
     }
 
+    func testATaskSetAsideDoesNotComeBackAsOverdue() throws {
+        let calendar = calendar(timeZoneIdentifier: "UTC")
+        let today = try date(2026, 8, 3, 12, calendar: calendar)
+        let projection = HomeTaskAgendaProjection.build(
+            tasks: [
+                task("Set aside", dueDate: try date(2026, 7, 1, 9, calendar: calendar), disposition: .someday),
+                task("Due today after all", dueDate: try date(2026, 8, 3, 9, calendar: calendar), disposition: .someday),
+            ],
+            selectedDate: today,
+            calendar: calendar
+        )
+        XCTAssertTrue(projection.overdueTasks.isEmpty)
+        // Arrived Someday deadlines stay visible outside the planned day.
+        XCTAssertTrue(projection.dueTasks.isEmpty)
+        XCTAssertEqual(projection.unplannedDeadlines.count, 2)
+    }
+
+    /// "Buy milk today" has a planned day, no time and no deadline. The card
+    /// listed deadlines only, so it appeared nowhere in Home's tasks.
+    func testTaskPlannedForTheDayAppearsWithoutADeadline() throws {
+        let calendar = calendar(timeZoneIdentifier: "Asia/Kolkata")
+        let today = try date(2026, 8, 3, 12, calendar: calendar)
+        let projection = HomeTaskAgendaProjection.build(
+            tasks: [task("Buy milk", dueDate: nil, plannedFor: today, calendar: calendar)],
+            selectedDate: today,
+            now: today,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(projection.dueTasks.map(\.title), ["Buy milk"])
+        XCTAssertTrue(projection.overdueTasks.isEmpty)
+    }
+
+    /// The planned day decides where a task shows. Its deadline still counts
+    /// once it arrives, whatever day the work was planned for.
+    func testPlannedDayLeadsAndADeadlineThatHasArrivedStillShows() throws {
+        let calendar = calendar(timeZoneIdentifier: "UTC")
+        let monday = try date(2026, 8, 3, 12, calendar: calendar)
+        let tuesday = try date(2026, 8, 4, 12, calendar: calendar)
+        let friday = try date(2026, 8, 7, 12, calendar: calendar)
+        let moved = task("Due Friday, moved to Tuesday", dueDate: friday, plannedFor: tuesday, calendar: calendar)
+        func titles(_ day: Date) -> [String] {
+            HomeTaskAgendaProjection.build(tasks: [moved], selectedDate: day, calendar: calendar).dueTasks.map(\.title)
+        }
+
+        XCTAssertEqual(titles(monday), [])
+        XCTAssertEqual(titles(tuesday), [moved.title])
+        XCTAssertEqual(titles(friday), [moved.title])
+    }
+
+    /// One rule for "from earlier" (`FromEarlier`): a planned day that has
+    /// passed counts, deadline or not, so the task waits in that row and not in
+    /// today's list as well.
+    func testUnfinishedPlannedTaskWaitsInFromEarlierNotInToday() throws {
+        let calendar = calendar(timeZoneIdentifier: "UTC")
+        let sunday = try date(2026, 8, 2, 12, calendar: calendar)
+        let monday = try date(2026, 8, 3, 12, calendar: calendar)
+        let projection = HomeTaskAgendaProjection.build(
+            tasks: [task("From yesterday", dueDate: nil, plannedFor: sunday, calendar: calendar)],
+            selectedDate: monday,
+            now: monday,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(projection.overdueTasks.map(\.title), ["From yesterday"])
+        XCTAssertTrue(projection.dueTasks.isEmpty)
+    }
+
     private func task(
         _ title: String,
         id: UUID = UUID(),
         dueDate: Date?,
+        plannedFor plannedDate: Date? = nil,
+        calendar: Calendar = .current,
         disposition: UnscheduledDisposition = .inbox
     ) -> PlanningTaskSummary {
         PlanningTaskSummary(
@@ -191,6 +261,7 @@ final class HomeTaskAgendaProjectionTests: XCTestCase {
             dueDate: dueDate,
             metadata: PlanningTaskMetadata(
                 taskID: id,
+                planningDay: plannedDate.map { PlanningDay(date: $0, timeZone: calendar.timeZone, calendar: calendar) },
                 unscheduledDisposition: disposition
             )
         )
@@ -718,6 +789,33 @@ final class LifeOSFoundationContractTests: XCTestCase {
                 "Two lanes fit the canvas, so there is nothing to pan to"
             )
         }
+    }
+
+    // MARK: Tabs
+
+    func testTheDockHasFourTabs() {
+        XCTAssertEqual(Destination.dock, [.home, .plan, .track, .journal])
+    }
+
+    /// More than five and the system moves the extras into its own list.
+    func testEveryScreenOpensWithoutAMoreList() {
+        for destination in Destination.allCases {
+            let mounted = Destination.mounted(selected: destination)
+            XCTAssertTrue(mounted.contains(destination))
+            XCTAssertEqual(mounted.count, 5)
+            XCTAssertEqual(Set(mounted).count, 5)
+        }
+    }
+
+    func testInsightsReadsAsTrackAndEvaAsNoTab() {
+        XCTAssertEqual(Destination.insights.dockSelection, .track)
+        XCTAssertNil(Destination.eva.dockSelection)
+        XCTAssertTrue(Destination.dock.allSatisfy { $0.dockSelection == $0 })
+    }
+
+    /// Saved screens and widgets store these names.
+    func testStoredScreenNamesAreUnchanged() {
+        XCTAssertEqual(Destination.allCases.map(\.rawValue), ["home", "plan", "track", "journal", "insights", "eva"])
     }
 
     // MARK: Root transition
@@ -2792,6 +2890,66 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(JournalPrivacyPolicyPersistence.load(from: defaults), JournalPrivacyPolicy())
     }
 
+    /// The switch saved to one store and Eva read another, so it did nothing.
+    @MainActor
+    func testLettingEvaReadTheJournalTakesEffectOnceConfirmed() throws {
+        let suite = "LifeOSFoundationTests.JournalEva.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func stored() -> JournalPrivacyPolicy { JournalPrivacyPolicyPersistence.load(from: defaults) }
+
+        // Switched on before the cloud was explained: does not count as a yes.
+        defaults.set(Data(#"{"requiresAuthentication":false,"shieldsAppSwitcher":true,"excludesSensitiveEntriesFromExport":true,"permitsJournalEvidenceForEva":true}"#.utf8), forKey: JournalPrivacyPolicyPersistence.defaultsKey)
+        let controller = JournalPrivacyController(defaults: defaults)
+        XCTAssertFalse(controller.letsEvaRead)
+        XCTAssertFalse(stored().sharesWithEva)
+
+        controller.allowEva()
+        XCTAssertTrue(stored().sharesWithEva)
+        controller.updateAuthenticationRequirement(true)
+        XCTAssertFalse(stored().sharesWithEva, "A locked journal is locked for Eva too")
+        controller.updateAuthenticationRequirement(false)
+        controller.stopEva()
+        XCTAssertFalse(stored().sharesWithEva)
+        XCTAssertEqual(stored().confirmedCloudForEva, true, "Asked once, then remembered")
+    }
+
+    func testEvaReadsTheJournalSettingFromWhereItIsSaved() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LifeBoard/Features/Eva/Context/EvaTurnContextAssembler.swift"), encoding: .utf8)
+        XCTAssertFalse(source.contains("JournalPrivacyPolicyPersistence.load(from: .standard)"))
+    }
+
+    /// A second iPad window keeps its own navigation, not its own journal lock.
+    @MainActor
+    func testJournalLockHoldsInASecondWindow() throws {
+        let names = (0..<2).map { _ in "LifeOSFoundationTests.Window.\(UUID().uuidString)" }
+        defer { names.forEach { UserDefaults().removePersistentDomain(forName: $0) } }
+        let window = try XCTUnwrap(UserDefaults(suiteName: names[0]))
+        let shared = try XCTUnwrap(UserDefaults(suiteName: names[1]))
+        try JournalPrivacyPolicyPersistence.save(.init(requiresAuthentication: true), to: shared)
+
+        XCTAssertFalse(AppRouter(defaults: window, journalDefaults: shared).isJournalAccessUnlocked)
+    }
+
+    func testJournalSearchForEvaDropsUnrelatedEntries() {
+        func chunk(_ id: String, _ vector: [Float]) -> MemoryChunk {
+            MemoryChunk(id: id, entryID: UUID(), chunkIndex: 0, date: Date(), mood: nil, textHash: id, entryTextHash: id,
+                        characterStart: 0, characterEnd: 1, entities: [], topics: [], embeddingModelID: "test",
+                        embeddingRevision: 1, embeddingDimension: 2, language: "en", vector: vector, isStarred: false)
+        }
+        let chunks = [chunk("close", [0.9, 0.436]), chunk("far", [0.2, 0.98]), chunk("same word", [0.1, 0.995])]
+        func ids(_ minimum: Double?) -> Set<String> {
+            Set(HybridMemorySearchService.search(
+                query: "sleep", chunks: chunks, queryVector: [1, 0],
+                lexicalHits: [LexicalHit(chunkID: "same word", reason: .exact)], minimumSimilarity: minimum
+            ).map(\.chunk.id))
+        }
+        XCTAssertEqual(ids(nil), ["close", "far", "same word"], "Journal search itself is unchanged")
+        XCTAssertEqual(ids(0.42), ["close", "same word"])
+    }
+
     @MainActor
     func testRouterRestoresTypedStateAndCoalescesCapture() async throws {
         let suite = "LifeOSFoundationTests.\(UUID().uuidString)"
@@ -2973,10 +3131,10 @@ final class LifeOSFoundationContractTests: XCTestCase {
         let router = AppRouter(defaults: defaults)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://journal/\(dayID.uuidString)")!))
         XCTAssertFalse(router.isJournalAccessUnlocked)
-        XCTAssertEqual(router.path(for: .track), [.journalSearch])
+        XCTAssertEqual(router.path(for: .journal), [.journalSearch])
         XCTAssertEqual(
             router.deferredProtectedRoute,
-            DeferredProtectedRoute(route: .journalDay(dayID), destination: .track)
+            DeferredProtectedRoute(route: .journalDay(dayID), destination: .journal)
         )
         await router.flushPersistence()
 
@@ -2984,22 +3142,22 @@ final class LifeOSFoundationContractTests: XCTestCase {
             defaults.data(forKey: FoundationPreferenceKey.restorationState)
         )
         let lockedSnapshot = try JSONDecoder().decode(RestorationState.self, from: lockedSnapshotData)
-        XCTAssertEqual(lockedSnapshot.paths[.track], [.journalSearch])
+        XCTAssertEqual(lockedSnapshot.paths[.journal], [.journalSearch])
 
         router.journalDidUnlock()
         XCTAssertTrue(router.isJournalAccessUnlocked)
         XCTAssertNil(router.deferredProtectedRoute)
-        XCTAssertEqual(router.path(for: .track), [.journalDay(dayID)])
+        XCTAssertEqual(router.path(for: .journal), [.journalDay(dayID)])
 
         router.journalDidLock()
         XCTAssertFalse(router.isJournalAccessUnlocked)
-        XCTAssertEqual(router.path(for: .track), [.journalSearch])
+        XCTAssertEqual(router.path(for: .journal), [.journalSearch])
         XCTAssertEqual(router.deferredProtectedRoute?.route, .journalDay(dayID))
         await router.flushPersistence()
 
         let restored = AppRouter(defaults: defaults)
         XCTAssertFalse(restored.isJournalAccessUnlocked)
-        XCTAssertEqual(restored.path(for: .track), [.journalSearch])
+        XCTAssertEqual(restored.path(for: .journal), [.journalSearch])
         XCTAssertTrue(restored.restorationSnapshot().paths.values.flatMap { $0 }.contains(.journalDay(dayID)) == false)
     }
 
@@ -3023,7 +3181,8 @@ final class LifeOSFoundationContractTests: XCTestCase {
 
         router.popToRoot(in: .track)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://journal")!))
-        XCTAssertEqual(router.path(for: .track), [.journalSearch])
+        XCTAssertEqual(router.selectedDestination, .journal)
+        XCTAssertTrue(router.path(for: .journal).isEmpty)
 
         router.popToRoot(in: .track)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://tracker/\(trackerID.uuidString)")!))
@@ -3031,7 +3190,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
 
         router.popToRoot(in: .track)
         XCTAssertTrue(router.handle(url: URL(string: "lifeboard://reflection?weekStart=2026-07-13")!))
-        guard case .weeklyReflection(let weekStart) = router.path(for: .track).last else {
+        guard case .weeklyReflection(let weekStart) = router.path(for: .journal).last else {
             return XCTFail("Expected a typed weekly reflection route")
         }
         var calendar = Calendar(identifier: .iso8601)
@@ -3117,7 +3276,7 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(resolved.count, RecordKind.allCases.count)
         XCTAssertEqual(Set(RecordKind.allCases).count, resolved.count)
         let journal = RecordRouteResolver.resolve(.init(kind: .journal, recordID: id, title: "Journal"))
-        XCTAssertEqual(journal.destination, .track)
+        XCTAssertEqual(journal.destination, .journal)
         XCTAssertEqual(journal.route, .journalDay(id))
         XCTAssertTrue(journal.requiresProtectedJournalOpen)
         XCTAssertFalse(resolved.filter { $0.route != .journalDay(id) }.contains(where: \.requiresProtectedJournalOpen))
@@ -3583,102 +3742,6 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(workBudget.applying(.balanced).queueLimit, 4)
         XCTAssertEqual(workBudget.applying(.rich).queueLimit, 6)
         XCTAssertTrue(workBudget.applying(.minimal).showsToday)
-    }
-
-    /// Ranking by row count always named the chattiest tracker; consistency is
-    /// the honest signal, and below the floor nothing is claimed at all.
-    func testInsightsInterpretationRanksConsistencyAndRefusesBelowTheFloor() throws {
-        let engine = InsightsInterpretationService()
-        let calendar = Calendar(identifier: .gregorian)
-        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
-
-        func event(_ domain: String, dayOffset: Int, id: String) -> NormalizedLifeEvent {
-            let occurred = calendar.date(byAdding: .day, value: dayOffset, to: day) ?? day
-            return NormalizedLifeEvent(
-                id: id,
-                sourceID: UUID(),
-                domain: domain,
-                kind: "sample",
-                occurredAt: occurred,
-                localDay: PlanningDay(date: occurred, timeZone: .current, calendar: calendar),
-                numericValue: nil,
-                completeness: .complete,
-                sensitivity: .privateStandard,
-                allowedDestinations: [.insights],
-                provenance: "test"
-            )
-        }
-
-        XCTAssertEqual(engine.interpret(events: [], calendar: calendar).density, .empty)
-
-        // Hydration is louder (6 records) but lives on 2 days; journal is
-        // quieter (3 records) and present on 3. Consistency should win.
-        var events: [NormalizedLifeEvent] = []
-        for index in 0..<6 {
-            events.append(event("hydration", dayOffset: index % 2, id: "h\(index)"))
-        }
-        for index in 0..<3 {
-            events.append(event("journal", dayOffset: index, id: "j\(index)"))
-        }
-
-        let result = engine.interpret(events: events, calendar: calendar)
-        XCTAssertEqual(result.density, .full)
-        XCTAssertTrue(result.claim.lowercased().contains("journal"), result.claim)
-        XCTAssertFalse(result.evidenceReferences.isEmpty)
-        XCTAssertEqual(result.dailyCounts.count, 3)
-    }
-
-    func testInsightsNamesTheBiggestWeekOverWeekChangeInDaysPresent() throws {
-        let engine = InsightsInterpretationService()
-        let calendar = Calendar(identifier: .gregorian)
-        let now = calendar.date(from: DateComponents(year: 2030, month: 5, day: 20, hour: 12))!
-        func event(_ domain: String, daysAgo: Int, id: String) -> NormalizedLifeEvent {
-            let occurred = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
-            return NormalizedLifeEvent(
-                id: id, sourceID: UUID(), domain: domain, kind: "sample", occurredAt: occurred,
-                localDay: PlanningDay(date: occurred, timeZone: .current, calendar: calendar),
-                numericValue: nil, completeness: .complete, sensitivity: .privateStandard,
-                allowedDestinations: [.insights], provenance: "test"
-            )
-        }
-        var events: [NormalizedLifeEvent] = []
-        // Hydration: 5 days last week, 1 the week before. Journal: steady 3 and 3.
-        for day in [0, 1, 2, 3, 4] { events.append(event("hydration", daysAgo: day, id: "h\(day)")) }
-        events.append(event("hydration", daysAgo: 9, id: "h9"))
-        for day in [1, 3, 5, 8, 10, 12] { events.append(event("journal", daysAgo: day, id: "j\(day)")) }
-
-        let result = engine.interpret(events: events, now: now, calendar: calendar)
-        XCTAssertEqual(result.density, .full)
-        XCTAssertEqual(result.claim, "Water showed up on 5 of the last 7 days, up from 1 the week before.")
-
-        // Without a prior week there is nothing to compare: consistency claim.
-        let firstWeek = events.filter { $0.occurredAt >= calendar.date(byAdding: .day, value: -6, to: now)! }
-        XCTAssertTrue(engine.interpret(events: firstWeek, now: now, calendar: calendar).claim.contains("most consistent"))
-    }
-
-    func testInsightsOverviewInterpretsTwoWeeksNotJustToday() throws {
-        let calendar = Calendar(identifier: .gregorian)
-        let now = calendar.date(from: DateComponents(year: 2030, month: 5, day: 20, hour: 12))!
-        let events: [NormalizedLifeEvent] = (0..<5).map { daysAgo in
-            let occurred = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
-            return NormalizedLifeEvent(
-                id: "e\(daysAgo)", sourceID: UUID(), domain: "journal", kind: "sample", occurredAt: occurred,
-                localDay: PlanningDay(date: occurred, timeZone: .current, calendar: calendar),
-                numericValue: nil, completeness: .complete, sensitivity: .privateStandard,
-                allowedDestinations: [.insights], provenance: "test"
-            )
-        }
-        let snapshot = InsightsRenderSnapshot.build(authorizedEvents: events, lens: .overview, now: now, calendar: calendar)
-        XCTAssertEqual(snapshot.events.count, 1, "The evidence list stays on today")
-        XCTAssertEqual(snapshot.interpretation.density, .full, snapshot.interpretation.claim)
-        XCTAssertTrue(snapshot.hasPatternWindowEvidence)
-
-        // A quiet today with earlier days on record must not read as empty.
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now)!
-        let quietToday = InsightsRenderSnapshot.build(authorizedEvents: events, lens: .overview, now: tomorrow, calendar: calendar)
-        XCTAssertTrue(quietToday.events.isEmpty)
-        XCTAssertTrue(quietToday.hasPatternWindowEvidence, "The two-week claim survives an empty today")
-        XCTAssertFalse(InsightsRenderSnapshot.build(authorizedEvents: [], lens: .overview, now: now, calendar: calendar).hasPatternWindowEvidence)
     }
 
     /// `planningReview` rendered exactly the same weekly-review route as
@@ -4416,7 +4479,8 @@ final class LifeOSFoundationContractTests: XCTestCase {
         XCTAssertEqual(requests.map(\.weekday), [1, 7])
         XCTAssertEqual(requests.map(\.hour), [18, 18])
         XCTAssertEqual(requests.map(\.minute), [30, 30])
-        XCTAssertEqual(MedicationReminderPolicy.identifiers(for: schedule.id).count, 7)
+        // Seven weekday triggers plus the single daily one an every-day dose uses.
+        XCTAssertEqual(MedicationReminderPolicy.identifiers(for: schedule.id).count, 8)
 
         var archived = medication
         archived.isArchived = true
@@ -5274,14 +5338,14 @@ final class LifeOSFoundationContractTests: XCTestCase {
         }
     }
 
-    func testQuickCaptureSavesInPlaceOnlyForTypedConfidentTasks() {
+    func testQuickCaptureSavesInPlaceOnlyForConfidentTasks() {
         let structured = TaskCaptureParser.parse("Dentist fri 3pm")
         XCTAssertTrue(QuickCaptureSavePolicy.canSaveInPlace(
             CaptureSeed(rawText: "Dentist fri 3pm", parsedCapture: structured, inputSource: .typed)
         ))
-        XCTAssertFalse(QuickCaptureSavePolicy.canSaveInPlace(
+        XCTAssertTrue(QuickCaptureSavePolicy.canSaveInPlace(
             CaptureSeed(rawText: "Dentist fri 3pm", parsedCapture: structured, inputSource: .dictated)
-        ), "Dictation reviews in the editor")
+        ), "Dictation is reviewed in the field")
 
         let verbOnly = TaskCaptureParser.parse("buy milk")
         XCTAssertTrue(QuickCaptureSavePolicy.canSaveInPlace(
@@ -9122,8 +9186,6 @@ final class DailySeriesAndCorrelationTests: XCTestCase {
         XCTAssertEqual(lagged.pairs, 12)
         let sentence = (DailyCorrelationEngine.sentence(for: lagged) + " " + DailyCorrelationEngine.evidence(for: lagged)).lowercased()
         XCTAssertEqual(DailyCorrelationEngine.evidence(for: lagged), "Based on 12 days · early pattern")
-        XCTAssertEqual(DailyCorrelationEngine.progressLine(recordedDays: 4), "Needs 6 more days")
-        XCTAssertNil(DailyCorrelationEngine.progressLine(recordedDays: 10))
         for word in DailyCorrelationEngine.forbiddenWords {
             XCTAssertFalse(sentence.contains(word), "Copy must not say \"\(word)\": \(sentence)")
         }

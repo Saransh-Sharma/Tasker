@@ -394,20 +394,9 @@ extension HomeViewModel {
     public func moveCurrentReplanCandidateToInbox() {
         guard replanApplyingAction == nil else { return }
         guard let candidate = activeReplanCandidates.first else { return }
-        var updated = candidate.task
-        updated.projectID = ProjectConstants.inboxProjectID
-        updated.projectName = ProjectConstants.inboxProjectName
-        updated.type = .inbox
-        updated.dueDate = nil
-        updated.scheduledStartAt = nil
-        updated.scheduledEndAt = nil
-        updated.isAllDay = false
-        updated.updatedAt = Date()
-        applyReplanCommand(
-            .restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: updated)),
-            action: .movedToInbox,
-            candidate: candidate,
-            reloadReason: .projectChanged
+        applyReplanCommands(
+            HomeReplanCommands.moveToInbox(candidate.task),
+            action: .movedToInbox, candidate: candidate, reloadReason: .projectChanged
         )
     }
 
@@ -418,8 +407,8 @@ extension HomeViewModel {
         updated.isComplete = true
         updated.dateCompleted = Date()
         updated.updatedAt = Date()
-        applyReplanCommand(
-            .restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: updated)),
+        applyReplanCommands(
+            [.restoreTaskSnapshot(snapshot: AssistantTaskSnapshot(task: updated))],
             action: .completed,
             candidate: candidate,
             reloadReason: .completed
@@ -429,8 +418,8 @@ extension HomeViewModel {
     public func deleteCurrentReplanCandidate() {
         guard replanApplyingAction == nil else { return }
         guard let candidate = activeReplanCandidates.first else { return }
-        applyReplanCommand(
-            .deleteTask(taskID: candidate.task.id),
+        applyReplanCommands(
+            [.deleteTask(taskID: candidate.task.id)],
             action: .deleted,
             candidate: candidate,
             reloadReason: .deleted

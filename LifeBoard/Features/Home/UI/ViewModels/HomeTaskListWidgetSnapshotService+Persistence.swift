@@ -90,6 +90,9 @@ extension TaskListWidgetSnapshotService {
         ]
         Task { @MainActor in
             let center = WidgetCenter.shared
+            #if os(iOS)
+            if #available(iOS 18.0, *) { ControlCenter.shared.reloadControls(ofKind: HabitKeyAction.kind) }
+            #endif
             for kind in kinds {
                 center.reloadTimelines(ofKind: kind)
             }

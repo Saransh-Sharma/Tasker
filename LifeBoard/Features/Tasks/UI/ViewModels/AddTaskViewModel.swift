@@ -45,18 +45,20 @@ public final class AddTaskViewModel: ObservableObject {
     @Published private(set) var suggestedTaskIcons: [TaskIconOption] = []
 
     // Form state — Primary Capture
-    @Published public var taskName: String = ""
+    @Published public var taskName: String = "" { didSet { dropStaleDismissals() } }
+    var captureDismissals: [CaptureDismissal] = []
     @Published public var taskDetails: String = ""
     @Published public var selectedPriority: TaskPriority = .low
     @Published public var selectedType: TaskType = .morning
     @Published public var selectedProject: String = "Inbox"
     @Published public var selectedProjectID: UUID = ProjectConstants.inboxProjectID
-    @Published public var plannedDate: Date?
+    @Published public var plannedDate: Date? { didSet { moveReminderWithSchedule() } }
     private var creationRequestID = UUID()
     @Published public var dueDate: Date?
-    @Published public var scheduledStartAt: Date?
+    @Published public var scheduledStartAt: Date? { didSet { moveReminderWithSchedule() } }
     @Published public var hasReminder: Bool = false
     @Published public var reminderTime: Date = Date()
+    var reminderLead: TimeInterval?
 
     // Form state — Organize
     @Published public var selectedLifeAreaID: UUID?
@@ -105,7 +107,7 @@ public final class AddTaskViewModel: ObservableObject {
         || selectedType != .morning
         || selectedProjectID != ProjectConstants.inboxProjectID
         || areDatesDifferent(scheduledStartAt, pristineScheduledStartAt)
-        || hasReminder
+        || hasReminder || dueDate != nil
         || selectedLifeAreaID != nil
         || selectedTagIDs.isEmpty == false
         || selectedParentTaskID != nil
@@ -281,6 +283,8 @@ public final class AddTaskViewModel: ObservableObject {
     private let createTaskDefinitionUseCase: CreateTaskDefinitionUseCase
     private let buildWeeklyPlanSnapshotUseCase: BuildWeeklyPlanSnapshotUseCase?
     private let rescheduleTaskDefinitionUseCase: RescheduleTaskDefinitionUseCase?
+    /// Asks to send alerts, at the moment one was asked for.
+    private let onReminderSaved: @MainActor () -> Void
     private let manageLifeAreasUseCase: ManageLifeAreasUseCase?
     private let manageSectionsUseCase: ManageSectionsUseCase?
     private let manageTagsUseCase: ManageTagsUseCase?
@@ -293,6 +297,7 @@ public final class AddTaskViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var suggestionTask: Task<Void, Never>?
     private var suggestionRequestToken = UUID()
+    private var askedSuggestionTitle: String?
     private var pendingPrefillTemplate: AddTaskPrefillTemplate?
     /// Capture tokens that name a project or tags, held until those lists load.
     private var pendingCaptureProjectName: String?
@@ -328,7 +333,8 @@ public final class AddTaskViewModel: ObservableObject {
         aiSuggestionService: AISuggestionService? = nil,
         taskIconResolver: TaskIconResolver = DefaultTaskIconResolver.shared,
         nowProvider: @escaping () -> Date = Date.init,
-        isAISuggestionRefinementReady: (@MainActor () -> Bool)? = nil
+        isAISuggestionRefinementReady: (@MainActor () -> Bool)? = nil,
+        onReminderSaved: @escaping @MainActor () -> Void = {}
     ) {
         self.taskReadModelRepository = taskReadModelRepository
         self.manageProjectsUseCase = manageProjectsUseCase
@@ -342,6 +348,7 @@ public final class AddTaskViewModel: ObservableObject {
         self.aiSuggestionService = aiSuggestionService
         self.taskIconResolver = taskIconResolver
         self.nowProvider = nowProvider
+        self.onReminderSaved = onReminderSaved
         self.isAISuggestionRefinementReady = isAISuggestionRefinementReady ?? {
             let evaluator = LLMRuntimeCoordinator.shared.evaluator
             return evaluator.loadedModelName != nil && evaluator.runtimePhase != .preparing
@@ -424,6 +431,7 @@ public final class AddTaskViewModel: ObservableObject {
     /// load (missing tags are created, since the person typed them on purpose).
     public func applyCaptureSeed(_ parsed: ParsedCapture, rawText: String, calendar: Calendar = .current) {
         taskName = parsed.cleanTitle.isEmpty ? rawText : parsed.cleanTitle
+        captureDismissals = parsed.dismissals ?? []
         if let priority = parsed.priority { selectedPriority = priority }
         if let duration = parsed.duration { setEstimatedDuration(duration) }
         if let repeatPattern = parsed.repeatPattern { self.repeatPattern = repeatPattern }
@@ -445,19 +453,22 @@ public final class AddTaskViewModel: ObservableObject {
                 plannedDate = start
             }
         }
-        let projectName = parsed.projectName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if parsed.dueDate == nil {
-            setAnytime(on: nil)
+        if let reminder = parsed.reminderDate(now: nowProvider(), calendar: calendar) {
+            hasReminder = true
+            reminderTime = reminder
         }
+        let projectName = parsed.projectName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if parsed.dueDate == nil { setAnytime(on: parsed.firstRepeatDay(now: nowProvider(), calendar: calendar), calendar: calendar) }
         pendingCaptureProjectName = projectName.isEmpty ? nil : projectName
         pendingCaptureTagNames = parsed.tags
         resolvePendingCaptureSelections()
+        applyCaptureDeadline(parsed)
     }
 
     /// What the title field would mean if saved now ("Call mom tomorrow 3pm
     /// #family"), or nil when it is plain words. Live, for the "Understood" line.
     public var typedTitleParse: ParsedCapture? {
-        let parsed = TaskCaptureParser.parse(taskName, now: nowProvider())
+        let parsed = TaskCaptureParser.parse(taskName, now: nowProvider(), dismissing: captureDismissals, plannedDay: plannedDate)
         guard parsed.hasProposals, parsed.cleanTitle.isEmpty == false else { return nil }
         return parsed
     }
@@ -475,7 +486,7 @@ public final class AddTaskViewModel: ObservableObject {
         let raw = taskName
         let schedule = (hasExplicitSchedule, scheduledStartAt, plannedDate)
         applyCaptureSeed(parsed, rawText: raw, calendar: calendar)
-        if parsed.dueDate == nil {
+        if parsed.plannedDay == nil, parsed.repeatPattern == nil || schedule.2 != nil {
             hasExplicitSchedule = schedule.0
             scheduledStartAt = schedule.1
             plannedDate = schedule.2
@@ -484,21 +495,6 @@ public final class AddTaskViewModel: ObservableObject {
         if let unresolved = pendingCaptureProjectName {
             pendingCaptureProjectName = nil
             taskName += " +\(unresolved)"
-        }
-    }
-
-    static func taskContext(matching token: String) -> TaskContext? {
-        let key = token.lowercased()
-        if let exact = TaskContext(rawValue: key) { return exact }
-        switch key {
-        case "work", "desk": return .office
-        case "laptop", "pc", "mac": return .computer
-        case "call", "calls", "mobile": return .phone
-        case "errand", "shopping", "out", "town": return .errands
-        case "outside": return .outdoor
-        case "commuting", "train", "car": return .commute
-        case "meetings": return .meeting
-        default: return nil
         }
     }
 
@@ -628,6 +624,7 @@ public final class AddTaskViewModel: ObservableObject {
                 case .success:
                     self?.lastCreatedTaskID = requestID
                     self?.isTaskCreated = true
+                    if definitionRequest.alertReminderTime != nil { self?.onReminderSaved() }
                     onCompletion?(.success(requestID))
                 case .failure(let error):
                     self?.errorMessage = error.localizedDescription
@@ -642,7 +639,7 @@ public final class AddTaskViewModel: ObservableObject {
         let tokens = title
             .split(whereSeparator: \.isWhitespace)
             .map(String.init)
-            .filter { $0.hasPrefix("#") && $0.count > 1 }
+            .filter { $0.hasPrefix("#") && $0.count > 1 && isDismissedTag($0) == false }
             .map { String($0.dropFirst()).lowercased() }
         guard tokens.isEmpty == false else { return [] }
         let tokenSet = Set(tokens)
@@ -822,7 +819,7 @@ public final class AddTaskViewModel: ObservableObject {
         selectedPlanningBucket = .thisWeek
         selectedWeeklyOutcomeID = nil
         applyDefaultScheduleAsPristine()
-        hasReminder = false
+        clearDeadlineAndReminder()
         reminderTime = nowProvider()
         expandedSections = []
         isCoreDetailsExpanded = false
@@ -1058,17 +1055,26 @@ extension AddTaskViewModel {
         }
     }
 
-    /// Executes requestAISuggestionIfNeeded.
+    /// Asks Eva about the title. The only path that may send it: typing gets a
+    /// suggestion worked out on this device and nothing leaves the phone.
     @MainActor
-    private func requestAISuggestionIfNeeded(for taskName: String) {
+    func askForSuggestion() {
+        requestAISuggestionIfNeeded(for: taskName, asksEva: true)
+    }
+
+    @MainActor
+    private func requestAISuggestionIfNeeded(for taskName: String, asksEva: Bool = false) {
         guard V2FeatureFlags.assistantCopilotEnabled, let aiSuggestionService else {
             aiSuggestion = nil
             isGeneratingSuggestion = false
             aiSuggestionIsRefined = false
             return
         }
-        suggestionTask?.cancel()
         let normalized = taskName.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The typing debounce can land after a request for the same title.
+        guard asksEva || normalized != askedSuggestionTitle else { return }
+        askedSuggestionTitle = asksEva ? normalized : nil
+        suggestionTask?.cancel()
         guard normalized.count > 5 else {
             if aiSuggestion != nil {
                 logWarning(
@@ -1105,17 +1111,9 @@ extension AddTaskViewModel {
             )
         }
 
-        guard isAISuggestionRefinementReady() else {
+        guard asksEva, isAISuggestionRefinementReady() else {
             isGeneratingSuggestion = false
             aiSuggestionIsRefined = false
-            logWarning(
-                event: "assistant_refine_deferred",
-                message: "Add-task suggestion refine skipped until AI runtime is warm",
-                fields: [
-                    "surface": "add_task",
-                    "reason": "runtime_not_ready"
-                ]
-            )
             return
         }
 

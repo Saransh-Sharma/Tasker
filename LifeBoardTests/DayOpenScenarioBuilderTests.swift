@@ -88,20 +88,14 @@ final class DayOpenScenarioBuilderTests: XCTestCase {
         XCTAssertEqual(first.map(\.task.id), second.map(\.task.id))
     }
 
-    func testCarriedWorkOutranksStandingWork() {
-        let standing = task("Standing")
-        let carried = task("Carried")
-
+    /// Order is now by must-do, time, deadline and length (`DayOpenOrderTests`);
+    /// having been carried over no longer counts for anything by itself.
+    func testOnlyTheAnchorIsNamedApart() {
+        let anchor = task("Anchor")
         let proposal = DayOpenScenarioBuilder.proposal(
-            tasks: [standing, carried],
-            anchorTaskID: nil,
-            carriedTaskIDs: [carried.id],
-            day: today
+            tasks: [task("Another"), anchor], anchorTaskID: anchor.id, day: today
         )
-
-        XCTAssertEqual(proposal.first?.task.id, carried.id)
-        XCTAssertEqual(proposal.first?.origin, .carried)
-        XCTAssertEqual(proposal.last?.origin, .standing)
+        XCTAssertEqual(proposal.map(\.origin), [.anchor, .standing])
     }
 
     // MARK: - The commitment

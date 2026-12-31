@@ -35,7 +35,7 @@ private final class CreateTaskDefinitionMutationState: @unchecked Sendable {
 }
 
 public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
-    private let repository: TaskDefinitionRepositoryProtocol
+    let repository: TaskDefinitionRepositoryProtocol
     private let taskTagLinkRepository: TaskTagLinkRepositoryProtocol?
     private let taskDependencyRepository: TaskDependencyRepositoryProtocol?
     private let recurrenceMaterializer: RecurringTaskMaterializer
@@ -44,14 +44,16 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
     public init(
         repository: TaskDefinitionRepositoryProtocol,
         taskTagLinkRepository: TaskTagLinkRepositoryProtocol? = nil,
-        taskDependencyRepository: TaskDependencyRepositoryProtocol? = nil
+        taskDependencyRepository: TaskDependencyRepositoryProtocol? = nil,
+        plannedSeriesEpoch: Date = PlannedSeriesEpoch.resolve()
     ) {
         self.repository = repository
         self.taskTagLinkRepository = taskTagLinkRepository
         self.taskDependencyRepository = taskDependencyRepository
         self.recurrenceMaterializer = RecurringTaskMaterializer(
             repository: repository,
-            taskTagLinkRepository: taskTagLinkRepository
+            taskTagLinkRepository: taskTagLinkRepository,
+            plannedSeriesEpoch: plannedSeriesEpoch
         )
     }
 
@@ -79,6 +81,19 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
         scheduleIsIndependent: Bool = false,
         completion: @escaping @Sendable (Result<TaskDefinition, Error>) -> Void
     ) {
+        persist(request: request, scheduleIsIndependent: scheduleIsIndependent) { result in
+            if case .success(let createdTask) = result { Self.announce(createdTask) }
+            completion(result)
+        }
+    }
+
+    /// Writes the task, its links and its repeats, and tells nobody. A batch
+    /// announces its tasks once every one of them is stored.
+    func persist(
+        request: CreateTaskDefinitionRequest,
+        scheduleIsIndependent: Bool,
+        completion: @escaping @Sendable (Result<TaskDefinition, Error>) -> Void
+    ) {
         var normalizedRequest = normalizedRequestForStorage(request)
         if scheduleIsIndependent {
             normalizedRequest.dueDate = request.dueDate
@@ -98,30 +113,7 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
                             rootTask: createdTask,
                             rootRequest: persistedRequest
                         ) { recurrenceResult in
-                            switch recurrenceResult {
-                            case .success:
-                                TaskNotificationDispatcher.postOnMain(
-                                    name: NSNotification.Name("TaskCreated"),
-                                    object: createdTask
-                                )
-                                let payload = HomeTaskMutationPayload(
-                                    reason: .created,
-                                    source: "createTaskDefinitionUseCase",
-                                    taskID: createdTask.id,
-                                    newIsComplete: createdTask.isComplete,
-                                    newDueDate: createdTask.dueDate,
-                                    newCompletionDate: createdTask.dateCompleted,
-                                    newProjectID: createdTask.projectID,
-                                    newPriorityRawValue: createdTask.priority.rawValue
-                                )
-                                TaskNotificationDispatcher.postOnMain(
-                                    name: .homeTaskMutation,
-                                    userInfo: payload.userInfo
-                                )
-                                completion(.success(createdTask))
-                            case .failure(let error):
-                                completion(.failure(error))
-                            }
+                            completion(recurrenceResult.map { _ in createdTask })
                         }
                     case .failure(let error):
                         completion(.failure(error))
@@ -131,6 +123,21 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
                 completion(.failure(error))
             }
         }
+    }
+
+    static func announce(_ createdTask: TaskDefinition) {
+        TaskNotificationDispatcher.postOnMain(name: NSNotification.Name("TaskCreated"), object: createdTask)
+        let payload = HomeTaskMutationPayload(
+            reason: .created,
+            source: "createTaskDefinitionUseCase",
+            taskID: createdTask.id,
+            newIsComplete: createdTask.isComplete,
+            newDueDate: createdTask.dueDate,
+            newCompletionDate: createdTask.dateCompleted,
+            newProjectID: createdTask.projectID,
+            newPriorityRawValue: createdTask.priority.rawValue
+        )
+        TaskNotificationDispatcher.postOnMain(name: .homeTaskMutation, userInfo: payload.userInfo)
     }
 
     /// Executes maintainRecurringSeries.
@@ -268,7 +275,7 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
         guard
             let repeatPattern = rootRequest.repeatPattern,
             rootRequest.recurrenceAnchor == .scheduledDate,
-            rootTask.dueDate != nil
+            rootTask.dueDate ?? rootRequest.scheduledStartAt ?? rootRequest.plannedDate != nil
         else {
             completion(.success(()))
             return
@@ -287,14 +294,17 @@ public final class CreateTaskDefinitionUseCase: @unchecked Sendable {
 private final class RecurringTaskMaterializer: @unchecked Sendable {
     private let repository: TaskDefinitionRepositoryProtocol
     private let taskTagLinkRepository: TaskTagLinkRepositoryProtocol?
+    private let plannedSeriesEpoch: Date
 
     /// Initializes a new instance.
     init(
         repository: TaskDefinitionRepositoryProtocol,
-        taskTagLinkRepository: TaskTagLinkRepositoryProtocol?
+        taskTagLinkRepository: TaskTagLinkRepositoryProtocol?,
+        plannedSeriesEpoch: Date
     ) {
         self.repository = repository
         self.taskTagLinkRepository = taskTagLinkRepository
+        self.plannedSeriesEpoch = plannedSeriesEpoch
     }
 
     /// Executes maintainAllSeries.
@@ -350,7 +360,8 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
                         rootTask: root,
                         rootRequest: rootRequest,
                         repeatPattern: repeatPattern,
-                        daysAhead: daysAhead
+                        daysAhead: daysAhead,
+                        isTopUp: true
                     ) { result in
                         switch result {
                         case .success(let count):
@@ -385,7 +396,8 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
             rootTask: rootTask,
             rootRequest: rootRequest,
             repeatPattern: repeatPattern,
-            daysAhead: daysAhead
+            daysAhead: daysAhead,
+            isTopUp: false
         ) { result in
             completion(result.map { _ in () })
         }
@@ -397,13 +409,23 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
         rootRequest: CreateTaskDefinitionRequest,
         repeatPattern: TaskRepeatPattern,
         daysAhead: Int,
+        isTopUp: Bool,
         completion: @escaping @Sendable (Result<Int, Error>) -> Void
     ) {
-        guard
-            let recurrenceSeriesID = rootTask.recurrenceSeriesID ?? rootRequest.recurrenceSeriesID,
-            let rootDueDate = rootTask.dueDate
-        else {
+        guard let recurrenceSeriesID = rootTask.recurrenceSeriesID ?? rootRequest.recurrenceSeriesID else {
             completion(.success(0))
+            return
+        }
+        guard let rootDueDate = rootTask.dueDate else {
+            materializePlannedSeries(
+                rootTask: rootTask,
+                rootRequest: rootRequest,
+                recurrenceSeriesID: recurrenceSeriesID,
+                repeatPattern: repeatPattern,
+                daysAhead: daysAhead,
+                isTopUp: isTopUp,
+                completion: completion
+            )
             return
         }
 
@@ -429,15 +451,7 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
                     existingDayKeys.contains(calendar.startOfDay(for: date)) == false
                 }
 
-                guard missingDates.isEmpty == false else {
-                    completion(.success(0))
-                    return
-                }
-
-                let group = DispatchGroup()
-                let state = CreateTaskDefinitionMutationState()
-
-                for dueDate in missingDates {
+                let requests: [CreateTaskDefinitionRequest] = missingDates.map { dueDate in
                     let schedule = TaskScheduleNormalizer.normalize(
                         deadlineDate: dueDate,
                         existingScheduledStartAt: rootTask.scheduledStartAt,
@@ -446,7 +460,7 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
                         preserveExistingDuration: true,
                         allDayIntent: rootTask.isAllDay ? true : nil
                     )
-                    let request = CreateTaskDefinitionRequest(
+                    return CreateTaskDefinitionRequest(
                         id: UUID(),
                         recurrenceSeriesID: recurrenceSeriesID,
                         title: rootTask.title,
@@ -474,26 +488,8 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
                         repeatPattern: nil,
                         createdAt: Date()
                     )
-
-                    group.enter()
-                    self.createTaskWithoutNotifications(request: request) { result in
-                        switch result {
-                        case .success:
-                            state.addCreatedCount(1)
-                        case .failure(let error):
-                            state.recordError(error)
-                        }
-                        group.leave()
-                    }
                 }
-
-                group.notify(queue: .main) {
-                    if let firstError = state.firstError() {
-                        completion(.failure(firstError))
-                    } else {
-                        completion(.success(state.createdCount()))
-                    }
-                }
+                self.createOccurrences(requests, completion: completion)
             }
         }
     }
@@ -533,6 +529,14 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
         horizonEnd: Date
     ) -> [Date] {
         guard horizonEnd > startDate else { return [] }
+        switch repeatPattern {
+        case .biweekly, .monthly, .custom:
+            // `nextOccurrence` alone never skips a week, finds "the 3rd Friday",
+            // or stops at a last day.
+            return PlannedSeriesDates.dates(repeatPattern, after: startDate, through: horizonEnd, calendar: .current)
+        case .daily, .weekdays, .weekly, .yearly:
+            break
+        }
 
         var dates: [Date] = []
         var cursor = startDate
@@ -549,6 +553,176 @@ private final class RecurringTaskMaterializer: @unchecked Sendable {
             guardrail += 1
         }
         return dates
+    }
+}
+
+private extension RecurringTaskMaterializer {
+    /// A series with no deadline repeats on its planned day. The copies are
+    /// planned too, because a plan must never turn into a deadline.
+    func materializePlannedSeries(
+        rootTask: TaskDefinition,
+        rootRequest: CreateTaskDefinitionRequest,
+        recurrenceSeriesID: UUID,
+        repeatPattern: TaskRepeatPattern,
+        daysAhead: Int,
+        isTopUp: Bool,
+        completion: @escaping @Sendable (Result<Int, Error>) -> Void
+    ) {
+        // A completion-anchored task gets its next copy when it is completed.
+        guard rootRequest.recurrenceAnchor == .scheduledDate else {
+            completion(.success(0))
+            return
+        }
+        let fill: @Sendable (Date, Date?) -> Void = { anchor, lastCopyCreatedAt in
+            let dates = PlannedSeriesDates.missing(
+                pattern: repeatPattern,
+                anchor: anchor,
+                lastCopyCreatedAt: lastCopyCreatedAt,
+                daysAhead: daysAhead,
+                now: Date(),
+                calendar: .current
+            )
+            self.createOccurrences(
+                dates.map { Self.plannedOccurrence(on: $0, rootTask: rootTask, rootRequest: rootRequest, seriesID: recurrenceSeriesID) },
+                completion: completion
+            )
+        }
+        guard isTopUp else {
+            guard let anchor = rootRequest.scheduledStartAt
+                ?? rootRequest.plannedDate.map({ Calendar.current.startOfDay(for: $0) }) else {
+                completion(.success(0))
+                return
+            }
+            fill(anchor, nil)
+            return
+        }
+
+        repository.fetchAll(query: nil) { result in
+            switch result {
+            case .failure(let error):
+                completion(.failure(error))
+            case .success(let tasks):
+                let members = tasks.filter { $0.recurrenceSeriesID == recurrenceSeriesID }
+                let copies = members.filter { $0.id != rootTask.id }
+                // Copies without a deadline only come from here, so they also
+                // keep a series going after a reinstall resets the epoch.
+                let isPlannedSeries = copies.contains { $0.dueDate == nil }
+                let isNew = rootTask.createdAt >= self.plannedSeriesEpoch && rootTask.isComplete == false
+                guard isPlannedSeries || isNew else {
+                    completion(.success(0))
+                    return
+                }
+                let lastCopyCreatedAt = copies.map(\.createdAt).max()
+                self.fetchAnchor(rootTask: rootTask, members: members, pattern: repeatPattern) { result in
+                    switch result {
+                    case .failure(let error):
+                        completion(.failure(error))
+                    case .success(nil):
+                        completion(.success(0))
+                    case .success(let anchor?):
+                        fill(anchor, lastCopyCreatedAt)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The day the series counts from, read from its own tasks. Nil when the
+    /// rule needs a day and none can be read: no copy beats one on a wrong day.
+    func fetchAnchor(
+        rootTask: TaskDefinition,
+        members: [TaskDefinition],
+        pattern: TaskRepeatPattern,
+        completion: @escaping @Sendable (Result<Date?, Error>) -> Void
+    ) {
+        let calendar = Calendar.current
+        if rootTask.scheduledStartAt != nil {
+            completion(.success(PlannedSeriesDates.anchor(
+                pattern: pattern, members: members.compactMap(\.scheduledStartAt), calendar: calendar
+            )))
+            return
+        }
+        guard PlannedSeriesDates.countsFromADay(pattern) else {
+            // "Every monday" falls on the same days wherever counting starts.
+            let first = pattern.firstOccurrence(onOrAfter: rootTask.createdAt, calendar: calendar)
+            completion(.success(calendar.startOfDay(for: first)))
+            return
+        }
+        guard let reader = repository as? TaskPlannedDayReading else {
+            completion(.success(nil))
+            return
+        }
+        reader.plannedDays(taskIDs: Set(members.map(\.id))) { result in
+            completion(result.map { days in
+                PlannedSeriesDates.anchor(pattern: pattern, members: Array(days.values), calendar: calendar)
+            })
+        }
+    }
+
+    static func plannedOccurrence(
+        on date: Date,
+        rootTask: TaskDefinition,
+        rootRequest: CreateTaskDefinitionRequest,
+        seriesID: UUID
+    ) -> CreateTaskDefinitionRequest {
+        let start = rootRequest.scheduledStartAt == nil ? nil : date
+        let length = rootRequest.scheduledStartAt.flatMap { rootRequest.scheduledEndAt?.timeIntervalSince($0) }
+        return CreateTaskDefinitionRequest(
+            id: UUID(),
+            recurrenceSeriesID: seriesID,
+            title: rootTask.title,
+            details: rootTask.details,
+            projectID: rootTask.projectID,
+            projectName: rootTask.projectName,
+            iconSymbolName: rootTask.iconSymbolName,
+            lifeAreaID: rootTask.lifeAreaID,
+            sectionID: rootTask.sectionID,
+            plannedDate: date,
+            scheduledStartAt: start,
+            scheduledEndAt: start.flatMap { start in length.map { start.addingTimeInterval($0) } },
+            isAllDay: start == nil,
+            parentTaskID: rootTask.parentTaskID,
+            tagIDs: rootRequest.tagIDs,
+            priority: rootTask.priority,
+            type: rootTask.type,
+            energy: rootTask.energy,
+            category: rootTask.category,
+            context: rootTask.context,
+            isEveningTask: rootTask.isEveningTask,
+            estimatedDuration: rootTask.estimatedDuration,
+            createdAt: Date()
+        )
+    }
+
+    func createOccurrences(
+        _ requests: [CreateTaskDefinitionRequest],
+        completion: @escaping @Sendable (Result<Int, Error>) -> Void
+    ) {
+        guard requests.isEmpty == false else {
+            completion(.success(0))
+            return
+        }
+        let group = DispatchGroup()
+        let state = CreateTaskDefinitionMutationState()
+        for request in requests {
+            group.enter()
+            createTaskWithoutNotifications(request: request) { result in
+                switch result {
+                case .success:
+                    state.addCreatedCount(1)
+                case .failure(let error):
+                    state.recordError(error)
+                }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            if let firstError = state.firstError() {
+                completion(.failure(firstError))
+            } else {
+                completion(.success(state.createdCount()))
+            }
+        }
     }
 }
 

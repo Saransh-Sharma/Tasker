@@ -787,9 +787,7 @@ public struct KnowledgeModuleView: View {
                     updated.updatedAt = Date()
                     Task { await store.save(updated) }
                 }
-                if note.resolvedLockPolicy == .unlocked, KnowledgeFeatureFlags.securityEnabled {
-                    Button("Lock note", systemImage: "lock") { Task { await store.lock(note) } }
-                }
+                KnowledgeNoteLockButton(note: note, store: store)
             }
             .disabled(isOpenInPane)
             Button("Duplicate", systemImage: "plus.square.on.square") { Task { await store.duplicate(note) } }
@@ -1313,10 +1311,14 @@ struct KnowledgeNoteEditor: View {
     private var editorSurface: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                TextField("Note title", text: $draft.title, prompt: Text("Note title").foregroundColor(Color(SemanticColorTokens.inkSecondary)))
+                TextField("Note title", text: $draft.title, prompt: Text("Note title").foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                     .lifeboardFont(.heroDisplay)
                     .textFieldStyle(.plain)
                     .focused($titleIsFocused)
+                    .modifier(KnowledgeTitleReturn(title: $draft.title) {
+                        titleIsFocused = false
+                        richEditorIsFocused = true
+                    })
                     .accessibilityLabel("Note title")
                     .accessibilityIdentifier("notes.editor.title")
                 Text(noteDateLine)
@@ -1360,7 +1362,7 @@ struct KnowledgeNoteEditor: View {
             // DESIGN.md's prose cap: past ~680pt a line of body text gets
             // too long to track back to its start.
             .frame(maxWidth: 680, alignment: .leading)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.top, 26)
             .padding(.bottom, 110)
             .frame(maxWidth: .infinity)
@@ -1526,60 +1528,16 @@ struct KnowledgeNoteEditor: View {
                 .padding(.vertical, 8)
                 .transition(.scale(scale: 0.92).combined(with: .opacity))
             } else {
-                HStack(spacing: 4) {
-                Menu {
-                    ForEach(KnowledgeBlockKind.allCases, id: \.self) { kind in
-                        Button(kindTitle(kind), systemImage: kindSymbol(kind)) { addBlock(kind) }
-                    }
-                } label: {
-                    Label("Insert", systemImage: "plus")
-                }
-                commandButton("Checklist", symbol: "checklist") { addBlock(.checklist) }
-                if isImportingPhoto {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(width: 42, height: 42)
-                        .accessibilityLabel("Importing photo")
-                } else {
-                    PhotosPicker(
-                        selection: $photoSelection,
-                        matching: .images,
-                        preferredItemEncoding: .current
-                    ) {
-                        Image(systemName: "photo").frame(width: 42, height: 42)
-                    }
-                    .accessibilityLabel("Choose a photo")
-                }
-                commandButton("Photo or file", symbol: "paperclip") { showsFileImporter = true }
-                commandButton("Link note", symbol: "link") { showsLinkPicker = true }
-                Spacer(minLength: 0)
-                if KnowledgeFeatureFlags.textKitEditorEnabled {
-                    commandButton("Bold", symbol: "bold") { performEditorCommand(.bold) }
-                    commandButton("Italic", symbol: "italic") { performEditorCommand(.italic) }
-                    commandButton("Highlight", symbol: "highlighter") { performEditorCommand(.highlight) }
-                }
-                Menu {
-                    Button("Paragraph", systemImage: "text.alignleft") { performEditorCommand(.block(.paragraph)) }
-                    Button("Heading", systemImage: "textformat.size") { performEditorCommand(.block(.heading2)) }
-                    Button("Quote", systemImage: "quote.opening") { performEditorCommand(.block(.quote)) }
-                    Button("Code", systemImage: "chevron.left.forwardslash.chevron.right") { performEditorCommand(.block(.code)) }
-                    Button("Indent", systemImage: "increase.indent") { performEditorCommand(.indent(1)) }
-                    Button("Outdent", systemImage: "decrease.indent") { performEditorCommand(.indent(-1)) }
-                    Divider()
-                    Button("Underline", systemImage: "underline") { performEditorCommand(.underline) }
-                    Button("Strike", systemImage: "strikethrough") { performEditorCommand(.strikethrough) }
-                    Button("Inline code", systemImage: "chevron.left.forwardslash.chevron.right") { performEditorCommand(.inlineCode) }
-                } label: {
-                    Image(systemName: "textformat")
-                        .frame(width: 42, height: 42)
-                }
-                .accessibilityLabel("Formatting and blocks")
-            }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: 680, minHeight: 54)
-            .lifeBoardSystemGlass(.regular, in: Capsule(), interactive: true)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 8)
+                KnowledgeNoteCommandBar(
+                    hasTextStyles: KnowledgeFeatureFlags.textKitEditorEnabled,
+                    isImportingPhoto: isImportingPhoto,
+                    photoSelection: $photoSelection,
+                    symbol: { kindSymbol($0) },
+                    onInsert: { addBlock($0) },
+                    onAttachFile: { showsFileImporter = true },
+                    onLinkNote: { showsLinkPicker = true },
+                    onCommand: { performEditorCommand($0) }
+                )
             }
         }
         .lifeBoardMotion(.selection, value: richEditorIsFocused)
@@ -2324,13 +2282,15 @@ private struct LockedKnowledgeNoteEditor: View {
     private func unlockedContent(_ current: KnowledgeUnlockedNoteSession) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                TextField("Note title", text: Binding(
+                let title = Binding(
                     get: { session?.note.title ?? "" },
                     set: { value in
                         session?.note.title = value
                         scheduleSave()
                     }
-                ), prompt: Text("Note title").foregroundColor(Color(SemanticColorTokens.inkSecondary)))
+                )
+                TextField("Note title", text: title, prompt: Text("Note title").foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
+                .modifier(KnowledgeTitleReturn(title: title) { isFocused = true })
                 .lifeboardFont(.heroDisplay)
                 .textFieldStyle(.plain)
                 .accessibilityLabel("Note title")
@@ -2364,7 +2324,7 @@ private struct LockedKnowledgeNoteEditor: View {
             }
             // The same prose cap as the unlocked editor.
             .frame(maxWidth: 680, alignment: .leading)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.vertical, 26)
             .frame(maxWidth: .infinity)
         }

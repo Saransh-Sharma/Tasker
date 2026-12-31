@@ -184,11 +184,10 @@ squares whose radial falloff had been flattened onto a light background. At 24%
 over a light canvas they read as a faint halo; over the night canvas they rendered
 as a visible grey box behind the mood face.
 
-Replaced with a code-drawn `RadialGradient` in
-[MoodDialHeader.swift:80](../../LifeBoard/Features/Journal/UI/MoodDial/MoodDialHeader.swift),
-which has real alpha and picks up the per-mood daypart tint the theme already
-computes. **`Mood.glowImage` now has no callers** — the six files are dead and can
-be deleted in a cleanup pass.
+The former dial header replaced the opaque glow with a transparent radial
+gradient. The current Journal uses [quick mood entry](../../LifeBoard/Features/Journal/UI/JournalQuickMood.swift)
+and a follow-up sheet. The [older dial sheet](../../LifeBoard/Features/Journal/UI/JournalMoodDialSheet.swift)
+still references glow assets. Check that reference before removing any images.
 
 ---
 

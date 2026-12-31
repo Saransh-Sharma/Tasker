@@ -269,18 +269,24 @@ final class FoundationDomainMaintenance {
             } }
             if domains.contains(.focus) { do {
                 var session = try await planning.activeSession()
-                if let current = session, let repair = FocusStartupRepairPolicy.commandKind(for: current, now: now) {
-                    if let focusCommands, repair == .pause { session = try await focusCommands.pause(sessionID: current.id).session }
-                    else { session = try await planning.handle(.init(sessionID: current.id, kind: repair, occurredAt: now)) }
+                // A Pomodoro stops after its last phase, which only the companion knows.
+                var companion: FocusSessionCompanion?
+                if let id = session?.id { companion = try await FocusSessionCompanionStore.shared.companion(sessionID: id, now: now) }
+                if let current = session, let repair = FocusStartupRepairPolicy.commandKind(for: current, companion: companion, now: now) {
+                    let plannedEnd = FocusStartupRepairPolicy.plannedEnd(for: current, companion: companion)
+                    if let focusCommands, repair == .pause { session = try await focusCommands.pause(sessionID: current.id, at: plannedEnd).session }
+                    else { session = try await planning.handle(.init(sessionID: current.id, kind: repair, occurredAt: plannedEnd, pauseReason: .plannedEnd)) }
                     changed = true
                 }
                 await FocusLiveActivityCoordinator.shared.endOrphanedActivities(except: session?.id)
                 if let session {
                     let title = try await planning.focusTaskTitle(taskID: session.taskID) ?? "Protected focus"
-                    let available = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
-                    await FocusNotificationFallbackCoordinator.shared.synchronize(session: session, title: title, liveActivitiesAvailable: available)
-                    if session.state == .running {
-                        let deadline = now.addingTimeInterval(max(0.1, session.targetDuration - session.focusedDuration(at: now)))
+                    _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
+                    await FocusNotificationFallbackCoordinator.shared.synchronize(session: session, title: title)
+                    // A stopwatch has no end to wait for.
+                    if session.state == .running, session.targetDuration > 0 {
+                        let plannedEnd = FocusStartupRepairPolicy.plannedEnd(for: session, companion: companion)
+                        let deadline = max(now.addingTimeInterval(0.1), plannedEnd)
                         deadlines[.focus] = min(deadlines[.focus] ?? end, deadline)
                     }
                 } else { await FocusNotificationFallbackCoordinator.shared.cancelAll() }
@@ -290,7 +296,10 @@ final class FoundationDomainMaintenance {
                 logError(event: "focus_maintenance_failed", message: error.localizedDescription)
             } }
             if domains.contains(.medication) { do {
+                let knownEvents = try await phaseII.fetchMedicationEvents(from: start, to: end)
+                await MedicationDoseLog(repository: phaseII).bringUpToDate(now: now, calendar: calendar)
                 let events = try await phaseII.fetchMedicationEvents(from: start, to: end)
+                if events != knownEvents { changed = true }
                 let schedules = try await phaseII.fetchMedicationSchedules(medicationID: nil)
                 let medications = try await phaseII.fetchMedications()
                 for event in events where event.status == .scheduled {

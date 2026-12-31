@@ -54,8 +54,8 @@ enum AppCommandMenu {
         )
     }
 
-    /// Go ▸ Home … Eva, ⌘1–⌘5 — the Mac and iPad convention. (The hidden shell
-    /// buttons used ⌥⌘1–5. Those are not kept as alternates: UIKit rejects two
+    /// Go ▸ Home … Eva, ⌘1–⌘6 — the Mac and iPad convention. (The hidden shell
+    /// buttons used ⌥⌘ and a number. Those are not kept as alternates: UIKit rejects two
     /// menu commands with the same action and property list, and throws while
     /// building the menu.)
     static func goMenu() -> UIMenu {

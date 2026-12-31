@@ -9,6 +9,7 @@ struct EvaCloudSettingsView: View {
     @State private var errorMessage: String?
     @State private var confirmsAccountDeletion = false
     @State private var showsConsent = false
+    @State private var isJournalLocked = EvaDisclosure.isJournalLocked()
     @StateObject private var access = EvaCloudAccessCoordinator.shared
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
@@ -127,34 +128,7 @@ struct EvaCloudSettingsView: View {
                         }
                     }
 
-                    SettingsSectionView(
-                        title: String(localized: "Eva can use"),
-                        subtitle: ""
-                    ) {
-                        SettingsFieldCard(
-                            title: String(localized: "Optional"),
-                            subtitle: String(localized: "Always included: tasks, projects, habits, calendar, and recent chat.")
-                        ) {
-                            VStack(spacing: spacing.s12) {
-                                if account.consent?.reviewRequired == true {
-                                    VStack(alignment: .leading, spacing: spacing.s8) {
-                                        Label("Check these choices", systemImage: "exclamationmark.shield.fill")
-                                            .font(.lifeboard(.callout))
-                                            .foregroundStyle(Color.lifeboard(.statusWarning))
-                                        Text("Only choices both accounts shared were kept.")
-                                            .font(.lifeboard(.caption1))
-                                            .foregroundStyle(Color.lifeboard(.textSecondary))
-                                        Button("Confirm choices") { confirmCurrentConsent() }
-                                            .buttonStyle(.lifeBoardPrimaryCompact)
-                                    }
-                                }
-                                consentToggle(.journal, title: grantTitle(.journal), subtitle: String(localized: "Short excerpts."), icon: "book.closed.fill")
-                                consentToggle(.health, title: grantTitle(.health), subtitle: String(localized: "Daily summaries only."), icon: "heart.text.square.fill")
-                                consentToggle(.lifeMoments, title: grantTitle(.lifeMoments), subtitle: String(localized: "Dates you’re counting down to."), icon: "sparkles.rectangle.stack.fill")
-                                consentToggle(.personalMemory, title: grantTitle(.personalMemory), subtitle: String(localized: "Working style, blockers, and goals."), icon: "person.text.rectangle.fill")
-                            }
-                        }
-                    }
+                    dataUseSection
 
                     SettingsSectionView(
                         title: String(localized: "Manage account"),
@@ -312,16 +286,65 @@ extension EvaCloudSettingsView {
         )
     }
 
+    /// The consent sheet's list, with the switches live.
+    private var dataUseSection: some View {
+        SettingsSectionView(title: String(localized: "Eva can use"), subtitle: "") {
+            VStack(spacing: spacing.s12) {
+                SettingsFieldCard(title: String(localized: "Always included"), subtitle: "") {
+                    EvaAlwaysIncludedList()
+                }
+                SettingsFieldCard(title: String(localized: "Your choice"), subtitle: "") {
+                    VStack(spacing: spacing.s12) {
+                        if account.consent?.reviewRequired == true { reviewChoices }
+                        ForEach(EvaDisclosure.choices) { category in
+                            choiceRow(category)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var reviewChoices: some View {
+        VStack(alignment: .leading, spacing: spacing.s8) {
+            Label("Check these choices", systemImage: "exclamationmark.shield.fill")
+                .font(.lifeboard(.callout))
+                .foregroundStyle(Color.lifeboard(.statusWarning))
+            Text("Only choices both accounts shared were kept.")
+                .font(.lifeboard(.caption1))
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+            Button("Confirm choices") { confirmCurrentConsent() }
+                .buttonStyle(.lifeBoardPrimaryCompact)
+        }
+    }
+
+    @ViewBuilder
+    private func choiceRow(_ category: EvaDisclosure.Category) -> some View {
+        if category.id == .journal, isJournalLocked {
+            EvaLockedJournalRow(title: category.title)
+        } else if let grant = category.grant {
+            consentToggle(grant, title: category.title, icon: icon(for: grant))
+        }
+    }
+
+    private func icon(for grant: EvaConsentPolicy.Grant) -> String {
+        switch grant {
+        case .journal: "book.closed.fill"
+        case .health: "heart.text.square.fill"
+        case .lifeMoments: "sparkles.rectangle.stack.fill"
+        case .personalMemory: "person.text.rectangle.fill"
+        }
+    }
+
     private func consentToggle(
         _ grant: EvaConsentPolicy.Grant,
         title: String,
-        subtitle: String,
         icon: String
     ) -> some View {
         SettingsToggleRow(
             iconName: icon,
             title: title,
-            subtitle: subtitle,
+            subtitle: nil,
             isOn: Binding(
                 get: { selectedGrants.contains(grant) },
                 set: { enabled in updateConsent(grant, enabled: enabled) }
@@ -329,27 +352,6 @@ extension EvaCloudSettingsView {
             accessibilityIdentifier: "evaCloudSettings.consent.\(grant.rawValue)"
         )
         .disabled(isWorking)
-    }
-
-    private func activationGrantToggle(_ grant: EvaConsentPolicy.Grant) -> some View {
-        Toggle(grantTitle(grant), isOn: Binding(
-            get: { selectedGrants.contains(grant) },
-            set: { enabled in
-                if enabled { selectedGrants.insert(grant) }
-                else { selectedGrants.remove(grant) }
-            }
-        ))
-        .accessibilityIdentifier("evaCloudSettings.activationConsent.\(grant.rawValue)")
-    }
-
-    /// Short toggle labels under the "Eva can use" header.
-    private func grantTitle(_ grant: EvaConsentPolicy.Grant) -> String {
-        switch grant {
-        case .journal: String(localized: "Journal")
-        case .health: String(localized: "Health")
-        case .lifeMoments: String(localized: "Life moments")
-        case .personalMemory: String(localized: "Memories")
-        }
     }
 
     /// Connecting the first time is the consent step; afterwards it just reconnects.
@@ -363,6 +365,9 @@ extension EvaCloudSettingsView {
     }
 
     private func restoreState() async {
+        isJournalLocked = EvaDisclosure.isJournalLocked()
+        // No account traffic before the person has agreed to the current list.
+        guard access.hasConfirmedCloudConsent else { return }
         await account.refresh()
         selectedGrants = Set(account.consent?.grants ?? [])
     }

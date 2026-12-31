@@ -26,7 +26,7 @@ extension LifeThreadComposerHost {
         composer.dismissClarification()
         // Don't interpret while recording — the composer text is volatile
         // (live transcript) and the user can't yet act on an interpretation
-        // row. Resolution runs once on stop, via `submitLifeThreadComposer`.
+        // row. Resolution runs once dictation has put its text in the field.
         guard dictationController.isRecording == false else { return }
         let text = composer.draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else {
@@ -55,6 +55,7 @@ extension LifeThreadComposerHost {
                 overdueTaskCount: homeViewModel.evaRescueTasksByID.count
             )
             let resolution = await universalInputCoordinator.resolvePreview(input)
+                .honouring(composer.captureEdits)
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 guard composer.state != .working else { return }
@@ -103,7 +104,7 @@ extension LifeThreadComposerHost {
                 try EvaChatLaunchRequestStore.shared.submit(.init(prompt: text))
                 composer.dismissDraft()
                 lifeThreadComposerIsFocused = false
-                router.activateRoot(.eva)
+                router.openEva()
                 Haptic.pick.play()
             } catch {
                 composer.returnToEditing()
@@ -131,6 +132,7 @@ extension LifeThreadComposerHost {
         composer.beginWorking(String(localized: "Thinking…"))
         Task {
             let resolution = await universalInputCoordinator.resolve(input)
+                .honouring(composer.captureEdits)
             await MainActor.run {
                 handleLifeThreadResolution(resolution, router: router)
             }
@@ -138,6 +140,11 @@ extension LifeThreadComposerHost {
     }
 
     func handleLifeThreadResolution(_ resolution: LifeThreadIntentResolution, router: AppRouter) {
+        // Tasks on lines of their own are reviewed as a list, not saved as one.
+        if let lines = pendingLines, resolution.mayBeSeveralTasks {
+            reviewBatch(lines)
+            return
+        }
         switch resolution {
         case .answer(let request):
             if ComposerPlainPhraseChoice.consumeAsk(request.prompt) == false,
@@ -154,7 +161,7 @@ extension LifeThreadComposerHost {
                 try EvaChatLaunchRequestStore.shared.submit(.init(prompt: request.prompt))
                 composer.dismissDraft()
                 lifeThreadComposerIsFocused = false
-                router.activateRoot(.eva)
+                router.openEva()
                 Haptic.pick.play()
             } catch {
                 composer.returnToEditing()
@@ -308,7 +315,10 @@ extension LifeThreadComposerHost {
             let message = QuickCaptureSavePolicy.receiptMessage(
                 title: title,
                 scheduledStartAt: viewModel.scheduledStartAt,
-                dueDate: viewModel.plannedDate
+                dueDate: viewModel.plannedDate,
+                deadline: viewModel.dueDate,
+                repeats: viewModel.repeatPattern,
+                reminderAt: viewModel.hasReminder ? viewModel.reminderTime : nil
             )
             let preview = TransactionPreview(
                 destination: .plan,
@@ -321,8 +331,9 @@ extension LifeThreadComposerHost {
                 preview: preview,
                 apply: { message },
                 undo: {
+                    // A typed repeat created a series; Undo takes all of it back.
                     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                        deleteTask.execute(taskID: taskID) { continuation.resume(with: $0) }
+                        deleteTask.execute(taskID: taskID, scope: .series) { continuation.resume(with: $0) }
                     }
                 }
             ))
@@ -334,6 +345,7 @@ extension LifeThreadComposerHost {
                 lifeBoardActionReceipt = ActionReceipt(transactionID: preview.id, message: message, canUndo: false)
             }
             lifeBoardActionReceipt?.taskID = taskID
+            CaptureReceiptText.announce(lifeBoardActionReceipt)
             composer.dismissDraft()
             composer.settle()
             Haptic.commit.play()
@@ -354,6 +366,7 @@ extension LifeThreadComposerHost {
                 let receipt = try await lifeBoardMutationCoordinator.apply(previewID: preview.id)
                 await MainActor.run {
                     lifeBoardActionReceipt = receipt
+                    CaptureReceiptText.announce(receipt)
                     composer.dismissDraft()
                     composer.settle()
                     Haptic.commit.play()

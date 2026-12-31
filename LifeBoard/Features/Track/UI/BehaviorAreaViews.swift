@@ -61,12 +61,6 @@ struct BehaviorNativeAreasView: View {
             FeatureScenicCanvas(area == .trackers ? .lifeSnapshot : .care).ignoresSafeArea()
             ScrollView {
                 LazyVStack(spacing: dynamicTypeSize.isAccessibilitySize ? 24 : 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(area == .trackers ? "Trackers" : "Medication")
-                            .font(Typography.screenTitle())
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
                     LensPicker(
                         "Area",
                         selection: $area,
@@ -270,47 +264,8 @@ extension BehaviorNativeAreasView {
                             .accessibilityLabel("Actions for \(medication.name)")
                         }
 
-                        let event = store.medicationEvents
-                            .filter { $0.medicationID == medication.id }
-                            .sorted { $0.scheduledAt > $1.scheduledAt }
-                            .first
-                        if let event, event.status == .scheduled || event.status == .unresolved {
-                            HStack(spacing: 8) {
-                                medicationResolution(String(localized: "Taken"), event: event, status: .taken)
-                                medicationResolution(String(localized: "Skipped"), event: event, status: .skipped)
-                                Menu {
-                                    medicationResolutionMenu(
-                                        String(localized: "Snooze 15 min"),
-                                        event: event,
-                                        status: .snoozed,
-                                        scheduledAt: event.scheduledAt.addingTimeInterval(15 * 60)
-                                    )
-                                    medicationResolutionMenu(
-                                        String(localized: "Move 1 hr later"),
-                                        event: event,
-                                        status: .rescheduled,
-                                        scheduledAt: event.scheduledAt.addingTimeInterval(60 * 60)
-                                    )
-                                    medicationResolutionMenu(
-                                        String(localized: "Leave open"),
-                                        event: event,
-                                        status: .unresolved,
-                                        scheduledAt: event.scheduledAt
-                                    )
-                                    Button("Pick a time", systemImage: "calendar.badge.clock") {
-                                        historyMedication = medication
-                                    }
-                                } label: {
-                                    Label("More", systemImage: "ellipsis")
-                                        .frame(minHeight: 44)
-                                }
-                                .buttonStyle(.lifeBoardChip)
-                                .accessibilityLabel("More options for \(medication.name)")
-                            }
-                        } else {
-                            Label("No dose due", systemImage: "checkmark.circle")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color(SemanticColorTokens.foundationSageInk))
+                        MedicationDoseRows(medication: medication, store: store) {
+                            historyMedication = medication
                         }
                         if let exportURL = store.medicationExportURLs[medication.id] {
                             ShareLink(item: exportURL) {
@@ -367,9 +322,12 @@ extension BehaviorNativeAreasView {
                                 .frame(width: 32, height: 32)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(tracker.title).font(.headline)
-                                Text(trackerDefinitionSummary(tracker))
-                                    .font(.caption)
-                                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                                if let fact = store.trackerFact(tracker) {
+                                    Text(fact)
+                                        .font(.caption)
+                                        .monospacedDigit()
+                                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                                }
                             }
                             Spacer()
                             Menu {
@@ -383,11 +341,13 @@ extension BehaviorNativeAreasView {
                                 Button("Archive", systemImage: "archivebox") {
                                     Task { await store.archiveTracker(tracker) }
                                 }
-                                Button("Export CSV", systemImage: "tablecells") {
-                                    Task { await store.prepareTrackerExport(tracker, format: .csv) }
-                                }
-                                Button("Export JSON", systemImage: "curlybraces") {
-                                    Task { await store.prepareTrackerExport(tracker, format: .json) }
+                                if tracker.effectivePrivacyClass != .sensitive {
+                                    Button("Export CSV", systemImage: "tablecells") {
+                                        Task { await store.prepareTrackerExport(tracker, format: .csv) }
+                                    }
+                                    Button("Export JSON", systemImage: "curlybraces") {
+                                        Task { await store.prepareTrackerExport(tracker, format: .json) }
+                                    }
                                 }
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     deletingTracker = tracker
@@ -398,15 +358,9 @@ extension BehaviorNativeAreasView {
                             }
                             .accessibilityLabel("Actions for \(tracker.title)")
                         }
-                        Button("Log") {
-                            Haptic.pick.play()
-                            loggingTracker = tracker
-                        }
-                        .buttonStyle(.lifeBoardPrimaryCompact)
-                        .tint(Color(SemanticColorTokens.inkPrimary))
-                        .frame(minHeight: 44)
-                        .accessibilityIdentifier("track.tracker.log.\(tracker.id.uuidString)")
-                        if let exportURL = store.trackerExportURLs[tracker.id] {
+                        TrackerRowControls(store: store, tracker: tracker) { loggingTracker = tracker }
+                        if tracker.effectivePrivacyClass != .sensitive,
+                           let exportURL = store.trackerExportURLs[tracker.id] {
                             ShareLink(item: exportURL) {
                                 Label("Share export", systemImage: "square.and.arrow.up")
                                     .frame(minHeight: 44)
@@ -466,55 +420,6 @@ extension BehaviorNativeAreasView {
             .padding(.top, 4)
         }
     }
-
-    private func medicationResolution(
-        _ title: String,
-        event: MedicationEventValue,
-        status: MedicationEventStatus
-    ) -> some View {
-        Button(title) {
-            Task {
-                if status == .snoozed {
-                    await store.correctMedicationEvent(
-                        event,
-                        status: .snoozed,
-                        scheduledAt: event.scheduledAt,
-                        resolvedAt: Date(),
-                        note: event.note
-                    )
-                } else {
-                    guard let medication = store.medications.first(where: {
-                        $0.id == event.medicationID
-                    }) else { return }
-                    await store.resolveMedication(medication, event: event, status: status)
-                }
-            }
-        }
-        .buttonStyle(.lifeBoardChip)
-        .controlSize(.small)
-        .frame(minHeight: 44)
-    }
-
-    private func medicationResolutionMenu(
-        _ title: String,
-        event: MedicationEventValue,
-        status: MedicationEventStatus,
-        scheduledAt: Date
-    ) -> some View {
-        Button(title) {
-            Task {
-                await store.correctMedicationEvent(
-                    event,
-                    status: status,
-                    scheduledAt: scheduledAt,
-                    resolvedAt: status == .unresolved ? nil : Date(),
-                    note: event.note
-                )
-            }
-        }
-    }
-
-
 }
 
 /// Route-level rollback for the Phase 2 behavior flagship. The disabled branch

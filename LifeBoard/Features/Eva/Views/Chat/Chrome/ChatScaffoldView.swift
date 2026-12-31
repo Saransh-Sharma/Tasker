@@ -78,7 +78,6 @@ struct ChatScaffoldView: View {
     let onStartNewChat: () -> Void
     let onCancelDraft: () -> Void
     let onRemoveAttachment: (ThreadContextAttachmentRecord) -> Void
-    let onActivateCloud: () -> Void
     let onRetryCloud: () -> Void
     let onReconnectApple: () -> Void
     let onUseOffline: () -> Void
@@ -90,15 +89,19 @@ struct ChatScaffoldView: View {
     let canUseOfflineForFailure: Bool
     let onRetryFailedGeneration: () -> Void
     let onUseOfflineForFailedGeneration: () -> Void
-    let onDiscardFailedGeneration: () -> Void
     let onNavigationChromeChange: ((EvaChatNavigationChromeState) -> Void)?
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.openURL) private var openURL
 
-    private var scrollsWelcome: Bool {
+    /// Where height is short, the cloud card scrolls with the openers.
+    private var cardScrollsWithWelcome: Bool {
         transcriptSnapshot.threadID == nil && !isActivationPresentation &&
             (dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact)
     }
+
+    /// Cloud setup waits in the header's menu until a message needs it.
+    private var showsCloudCard: Bool { showsCloudAccessCard && hasPendingCloudSend }
 
     private var inlineCloudCard: some View {
         cloudCard.padding(.horizontal, Theme.Spacing.lg)
@@ -107,11 +110,7 @@ struct ChatScaffoldView: View {
     private var cloudCard: some View {
         EvaCloudAccessCard(
             state: cloudAccess.state,
-            errorMessage: cloudAccess.errorMessage,
-            hasPendingSend: hasPendingCloudSend,
-            selectedGrants: $cloudAccess.selectedGrants,
             offlineModelReady: appManager.currentModelName.map { appManager.installedModels.contains($0) } ?? false,
-            onActivate: onActivateCloud,
             onRetry: onRetryCloud,
             onReconnectApple: onReconnectApple,
             onReviewContext: { showsCloudContextReview = true },
@@ -124,19 +123,20 @@ struct ChatScaffoldView: View {
             identity: assistantIdentity.snapshot,
             presentationMode: presentationMode,
             starterPrompts: starterPrompts,
-            commandSuggestions: commandSuggestions,
             onSelectStarterPrompt: onSelectStarterPrompt,
-            onSelectSuggestion: onSelectSuggestion,
             canChooseStarter: !hasPendingCloudSend && !isGenerationInFlight,
-            hasDraft: !prompt.wrappedValue.isEmpty || slashDraft.wrappedValue != nil,
-            onOpenEvaGuide: {
-                Haptic.pick.play()
-                showEvaGuide = true
-            },
-            onReviewContext: {
-                showsContextSettings = true
-            }
+            hasDraft: !prompt.wrappedValue.isEmpty || slashDraft.wrappedValue != nil
         )
+    }
+
+    private func performFailureAction(_ action: EvaFailureCopy.Action) {
+        switch action {
+        case .tryAgain: onRetryFailedGeneration()
+        case .runHere: onUseOfflineForFailedGeneration()
+        case .setUpHere, .chooseModel: showSettings.wrappedValue = true
+        case .openHealth:
+            if let health = URL(string: "x-apple-health://") { openURL(health) }
+        }
     }
 
     var body: some View {
@@ -167,21 +167,20 @@ struct ChatScaffoldView: View {
                     onPerformDayHabitAction: onPerformDayHabitAction,
                     onEditResend: onEditResend
                 )
+            } else if isActivationPresentation {
+                // It scrolls itself.
+                welcome
             } else {
-                if scrollsWelcome {
-                    // A single reading order avoids two competing scroll areas and
-                    // keeps the consent buttons reachable above the anchored draft.
-                    ScrollView {
-                        VStack(spacing: Theme.Spacing.md) {
-                            if showsCloudAccessCard && hasPendingCloudSend { inlineCloudCard }
-                            welcome
-                            if showsCloudAccessCard && !hasPendingCloudSend { inlineCloudCard }
-                        }
+                // One reading order at every text size, never clipped, with
+                // the consent buttons reachable above the anchored draft.
+                ScrollView {
+                    VStack(spacing: Theme.Spacing.md) {
+                        if showsCloudCard, cardScrollsWithWelcome { inlineCloudCard }
+                        welcome
                     }
-                    .scrollDismissesKeyboard(.interactively)
-                } else {
-                    welcome
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
             }
         }
         // The shell hides the compact dock while this composer is focused, and
@@ -215,7 +214,7 @@ struct ChatScaffoldView: View {
                     // Bounded clay above the composer: `DESIGN.md`'s Eva
                     // composition gives receipts and Undo clay, never prose.
                     EvaChatReceiptSlot()
-                    if showsCloudAccessCard && !scrollsWelcome {
+                    if showsCloudCard, !cardScrollsWithWelcome {
                         if dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact {
                             ScrollView { cloudCard }
                                 .frame(maxHeight: isPromptFocused.wrappedValue ? 96 : 168)
@@ -230,9 +229,7 @@ struct ChatScaffoldView: View {
                         ChatGenerationFailureRow(
                             failure: generationFailure,
                             canUseOffline: canUseOfflineForFailure,
-                            onRetry: onRetryFailedGeneration,
-                            onUseOffline: onUseOfflineForFailedGeneration,
-                            onDiscard: onDiscardFailedGeneration
+                            onAction: performFailureAction
                         )
                     }
                     HStack(alignment: .bottom, spacing: Theme.Spacing.md) {
@@ -297,6 +294,17 @@ struct ChatScaffoldView: View {
         }
         .onAppear {
             publishNavigationChromeState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .requestEvaGuide)) { _ in
+            Haptic.pick.play()
+            isPromptFocused.wrappedValue = false
+            showEvaGuide = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .requestEvaContextSettings)) { _ in
+            showsContextSettings = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .requestEvaCloudSetup)) { _ in
+            showsCloudContextReview = true
         }
         .onChange(of: currentThread?.id) {
             publishNavigationChromeState()
@@ -426,11 +434,7 @@ struct ChatScaffoldView: View {
 private struct EvaCloudAccessCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let state: EvaCloudAccessState
-    let errorMessage: String?
-    let hasPendingSend: Bool
-    @Binding var selectedGrants: Set<EvaConsentPolicy.Grant>
     let offlineModelReady: Bool
-    let onActivate: () -> Void
     let onRetry: () -> Void
     let onReconnectApple: () -> Void
     let onReviewContext: () -> Void
@@ -489,20 +493,19 @@ private struct EvaCloudAccessCard: View {
             Button(offlineModelReady ? String(localized: "Use offline") : String(localized: "Set up offline"), action: onUseOffline)
                 .buttonStyle(.lifeBoardChip)
         case .temporarilyUnavailable:
-            Button("Retry", action: onRetry)
+            Button("Try again", action: onRetry)
                 .buttonStyle(.lifeBoardPrimaryCompact)
                 .accessibilityIdentifier("chat.cloudAccess.retry")
-            Button(offlineModelReady ? String(localized: "Use offline") : String(localized: "Set up offline"), action: onUseOffline)
-                .buttonStyle(.lifeBoardChip)
         case .appleReauthenticationRequired:
             Button("Reconnect with Apple", action: onReconnectApple)
                 .buttonStyle(.lifeBoardPrimaryCompact)
                 .accessibilityIdentifier("chat.cloudAccess.reconnectApple")
-            Button(offlineModelReady ? String(localized: "Use offline") : String(localized: "Set up offline"), action: onUseOffline)
-                .buttonStyle(.lifeBoardChip)
         case .quotaExhausted:
-            Button(offlineModelReady ? String(localized: "Use offline") : String(localized: "Set up offline"), action: onUseOffline)
-                .buttonStyle(.lifeBoardChip)
+            Button(
+                (offlineModelReady ? EvaFailureCopy.Action.runHere : .setUpHere).title,
+                action: onUseOffline
+            )
+            .buttonStyle(.lifeBoardPrimaryCompact)
         case .hydrating, .ready, .activating:
             EmptyView()
         }
@@ -525,28 +528,20 @@ private struct EvaCloudAccessCard: View {
         case .needsActivation: String(localized: "Use \(AssistantIdentitySnapshot.current.displayName) in the cloud")
         case .activating: String(localized: "Connecting…")
         case .temporarilyUnavailable: String(localized: "Couldn’t reach \(AssistantIdentitySnapshot.current.displayName)")
-        case .quotaExhausted: String(localized: "Limit reached")
+        case .quotaExhausted(let nextAvailableAt): EvaFailureCopy.limitLabel(resetsAt: nextAvailableAt)
         case .appleReauthenticationRequired: String(localized: "Sign in again")
         }
     }
 
+    /// Only consent and a saved draft add a fact the title can't hold.
     private var detail: String {
         switch state {
-        case .hydrating:
-            ""
-        case .ready:
-            ""
         case .needsActivation:
             String(localized: "\(AssistantIdentitySnapshot.current.displayName) uses OpenAI through LifeBoard’s cloud. Review access first.")
         case .activating:
             String(localized: "Your draft is saved.")
-        case .temporarilyUnavailable(let message):
-            errorMessage ?? message
-        case .quotaExhausted(let nextAvailableAt):
-            nextAvailableAt.map { String(localized: "More answers at \($0.formatted(date: .omitted, time: .shortened)).") }
-                ?? String(localized: "More answers become available soon.")
-        case .appleReauthenticationRequired:
-            String(localized: "Sign in with Apple to reconnect.")
+        case .hydrating, .ready, .temporarilyUnavailable, .quotaExhausted, .appleReauthenticationRequired:
+            ""
         }
     }
 
@@ -559,61 +554,5 @@ private struct EvaCloudAccessCard: View {
         case .quotaExhausted: "clock.arrow.circlepath"
         case .appleReauthenticationRequired: "apple.logo"
         }
-    }
-}
-
-
-/// A turn that failed, shown above the composer instead of being written into
-/// the thread. Retry sends the same message again; Discard just closes it.
-struct ChatGenerationFailureRow: View {
-    let failure: ChatGenerationFailure
-    let canUseOffline: Bool
-    let onRetry: () -> Void
-    let onUseOffline: () -> Void
-    let onDiscard: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            HStack(alignment: .top, spacing: Theme.Spacing.sm) {
-                Image(systemName: "exclamationmark.bubble")
-                    .foregroundStyle(Color.lifeboard(.textSecondary))
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    Text("Couldn’t get a reply")
-                        .font(.lifeboard(.bodyStrong))
-                        .foregroundStyle(Color.lifeboard(.textPrimary))
-                    Text(failure.message)
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color.lifeboard(.textSecondary))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.Spacing.sm) { actions }
-                VStack(alignment: .leading, spacing: Theme.Spacing.sm) { actions }
-            }
-        }
-        .padding(Theme.Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lifeBoardWidgetGlass(cornerRadius: Radius.card)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("chat.generationFailure")
-    }
-
-    @ViewBuilder
-    private var actions: some View {
-        Button("Retry", action: onRetry)
-            .buttonStyle(.lifeBoardPrimaryCompact)
-            .accessibilityIdentifier("chat.generationFailure.retry")
-        if canUseOffline {
-            Button("Use offline", action: onUseOffline)
-                .buttonStyle(.lifeBoardChip)
-                .accessibilityIdentifier("chat.generationFailure.useOffline")
-        }
-        Button("Discard", action: onDiscard)
-            .buttonStyle(.lifeBoardChip)
-            .accessibilityIdentifier("chat.generationFailure.discard")
     }
 }

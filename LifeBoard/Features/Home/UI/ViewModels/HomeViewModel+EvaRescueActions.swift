@@ -237,50 +237,38 @@ extension HomeViewModel {
             return
         }
 
-        if overdueTasks.isEmpty == false {
-            presentRescuePlan(overdueTasks: overdueTasks, context: context)
-            return
-        }
-
-        useCaseCoordinator.getTasks.getOverdueTasks { [weak self] result in
-            Task { @MainActor in
-                guard let self else { return }
-                let tasks: [TaskDefinition]
-                switch result {
-                case .success(let overdue):
-                    tasks = overdue
-                case .failure(let error):
-                    tasks = self.overdueTasks
-                    if tasks.isEmpty {
-                        coordinator.fail(error.localizedDescription)
-                        self.scheduleHomeRenderStateRefresh(.overlay)
-                        self.errorMessage = error.localizedDescription
-                        return
-                    }
-                }
-                self.presentRescuePlan(overdueTasks: tasks, context: context)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let result: Result<[TaskDefinition], Error>
+            do {
+                result = .success(try await self.loadTasksFromEarlier(now: context.referenceDate))
+            } catch {
+                result = self.overdueTasks.isEmpty ? .failure(error) : .success(self.overdueTasks)
+            }
+            // Closed, or opened again for another day, while the tasks loaded.
+            guard coordinator.presentation == context, coordinator.launcherState == .loading else { return }
+            switch result {
+            case .success(let tasks):
+                self.presentRescuePlan(tasks, context: context)
+            case .failure(let error):
+                coordinator.fail(error.localizedDescription)
+                self.scheduleHomeRenderStateRefresh(.overlay)
+                self.errorMessage = error.localizedDescription
             }
         }
     }
 
-    private func presentRescuePlan(
-        overdueTasks: [TaskDefinition],
-        context: OverdueRescueLaunchContext
-    ) {
-        let referenceDate = context.referenceDate
-        let rescueEligibleTasks = overdueTasks.filter {
-            OverdueRescueEligibilityPolicy.isStaleOverdueTask($0, referenceDate: referenceDate)
-        }
-        let tasksByID = Dictionary(uniqueKeysWithValues: rescueEligibleTasks.map { ($0.id, $0) })
+    private func presentRescuePlan(_ tasks: [TaskDefinition], context: OverdueRescueLaunchContext) {
+        let tasksByID = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let plan = getOverdueRescuePlanUseCase.execute(
-            overdueTasks: rescueEligibleTasks,
-            now: referenceDate
+            overdueTasks: tasks,
+            now: context.referenceDate
         )
         overdueRescueLaunchCoordinator.present(plan: plan, tasksByID: tasksByID, context: context)
         scheduleHomeRenderStateRefresh(.overlay)
         trackHomeInteraction(action: "rescue_open", metadata: [
             "scope": "all_overdue",
-            "overdue_count": rescueEligibleTasks.count
+            "overdue_count": tasksByID.count
         ])
     }
 

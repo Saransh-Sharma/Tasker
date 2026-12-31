@@ -2,9 +2,21 @@ import Charts
 import Observation
 import SwiftUI
 
+extension LifeMomentKind {
+    var symbolName: String {
+        switch self {
+        case .countdown: "hourglass"
+        case .anniversary: "heart"
+        case .milestone: "flag"
+        case .recurringMeaningfulEvent: "arrow.triangle.2.circlepath"
+        }
+    }
+}
+
 @MainActor @Observable
 final class LifeMomentsStore {
     private(set) var moments: [LifeMoment] = []
+    private(set) var archivedMoments: [LifeMoment] = []
     private(set) var isLoading = false
     var errorMessage: String?
     let repository: any LifeMomentRepository
@@ -13,14 +25,16 @@ final class LifeMomentsStore {
         isLoading = true
         defer { isLoading = false }
         do {
-            moments = try await repository.moments(includeArchived: false)
+            let all = try await repository.moments(includeArchived: true)
+            moments = all.filter { $0.isArchived == false }
+            archivedMoments = all.filter(\.isArchived)
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "Couldn’t load moments")
         }
     }
-    /// The last archive, with the moment as it was so Undo can put it back.
-    private(set) var archiveReceipt: LifeMomentArchiveReceipt?
+    /// The last archive or restore, with the moment as it was before.
+    private(set) var archiveReceipt = ArchiveReceiptSlot<LifeMoment>()
 
     func save(_ value: LifeMoment) async {
         do {
@@ -36,38 +50,54 @@ final class LifeMomentsStore {
     /// Archiving is reversible, so it runs at once and offers Undo.
     @discardableResult
     func archive(_ value: LifeMoment) async -> Bool {
-        do {
-            try await repository.archive(id: value.id, at: Date())
-            Haptic.commit.play()
-            archiveReceipt = LifeMomentArchiveReceipt(original: value)
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-            return true
-        } catch {
-            Haptic.fail.play()
+        guard await setArchived(true, value) else {
             errorMessage = String(localized: "Couldn’t archive moment")
             return false
         }
+        archiveReceipt.offer(value, message: String(localized: "Moment archived"))
+        return true
     }
 
-    func undoArchive() async {
-        guard let receipt = archiveReceipt else { return }
-        var restored = receipt.original
-        restored.isArchived = false
-        restored.updatedAt = max(Date(), restored.updatedAt)
-        do {
-            try await repository.save(restored)
-            archiveReceipt = nil
-            Haptic.pick.play()
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch {
-            Haptic.fail.play()
+    @discardableResult
+    func restore(_ value: LifeMoment) async -> Bool {
+        guard await setArchived(false, value) else {
             errorMessage = String(localized: "Couldn’t restore moment")
+            return false
+        }
+        archiveReceipt.offer(value, message: String(localized: "Moment restored"))
+        return true
+    }
+
+    /// Puts the moment back where the receipt found it. Only the archived flag
+    /// changes, so an edit made since then is kept.
+    func undoArchive() async {
+        guard let receipt = archiveReceipt.takeUndo(),
+              let current = (moments + archivedMoments).first(where: { $0.id == receipt.original.id })
+        else { return }
+        guard await setArchived(receipt.original.isArchived, current) else {
+            archiveReceipt.offerAgain(receipt)
+            errorMessage = String(localized: "Couldn’t undo. Try again.")
+            return
         }
     }
 
-    func dismissArchiveReceipt() { archiveReceipt = nil }
+    func dismissArchiveReceipt() { archiveReceipt.hide() }
+
+    private func setArchived(_ isArchived: Bool, _ value: LifeMoment) async -> Bool {
+        var updated = value
+        updated.isArchived = isArchived
+        updated.updatedAt = max(Date(), value.updatedAt)
+        do {
+            try await repository.save(updated)
+        } catch {
+            Haptic.fail.play()
+            return false
+        }
+        Haptic.commit.play()
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
+    }
 
     /// Deletes without reloading, so the card can dissolve over a write that
     /// already succeeded; the caller reloads once the dissolve has played.
@@ -87,15 +117,6 @@ final class LifeMomentsStore {
     }
 }
 
-struct LifeMomentArchiveReceipt: Identifiable {
-    let id = UUID()
-    let original: LifeMoment
-
-    var presentation: ActionReceiptPresentation {
-        ActionReceiptPresentation(id: id, message: "Archived \u{201C}\(original.title)\u{201D}")
-    }
-}
-
 struct LifeMomentsView: View {
     @State private var store: LifeMomentsStore
     @State private var focus: LifeMomentsFocus
@@ -103,6 +124,7 @@ struct LifeMomentsView: View {
     @State private var editing: LifeMoment?
     @State private var searchText = ""
     @State private var didApplyInitialFocus = false
+    @State private var showsArchived = false
 
     init(
         repository: any LifeMomentRepository,
@@ -147,14 +169,8 @@ struct LifeMomentsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
-                if let receipt = store.archiveReceipt {
-                    ReceiptBar(
-                        receipt.presentation,
-                        undo: { Task { await store.undoArchive() } },
-                        onDismiss: { store.dismissArchiveReceipt() }
-                    )
-                    .accessibilityIdentifier("lifeMoments.archive.receipt")
-                }
+                SceneryTitle(String(localized: "Life moments"))
+                LifeMomentArchiveReceiptBar(store: store)
                 if store.isLoading, store.moments.isEmpty {
                     ProgressView("Loading…")
                         .frame(maxWidth: .infinity, minHeight: 180)
@@ -208,6 +224,9 @@ struct LifeMomentsView: View {
                 } else {
                     momentsList(omitting: nil)
                 }
+                ArchivedCountRow(count: store.archivedMoments.count, identifier: "lifeMoments.archived.open") {
+                    showsArchived = true
+                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
@@ -217,7 +236,7 @@ struct LifeMomentsView: View {
         .background {
             FeatureScenicCanvas(.lifeMoment)
         }
-        .navigationTitle("Life moments")
+        .titleShownInContent(String(localized: "Life moments"))
         .searchable(text: $searchText, prompt: "Search moments")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -239,8 +258,11 @@ struct LifeMomentsView: View {
             }
         }
         .sheet(isPresented: $showsComposer) { LifeMomentComposer(existing: editing) { value in Task { await store.save(value) } } }
+        .sheet(isPresented: $showsArchived, onDismiss: { store.errorMessage = nil }) {
+            ArchivedMomentsSheet(store: store)
+        }
         .alert(store.errorMessage ?? String(localized: "Couldn’t update moments"), isPresented: Binding(
-            get: { store.errorMessage != nil && store.moments.isEmpty == false },
+            get: { store.errorMessage != nil && store.moments.isEmpty == false && showsArchived == false },
             set: { if $0 == false { store.errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { store.errorMessage = nil }
@@ -249,11 +271,16 @@ struct LifeMomentsView: View {
 
     @ViewBuilder
     private func momentsList(omitting omittedID: UUID?) -> some View {
-        Text("Moments")
-            .font(Typography.sectionTitle())
-            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            .padding(.horizontal, 4)
-        ForEach(filteredMoments.filter { $0.id != omittedID }) { moment in
+        let listed = filteredMoments.filter { $0.id != omittedID }
+        if listed.isEmpty == false {
+            Text("Moments")
+                .font(Typography.sectionTitle())
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .padding(.horizontal, 4)
+        } else if omittedID == nil {
+            StatusSurface(state: .empty, title: String(localized: "No matches"), message: "")
+        }
+        ForEach(listed) { moment in
             LifeMomentCard(moment: moment) {
                 focus = .moment(moment.id)
             } archive: {
@@ -267,11 +294,51 @@ struct LifeMomentsView: View {
     }
 }
 
+/// "Moment archived" or "Moment restored", with Undo.
+private struct LifeMomentArchiveReceiptBar: View {
+    let store: LifeMomentsStore
+
+    var body: some View {
+        if let receipt = store.archiveReceipt.shown {
+            ReceiptBar(
+                receipt.presentation,
+                undo: { Task { await store.undoArchive() } },
+                onDismiss: { store.dismissArchiveReceipt() }
+            )
+            .accessibilityIdentifier("lifeMoments.archive.receipt")
+        }
+    }
+}
+
+private struct ArchivedMomentsSheet: View {
+    let store: LifeMomentsStore
+
+    var body: some View {
+        ArchivedItemsSheet(
+            items: store.archivedMoments.map {
+                ArchivedItem(
+                    id: $0.id,
+                    title: $0.title,
+                    detail: $0.eventDate.formatted(date: .abbreviated, time: .omitted)
+                )
+            },
+            failure: store.errorMessage,
+            identifierPrefix: "lifeMoments.archived",
+            restore: { id in
+                guard let moment = store.archivedMoments.first(where: { $0.id == id }) else { return }
+                await store.restore(moment)
+            },
+            receipt: { LifeMomentArchiveReceiptBar(store: store) }
+        )
+    }
+}
+
 private struct LifeMomentFocusedDetail: View {
     let moment: LifeMoment
     let edit: () -> Void
     let archive: () -> Void
     let delete: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var confirmsDelete = false
 
     private var countdown: String {
@@ -301,13 +368,15 @@ private struct LifeMomentFocusedDetail: View {
                 .accessibilityIdentifier("lifeMoment.edit")
             // Archive and Delete were reachable only from a card's context
             // menu, which the focused detail omits.
-            HStack(spacing: 12) {
+            AdaptiveStack(spacing: 12) {
                 Button("Archive", systemImage: "archivebox", action: archive)
                     .buttonStyle(.lifeBoardChip)
+                    .fixedSize(horizontal: dynamicTypeSize.isAccessibilitySize == false, vertical: false)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("lifeMoment.archive")
                 Button("Delete…", systemImage: "trash", role: .destructive) { confirmsDelete = true }
                     .buttonStyle(.lifeBoardChip)
+                    .fixedSize(horizontal: dynamicTypeSize.isAccessibilitySize == false, vertical: false)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("lifeMoment.delete")
             }
@@ -371,7 +440,7 @@ private struct LifeMomentCard: View {
     var body: some View {
         Button(action: open) {
             HStack(alignment: .center, spacing: 14) {
-                Image(systemName: moment.kind == .countdown ? "hourglass" : "calendar.badge.heart")
+                Image(systemName: moment.kind.symbolName)
                     .font(.lifeboard(.title3))
                     .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
                     .frame(width: 34, height: 34)
@@ -543,7 +612,7 @@ private struct MomentDetailSection: View {
                 values: LifeMomentKind.allCases,
                 identifierPrefix: "lifeMoment.kind",
                 title: Self.kindTitle,
-                systemImage: { $0 == .countdown ? "hourglass" : "calendar.badge.heart" }
+                systemImage: { $0.symbolName }
             )
         }
     }

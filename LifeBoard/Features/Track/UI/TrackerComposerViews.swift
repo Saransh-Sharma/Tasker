@@ -288,7 +288,7 @@ struct TrackerComposer: View {
                         ) {
                             ScrollView(.horizontal) {
                                 HStack(spacing: 8) {
-                                    ForEach(1...7, id: \.self) { weekday in
+                                    ForEach(Weekday.numbers(startingOn: WorkspacePreferencesStore.shared.load().weekStartsOn), id: \.self) { weekday in
                                         weekdayButton(weekday)
                                     }
                                 }

@@ -83,7 +83,7 @@ struct HealthConnectionSheet: View {
                         HealthReadDisclosure()
                     } else {
                         Text("Apple Health").lifeboardFont(.screenTitle)
-                        Text(store.presentation.summary)
+                        Text(HealthConnectionState(store).text())
                             .fixedSize(horizontal: false, vertical: true)
                         if store.isRefreshing || store.isRequestingAuthorization { ProgressView() }
                     }

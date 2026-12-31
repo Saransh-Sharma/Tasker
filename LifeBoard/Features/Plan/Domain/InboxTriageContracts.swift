@@ -73,6 +73,8 @@ public struct InboxItem: Identifiable, Equatable, Sendable {
     /// Parsed metadata awaiting confirmation. Never applied silently — the plan's
     /// rule is that nothing uncertain commits without review.
     public let proposedDueDate: Date?
+    /// What filing puts in the task's notes, such as a shared link.
+    public let notes: String?
 
     public init(
         id: UUID,
@@ -80,7 +82,8 @@ public struct InboxItem: Identifiable, Equatable, Sendable {
         title: String,
         capturedAt: Date,
         captureSource: String? = nil,
-        proposedDueDate: Date? = nil
+        proposedDueDate: Date? = nil,
+        notes: String? = nil
     ) {
         self.id = id
         self.origin = origin
@@ -88,6 +91,7 @@ public struct InboxItem: Identifiable, Equatable, Sendable {
         self.capturedAt = capturedAt
         self.captureSource = captureSource
         self.proposedDueDate = proposedDueDate
+        self.notes = notes
     }
 
     /// A pending capture has not been committed to the canonical store yet, so
@@ -265,13 +269,14 @@ public struct InboxReader: Sendable {
                     InboxItem(
                         id: capture.id,
                         origin: .pendingCapture(capture.id),
-                        title: capture.rawText,
+                        title: capture.taskText,
                         capturedAt: capture.createdAt,
                         captureSource: capture.source,
                         // Parsed on demand at review time, not here: capture must
                         // stay under the 100 ms budget, and a proposal the user
                         // has not seen yet has no business being precomputed.
-                        proposedDueDate: nil
+                        proposedDueDate: nil,
+                        notes: capture.taskNotes
                     )
                 }
         }

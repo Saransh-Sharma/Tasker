@@ -6,6 +6,11 @@ import UIKit
 /// the copy switches, the shape does not.
 struct PlanMinimumViableDayCard: View {
     let store: PlanStore
+    @Environment(\.homeStartFocus) private var startFocus
+    /// Set when applying would move the task for the third time.
+    @State private var question: ThirdMoveQuestion?
+    @State private var isAnswering = false
+    @State private var picksDay = false
 
     var body: some View {
         if let scenario = store.pendingScenario {
@@ -45,47 +50,95 @@ struct PlanMinimumViableDayCard: View {
                    let snapshot = store.daySnapshot {
                     chooser(snapshot)
                 }
-                HStack {
-                    // "Not now", the proposal contract's own words: nothing has
-                    // changed, and the choice can come back later.
-                    Button("Not now") {
-                        Haptic.pick.play()
-                        store.dismissScenario()
-                    }
-                        .buttonStyle(.lifeBoardChip)
-                        .accessibilityHint(
-                            scenario.source == .minimumViableDay ? "Keeps the current day" : "Keeps the current plan"
-                        )
-                    Button(
-                        store.isApplyingScenario ? "Applying…" : Self.applyTitle(scenario.source)
-                    ) {
-                        Task {
-                            await store.applyPendingScenario()
-                            // Persistence first: the haptic follows a change
-                            // that actually landed.
-                            if store.pendingScenario == nil, store.errorMessage == nil {
-                                Haptic.commit.play()
-                            }
-                        }
-                    }
-                    .buttonStyle(.lifeBoardPrimaryCompact)
-                    // Busy while applying, so a second tap cannot apply twice.
-                    .disabled(scenario.isReadyToApply == false || store.isApplyingScenario)
+                if let question {
+                    thirdMove(question)
+                } else {
+                    buttons(scenario)
                 }
             }
             .foundationClayCard()
             .accessibilityIdentifier("plan.minimumViableDay.preview")
-        } else {
-            Button {
-                store.previewMinimumViableDay()
-            } label: {
-                Label("Plan a lighter day", systemImage: "leaf")
-                    .frame(minHeight: 44)
+            .onChange(of: scenario.id) { if isAnswering == false { question = nil } }
+            .sheet(isPresented: $picksDay) {
+                ThirdMoveDaySheet { day in answer(.day(day)) }
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            .accessibilityHint("Shows a preview first")
-            .accessibilityIdentifier("plan.minimumViableDay")
+        }
+        // No entry of its own: a lighter day adds tasks. Make it fit takes them
+        // away, and "Keep 1 instead" is there.
+    }
+
+    private func buttons(_ scenario: PlanningScenario) -> some View {
+        HStack {
+            // "Not now", the proposal contract's own words: nothing has
+            // changed, and the choice can come back later.
+            Button("Not now") {
+                Haptic.pick.play()
+                store.dismissScenario()
+            }
+            .buttonStyle(.lifeBoardChip)
+            .accessibilityHint(
+                scenario.source == .minimumViableDay ? "Keeps the current day" : "Keeps the current plan"
+            )
+            Button(store.isApplyingScenario ? "Applying…" : Self.applyTitle(scenario.source), action: apply)
+                .buttonStyle(.lifeBoardPrimaryCompact)
+                // Busy while applying, so a second tap cannot apply twice.
+                .disabled(scenario.isReadyToApply == false || store.isApplyingScenario || isAnswering)
+        }
+    }
+
+    private func thirdMove(_ question: ThirdMoveQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ThirdMoveCard(
+                title: store.task(for: question.taskID)?.title ?? "",
+                moveCount: question.moveCount,
+                since: question.since,
+                offersFocus: startFocus != nil,
+                onPickDay: { picksDay = true },
+                onChoose: answer
+            )
+            Button("Not now") {
+                Haptic.pick.play()
+                self.question = nil
+                store.dismissScenario()
+            }
+            .buttonStyle(.lifeBoardChip)
+        }
+        .disabled(isAnswering)
+    }
+
+    private func apply() {
+        guard isAnswering == false else { return }
+        isAnswering = true
+        Task {
+            defer { isAnswering = false }
+            store.errorMessage = nil
+            question = await store.thirdMoveQuestion()
+            // Asked, or the count could not be read: nothing moves silently.
+            guard question == nil, store.errorMessage == nil else { return }
+            await store.applyPendingScenario()
+            // Persistence first: the haptic follows a change that actually
+            // landed.
+            if store.pendingScenario == nil, store.errorMessage == nil {
+                Haptic.commit.play()
+            }
+        }
+    }
+
+    private func answer(_ choice: ThirdMoveChoice) {
+        guard isAnswering == false, let taskID = question?.taskID else { return }
+        isAnswering = true
+        // The card is gone once the answer is saved.
+        let startFocus = startFocus
+        Task {
+            defer { isAnswering = false }
+            guard await store.answerThirdMove(choice, taskID: taskID) else {
+                Haptic.fail.play()
+                return
+            }
+            question = nil
+            Haptic.commit.play()
+            guard choice == .firstTenMinutes else { return }
+            _ = await startFocus?.start(taskID, .init(timeBlockID: nil, duration: ThirdMoveChoice.focusDuration))
         }
     }
 
@@ -164,11 +217,15 @@ struct PlanMinimumViableDayCard: View {
                 .buttonStyle(.lifeBoardChip)
             }
             Menu {
-                ForEach(snapshot.freeWindows.filter { $0.duration >= 15 * 60 }) { window in
-                    Button("\(PlanSectionCopy.time(window.startAt))–\(PlanSectionCopy.time(window.endAt))") {
-                        var next = selected
-                        next.restWindowID = window.id
-                        store.previewMinimumViableDay(selection: next)
+                ForEach(snapshot.freeWindows) { window in
+                    // Shows what is left of the window; stores the original's
+                    // id, because a clipped window has a different one.
+                    if let open = window.upcoming(now: Date(), minimum: 15 * 60) {
+                        Button("\(PlanSectionCopy.time(open.startAt))–\(PlanSectionCopy.time(open.endAt))") {
+                            var next = selected
+                            next.restWindowID = window.id
+                            store.previewMinimumViableDay(selection: next)
+                        }
                     }
                 }
             } label: {
@@ -196,21 +253,11 @@ struct PlanScenarioDiffRow: View {
                 .lifeboardFont(.support)
                 .fontWeight(.semibold)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if let before = change.before {
-                    Text(before)
-                        .strikethrough(isResolved)
-                        .opacity(isResolved ? 0.5 : 1)
-                    Image(systemName: "arrow.right")
-                        .lifeboardFont(.caption2)
-                        .accessibilityHidden(true)
-                }
-                if let after = change.after {
-                    Text(after)
-                        .fontWeight(isResolved ? .semibold : .regular)
-                        .foregroundStyle(Color(isResolved ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary))
-                        .contentTransition(.opacity)
-                }
+            // Side by side when both fit; otherwise the new time takes its own
+            // line and wraps. It is the fact being decided on.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { movement }
+                VStack(alignment: .leading, spacing: 4) { movement }
             }
             .lifeboardFont(.caption1)
             .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
@@ -218,6 +265,26 @@ struct PlanScenarioDiffRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(PlanScenarioDiffRow.accessibilityText(change, isResolved: isResolved))
+    }
+
+    @ViewBuilder
+    private var movement: some View {
+        if let before = change.before {
+            Text(before)
+                .fixedSize(horizontal: false, vertical: true)
+                .strikethrough(isResolved)
+                .opacity(isResolved ? 0.5 : 1)
+            Image(systemName: "arrow.right")
+                .lifeboardFont(.caption2)
+                .accessibilityHidden(true)
+        }
+        if let after = change.after {
+            Text(after)
+                .fixedSize(horizontal: false, vertical: true)
+                .fontWeight(isResolved ? .semibold : .regular)
+                .foregroundStyle(Color(isResolved ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary))
+                .contentTransition(.opacity)
+        }
     }
 
     static func accessibilityText(_ change: PlanningScenarioDiff, isResolved: Bool) -> String {

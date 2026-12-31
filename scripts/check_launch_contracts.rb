@@ -37,6 +37,8 @@
 #   prose-em-dash      an em dash inside a sentence; split it or cut it.
 #   eva-caps           "EVA" in copy. The assistant is named by its persona,
 #                      "Eva" by default.
+#   Phrase lists and length budgets are ratcheted in check_copy_voice.rb,
+#   which launch-contract-guardrails.sh runs after this script.
 #   staged-flag        (hard rule, no baseline) every `stagedFeatureEnabled`
 #                      key needs an explicit `promotedDefaults` entry.
 #

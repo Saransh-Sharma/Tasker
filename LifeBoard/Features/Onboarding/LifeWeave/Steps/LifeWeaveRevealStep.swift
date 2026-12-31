@@ -12,7 +12,8 @@ import UserNotifications
 enum LifeWeaveRevealCopy {
 
     enum RowKind: Equatable {
-        case capture(text: String, kind: LifeMapCaptureKind)
+        /// The saved title and one fact: its day and time, or what it is.
+        case capture(title: String, fact: String)
         case emptyCapture
         case areas(String)
         case hours(String)
@@ -23,7 +24,10 @@ enum LifeWeaveRevealCopy {
         // Only claimed when something was actually reviewed and written. A
         // skipped capture is an honest empty state, never dressed up.
         if let capture = draft.stagedCapture, capture.isReviewed {
-            rows.append(.capture(text: capture.text, kind: capture.kind))
+            rows.append(.capture(
+                title: OnboardingCapturePlan.savedTitle(for: capture),
+                fact: OnboardingCapturePlan.when(for: capture) ?? LifeWeaveCopy.Capture.kindTitle(capture.kind)
+            ))
         } else {
             rows.append(.emptyCapture)
         }
@@ -45,7 +49,7 @@ enum LifeWeaveRevealCopy {
     static func receipt(for draft: LifeWeaveDraft) -> [String] {
         rows(for: draft).map { row in
             switch row {
-            case .capture(let text, let kind): "\(text) · \(LifeWeaveCopy.Capture.kindTitle(kind))"
+            case .capture(let title, let fact): "\(title) · \(fact)"
             case .emptyCapture: LifeWeaveCopy.Ready.emptyCapture
             case .areas(let line), .hours(let line): line
             }
@@ -89,6 +93,10 @@ struct LifeWeaveRevealStep: View {
             }
 
             receipt
+
+            if model.offersStarterHabits {
+                LifeWeaveStarterHabitRow(model: model)
+            }
 
             if model.isPowerUpAvailable {
                 connections
@@ -142,13 +150,13 @@ struct LifeWeaveRevealStep: View {
                 delay: Double(index) * LifeBoardAnimation.staggerInterval * 2
             )
             switch row {
-            case .capture(let text, let kind):
+            case .capture(let title, let fact):
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(text)
+                    Text(title)
                         .lifeboardFont(.bodyStrong)
                         .foregroundStyle(Color.lifeboard(.textPrimary))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(LifeWeaveCopy.Capture.kindTitle(kind))
+                    Text(fact)
                         .lifeboardFont(.caption1)
                         .foregroundStyle(Color.lifeboard(.textSecondary))
                 }

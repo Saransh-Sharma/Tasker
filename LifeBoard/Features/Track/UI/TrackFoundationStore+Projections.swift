@@ -162,7 +162,7 @@ extension TrackFoundationStore {
             ))
         }
         let trackerByID = Dictionary(uniqueKeysWithValues: trackers.map { ($0.id, $0) })
-        for entry in trackerEntries {
+        for entry in trackerEntries where GoalManualProgress.isGoalEntry(entry) == false {
             let definition = trackerByID[entry.trackerID]
             let correction = correctionMetadata(domain: .tracker, sourceID: entry.id)
             events.append(projector.event(

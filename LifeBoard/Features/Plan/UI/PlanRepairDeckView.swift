@@ -1,6 +1,10 @@
 import SwiftUI
 
-/// The repair deck: one proposal at a time, four ways to answer it.
+/// The repair deck: one proposal at a time, named, with each answer shown once.
+///
+/// The answers are buttons. A flick still picks one of the first four, lighting
+/// the button it would press; it used to have its own pad of labels, which
+/// showed the same choices twice.
 ///
 /// Extracted from `PlanRootView` so Home's loop spine can offer the
 /// same deck for the same drift. It deliberately owns no store — the caller
@@ -17,12 +21,9 @@ struct PlanRepairDeck: View {
     /// spine titles the stage "Worth a look" and a second header under it would
     /// name the same thing twice.
     var header: String?
-    /// A host's own framing, which wins over the proposal's explanation.
-    ///
-    /// This was `proposal?.explanation ?? fallbackExplanation`, but a proposal's
-    /// explanation is never nil, so a host's gentler line only ever showed on an
-    /// empty deck. Home's "This one didn't get its window today." never rendered.
-    var explanationOverride: String?
+    /// The day the proposals came from, which is where the work's name and
+    /// planned time are.
+    let snapshot: PlanDaySnapshot?
     let onAction: (PlanRepairAction, PlanRepairProposal?) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,50 +37,59 @@ struct PlanRepairDeck: View {
 
     init(
         proposals: [PlanRepairProposal],
+        snapshot: PlanDaySnapshot?,
         header: String? = "Plan repair",
-        explanationOverride: String? = nil,
         onAction: @escaping (PlanRepairAction, PlanRepairProposal?) -> Void
     ) {
         self.proposals = proposals
         self.header = header
-        self.explanationOverride = explanationOverride
+        self.snapshot = snapshot
         self.onAction = onAction
     }
 
     private var proposal: PlanRepairProposal? { proposals.first }
 
+    private var visibleActions: [PlanRepairAction] {
+        Self.visibleActions(
+            for: proposal,
+            laterTodayFits: Self.laterTodayFits(proposal, in: snapshot, now: Date())
+        )
+    }
+
     private var dragCandidates: [PlanRepairAction] {
         // With the flagship stage off the deck keeps its original two
         // directions, so the rollback is a genuine return to the previous
-        // behaviour rather than a half-lit four-way pad.
+        // behaviour.
         let directionCount = V2FeatureFlags.taskProjectFlagshipV1Enabled
             ? PlanRepairDeckDragResolver.Direction.allCases.count
             : 2
-        return Array((proposal?.actions ?? []).filter { $0 != .askEva }.prefix(directionCount))
+        return Array(visibleActions.filter { $0 != .askEva }.prefix(directionCount))
     }
 
     var body: some View {
         let candidates = dragCandidates
+        let actions = visibleActions
         VStack(alignment: .leading, spacing: 12) {
             if let header {
                 SectionHeader(header, symbol: "wand.and.stars")
             }
-            Text(Self.explanation(override: explanationOverride, proposal: proposal))
-                .font(.subheadline).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            if candidates.isEmpty == false {
-                repairDirectionPad(candidates)
-            }
-            ScrollView(.horizontal) {
-                HStack {
-                    ForEach(Array((proposal?.actions ?? []).prefix(5)), id: \.self) { action in
-                        Button(Self.actionTitle(action), systemImage: Self.actionSymbol(action)) {
-                            onAction(action, proposal)
-                        }
-                        .buttonStyle(.lifeBoardChip)
+            subjectText
+            OptionFlow(spacing: 8) {
+                ForEach(actions, id: \.self) { action in
+                    Button(Self.actionTitle(action), systemImage: Self.actionSymbol(action)) {
+                        onAction(action, proposal)
                     }
+                    .buttonStyle(.lifeBoardChip)
+                    // The flick's only cue: the choice it would commit.
+                    .overlay {
+                        Capsule()
+                            .stroke(Color(SemanticColorTokens.foundationApricotInk), lineWidth: 2)
+                            .opacity(snapAction == action ? 1 : 0)
+                            .allowsHitTesting(false)
+                    }
+                    .lifeBoardMotion(.directManipulation, value: snapAction == action)
                 }
             }
-            .scrollIndicators(.hidden)
         }
         // Expanded from `foundationClayCard()`, which is fileprivate to
         // `LifeBoardPlanViews.swift` and already has one duplicate elsewhere.
@@ -107,7 +117,7 @@ struct PlanRepairDeck: View {
         .simultaneousGesture(repairGesture(candidates: candidates))
         .modifier(
             PlanRepairAccessibilityActions(
-                candidates: candidates,
+                candidates: actions,
                 title: Self.actionTitle,
                 perform: { onAction($0, proposal) }
             )
@@ -118,45 +128,28 @@ struct PlanRepairDeck: View {
         .accessibilityIdentifier("plan.repair")
     }
 
-    /// Says which way each repair lives, and lights the one the current flick
-    /// would commit. Without it the extra two directions are invisible: a swipe
-    /// deck that mutates the plan should never rely on the user guessing.
-    private func repairDirectionPad(_ candidates: [PlanRepairAction]) -> some View {
-        VStack(spacing: 3) {
-            repairDirectionChip(.up, candidates: candidates)
-            HStack(spacing: 8) {
-                repairDirectionChip(.left, candidates: candidates)
-                repairDirectionChip(.right, candidates: candidates)
-            }
-            repairDirectionChip(.down, candidates: candidates)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
-    }
-
+    /// The work and when it was planned, or the day's own reason when the
+    /// proposal is not about one piece of work.
     @ViewBuilder
-    private func repairDirectionChip(
-        _ direction: PlanRepairDeckDragResolver.Direction,
-        candidates: [PlanRepairAction]
-    ) -> some View {
-        if let action = PlanRepairDeckDragResolver.action(for: direction, candidates: candidates) {
-            let armed = snapAction == action
-            HStack(spacing: 4) {
-                Image(systemName: Self.directionSymbol(direction))
-                Text(Self.actionTitle(action)).lineLimit(1)
+    private var subjectText: some View {
+        if let subject = PlanRepairSubject.resolve(proposal, in: snapshot) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(subject.title)
+                    .font(.headline)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                    .lineLimit(2)
+                if let detail = subject.detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                }
             }
-            .font(.caption2.weight(armed ? .bold : .regular))
-            .foregroundStyle(
-                Color(armed ? SemanticColorTokens.inkPrimary : SemanticColorTokens.inkSecondary)
-            )
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                Color(SemanticColorTokens.foundationApricotAccent)
-                    .opacity(armed ? 0.30 : 0.10),
-                in: Capsule()
-            )
-            .animation(reduceMotion ? nil : LifeBoardAnimation.directManipulation, value: armed)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("plan.repair.subject")
+        } else {
+            Text(proposal?.explanation ?? Self.emptyDeckExplanation)
+                .font(.subheadline)
+                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
         }
     }
 
@@ -215,10 +208,6 @@ struct PlanRepairDeck: View {
 
     static let emptyDeckExplanation = String(localized: "Your day changed. Pick what moves.")
 
-    static func explanation(override: String?, proposal: PlanRepairProposal?) -> String {
-        override ?? proposal?.explanation ?? emptyDeckExplanation
-    }
-
     static func actionTitle(_ action: PlanRepairAction) -> String {
         PlanRepairCopy.title(action)
     }
@@ -234,18 +223,9 @@ struct PlanRepairDeck: View {
         case .askEva: "sparkles"
         }
     }
-
-    static func directionSymbol(_ direction: PlanRepairDeckDragResolver.Direction) -> String {
-        switch direction {
-        case .right: "chevron.right"
-        case .left: "chevron.left"
-        case .up: "chevron.up"
-        case .down: "chevron.down"
-        }
-    }
 }
 
-/// Every drag direction also has to be reachable without dragging.
+/// Every choice, including those a flick reaches, by name for VoiceOver.
 struct PlanRepairAccessibilityActions: ViewModifier {
     let candidates: [PlanRepairAction]
     let title: (PlanRepairAction) -> String

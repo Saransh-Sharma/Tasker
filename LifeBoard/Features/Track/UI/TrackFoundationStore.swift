@@ -12,6 +12,8 @@ final class TrackFoundationStore {
     private(set) var definitions: [GoalDefinition] = []
     private(set) var goalLinks: [GoalLink] = []
     private(set) var routines: [RoutineDefinition] = []
+    private(set) var archivedRoutines: [RoutineDefinition] = []
+    let routineArchiveReceipts = RoutineArchiveReceipts.shared
     private(set) var routineSchedules: [RoutineSchedule] = []
     private(set) var routineRuns: [RoutineRun] = []
     private(set) var habitPolicies: [HabitResiliencePolicy] = []
@@ -20,28 +22,30 @@ final class TrackFoundationStore {
     private(set) var starterPackInstallations: [StarterPackInstallation] = []
     private(set) var medications: [MedicationDefinitionValue] = []
     private(set) var medicationSchedules: [MedicationScheduleValue] = []
-    private(set) var checkIns: [MoodEnergyCheckInValue] = []
+    let mood: MoodStore
+    var checkIns: [MoodEnergyCheckInValue] { mood.checkIns }
     private(set) var sleepRecords: [SleepContextRecord] = []
     private(set) var hydrationLogs: [HydrationLog] = []
     private(set) var hydrationHistory: [HydrationLog] = []
     private(set) var correctionReceipts: [TrackCorrectionReceipt] = []
-    /// The receipt for the last quick water log, with the log it can undo.
-    private(set) var hydrationReceipt: ActionReceiptPresentation?
-    private var undoableHydrationLog: HydrationLog?
-    /// Which control wrote the last quick water log, so its receipt appears
-    /// under that control rather than somewhere else on the screen.
-    private(set) var hydrationReceiptAnchor: TrackHydrationReceiptAnchor = .quickLog
+    /// Water's amounts, unit, receipt and Undo, shared with its sheet.
+    let water: WaterLogStore
+    private var undoableDeletion: TrackDeletionReceipt?
     /// The last record deleted from a history row or composer, with the write
     /// that puts it back. Deleting a log is reversible, so it runs at once and
     /// offers Undo instead of asking first (DESIGN.md launch contract 1).
     private(set) var deletionReceipt: TrackDeletionReceipt?
     /// What the last routine run did, shown after the runner closes so the
     /// finish is more than a haptic.
-    private(set) var routineFinishReceipt: ActionReceiptPresentation?
+    var routineFinishReceipt: ActionReceiptPresentation?
     private(set) var hasLoaded = false
     private(set) var isLoading = false
     var errorMessage: String?
     var activeRoutineRun: RoutineRun?
+    /// The routine waiting for a choice between its full and short versions.
+    var routineToStart: RoutineDefinition?
+    /// One change to the run at a time, so a double tap finishes one step.
+    @ObservationIgnored var isChangingRoutineRun = false
     /// The run the person tucked away with Minimize.
     ///
     /// A paused or interrupted run stays "active", and the runner used to be a
@@ -67,15 +71,14 @@ final class TrackFoundationStore {
     let repository: any TrackFoundationRepository
     let phaseIIRepository: any PhaseIIRepository
     private let trackerService: TrackerDefinitionService
-    private let medicationService: MedicationScheduleService
-    private let routineService: any RoutineExecutionService
-    private let routineValidator: RoutineValidator
+    let routineService: any RoutineExecutionService
+    let routineValidator: RoutineValidator
     private let goalService: any GoalProgressService
     private let goalLifecycleService: GoalLifecycleService
     private let goalSampleProvider: (any GoalSampleRepository)?
     private let habitProjectionService: (any TrackHabitProjectionService)?
     private let habitGradeEngine: any HabitGradeService
-    private let linkedMutationApplier: (any RoutineLinkedMutationApplying)?
+    let linkedMutationApplier: (any RoutineLinkedMutationApplying)?
     let starterPackMutationApplier: (any StarterPackCanonicalMutationApplying)?
     private let habitRecoveryMutationApplier: (any HabitRecoveryMutationApplying)?
     private let correctionReceiptRepository: any TrackCorrectionReceiptRepository
@@ -94,9 +97,10 @@ final class TrackFoundationStore {
         correctionReceiptRepository: any TrackCorrectionReceiptRepository = LocalTrackCorrectionReceiptRepository.shared
     ) {
         self.repository = repository
+        water = WaterLogStore(repository: repository)
+        mood = MoodStore(repository: phaseIIRepository)
         self.phaseIIRepository = phaseIIRepository
         trackerService = TrackerDefinitionService(repository: phaseIIRepository)
-        medicationService = MedicationScheduleService(repository: phaseIIRepository)
         self.routineService = routineService
         routineValidator = RoutineValidator()
         self.goalService = goalService
@@ -123,11 +127,13 @@ final class TrackFoundationStore {
 
     private func performLoadPass() async {
         let revision = refreshDrain.revision
+        await MedicationDoseLog(repository: phaseIIRepository).bringUpToDate()
         do {
             let bounds = Self.todayBounds()
             async let goalsValue = repository.fetchGoals()
             async let linksValue = repository.fetchGoalLinks(goalID: nil)
             async let routinesValue = repository.fetchRoutines()
+            async let archivedRoutinesValue = repository.fetchArchivedRoutines()
             async let schedulesValue = repository.fetchRoutineSchedules(routineID: nil)
             async let runsValue = repository.fetchRoutineRuns(routineID: nil)
             async let policiesValue = repository.fetchHabitResiliencePolicies()
@@ -160,8 +166,9 @@ final class TrackFoundationStore {
                 trackersValue, trackerEntriesValue, journalDaysValue, hydrationHistoryValue
             )
             let correctionReceipts = try await correctionValues
+            let archivedRoutines = try await archivedRoutinesValue
 
-            let unresolved = medicationEvents.filter { $0.status == .unresolved || $0.status == .scheduled }
+            let unresolved = medicationEvents.filter(MedicationDoseSchedule.isOpen)
             let goalSamples = try await goalSampleProvider?.samples(for: links, asOf: Date()) ?? []
             let progress = definitions.map { goal in
                 goalService.progress(
@@ -172,20 +179,19 @@ final class TrackFoundationStore {
             }
             let historyStart = Calendar.current.date(byAdding: .day, value: -29, to: bounds.start) ?? bounds.start
             let evidence = try await habitProjectionService?.occurrenceEvidence(
-                from: historyStart,
-                to: bounds.end,
-                now: Date(),
-                calendar: .current
+                from: historyStart, to: bounds.end,
+                now: Date(), calendar: .current
             ) ?? [:]
             let policyByHabitID = Dictionary(habitPolicies.map { ($0.habitID, $0) }, uniquingKeysWith: { _, newer in newer })
+            let storedStreaks = try await habitProjectionService?.storedStreaks() ?? [:]
             let grades = evidence.keys.sorted(by: { $0.uuidString < $1.uuidString }).map { habitID in
-                habitGradeEngine.evaluate(
-                    habitID: habitID,
-                    occurrences: evidence[habitID] ?? [],
+                var grade = habitGradeEngine.evaluate(
+                    habitID: habitID, occurrences: evidence[habitID] ?? [],
                     policy: policyByHabitID[habitID] ?? HabitResiliencePolicy(habitID: habitID),
-                    now: Date(),
-                    calendar: .current
+                    now: Date(), calendar: .current
                 )
+                if let streak = storedStreaks[habitID] { grade.streak = streak }
+                return grade
             }
             let hydrationTotal = hydrationLogs.reduce(0) { partial, log in
                 partial + HydrationMeasurementService.convert(log.amount, from: log.unit, to: .milliliters)
@@ -195,7 +201,8 @@ final class TrackFoundationStore {
                 routines: routines,
                 schedules: routineSchedules,
                 at: Date(),
-                calendar: .current
+                calendar: .current,
+                runs: routineRuns
             )
             let projections = Self.projections(
                 hydrationLogs: hydrationLogs,
@@ -235,6 +242,7 @@ final class TrackFoundationStore {
             if self.definitions != definitions { self.definitions = definitions }
             if self.goalLinks != links { self.goalLinks = links }
             if self.routines != routines { self.routines = routines }
+            if self.archivedRoutines != archivedRoutines { self.archivedRoutines = archivedRoutines }
             if self.routineSchedules != routineSchedules { self.routineSchedules = routineSchedules }
             if self.routineRuns != routineRuns { self.routineRuns = routineRuns }
             if self.habitPolicies != habitPolicies { self.habitPolicies = habitPolicies }
@@ -244,14 +252,22 @@ final class TrackFoundationStore {
             if self.sleepRecords != sleepRecords { self.sleepRecords = sleepRecords }
             if self.medications != medications { self.medications = medications }
             if self.medicationSchedules != medicationSchedules { self.medicationSchedules = medicationSchedules }
-            if self.checkIns != checkIns { self.checkIns = checkIns }
+            mood.adopt(checkIns)
             if self.hydrationHistory != hydrationHistoryResult { self.hydrationHistory = hydrationHistoryResult }
+            water.adopt(history: hydrationHistoryResult, targetMilliliters: targetML)
             if self.correctionReceipts != correctionReceipts { self.correctionReceipts = correctionReceipts }
             if self.habitOccurrenceHistory != evidence { self.habitOccurrenceHistory = evidence }
             let active = routineRuns.first {
                 $0.status == .running || $0.status == .paused || $0.status == .interrupted
             }
+            // Ended from somewhere else while its runner was open here.
+            if let open = presentedRoutineRun, active?.id != open.id,
+               let ended = routineRuns.first(where: { $0.id == open.id }),
+               let summary = Self.routineFinishSummary(ended) {
+                routineFinishReceipt = summary
+            }
             if activeRoutineRun != active { activeRoutineRun = active }
+            Task { await RoutineReminderScheduler.shared.synchronize(routines: routines, schedules: routineSchedules, runs: routineRuns) }
             if !hasLoaded {
                 hasLoaded = true
                 PerformanceTrace.event("TrackFirstUsableContent")
@@ -263,42 +279,6 @@ final class TrackFoundationStore {
         }
     }
 
-    /// Returns the log it wrote, so the caller can offer Undo on the receipt.
-    @discardableResult
-    func quickAddHydration(
-        _ milliliters: Double,
-        anchor: TrackHydrationReceiptAnchor = .quickLog
-    ) async -> HydrationLog? {
-        let log = HydrationLog(amount: milliliters, unit: .milliliters)
-        do {
-            try await repository.saveHydrationLog(log)
-            Haptic.commit.play()
-            undoableHydrationLog = log
-            hydrationReceiptAnchor = anchor
-            hydrationReceipt = ActionReceiptPresentation(
-                message: String(localized: "Added \(Int(milliliters)) mL of water")
-            )
-            await load()
-            return log
-        } catch {
-            errorMessage = Self.readableFailure(error)
-            return nil
-        }
-    }
-
-    func setHydrationTarget(_ milliliters: Double) async {
-        do {
-            let existing = try await repository.fetchHydrationTarget()
-            try await repository.saveHydrationTarget(.init(
-                id: existing?.id ?? UUID(),
-                amount: milliliters,
-                unit: .milliliters,
-                updatedAt: Date()
-            ))
-            await load()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
     func correctHydration(_ log: HydrationLog, amountMilliliters: Double) async {
         var corrected = log
         corrected.amount = HydrationMeasurementService.convert(max(0, amountMilliliters), from: .milliliters, to: log.unit)
@@ -307,20 +287,6 @@ final class TrackFoundationStore {
             try await applyCorrection(previous: .hydration(log), corrected: .hydration(corrected))
             await load()
         } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func clearHydrationReceipt() {
-        hydrationReceipt = nil
-        undoableHydrationLog = nil
-    }
-
-    /// Removes the log the receipt is about. A quick log is one tap, so undoing
-    /// it must be one tap too.
-    func undoLastHydration() async {
-        guard let log = undoableHydrationLog else { return }
-        clearHydrationReceipt()
-        await deleteHydration(log)
-        Haptic.decline.play()
     }
 
     func deleteHydration(_ log: HydrationLog, offersUndo: Bool = false) async {
@@ -345,9 +311,12 @@ final class TrackFoundationStore {
         restore: @escaping @MainActor () async throws -> Void
     ) {
         Haptic.commit.play()
-        deletionReceipt = TrackDeletionReceipt(domain: domain, message: message, restore: restore)
+        let receipt = TrackDeletionReceipt(domain: domain, message: message, restore: restore)
+        undoableDeletion = receipt
+        deletionReceipt = receipt
     }
 
+    /// Hides the receipt; Undo keeps its restore, as with water above.
     func clearDeletionReceipt() {
         deletionReceipt = nil
     }
@@ -355,24 +324,19 @@ final class TrackFoundationStore {
     /// Puts back the record the receipt is about. A failure keeps the receipt
     /// so the person can try again, and says what happened.
     func undoDeletion() async {
-        guard let receipt = deletionReceipt else { return }
+        guard let receipt = undoableDeletion else { return }
+        undoableDeletion = nil
+        deletionReceipt = nil
         do {
             try await receipt.restore()
-            deletionReceipt = nil
             Haptic.pick.play()
             await load()
         } catch {
             Haptic.fail.play()
+            undoableDeletion = receipt
+            deletionReceipt = receipt
             errorMessage = String(localized: "Couldn’t restore entry. Try Undo again.")
         }
-    }
-
-    func clearRoutineFinishReceipt() {
-        routineFinishReceipt = nil
-    }
-
-    func saveMood(_ mood: JournalMood, energy: Int?) async {
-        await saveMood(.init(mood: mood, energy: energy))
     }
 
     /// Reports whether the check-in reached disk, so a composer can show a
@@ -383,7 +347,7 @@ final class TrackFoundationStore {
             if let previous = checkIns.first(where: { $0.id == checkIn.id }), previous != checkIn {
                 try await applyCorrection(previous: .mood(previous), corrected: .mood(checkIn))
             } else {
-                try await phaseIIRepository.saveMoodCheckIn(checkIn)
+                try await mood.write(checkIn)
             }
             await load()
             return true
@@ -395,12 +359,9 @@ final class TrackFoundationStore {
 
     func deleteMood(_ checkIn: MoodEnergyCheckInValue, offersUndo: Bool = false) async {
         do {
-            try await phaseIIRepository.deleteMoodCheckIn(id: checkIn.id)
+            let restore = try await mood.remove(checkIn)
             if offersUndo {
-                let phaseIIRepository = phaseIIRepository
-                offerDeletionUndo(.mood, message: String(localized: "Deleted check-in")) {
-                    try await phaseIIRepository.saveMoodCheckIn(checkIn)
-                }
+                offerDeletionUndo(.mood, message: String(localized: "Deleted check-in"), restore: restore)
             }
             await load()
         } catch {
@@ -410,43 +371,22 @@ final class TrackFoundationStore {
     }
 
     func resolveMedication(event: MedicationEventValue, status: MedicationEventStatus) async {
+        let updated = MedicationDoseSchedule.resolved(event, as: status)
         do {
-            guard let medication = medications.first(where: { $0.id == event.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            let value = try await medicationService.resolve(
-                medication: medication,
-                event: event,
-                as: status
-            )
-            try await applyCorrection(previous: .medication(event), corrected: .medication(value))
+            try await applyCorrection(previous: .medication(event), corrected: .medication(updated))
+            FirstLightCommitment.recordDose(updated, previous: event)
+            Haptic.commit.play()
             await load()
+            guard let until = MedicationDoseSchedule.snoozedUntil(updated) else { return }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow) + 1))
+                await self?.load()
+            }
         } catch { errorMessage = Self.readableFailure(error) }
     }
 
-    func snoozeMedication(event: MedicationEventValue, by interval: TimeInterval = 15 * 60) async {
-        var original = event
-        original.status = .snoozed
-        original.resolvedAt = Date()
-        let replacement = MedicationEventValue(
-            medicationID: event.medicationID,
-            scheduledAt: Date().addingTimeInterval(max(60, interval)),
-            status: .scheduled,
-            note: "Rescheduled from \(event.id.uuidString)"
-        )
-        do {
-            guard let medication = medications.first(where: { $0.id == event.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            try await medicationService.saveEvent(medication: medication, event: original)
-            do {
-                try await medicationService.saveEvent(medication: medication, event: replacement)
-            } catch {
-                try? await medicationService.saveEvent(medication: medication, event: event)
-                throw error
-            }
-            await load()
-        } catch { errorMessage = Self.readableFailure(error) }
+    func snoozeMedication(event: MedicationEventValue) async {
+        await resolveMedication(event: event, status: .snoozed)
     }
 
     func medicationName(id: UUID) -> String { medications.first(where: { $0.id == id })?.name ?? String(localized: "Medication") }
@@ -460,6 +400,7 @@ final class TrackFoundationStore {
         updated.updatedAt = Date()
         do {
             try await repository.saveHabitResiliencePolicy(updated)
+            try await habitRecoveryMutationApplier?.daysOffChanged(habitID: updated.habitID)
             await load()
         } catch { errorMessage = Self.readableFailure(error) }
     }
@@ -544,211 +485,6 @@ final class TrackFoundationStore {
             try await repository.deleteHabitGroup(id: group.id)
             await load()
         } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func startRoutine(_ routine: RoutineDefinition) async {
-        let run = routineService.begin(routine, at: Date())
-        do {
-            try await repository.saveRoutineRun(run)
-            minimizedRoutineRunID = nil
-            activeRoutineRun = run
-            await RoutineLiveActivityCoordinator.shared.synchronize(run: run)
-        } catch {
-            activeRoutineRun = nil
-            errorMessage = Self.readableFailure(error)
-        }
-    }
-
-    func saveRoutineSchedule(_ schedule: RoutineSchedule) async {
-        do {
-            try await repository.saveRoutineSchedule(schedule)
-            await load()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func saveRoutine(
-        existing: RoutineDefinition? = nil,
-        title: String,
-        steps: [RoutineStep],
-        weekdays: Set<Int>,
-        daypart: ResolvedDaypart?
-    ) async {
-        let normalized = steps.enumerated().map { index, step in
-            RoutineStep(
-                id: step.id,
-                title: step.title,
-                kind: step.kind,
-                ordinal: index,
-                duration: step.duration,
-                isRequired: step.isRequired,
-                isSkippable: step.isSkippable,
-                linkedEntityID: step.linkedEntityID,
-                linkedMutation: step.linkedMutation,
-                choices: step.choices,
-                branches: step.branches
-            )
-        }
-        guard title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
-              normalized.isEmpty == false else { return }
-        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let routine = RoutineDefinition(
-            id: existing?.id ?? UUID(),
-            title: trimmedTitle,
-            version: existing.map { $0.version + 1 } ?? 1,
-            steps: normalized,
-            isArchived: existing?.isArchived ?? false,
-            createdAt: existing?.createdAt ?? Date(),
-            updatedAt: Date()
-        )
-        let validation = routineValidator.validate(routine)
-        guard validation.isValid else {
-            errorMessage = Self.routineValidationMessage(validation)
-            return
-        }
-        do {
-            try await repository.saveRoutine(routine)
-            let existingSchedule = existing.flatMap { definition in
-                routineSchedules.first(where: { $0.routineID == definition.id })
-            }
-            try await repository.saveRoutineSchedule(.init(
-                id: existingSchedule?.id ?? UUID(),
-                routineID: routine.id,
-                weekdays: weekdays,
-                daypart: daypart,
-                reminderTimeMinutes: existingSchedule?.reminderTimeMinutes,
-                timeZoneIdentifier: existingSchedule?.timeZoneIdentifier ?? TimeZone.current.identifier,
-                isEnabled: existingSchedule?.isEnabled ?? true,
-                updatedAt: Date()
-            ))
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func createRoutine(
-        title: String,
-        steps: [RoutineStep],
-        weekdays: Set<Int>,
-        daypart: ResolvedDaypart?
-    ) async {
-        await saveRoutine(existing: nil, title: title, steps: steps, weekdays: weekdays, daypart: daypart)
-    }
-
-    func archiveRoutine(_ routine: RoutineDefinition) async {
-        var value = routine
-        value.isArchived = true
-        value.updatedAt = Date()
-        do {
-            try await repository.saveRoutine(value)
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func deleteRoutine(_ routine: RoutineDefinition) async {
-        guard activeRoutineRun?.routineID != routine.id else {
-            errorMessage = String(localized: "End the routine before deleting it.")
-            return
-        }
-        do {
-            try await repository.deleteRoutine(id: routine.id)
-            await load()
-            SystemSurfaceRefresher.requestRefreshSoon()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func advanceRoutine(response: String? = nil, skip: Bool = false) async {
-        guard let activeRoutineRun else { return }
-        let key = "\(activeRoutineRun.id.uuidString):\(activeRoutineRun.currentStepID?.uuidString ?? "end"):user"
-        let command: RoutineRunCommand = skip
-            ? .skip(reason: response ?? "Skipped by user", idempotencyKey: key)
-            : .advance(response: response, idempotencyKey: key)
-        await applyRoutineCommand(command)
-    }
-
-    func pauseRoutine() async {
-        await applyRoutineCommand(.pause)
-    }
-
-    /// Pauses a running run and takes the runner off screen. The run, its place
-    /// and its timer are kept; `reopenRoutine()` brings the runner back.
-    func minimizeRoutine() async {
-        guard let run = activeRoutineRun else { return }
-        if run.status == .running { await pauseRoutine() }
-        minimizedRoutineRunID = run.id
-    }
-
-    func reopenRoutine() {
-        minimizedRoutineRunID = nil
-    }
-
-    func resumeRoutine() async {
-        await applyRoutineCommand(.resume)
-    }
-
-    func interruptRoutine() async {
-        await applyRoutineCommand(.interrupt)
-    }
-
-    private func applyRoutineCommand(_ command: RoutineRunCommand) async {
-        guard let activeRoutineRun else { return }
-        let transition = routineService.apply(command: command, to: activeRoutineRun, at: Date())
-        let idempotencyKey: String? = switch command {
-        case let .advance(_, key), let .skip(_, key): key
-        case .pause, .resume, .interrupt, .stop: nil
-        }
-        do {
-            if transition.didApplyEvent,
-               let mutation = transition.linkedMutation,
-               let targetID = transition.linkedEntityID,
-               let idempotencyKey {
-                guard let linkedMutationApplier else {
-                    throw NSError(
-                        domain: "TrackFoundationStore.Routine",
-                        code: 1,
-                        userInfo: [NSLocalizedDescriptionKey: String(localized: "Couldn’t complete this step. Try again.")]
-                    )
-                }
-                let stepID = activeRoutineRun.currentStepID ?? transition.run.events.last?.stepID ?? UUID()
-                var receipt = try await repository.fetchRoutineLinkedMutationReceipt(idempotencyKey: idempotencyKey)
-                    ?? RoutineLinkedMutationReceipt(
-                        runID: activeRoutineRun.id,
-                        stepID: stepID,
-                        mutation: mutation,
-                        targetID: targetID,
-                        idempotencyKey: idempotencyKey
-                    )
-                if receipt.status == .prepared {
-                    try await repository.saveRoutineLinkedMutationReceipt(receipt)
-                    if try await linkedMutationApplier.isApplied(mutation, targetID: targetID, at: Date()) {
-                        receipt.status = .reconciled
-                        receipt.reconciledAt = Date()
-                    } else {
-                        try await linkedMutationApplier.apply(mutation, targetID: targetID, at: Date())
-                        receipt.status = .applied
-                        receipt.appliedAt = Date()
-                    }
-                    try await repository.saveRoutineLinkedMutationReceipt(receipt)
-                }
-            }
-            try await repository.saveRoutineRun(transition.run)
-            await RoutineLiveActivityCoordinator.shared.synchronize(run: transition.run)
-            self.activeRoutineRun = switch transition.run.status {
-            case .running, .paused, .interrupted: transition.run
-            case .completed, .partial, .abandoned, .skipped: nil
-            }
-            if transition.run.status == .completed {
-                Haptic.commit.play()
-            }
-            if let summary = Self.routineFinishSummary(transition.run) {
-                routineFinishReceipt = summary
-            }
-            await load()
-        } catch { errorMessage = Self.readableFailure(error) }
-    }
-
-    func abandonRoutine() async {
-        await applyRoutineCommand(.stop)
     }
 
     func saveGoal(
@@ -892,13 +628,13 @@ extension TrackFoundationStore {
             guard activeCorrection(domain: receipt.domain, sourceID: receipt.sourceID)?.id == receipt.id else {
                 throw TrackCorrectionReceiptFailure.staleReceipt
             }
-            try await saveCorrectionPayload(receipt.previous)
+            try await saveCorrectionPayload(receipt.previous, replacing: receipt.corrected)
             var reversed = receipt
             reversed.reversedAt = Date()
             do {
                 try await correctionReceiptRepository.saveTrackCorrectionReceipt(reversed)
             } catch {
-                try? await saveCorrectionPayload(receipt.corrected)
+                try? await saveCorrectionPayload(receipt.corrected, replacing: receipt.previous)
                 throw error
             }
             await load()
@@ -908,48 +644,27 @@ extension TrackFoundationStore {
     private func applyCorrection(previous: TrackCorrectionPayload, corrected: TrackCorrectionPayload) async throws {
         guard previous != corrected else { return }
         let receipt = try TrackCorrectionReceipt.deterministic(previous: previous, corrected: corrected)
-        try await saveCorrectionPayload(corrected)
+        try await saveCorrectionPayload(corrected, replacing: previous)
         do {
             try await correctionReceiptRepository.saveTrackCorrectionReceipt(receipt)
         } catch {
-            try? await saveCorrectionPayload(previous)
+            try? await saveCorrectionPayload(previous, replacing: corrected)
             throw error
         }
     }
 
-    private func saveCorrectionPayload(_ payload: TrackCorrectionPayload) async throws {
+    private func saveCorrectionPayload(_ payload: TrackCorrectionPayload, replacing old: TrackCorrectionPayload) async throws {
         switch payload {
         case .hydration(let value): try await repository.saveHydrationLog(value)
         case .sleep(let value): try await repository.saveSleepContextRecord(value)
-        case .mood(let value): try await phaseIIRepository.saveMoodCheckIn(value)
+        case .mood(let value): try await mood.write(value)
         case .medication(let value):
-            guard let medication = medications.first(where: { $0.id == value.medicationID }) else {
-                throw MedicationScheduleServiceError.eventOutsideActiveRange
-            }
-            try await medicationService.saveEvent(medication: medication, event: value)
+            guard case .medication(let oldValue) = old else { throw TrackCorrectionReceiptFailure.mismatchedPayload }
+            try await MedicationDoseLog(repository: phaseIIRepository).save(value, replacing: oldValue)
         case .tracker(let value):
             try await trackerService.saveEntry(value)
         case .fasting(let value): try await phaseIIRepository.saveFastingSession(value)
         }
-    }
-
-    /// "Morning reset finished · 4 done, 1 skipped". Nil while the run is
-    /// still open. Linked task and habit completions stay done, so there is
-    /// no Undo to offer here — only an honest account of what happened.
-    static func routineFinishSummary(_ run: RoutineRun) -> ActionReceiptPresentation? {
-        let title = run.versionSnapshot.title
-        let verb: String
-        switch run.status {
-        case .running, .paused, .interrupted: return nil
-        case .completed: verb = String(localized: "finished")
-        case .partial: verb = String(localized: "ended early")
-        case .abandoned, .skipped: verb = String(localized: "ended")
-        }
-        let skipped = run.events.filter(\.wasSkipped).count
-        let done = run.events.count - skipped
-        var parts: [String] = [String(localized: "\(done) done")]
-        if skipped > 0 { parts.append(String(localized: "\(skipped) skipped")) }
-        return ActionReceiptPresentation(message: String(localized: "\(title) \(verb)"), detail: parts.joined(separator: ", "))
     }
 
     /// Human copy for a failed write. Our own errors already carry a sentence
@@ -975,34 +690,6 @@ extension TrackFoundationStore {
         return (start, Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400))
     }
 
-    private static func routineValidationMessage(_ report: RoutineValidationReport) -> String {
-        guard let first = report.issues.first else { return String(localized: "This routine is ready.") }
-        return switch first {
-        case .noSteps:
-            String(localized: "Add at least one step.")
-        case .emptyTitle:
-            String(localized: "Name every step.")
-        case .duplicateStepID:
-            String(localized: "Two steps conflict. Delete one and add it again.")
-        case .duplicateOrdinal:
-            String(localized: "Two steps share a position. Reorder them.")
-        case .invalidChoice:
-            String(localized: "Each choice needs its own label.")
-        case .branchSourceMismatch:
-            String(localized: "A branch starts from the wrong step.")
-        case .missingBranchDestination:
-            String(localized: "A branch points to a deleted step.")
-        case .unreachableStep:
-            String(localized: "A step can’t be reached from the start.")
-        case .loop:
-            String(localized: "Steps loop back. Point branches forward.")
-        case .missingLinkedEntity:
-            String(localized: "A linked step needs a task or habit.")
-        case .linkedEntityUnavailable:
-            String(localized: "Couldn’t find a linked task or habit.")
-        }
-    }
-
     nonisolated static func medicationWindowEnded(
         _ event: MedicationEventValue,
         schedules: [MedicationScheduleValue],
@@ -1011,21 +698,5 @@ extension TrackFoundationStore {
         let schedule = schedules.first { $0.medicationID == event.medicationID }
         let windowDuration = schedule.map { max(0, $0.windowEndMinutes - $0.windowStartMinutes) * 60 } ?? 0
         return now > event.scheduledAt.addingTimeInterval(TimeInterval(windowDuration))
-    }
-
-    nonisolated static func dueRoutines(
-        routines: [RoutineDefinition],
-        schedules: [RoutineSchedule],
-        at date: Date,
-        calendar: Calendar
-    ) -> [RoutineDefinition] {
-        let weekday = calendar.component(.weekday, from: date)
-        let daypart = DaypartResolver.resolve(selection: .automatic, at: date, calendar: calendar)
-        let dueIDs = Set(schedules.filter { schedule in
-            schedule.isEnabled
-                && schedule.weekdays.contains(weekday)
-                && schedule.daypart == daypart
-        }.map(\.routineID))
-        return routines.filter { dueIDs.contains($0.id) }
     }
 }

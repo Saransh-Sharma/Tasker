@@ -56,6 +56,12 @@ extension FoundationShell {
                         StableDestinationRoot {
                             destinationRoot(destination, router: router)
                         }
+                        // Give the scrolling viewport a real lower edge. A clear
+                        // safe-area inset still paints scrolled text under the dock.
+                        .environment(\.lifeBoardShellBottomClearance, 0)
+                        .padding(.bottom, router.path(for: destination).isEmpty
+                            ? shellBottomReservation(for: destination) : 0)
+                        .environment(\.sceneryIsUnderPaper, true)
                         .environment(\.lifeBoardRootActivity, RootActivityState(
                             isSelected: router.selectedDestination == destination && router.path(for: destination).isEmpty,
                             sceneIsActive: bridgedScenePhase == .active
@@ -124,7 +130,24 @@ extension FoundationShell {
         // only on the root never reached it, so a rescue launched from a
         // pushed Plan closed without that Plan reloading.
         .environment(\.planRescueRefreshGeneration, planRescueRefreshGeneration)
+        #if DEBUG && targetEnvironment(simulator)
+        .modifier(ScreenReviewDriver(runtime: runtime, destination: destination) { taskID in
+            guard let planDependencies else { return false }
+            return await startFocusFromHome(taskID: taskID, dependencies: planDependencies, router: router)
+        })
+        #endif
+        .environment(\.briefingRouter, router)
+        .environment(\.briefingDestination, BriefingDestination { AnyView(routeView($0)) })
         .toolbarBackground(.hidden, for: .navigationBar)
+        .background {
+            if router.selectedDestination == destination, let route = router.path(for: destination).last, route != .search {
+                Button("Search") { router.openSearch() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .frame(width: 0, height: 0)
+                    .clipped()
+                    .accessibilityHidden(true)
+            }
+        }
         .background(Color.clear)
         .onAppear {
             router.navigationRootDidMount(destination)
@@ -152,12 +175,16 @@ extension FoundationShell {
     ) -> some View {
         if destination == runtime.router.selectedDestination {
             let front = runtime.router.path(for: destination).last == route
-            AdaptiveAtmosphere(
-                snapshot: snapshot,
-                placement: route.map { $0.screenMode == .focused ? .focusedPresentation : .secondary } ?? .root(destination),
-                requestedTier: runtime.preferences.renderingTier,
-                comfortProfile: runtime.preferences.comfortProfile
-            )
+            RootScenicPaper(isRoot: route == nil, isHome: destination == .home,
+                            isActive: front && bridgedScenePhase == .active,
+                            snapshot: snapshot) {
+                AdaptiveAtmosphere(
+                    snapshot: snapshot,
+                    placement: route.map { $0.screenMode == .focused ? .focusedPresentation : .secondary } ?? .root(destination),
+                    requestedTier: runtime.preferences.renderingTier,
+                    comfortProfile: runtime.preferences.comfortProfile
+                )
+            }
             .environment(\.lifeBoardRootActivity, RootActivityState(
                 isSelected: front && route?.screenMode != .critical,
                 sceneIsActive: bridgedScenePhase == .active
@@ -229,34 +256,28 @@ extension FoundationShell {
         dependencies: PlanFeatureDependencies,
         router: AppRouter
     ) async -> Bool {
-        let repository = dependencies.planningRepository
-        let store = PlanStore(
-            planningRepository: repository,
-            blockRepository: repository,
-            scenarioCoordinator: DefaultPlanningScenarioCoordinator(
-                planning: repository,
-                mutations: repository
-            ),
-            taskDefinitionRepository: dependencies.taskDefinitionRepository,
-            focusCommands: dependencies.focusCommands
-        )
-        let timeBlockID: UUID?
-        let duration: TimeInterval
-        if let hint {
-            // Home already read today's plan; loading the whole day again
-            // only to find the same block made every Start wait.
-            timeBlockID = hint.timeBlockID
-            duration = hint.duration
-        } else {
-            await store.load()
-            let block = store.daySnapshot?.blocks.first { $0.taskID == taskID }
-            timeBlockID = block?.id
-            duration = block?.duration ?? store.task(for: taskID)?.estimatedDuration ?? 25 * 60
+        var estimate = hint?.duration
+        var timeBlockID = hint?.timeBlockID
+        if hint == nil {
+            // Home had no plan loaded, so read today's block, or the estimate.
+            let today = Calendar.current.startOfDay(for: Date())
+            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today) ?? today
+            let blocks = try? await dependencies.planningRepository.fetchTimeBlocks(from: today, to: tomorrow)
+            if let block = blocks?.first(where: { $0.taskID == taskID }) {
+                timeBlockID = block.id
+                estimate = block.duration
+            } else {
+                let task: TaskDefinition? = try? await withCheckedThrowingContinuation { continuation in
+                    dependencies.taskDefinitionRepository.fetchTaskDefinition(id: taskID) { continuation.resume(with: $0) }
+                }
+                estimate = task?.estimatedDuration
+            }
         }
-        guard await store.startFocus(taskID: taskID, timeBlockID: timeBlockID, targetDuration: duration),
-              let session = store.activeFocusSession else { return false }
+        let outcome = await FocusQuickStart(commands: dependencies.focusCommands)
+            .start(taskID: taskID, estimate: estimate, timeBlockID: timeBlockID, origin: .home)
+        guard let sessionID = outcome.sessionID else { return false }
         // One step, race-safe: the root switch settles before the push.
-        router.navigate(.focusSession(session.id), in: .plan)
+        router.navigate(.focusSession(sessionID), in: .plan)
         return true
     }
 
@@ -271,6 +292,13 @@ extension FoundationShell {
             router: router
         )
         .environment(\.evaRitualPresenter, EvaRitualRouteFactory.presenter(router: router, planDependencies: planDependencies)))
+    }
+
+    private static var habitsTodayCapability: HomeHabitsTodayCapability {
+        HomeHabitsTodayCapability(
+            isAvailable: { CompositionRoot.shared.isConfiguredForRuntime },
+            makeViewModel: { CompositionRoot.shared.makeHabitBoardViewModel() }
+        )
     }
 
     func destinationRoot(
@@ -318,10 +346,7 @@ extension FoundationShell {
                     // Home lives under Features/, which the architecture test
                     // keeps free of the composition root; the shell hands it
                     // the habit board as a capability instead.
-                    .environment(\.homeHabitsToday, HomeHabitsTodayCapability(
-                        isAvailable: { CompositionRoot.shared.isConfiguredForRuntime },
-                        makeViewModel: { CompositionRoot.shared.makeHabitBoardViewModel() }
-                    ))
+                    .environment(\.homeHabitsToday, Self.habitsTodayCapability)
                 }
             )
         } else if destination == .plan,
@@ -343,7 +368,9 @@ extension FoundationShell {
                     )
                 },
                 onOpenTask: { router.push(.taskDetail($0), in: .plan) },
-                onOpenProject: { router.push(.project($0), in: .plan) }
+                onOpenProject: { router.push(.project($0), in: .plan) },
+                onNewTask: { runtime.captureRouter.request(kind: .task, source: .shell) },
+                taskPane: { AnyView(TaskRouteView(id: $0, dependencies: planDependencies, router: router)) }
             ))
         } else if destination == .plan {
             return AnyView(PlanRollbackRouteView(router: router))
@@ -367,10 +394,12 @@ extension FoundationShell {
                 nutritionRepository: nutritionRepository,
                 lifeMomentRepository: lifeMomentRepository,
                 wellnessRepository: wellnessRepository,
+                router: router,
                 onOpenRoute: { router.push($0, in: .track) },
                 onOpenHabitBoard: { router.push(.habitBoard, in: .track) },
                 onOpenHealth: { router.push(.health, in: .track) }
-            ))
+            )
+            .environment(\.homeHabitsToday, Self.habitsTodayCapability))
         } else if destination == .track {
             return AnyView(BehaviorAreaRouteView(
                 repository: phaseIIRepository,
@@ -382,6 +411,12 @@ extension FoundationShell {
             return AnyView(ReferenceDashboard(preferences: runtime.preferences)
                 .navigationTitle("Home")
                 .navigationBarTitleDisplayMode(.inline)
+            )
+        } else if destination == .journal {
+            return AnyView(
+                JournalModuleView(repository: phaseIIRepository, initialSection: .today, router: router)
+                    .environment(\.journalDayFacts, journalDayFactsCapability)
+                    .marksJournalContentVisible()
             )
         } else if destination == .insights {
             return AnyView(InsightsDestination(

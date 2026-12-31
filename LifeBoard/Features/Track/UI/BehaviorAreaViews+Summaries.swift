@@ -14,14 +14,6 @@ extension BehaviorNativeAreasView {
         }
     }
 
-    func trackerDefinitionSummary(_ tracker: TrackerDefinitionValue) -> String {
-        var parts = [tracker.effectiveValueType.trackDisplayName]
-        parts.append(tracker.effectiveAggregation.displayName)
-        parts.append(tracker.effectivePrivacyClass.displayName)
-        if tracker.permitsHomeProjection { parts.append(String(localized: "Shown on Home")) }
-        return parts.joined(separator: " · ")
-    }
-
     func medicationDefinitionSummary(_ medication: MedicationDefinitionValue) -> String {
         var parts: [String] = []
         if let form = medication.formRaw, form.isEmpty == false { parts.append(form.capitalized) }

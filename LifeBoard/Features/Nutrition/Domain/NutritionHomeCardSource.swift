@@ -34,12 +34,12 @@ public struct NutritionHomeCardSource: HomeCardSource {
                     moodLabel: entry.mealSlot.displayName,
                     capturedAt: entry.loggedAt
                 )
-                return .init(availability: .ready, title: definition.title, value: entry.foodNameSnapshot, detail: size == .compact ? nil : "\(Int(entry.resolvedMacrosSnapshot.calories.rounded())) kcal · \(entry.mealSlot.displayName)", payload: .moment(mealPreview), actions: inlineActions, updatedAt: entry.updatedAt)
+                return .init(availability: .ready, title: definition.title, value: entry.foodNameSnapshot, detail: size == .compact ? nil : [NutritionTotal([entry]).energyText, entry.mealSlot.displayName].compactMap { $0 }.joined(separator: " · "), payload: .moment(mealPreview), actions: inlineActions, updatedAt: entry.updatedAt)
             case .dailySummary:
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = .autoupdatingCurrent
                 let entries = try await repository.logs(from: calendar.startOfDay(for: date), to: calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)))
-                let total = entries.reduce(NutritionMacros.zero) { $0.adding($1.resolvedMacrosSnapshot) }
+                let total = NutritionTotal(entries)
                 let healthSnapshot = await healthMetrics?.currentSnapshot(now: date)
                 let summary = HealthFirstNutritionSummaryResolver.resolve(
                     health: healthSnapshot,
@@ -62,6 +62,8 @@ public struct NutritionHomeCardSource: HomeCardSource {
                         to: baseDetail,
                         status: healthSnapshot?.statuses[.nutrition]
                     )
+                    : summary.isPartial
+                    ? baseDetail.map { String(localized: "\($0) · partial") }
                     : baseDetail
                 // A hero numeral for the day's energy, with the last week's
                 // daily totals behind it. Factual, never a target or a score.
@@ -70,7 +72,8 @@ public struct NutritionHomeCardSource: HomeCardSource {
                 var byDay: [Date: Double] = [:]
                 for entry in weekEntries {
                     let day = calendar.startOfDay(for: entry.loggedAt)
-                    byDay[day, default: 0] += entry.resolvedMacrosSnapshot.calories
+                    guard let calories = entry.resolvedMacrosSnapshot.value(.calories) else { continue }
+                    byDay[day, default: 0] += calories
                 }
                 let history: [HomeSeriesPoint]
                 if summary.source == .appleHealth, let healthMetrics {
@@ -102,6 +105,7 @@ public struct NutritionHomeCardSource: HomeCardSource {
                     || summary.proteinGrams != nil
                     || summary.carbohydrateGrams != nil
                     || summary.fatGrams != nil
+                    || entries.isEmpty == false
                 return .init(
                     availability: hasSummary ? .ready : .empty,
                     title: definition.title,
@@ -134,7 +138,7 @@ public struct NutritionHomeCardSource: HomeCardSource {
         case .partial, .offline: String(localized: "Some values missing")
         case .protectedDataLocked: String(localized: "Unlock to refresh")
         case .unavailable: String(localized: "Last synced Health data")
-        case .writeDenied: String(localized: "Saving to Health is off")
+        case .writeDenied: String(localized: "Sharing off in Settings")
         case .loading, .setupRequired, .noRecord, .explicitZero, .recorded: nil
         }
         return [detail, suffix].compactMap { $0 }.joined(separator: " · ").nutritionTrimmed

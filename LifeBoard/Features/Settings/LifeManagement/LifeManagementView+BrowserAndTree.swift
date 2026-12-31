@@ -377,8 +377,7 @@ extension LifeManagementView {
             return nil
         case .habit(let row):
             if row.row.isArchived || node.isArchived { return String(localized: "Archived") }
-            if row.row.isPaused { return String(localized: "Paused") }
-            return nil
+            return habitPause(row.row).title()
         }
     }
 }

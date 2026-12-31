@@ -552,15 +552,19 @@ public struct TaskListWidgetHabitDay: Codable, Equatable, Hashable, Identifiable
     public var date: Date
     public var dayKey: String
     public var state: TaskListWidgetHabitDayState
+    /// What the app draws for the day. Nil in snapshots saved before it.
+    public var mark: TaskListWidgetHabitDayMark?
 
     public init(
         date: Date,
         dayKey: String,
-        state: TaskListWidgetHabitDayState
+        state: TaskListWidgetHabitDayState,
+        mark: TaskListWidgetHabitDayMark? = nil
     ) {
         self.date = date
         self.dayKey = dayKey
         self.state = state
+        self.mark = mark
     }
 }
 
@@ -999,23 +1003,35 @@ public enum BehaviorOccurrenceActionType: String, Codable, Equatable, Sendable {
 }
 
 /// What a habit widget button queues for the app: one step of an amount, or
-/// today's completion. The intent never opens the app; the app drains this the
-/// next time it is active. One slot, like the other widget commands, and the
-/// app remembers the last `commandID` it applied so a replayed file is a no-op.
+/// that day's completion. The intent never opens the app; the app applies the
+/// whole `HabitAmountActionQueue` the next time it is active.
 public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case step
         case complete
         case abstain
+        /// Back to not done.
+        case reset
     }
+
+    /// How long a tap waits for the app. Matches how far back habit days are
+    /// generated; past it there is no day left to write to.
+    public static let lifetime: TimeInterval = 14 * 24 * 60 * 60
 
     public var commandID: UUID
     public var habitID: UUID
     public var kind: Kind
     /// The amount to add for `.step`; ignored otherwise.
     public var delta: Double
+    /// When this command was issued. Used for expiry and snapshot freshness.
     public var createdAt: Date
     public var expiresAt: Date
+    /// The tap this one takes back, when it is the widget's Undo.
+    public var undoes: UUID?
+    /// An Undo after midnight still belongs to the original tap's day.
+    /// Ordinary taps and older queued commands omit this field.
+    var originalTapDate: Date?
+    public var logDate: Date { originalTapDate ?? createdAt }
 
     public init(
         commandID: UUID = UUID(),
@@ -1023,44 +1039,19 @@ public struct HabitAmountActionCommand: Codable, Equatable, Sendable {
         kind: Kind,
         delta: Double = 0,
         createdAt: Date = Date(),
-        expiresAt: Date = Date().addingTimeInterval(15 * 60)
+        expiresAt: Date? = nil,
+        undoes: UUID? = nil
     ) {
         self.commandID = commandID
         self.habitID = habitID
         self.kind = kind
         self.delta = delta
         self.createdAt = createdAt
-        self.expiresAt = expiresAt
+        self.expiresAt = expiresAt ?? createdAt.addingTimeInterval(Self.lifetime)
+        self.undoes = undoes
     }
 
     public var isExpired: Bool { expiresAt <= Date() }
-
-    @discardableResult
-    public func savePending() -> Bool {
-        guard let url = AppGroupConstants.habitAmountActionCommandURL,
-              let data = try? JSONEncoder().encode(self) else {
-            return false
-        }
-        do {
-            try data.write(to: url, options: .atomic)
-            return true
-        } catch {
-            return false
-        }
-    }
-
-    public static func loadPending() -> HabitAmountActionCommand? {
-        guard let url = AppGroupConstants.habitAmountActionCommandURL,
-              let data = try? Data(contentsOf: url) else {
-            return nil
-        }
-        return try? JSONDecoder().decode(HabitAmountActionCommand.self, from: data)
-    }
-
-    public static func clearPending() {
-        guard let url = AppGroupConstants.habitAmountActionCommandURL else { return }
-        try? FileManager.default.removeItem(at: url)
-    }
 }
 
 public struct BehaviorOccurrenceActionCommand: Codable, Equatable, Sendable {

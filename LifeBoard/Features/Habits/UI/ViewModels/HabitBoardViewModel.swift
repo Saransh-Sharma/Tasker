@@ -3,8 +3,19 @@ import Foundation
 @MainActor
 public final class HabitBoardViewModel: ObservableObject {
     @Published public private(set) var boardRows: [HabitBoardRowPresentation] = []
+    /// The same habits up to today, whatever window the board is paged to. The
+    /// Day lens logs today, so it never reads a past week.
+    @Published private(set) var currentRows: [HabitBoardRowPresentation] = []
     @Published public private(set) var aggregateDays: [HabitBoardAggregateDay] = []
+    @Published private(set) var weekScore = HabitBoardWeekScore.nothingDue
     @Published public private(set) var libraryRows: [HabitLibraryRow] = []
+    /// Paused habits ask for nothing today, so no lens lists them. They stay
+    /// one fold away.
+    @Published private(set) var pausedHabits: [PausedHabit] = []
+    /// Grows with every history read, so the streaks are read again after it.
+    @Published private(set) var historyVersion = 0
+    /// How the streak rule judged each habit's days. Empty until read.
+    private var streaks: [UUID: HabitStreakReading] = [:]
     /// Long-window rows (≈6 months) that back the Graph lens. Loaded lazily the
     /// first time Graph mode is opened so the default Day/Week lenses stay light.
     @Published public private(set) var graphRows: [HabitBoardRowPresentation] = []
@@ -21,13 +32,19 @@ public final class HabitBoardViewModel: ObservableObject {
     private let resetHabitOccurrenceUseCase: ResetHabitOccurrenceUseCase?
     /// Today's logged amount per amount habit, for the Day lens rings.
     @Published public private(set) var todayAmounts: [UUID: Double] = [:]
+    /// What the last log saved, until it is undone or dismissed.
+    @Published var logReceipt: HabitLogReceipt?
     /// Habits being logged right now, so a second tap cannot double-log.
     @Published public private(set) var loggingHabitIDs: Set<UUID> = []
-    private var hasLoadedOnce = false
+    /// Until then the board is loading, not empty.
+    private(set) var hasLoadedOnce = false
     private var hasLoadedGraph = false
     private let graphSpan = 182
     private var latestHistoryByHabitID: [UUID: [HabitDayMark]] = [:]
     private var refreshGeneration = 0
+    /// Longest streak first when the board opens, then fixed: a log changes a
+    /// streak, and rows must not move under the finger that made it.
+    private var rowOrder: [UUID] = []
 
     /// Library row backing a board/graph row, for group-by and scope resolution.
     public func libraryRow(for habitID: UUID) -> HabitLibraryRow? {
@@ -57,31 +74,84 @@ public final class HabitBoardViewModel: ObservableObject {
 
     /// Logging on the board. The board used to be view-only — every tap opened
     /// detail, and the only place to check a habit off was a Home row.
-    public var canLogFromBoard: Bool { resolveHabitOccurrenceUseCase != nil }
+    public var canLogFromBoard: Bool { logger != nil }
 
-    /// The action "done for today" means for this habit: complete a build habit,
-    /// record a clean day for a quit habit.
-    public func todayAction(for habitID: UUID) -> HabitOccurrenceAction {
-        libraryRow(for: habitID)?.kind == .negative ? .abstained : .complete
+    private var logger: HabitTodayLogger? {
+        guard let resolveHabitOccurrenceUseCase, let resetHabitOccurrenceUseCase else { return nil }
+        return HabitTodayLogger(
+            library: getHabitLibraryUseCase, history: getHabitHistoryUseCase,
+            resolve: resolveHabitOccurrenceUseCase, reset: resetHabitOccurrenceUseCase, amounts: logHabitAmountUseCase
+        )
     }
 
+    /// Logs from a ring, a menu or a typed amount. Returns once it is saved,
+    /// with `logReceipt` saying what was saved.
     @discardableResult
-    public func logToday(habitID: UUID) async -> Bool {
-        guard let resolveHabitOccurrenceUseCase, loggingHabitIDs.contains(habitID) == false else { return false }
+    func log(habitID: UUID, change: HabitAmountChange) async -> Bool {
+        await save(habitID) { logger, row in try await logger.log(row, change: change) }
+    }
+
+    /// A slip on a quit habit, recorded for today. Lapse-only habits are clean
+    /// by default and never asked for a daily tap; this is the one thing a
+    /// person records.
+    @discardableResult
+    func logSlip(habitID: UUID) async -> Bool {
+        await save(habitID) { logger, row in try await logger.logSlip(row) }
+    }
+
+    /// Today becomes a day off: Track's swipe left.
+    @discardableResult
+    func skipToday(habitID: UUID) async -> Bool {
+        await save(habitID) { logger, row in try await logger.skip(row) }
+    }
+
+    /// Puts the day back exactly as it was. A reversal that did not save says
+    /// so and keeps Undo within reach.
+    @discardableResult
+    func undo(_ receipt: HabitLogReceipt) async -> Bool {
+        let undone = await save(receipt.habitID) { logger, row in
+            try await logger.restore(receipt.before, of: row)
+            return nil
+        }
+        if undone {
+            logReceipt = nil
+            todayAmounts[receipt.habitID] = receipt.before.amount
+        } else {
+            errorMessage = nil
+            logReceipt = receipt.undoFailed
+        }
+        return undone
+    }
+
+    /// Takes a slip back from a menu, after its receipt may have gone.
+    @discardableResult
+    func clearToday(habitID: UUID) async -> Bool {
+        let before = HabitLogSnapshot(day: Date(), state: .none, amount: 0)
+        let cleared = await save(habitID) { logger, row in
+            try await logger.restore(before, of: row)
+            return nil
+        }
+        if cleared, logReceipt?.habitID == habitID { logReceipt = nil }
+        return cleared
+    }
+
+    private func save(
+        _ habitID: UUID,
+        _ write: @MainActor (HabitTodayLogger, HabitLibraryRow) async throws -> HabitLogReceipt?
+    ) async -> Bool {
+        guard let logger, let row = libraryRow(for: habitID), loggingHabitIDs.contains(habitID) == false else { return false }
         loggingHabitIDs.insert(habitID)
         defer { loggingHabitIDs.remove(habitID) }
-        let action = todayAction(for: habitID)
-        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
-            resolveHabitOccurrenceUseCase.execute(habitID: habitID, action: action, on: Date()) {
-                continuation.resume(returning: $0)
+        do {
+            let receipt = try await write(logger, row)
+            if let receipt {
+                logReceipt = receipt
+                if amountTarget(for: habitID) != nil { todayAmounts[habitID] = receipt.amount }
             }
-        }
-        switch result {
-        case .success:
             refresh()
-            Self.postDailyCommitment(habitID: habitID)
+            if receipt?.countsNow == true { Self.postDailyCommitment(habitID: habitID) }
             return true
-        case .failure(let error):
+        } catch {
             errorMessage = error.localizedDescription
             return false
         }
@@ -97,29 +167,6 @@ public final class HabitBoardViewModel: ObservableObject {
         )
     }
 
-    /// A slip on a quit habit, recorded for today. Lapse-only habits are clean
-    /// by default and never asked for a daily tap; this is the one thing a
-    /// person records. Undo is `resetToday`. Never posts a daily commitment.
-    @discardableResult
-    public func logLapse(habitID: UUID) async -> Bool {
-        guard let resolveHabitOccurrenceUseCase, loggingHabitIDs.contains(habitID) == false else { return false }
-        loggingHabitIDs.insert(habitID)
-        defer { loggingHabitIDs.remove(habitID) }
-        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
-            resolveHabitOccurrenceUseCase.execute(habitID: habitID, action: .lapsed, on: Date()) {
-                continuation.resume(returning: $0)
-            }
-        }
-        switch result {
-        case .success:
-            refresh()
-            return true
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-            return false
-        }
-    }
-
     /// How Home presents and logs a habit; the board rows carry neither kind
     /// nor tracking mode, so this reads the library row behind them.
     public func homeKind(for habitID: UUID) -> HomeHabitKind {
@@ -130,21 +177,12 @@ public final class HabitBoardViewModel: ObservableObject {
         )
     }
 
-    /// Undo for a check-in: today goes back to not done.
-    @discardableResult
-    public func resetToday(habitID: UUID) async -> Bool {
-        guard let resetHabitOccurrenceUseCase else { return false }
-        let result: Result<Void, Error> = await withCheckedContinuation { continuation in
-            resetHabitOccurrenceUseCase.execute(habitID: habitID, on: Date()) { continuation.resume(returning: $0) }
-        }
-        switch result {
-        case .success:
-            refresh()
-            return true
-        case .failure(let error):
-            errorMessage = error.localizedDescription
-            return false
-        }
+    /// "2 of 3 this week" for a weekly or monthly goal.
+    func periodProgress(for habitID: UUID) -> HomeHabitCopy.PeriodProgress? {
+        guard let goal = HabitPeriodGoal(libraryRow(for: habitID)?.targetConfig) else { return nil }
+        let marks = latestHistoryByHabitID[habitID] ?? libraryRow(for: habitID)?.last14Days ?? []
+        let done = goal.daysDone(in: marks, on: Date(), calendar: calendar)
+        return .init(text: goal.progressText(done: done), isMet: done >= goal.count)
     }
 
     /// The amount target a habit is logged against, if it has one.
@@ -154,21 +192,12 @@ public final class HabitBoardViewModel: ObservableObject {
         return target
     }
 
-    /// Log part of an amount from the board. Returns once it is saved, so the
-    /// ring only celebrates a completion that persisted.
-    @discardableResult
-    public func logAmount(habitID: UUID, change: HabitAmountChange) async -> Bool {
-        guard let logHabitAmountUseCase else { return false }
-        do {
-            let receipt = try await logHabitAmountUseCase.execute(habitID: habitID, change: change)
-            todayAmounts[habitID] = receipt.after
-            if receipt.resolvedNow || receipt.unresolvedNow { refresh() }
-            if receipt.resolvedNow { Self.postDailyCommitment(habitID: habitID) }
-            return true
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
-        }
+    /// The small version of an amount habit, when it has one.
+    public func smallAmount(for habitID: UUID) -> Double? {
+        guard let config = libraryRow(for: habitID)?.targetConfig, config.minimumTarget != nil,
+              let full = HabitAmountRule.target(for: config.effectiveTarget),
+              let small = HabitAmountRule.countingAmount(for: config), small < full else { return nil }
+        return small
     }
 
     private func loadTodayAmounts(for rows: [HabitLibraryRow]) {
@@ -188,7 +217,6 @@ public final class HabitBoardViewModel: ObservableObject {
 
     public func loadIfNeeded() {
         guard hasLoadedOnce == false else { return }
-        hasLoadedOnce = true
         refresh()
     }
 
@@ -197,13 +225,14 @@ public final class HabitBoardViewModel: ObservableObject {
     }
 
     public func refresh() {
+        hasLoadedOnce = true
         refreshGeneration += 1
         let generation = refreshGeneration
         isLoading = true
         errorMessage = nil
         hasLoadedGraph = false
 
-        getHabitLibraryUseCase.execute(includeArchived: false) { [weak self] result in
+        getHabitLibraryUseCase.executeSplit { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 guard generation == self.refreshGeneration else { return }
@@ -211,21 +240,27 @@ public final class HabitBoardViewModel: ObservableObject {
                 case .failure(let error):
                     self.isLoading = false
                     self.errorMessage = error.localizedDescription
-                case .success(let rows):
-                    let activeRows = rows.filter { !$0.isArchived && !$0.isPaused }
-                    self.libraryRows = activeRows
-                    self.loadTodayAmounts(for: activeRows)
-                    self.loadHistory(for: activeRows, generation: generation)
+                case .success(let library):
+                    self.libraryRows = library.active
+                    self.pausedHabits = library.paused
+                    self.loadTodayAmounts(for: library.active)
+                    self.loadHistory(for: library.active, generation: generation)
                 }
             }
         }
     }
 
     public func moveWindow(byDays offset: Int) {
-        let calendar = Calendar.current
-        endingOn = calendar.date(byAdding: .day, value: offset, to: endingOn) ?? endingOn
+        endingOn = HabitBoardWindow.end(moving: endingOn, byDays: offset, now: Date(), calendar: calendar)
         refresh()
     }
+
+    /// Whether a later window exists.
+    var canMoveForward: Bool { window.daysBack > 0 }
+
+    private var window: HabitBoardWindow { HabitBoardWindow(endingOn: endingOn, now: Date(), calendar: calendar) }
+
+    private var calendar: Calendar { .habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn) }
 
     public func configureViewport(columnCount: Int, historySpan: Int) {
         let resolvedViewport = max(1, columnCount)
@@ -251,13 +286,13 @@ public final class HabitBoardViewModel: ObservableObject {
         hasLoadedGraph = true
         let rows = libraryRows
         let generation = refreshGeneration
-        let referenceDate = endingOn
+        let window = self.window
         let span = graphSpan
 
         getHabitHistoryUseCase.execute(
             habitIDs: rows.map(\.habitID),
-            endingOn: referenceDate,
-            dayCount: span
+            endingOn: window.today,
+            dayCount: window.span(span)
         ) { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -270,28 +305,12 @@ public final class HabitBoardViewModel: ObservableObject {
                     let historyByHabitID = windows.reduce(into: [UUID: [HabitDayMark]]()) { partial, window in
                         partial[window.habitID] = window.marks
                     }
-                    let calendar = Calendar.current
+                    let calendar = self.calendar
                     self.graphRows = rows.map { row in
-                        let marks = historyByHabitID[row.habitID] ?? row.last14Days
-                        let cells = HabitBoardPresentationBuilder.buildCells(
-                            marks: marks,
-                            cadence: row.cadence,
-                            referenceDate: referenceDate,
-                            dayCount: span,
-                            calendar: calendar
-                        )
-                        let metrics = HabitBoardPresentationBuilder.metrics(for: cells)
-                        return HabitBoardRowPresentation(
-                            habitID: row.habitID,
-                            title: row.title,
-                            iconSymbolName: row.icon?.symbolName ?? "circle.dashed",
-                            accentHex: row.colorHex,
-                            colorFamily: HabitColorFamily.family(for: row.colorHex, fallback: row.kind == .positive ? .green : .coral),
-                            currentStreak: metrics.currentStreak,
-                            bestStreak: metrics.bestStreak,
-                            cells: cells,
-                            metrics: metrics
-                        )
+                        HabitBoardPresentationBuilder.row(
+                            for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
+                            window: window, dayCount: span, calendar: calendar
+                        ).reading(self.streaks[row.habitID], today: window.today, calendar: calendar)
                     }
                 }
             }
@@ -301,15 +320,18 @@ public final class HabitBoardViewModel: ObservableObject {
     private func loadHistory(for rows: [HabitLibraryRow], generation: Int) {
         guard rows.isEmpty == false else {
             boardRows = []
+            currentRows = []
             aggregateDays = []
+            weekScore = .nothingDue
             isLoading = false
             return
         }
 
         getHabitHistoryUseCase.execute(
             habitIDs: rows.map(\.habitID),
-            endingOn: endingOn,
-            dayCount: historySpan
+            endingOn: window.today,
+            // At least a month, so "of 12 this month" can see its first days.
+            dayCount: window.span(max(historySpan, 31))
         ) { [weak self] result in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -324,50 +346,52 @@ public final class HabitBoardViewModel: ObservableObject {
                         partial[window.habitID] = window.marks
                     }
                     self.latestHistoryByHabitID = historyByHabitID
+                    self.historyVersion += 1
                     self.rebuildPresentations(using: historyByHabitID)
                 }
             }
         }
     }
 
+    /// The board, habit detail and "How streaks work" show the same days: a gap
+    /// nobody was asked about is a day off on all three, not a cover used.
+    func readStreaks(with reader: HabitRunReader?) async {
+        guard let reader, latestHistoryByHabitID.isEmpty == false,
+              let read = try? await reader.readings(for: Array(latestHistoryByHabitID.keys)),
+              Task.isCancelled == false, read != streaks else { return }
+        streaks = read
+        rebuildPresentations(using: latestHistoryByHabitID)
+        let today = window.today
+        graphRows = graphRows.map { $0.reading(read[$0.habitID], today: today, calendar: calendar) }
+    }
+
     private func rebuildPresentations(using historyByHabitID: [UUID: [HabitDayMark]]) {
-        let calendar = Calendar.current
-        let presentations = libraryRows.map { row -> HabitBoardRowPresentation in
-            let marks = historyByHabitID[row.habitID] ?? row.last14Days
-            let historyCells = HabitBoardPresentationBuilder.buildCells(
-                marks: marks,
-                cadence: row.cadence,
-                referenceDate: endingOn,
-                dayCount: max(historySpan, viewportColumnCount),
-                calendar: calendar
-            )
-            let metrics = HabitBoardPresentationBuilder.metrics(for: historyCells)
-            let visibleCells = HabitBoardPresentationBuilder.remapVisibleDisplayDepths(
-                in: Array(historyCells.suffix(viewportColumnCount))
-            )
-            return HabitBoardRowPresentation(
-                habitID: row.habitID,
-                title: row.title,
-                iconSymbolName: row.icon?.symbolName ?? "circle.dashed",
-                accentHex: row.colorHex,
-                colorFamily: HabitColorFamily.family(for: row.colorHex, fallback: row.kind == .positive ? .green : .coral),
-                currentStreak: metrics.currentStreak,
-                bestStreak: metrics.bestStreak,
-                cells: visibleCells,
-                metrics: metrics
-            )
-        }
-        .sorted { lhs, rhs in
-            if lhs.currentStreak != rhs.currentStreak {
-                return lhs.currentStreak > rhs.currentStreak
-            }
-            return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+        let calendar = self.calendar
+        let window = self.window
+        let today = HabitBoardWindow(endingOn: window.today, now: window.today, calendar: calendar)
+        let ranked = libraryRows.sorted(by: HabitBoardPresentationBuilder.boardOrder).map(\.habitID)
+        rowOrder = HomeHabitsTodayOrder.merged(rowOrder, with: ranked)
+        let rowOrder = self.rowOrder
+        func rows(in window: HabitBoardWindow) -> [HabitBoardRowPresentation] {
+            HomeHabitsTodayOrder.stable(libraryRows.map { row in
+                HabitBoardPresentationBuilder.row(
+                    for: row, marks: historyByHabitID[row.habitID] ?? row.last14Days,
+                    window: window, dayCount: max(historySpan, viewportColumnCount),
+                    visibleCount: viewportColumnCount, calendar: calendar
+                ).reading(streaks[row.habitID], today: window.today, calendar: calendar)
+            }, order: rowOrder)
         }
 
-        boardRows = presentations
+        boardRows = rows(in: window)
+        currentRows = window == today ? boardRows : rows(in: today)
         aggregateDays = HabitBoardPresentationBuilder.aggregateDays(
-            from: presentations,
+            from: boardRows,
             dayCount: viewportColumnCount
         )
+        let goals: [UUID: HabitPeriodGoal] = libraryRows.reduce(into: [:]) { $0[$1.habitID] = HabitPeriodGoal($1.targetConfig) }
+        weekScore = HabitBoardPresentationBuilder.weekScore(rows: boardRows, goals: goals, today: window.today, calendar: calendar)
+        if window.daysBack > 0, let first = aggregateDays.first?.date, let last = aggregateDays.last?.date {
+            weekScore.title = HabitBoardRangeTitle.text(from: first, to: last, now: window.today, calendar: calendar, locale: .current)
+        }
     }
 }

@@ -23,10 +23,10 @@ struct OverdueTriageService {
         for task in openOverdue {
             switch task.priority {
             case .none, .low:
-                commands.append(.updateTask(taskID: task.id, title: nil, dueDate: nextWeek))
+                commands.append(.deferTask(taskID: task.id, targetDate: nextWeek, reason: .needsReview))
                 movedToNextWeek += 1
             case .high:
-                commands.append(.updateTask(taskID: task.id, title: nil, dueDate: tomorrow))
+                commands.append(.deferTask(taskID: task.id, targetDate: tomorrow, reason: .needsReview))
                 movedToTomorrow += 1
             case .max:
                 keptToday += 1

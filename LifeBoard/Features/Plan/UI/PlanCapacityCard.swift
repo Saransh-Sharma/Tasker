@@ -24,16 +24,26 @@ struct PlanCapacityCard: View {
                         .font(.headline)
                     Text(PlanSectionCopy.loadLabel(capacity))
                         .font(.caption)
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                 }
                 if !typeSize.isAccessibilitySize { Spacer() }
                 HStack {
-                    NumericRoll(
-                        value: capacity.usableDuration / 3_600,
-                        fractionDigits: capacity.usableDuration.truncatingRemainder(dividingBy: 3_600) == 0 ? 0 : 1,
-                        unit: String(localized: "hr")
-                    )
-                        .accessibilityLabel("\(PlanSectionCopy.duration(capacity.usableDuration)) usable")
+                    Group {
+                        if typeSize.isAccessibilitySize {
+                            Text(PlanSectionCopy.duration(capacity.usableDuration))
+                                .font(.body.monospacedDigit().weight(.semibold))
+                                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            NumericRoll(
+                                value: capacity.usableDuration / 3_600,
+                                fractionDigits: capacity.usableDuration.truncatingRemainder(dividingBy: 3_600) == 0 ? 0 : 1,
+                                unit: String(localized: "hr")
+                            )
+                        }
+                    }
+                    .accessibilityLabel("\(PlanSectionCopy.duration(capacity.usableDuration)) usable")
+                    .boundedToScrollPort()
                     if typeSize.isAccessibilitySize { Spacer() }
                     Button { showsWorkingHours = true } label: {
                         Image(systemName: "slider.horizontal.3")
@@ -45,6 +55,10 @@ struct PlanCapacityCard: View {
             }
             ProgressView(value: PlanSectionCopy.loadFraction(capacity))
                 .tint(PlanSectionCopy.loadColor(capacity))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Planned time")
+                .boundedToScrollPort()
             // Capacity says how much room is left; this says how much of the day
             // is left to spend it in. The two together are the actual question.
             CelestialDaypartIndicator()
@@ -68,7 +82,8 @@ struct PlanCapacityCard: View {
                 }
             }
             .font(.caption)
-            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .boundedToScrollPort()
             if V2FeatureFlags.evaMakeItFitTodayV1Enabled, let onMakeItFit {
                 Button(action: onMakeItFit) {
                     Label(

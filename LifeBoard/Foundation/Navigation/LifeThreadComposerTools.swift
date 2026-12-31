@@ -14,8 +14,8 @@ extension LifeThreadComposerHost {
         let action: Action
     }
 
-    /// Most-used first: the things people write, then the things they log,
-    /// then the tools that start something else. "Metric" with a heart icon
+    /// What is available. `ComposerToolOrder` decides which come first and
+    /// which wait behind More. "Metric" with a heart icon
     /// opened water logging; it now says so. Its id stays "metric" because UI
     /// tests address tools by identifier.
     var composerTools: [ComposerToolDescriptor] {
@@ -79,12 +79,7 @@ extension LifeThreadComposerHost {
             )
             Haptic.pick.play()
         } label: {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(Color(SemanticColorTokens.foundationSurfaceSolid), in: Capsule())
-                .overlay { Capsule().stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1) }
+            ComposerToolLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -96,12 +91,7 @@ extension LifeThreadComposerHost {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(Color(SemanticColorTokens.foundationSurfaceSolid), in: Capsule())
-                .overlay { Capsule().stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1) }
+            ComposerToolLabel(title: title, systemImage: systemImage)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -198,10 +188,16 @@ extension LifeThreadComposerHost {
     }
 
     func composerTokenKey(_ kind: CaptureTokenCompletion.Kind, name: String) -> some View {
-        Button(String(kind.sigil)) {
-            composer.draftText = CaptureTokenCompletion.insertingSigil(kind, into: composer.draftText)
+        Button {
+            let draft = CaptureTokenCompletion.insertingSigil(kind, into: composer.draftText)
+            composer.draftText = draft
+            // The keyboard key appends its prefix. Continue typing after it,
+            // even if the field restored an earlier caret on refocus.
+            factSelection = TextSelection(insertionPoint: draft.endIndex)
+        } label: {
+            ComposerKeyLabel("\(String(kind.sigil))")
         }
-        .font(.lifeboard(.callout))
+        .buttonStyle(.lifeBoardChip)
         // The glyph alone reads as "number sign"; the label says what the key
         // does, and the input labels give Voice Control the plain word too.
         .accessibilityLabel("Add \(name)")
@@ -244,6 +240,7 @@ extension LifeThreadComposerHost {
         switch composer.destination {
         case .home, .plan: return String(localized: "Add task")
         case .track: return String(localized: "Log")
+        case .journal: return String(localized: "Write")
         case .insights, .eva: return String(localized: "Ask Eva")
         }
     }
@@ -252,6 +249,7 @@ extension LifeThreadComposerHost {
         switch destination {
         case .home, .plan: String(localized: "Add a task or ask Eva")
         case .track: String(localized: "Log or ask Eva")
+        case .journal: String(localized: "Write or ask Eva")
         case .insights: String(localized: "Ask about a pattern")
         case .eva: String(localized: "Ask Eva")
         }

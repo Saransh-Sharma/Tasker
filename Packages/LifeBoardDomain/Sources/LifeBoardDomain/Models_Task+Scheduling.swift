@@ -94,6 +94,23 @@ public enum TaskScheduleNormalizer {
         )
     }
 
+    /// The deadline a task keeps when it is moved to `newDate`.
+    ///
+    /// Moving a task is a plan, so a deadline still ahead stays put. One that
+    /// is today or already past moves along: widgets, Watch, search and the
+    /// rescue flow file tasks by `dueDate`, and a task just moved to tomorrow
+    /// would otherwise still read as due.
+    public static func deadline(
+        _ existing: Date?,
+        afterMovingTo newDate: Date,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Date? {
+        guard let existing else { return nil }
+        let isStillAhead = calendar.startOfDay(for: existing) > calendar.startOfDay(for: now)
+        return isStillAhead || existing >= newDate ? existing : newDate
+    }
+
     public static func isDateOnly(_ date: Date, calendar: Calendar = .current) -> Bool {
         let components = calendar.dateComponents([.hour, .minute, .second], from: date)
         return (components.hour ?? 0) == 0

@@ -75,6 +75,7 @@ final class HomeSearchViewModel {
 
     var onResultsUpdated: (([TaskDefinition]) -> Void)?
     var onResultsUpdatedWithRevision: ((Int, [TaskDefinition]) -> Void)?
+    var onSearchFailed: ((Int, any Error) -> Void)?
 
     // MARK: - Initialization
 
@@ -147,6 +148,7 @@ final class HomeSearchViewModel {
                             message: "Failed to fetch tasks for search",
                             fields: ["error": error.localizedDescription]
                         )
+                        if requestID == self.latestSearchRequestID { self.onSearchFailed?(revision, error) }
                         self.clearSearchResultsIfCurrent(revision: revision, requestID: requestID)
                     case .success(let slice):
                         guard requestID == self.latestSearchRequestID else { return }
@@ -197,12 +199,10 @@ final class HomeSearchViewModel {
         }
     }
 
-    /// Executes searchAll.
     func searchAll() {
         search(query: lastQuery, revision: latestSearchRequestID &+ 1)
     }
 
-    /// Executes loadProjects.
     func loadProjects(completion: (@MainActor @Sendable () -> Void)? = nil) {
         useCaseCoordinator.manageProjects.getAllProjects { [weak self] result in
             Task { @MainActor in

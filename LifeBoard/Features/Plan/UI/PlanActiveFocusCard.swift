@@ -8,13 +8,27 @@ struct PlanActiveFocusCard: View {
     let session: FocusSessionV2
     @Binding var pendingFocusEndOutcome: FocusCompletionOutcome?
 
+    private var isTimeUp: Bool { session.isTimeUp(companion: store.focusCompanion) }
+
+    private var headline: String {
+        if isTimeUp { return session.timeUpSummary }
+        return session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress")
+    }
+
+    private var headlineSymbol: String {
+        if isTimeUp { return "checkmark.circle.fill" }
+        return session.state == .paused ? "pause.circle.fill" : "timer"
+    }
+
+    private var dialState: String {
+        if isTimeUp { return String(localized: "Focus done") }
+        return session.state == .paused ? String(localized: "Paused") : String(localized: "In focus")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(
-                session.state == .paused ? "Focus paused" : "Focus in progress",
-                systemImage: session.state == .paused ? "pause.circle.fill" : "timer"
-            )
-            .font(.headline)
+            Label(headline, systemImage: headlineSymbol)
+                .font(.headline)
 
             if let companion = store.focusCompanion {
                 HStack {
@@ -38,7 +52,10 @@ struct PlanActiveFocusCard: View {
 
             HStack(spacing: 12) {
                 Group {
-                    if session.state == .paused {
+                    if isTimeUp {
+                        Button("Finish", systemImage: "checkmark") { pendingFocusEndOutcome = .completed }
+                            .buttonStyle(.lifeBoardPrimaryCompact)
+                    } else if session.state == .paused {
                         Button("Resume", systemImage: "play.fill") { Task { await store.resumeFocus() } }
                             .buttonStyle(.lifeBoardPrimaryCompact)
                     } else {
@@ -79,6 +96,12 @@ struct PlanActiveFocusCard: View {
                 .buttonStyle(.bordered)
                 .frame(minHeight: 48)
                 .accessibilityIdentifier("plan.focus.more")
+            }
+
+            if session.canAddTime(companion: store.focusCompanion), pendingFocusEndOutcome == nil {
+                Button(FocusSessionV2.moreTimeTitle) { Task { await store.resumeFocus() } }
+                    .buttonStyle(.lifeBoardChip)
+                    .accessibilityIdentifier("plan.focus.moreTime")
             }
 
             if let outcome = pendingFocusEndOutcome {
@@ -124,10 +147,14 @@ struct PlanActiveFocusCard: View {
             FocusDial(
                 progress: progress(at: context.date),
                 isPaused: session.state == .paused,
-                accessibilityValue: display.label + pausedSuffix
+                accessibilityValue: isTimeUp ? session.timeUpSummary : display.label + pausedSuffix
             ) {
                 VStack(spacing: 5) {
-                    if case .openEnded? = store.focusCompanion?.mode {
+                    if isTimeUp {
+                        Text(session.focusedTimeText)
+                            .font(Typography.screenTitle().weight(.bold))
+                            .multilineTextAlignment(.center)
+                    } else if case .openEnded? = store.focusCompanion?.mode {
                         Text("No timer")
                             .font(.headline)
                             .multilineTextAlignment(.center)
@@ -137,7 +164,7 @@ struct PlanActiveFocusCard: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                     }
-                    Text(session.state == .paused ? "Paused" : "In focus")
+                    Text(dialState)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }

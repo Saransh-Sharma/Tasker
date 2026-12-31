@@ -26,33 +26,6 @@ public struct HabitIconMetadata: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-public struct HabitTargetConfig: Codable, Equatable, Hashable, Sendable {
-    public var notes: String?
-    public var targetCountPerDay: Int?
-    public var target: HabitTarget?
-    public var minimumTarget: HabitTarget?
-
-    public init(
-        notes: String? = nil,
-        targetCountPerDay: Int? = nil,
-        target: HabitTarget? = nil,
-        minimumTarget: HabitTarget? = nil
-    ) {
-        self.notes = notes
-        self.targetCountPerDay = targetCountPerDay
-        self.target = target
-        self.minimumTarget = minimumTarget
-    }
-
-    public var effectiveTarget: HabitTarget {
-        if let target { return target }
-        if let targetCountPerDay, targetCountPerDay > 1 {
-            return .quota(count: targetCountPerDay, period: .day)
-        }
-        return .binary
-    }
-}
-
 public enum HabitQuotaPeriod: String, Codable, CaseIterable, Hashable, Sendable {
     case day
     case week
@@ -110,32 +83,6 @@ public enum HabitTargetValidationError: LocalizedError, Equatable, Sendable {
             String(localized: "The minimum must use the same kind of target.")
         case .minimumExceedsTarget:
             String(localized: "The minimum can’t be more than the target.")
-        }
-    }
-}
-
-public enum HabitTargetValidator {
-    public static func validate(_ config: HabitTargetConfig) -> HabitTargetValidationError? {
-        let target = config.effectiveTarget
-        guard target.isValid else { return .invalidTarget }
-        guard let minimum = config.minimumTarget else { return nil }
-        guard minimum.isValid else { return .invalidTarget }
-
-        switch (target, minimum) {
-        case (.binary, .binary), (.avoidance, .avoidance):
-            return nil
-        case let (.quantitative(targetValue, targetUnit), .quantitative(minimumValue, minimumUnit)):
-            guard targetUnit.caseInsensitiveCompare(minimumUnit) == .orderedSame else {
-                return .incompatibleMinimum
-            }
-            return minimumValue <= targetValue ? nil : .minimumExceedsTarget
-        case let (.quota(targetCount, targetPeriod), .quota(minimumCount, minimumPeriod)):
-            guard targetPeriod == minimumPeriod else { return .incompatibleMinimum }
-            return minimumCount <= targetCount ? nil : .minimumExceedsTarget
-        case let (.timed(targetSeconds), .timed(minimumSeconds)):
-            return minimumSeconds <= targetSeconds ? nil : .minimumExceedsTarget
-        default:
-            return .incompatibleMinimum
         }
     }
 }
@@ -272,7 +219,7 @@ public enum HabitColorFamily: String, Codable, CaseIterable, Hashable, Sendable 
 
 public enum HabitBridgeSource: String, Codable, Hashable, Sendable {
     case skipped
-    case notScheduled
+    case notScheduled, covered // covered: not done, but a cover day kept the run
 }
 
 public enum HabitBridgeKind: String, Codable, Hashable, Sendable {
@@ -397,20 +344,18 @@ public struct HabitBoardRowPresentation: Equatable, Hashable, Identifiable {
 public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let habitID: UUID
     public let occurrenceID: UUID?
-    public var title: String
+    public var title, lifeAreaName: String
     public var kind: HabitKind
     public var trackingMode: HabitTrackingMode
     public var lifeAreaID: UUID
-    public var lifeAreaName: String
     public var projectID: UUID?
-    public var projectName: String?
+    public var projectName, colorHex: String?
     public var icon: HabitIconMetadata?
-    public var colorHex: String?
     public var cadence: HabitCadenceDraft
-    public var dueAt: Date?
+    public var dueAt, scheduleAnchor, createdAt: Date?
+    public var targetConfig: HabitTargetConfig?
     public var state: OccurrenceState
-    public var currentStreak: Int
-    public var bestStreak: Int
+    public var currentStreak, bestStreak: Int
     public var riskState: HabitRiskState
     public var last14Days: [HabitDayMark]
 
@@ -434,7 +379,8 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
         currentStreak: Int = 0,
         bestStreak: Int = 0,
         riskState: HabitRiskState = .stable,
-        last14Days: [HabitDayMark] = []
+        last14Days: [HabitDayMark] = [], scheduleAnchor: Date? = nil,
+        createdAt: Date? = nil, targetConfig: HabitTargetConfig? = nil
     ) {
         self.habitID = habitID
         self.occurrenceID = occurrenceID
@@ -454,6 +400,9 @@ public struct HabitOccurrenceSummary: Codable, Equatable, Hashable, Identifiable
         self.bestStreak = bestStreak
         self.riskState = riskState
         self.last14Days = last14Days
+        self.scheduleAnchor = scheduleAnchor
+        self.createdAt = createdAt
+        self.targetConfig = targetConfig
     }
 }
 
@@ -476,19 +425,15 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
     public let lifeAreaID: UUID?
     public let lifeAreaName: String
     public let projectID: UUID?
-    public let projectName: String?
     public let icon: HabitIconMetadata?
-    public let colorHex: String?
-    public let isPaused: Bool
-    public let isArchived: Bool
-    public let currentStreak: Int
-    public let bestStreak: Int
+    public let projectName, colorHex, notes: String?
+    public let isPaused, isArchived: Bool
+    public let currentStreak, bestStreak: Int
     public let last14Days: [HabitDayMark]
-    public let nextDueAt: Date?
-    public let lastCompletedAt: Date?
-    public let reminderWindowStart: String?
-    public let reminderWindowEnd: String?
-    public let notes: String?
+    public let nextDueAt, lastCompletedAt: Date?
+    /// The day an "every N days" schedule counts from.
+    public let scheduleAnchor, createdAt: Date?
+    public let reminderWindowStart, reminderWindowEnd: String?
     public let targetConfig: HabitTargetConfig?
 
     public var id: UUID { habitID }
@@ -515,7 +460,7 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
         reminderWindowStart: String? = nil,
         reminderWindowEnd: String? = nil,
         notes: String? = nil,
-        targetConfig: HabitTargetConfig? = nil
+        targetConfig: HabitTargetConfig? = nil, scheduleAnchor: Date? = nil, createdAt: Date? = nil
     ) {
         self.habitID = habitID
         self.title = title
@@ -539,6 +484,8 @@ public struct HabitLibraryRow: Codable, Equatable, Hashable, Identifiable, Senda
         self.reminderWindowEnd = reminderWindowEnd
         self.notes = notes
         self.targetConfig = targetConfig
+        self.scheduleAnchor = scheduleAnchor
+        self.createdAt = createdAt
     }
 }
 

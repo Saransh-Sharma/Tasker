@@ -30,7 +30,11 @@ struct EvaDayHabitRowView: View {
             marks: resolvedMarks,
             cadence: cadence,
             referenceDate: Date(),
-            dayCount: 14
+            dayCount: 14,
+            periodGoal: HabitPeriodGoal(card.targetConfig),
+            // Cards are stored with the chat and carry no anchor. The day the
+            // habit was due sits on the same rhythm.
+            scheduleAnchor: card.dueAt
         )
     }
 

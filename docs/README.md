@@ -4,9 +4,12 @@
 > Audience: Users, support, product, design, engineering, QA, privacy, and release teams
 > Capability status: Current workspace, with future scope isolated
 > Source authority: The authority map below
-> Last verified: 2026-08-13
+> Last verified: 2026-12-30 for the design and delivery index. Earlier coverage retains its original scope.
 
 ## Start here
+
+- [Beyond Home](plans/beyond-home.md) maps the next design pass across all non-Home screens.
+- [Waves 4 and 5](plans/waves-4-5-delivery.md) records what changed, how to reproduce it and what still needs verification.
 
 - [Product tour](../README.md)
 - [LifeOS Product Handbook](./product/README.md)
@@ -76,7 +79,7 @@ Every living product document includes classification, audience, capability stat
 ### Adaptive Depth and illustrated surfaces
 
 - [Blender and Metal rendering guide](design/blender/README.md) explains lighting, material maps, the frame lifecycle and asset regeneration.
-- [Screen review](design/blender/current/README.md) shows the five roots, night, medication and Eva settings.
+- [Screen review](design/blender/current/README.md) shows the earlier navigation, night appearance, medication and Eva settings.
 - [Frame pacing and test procedure](design/blender/idle.md) includes the 61 simulator fixtures and links to physical-device checks.
 - [Interaction matrix](design/blender/interaction-matrix.md) covers navigation, motion, accessibility and interruptions.
 

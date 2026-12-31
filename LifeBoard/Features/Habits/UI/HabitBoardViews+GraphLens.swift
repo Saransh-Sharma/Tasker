@@ -46,32 +46,27 @@ private struct HabitGraphCard: View {
     @Environment(\.lifeboardTokens) private var tokens
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
-    private var accent: Color { HabitEverydayPalette.familyPreview(row.colorFamily) }
 
     var body: some View {
         Button(action: onSelect) {
             VStack(alignment: .leading, spacing: spacing.s8) {
-                HStack(spacing: 8) {
-                    Image(systemName: row.iconSymbolName)
-                        .font(.lifeboard(.caption1).weight(.semibold))
-                        .foregroundStyle(accent)
-                    Text(row.title)
-                        .font(.lifeboard(.body).weight(.semibold))
+                AdaptiveStack(spacing: 8) {
+                    Label(row.title, systemImage: row.iconSymbolName)
+                        .lifeboardFont(.bodyStrong)
                         .foregroundStyle(Color.lifeboard.textPrimary)
-                        .lineLimit(1)
-                    Spacer(minLength: spacing.s8)
-                    HStack(spacing: 12) {
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    AdaptiveStack(spacing: 12) {
                         // A habit with no history has no record — not a zero.
                         // `DESIGN.md`: never render an absent value as zero.
                         HabitGraphStat(
                             caption: String(localized: "30 days"),
-                            value: row.cells.isEmpty ? "—" : "\(row.metrics.monthCount)",
-                            family: row.colorFamily
+                            value: row.cells.isEmpty ? "—" : "\(row.metrics.monthCount)"
                         )
                         HabitGraphStat(
                             caption: String(localized: "Best"),
-                            value: row.cells.isEmpty ? "—" : "\(row.bestStreak)",
-                            family: row.colorFamily
+                            value: row.cells.isEmpty ? "—" : "\(row.bestStreak)"
                         )
                     }
                 }
@@ -96,16 +91,15 @@ private struct HabitGraphCard: View {
 private struct HabitGraphStat: View {
     let caption: String
     let value: String
-    let family: HabitColorFamily
 
     var body: some View {
         VStack(spacing: 0) {
             Text(value)
                 .font(.lifeboard(.caption1).weight(.bold))
-                .foregroundStyle(HabitEverydayPalette.familyPreview(family))
+                .foregroundStyle(Color.lifeboard(.textPrimary))
             Text(caption)
                 .font(.lifeboard(.caption2))
-                .foregroundStyle(Color.lifeboard.textTertiary)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
         }
     }
 }
@@ -118,6 +112,8 @@ private struct HabitGraphGrid: View {
 
     private let cellSize: CGFloat = 11
     private let cellSpacing: CGFloat = 2.5
+    /// The widest short month, with a gap after it.
+    @ScaledMetric(relativeTo: .caption2) private var labelWidth: CGFloat = 32
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealProgress = 0.0
 
@@ -179,30 +175,19 @@ private struct HabitGraphGrid: View {
 
     private var monthLabels: some View {
         let columnWidth = cellSize + cellSpacing
-        let labels = Self.monthLabels(for: columns)
+        let labels = HabitGraphMonths.labels(
+            for: columns.map { $0.compactMap { $0 }.first?.date }, spanning: Int((labelWidth / columnWidth).rounded(.up))
+        )
         return HStack(spacing: 0) {
             ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
+                // One line over the empty columns after it.
                 Text(label)
                     .font(.lifeboard(.caption2))
                     .foregroundStyle(Color.lifeboard.textTertiary)
-                    .frame(width: columnWidth, alignment: .leading)
+                    .lineLimit(1)
                     .fixedSize()
+                    .frame(width: columnWidth, alignment: .leading)
             }
-        }
-    }
-
-    /// One label per column: the month abbreviation on the first column of each
-    /// month, empty otherwise. Precomputed so ForEach stays pure.
-    static func monthLabels(for columns: [[HabitBoardCell?]]) -> [String] {
-        let calendar = Calendar.current
-        let symbols = calendar.shortMonthSymbols
-        var lastMonth: Int? = nil
-        return columns.map { column in
-            guard let date = column.compactMap({ $0 }).first?.date else { return "" }
-            let month = calendar.component(.month, from: date)
-            guard month != lastMonth else { return "" }
-            lastMonth = month
-            return (1...symbols.count).contains(month) ? symbols[month - 1] : ""
         }
     }
 
@@ -233,6 +218,29 @@ private struct HabitGraphGrid: View {
             columns.append(current)
         }
         return columns
+    }
+}
+
+/// The month names over the graph's weeks.
+enum HabitGraphMonths {
+    /// One label per column: the month's short name where it begins, else empty.
+    /// A name that would meet the next one or the graph's edge is left out.
+    static func labels(for weeks: [Date?], spanning span: Int, calendar: Calendar = .current) -> [String] {
+        let symbols = calendar.shortMonthSymbols
+        var lastMonth: Int?
+        let starts = weeks.indices.filter { index in
+            guard let date = weeks[index] else { return false }
+            let month = calendar.component(.month, from: date)
+            defer { lastMonth = month }
+            return month != lastMonth
+        }
+        var labels = [String](repeating: "", count: weeks.count)
+        for (position, start) in starts.enumerated() {
+            let end = position + 1 < starts.count ? starts[position + 1] : weeks.count
+            guard end - start >= span, let date = weeks[start] else { continue }
+            labels[start] = symbols[calendar.component(.month, from: date) - 1]
+        }
+        return labels
     }
 }
 

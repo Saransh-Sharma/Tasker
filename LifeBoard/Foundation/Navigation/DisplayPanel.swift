@@ -13,9 +13,10 @@ import VisionKit
 /// slider could not live there at all.
 ///
 /// Bindings arrive from the shell rather than being rebuilt here: `density` is
-/// backed by `@AppStorage` on the shell and both it and `mode` write inside a
+/// backed by `@AppStorage` on the shell. It and `mode` write inside a
 /// `cardReflow` animation, which is what makes Home reflow rather than snap.
 struct DisplayPanel: View {
+    @Binding var mode: DashboardMode
     @Binding var density: DashboardDensity
     @Binding var daypart: DaypartSelection
     /// Passed in, never read from preferences: `resolvedDaypart(at:)` lapses
@@ -26,6 +27,8 @@ struct DisplayPanel: View {
     let onDragStateChange: (Bool) -> Void
     let onOpenSettings: () -> Void
     let onMeasure: (CGFloat) -> Void
+    /// Rearranges Home's cards. Glance cards have no header to offer it from.
+    var onCustomizeHome: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -39,6 +42,7 @@ struct DisplayPanel: View {
                 .font(Typography.sectionTitle())
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
 
+            modeSection
             densitySection
             atmosphereSection
 
@@ -46,23 +50,15 @@ struct DisplayPanel: View {
                 .fill(Color(SemanticColorTokens.foundationHairline))
                 .frame(height: 1)
 
-            Button(action: onOpenSettings) {
-                HStack(spacing: 12) {
-                    Image(systemName: "gearshape")
-                        .frame(width: 24)
-                    Text("Settings")
-                        .font(.lifeboard(.body))
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+            VStack(alignment: .leading, spacing: 8) {
+                BriefingMenu()
+                if let onCustomizeHome {
+                    actionRow(String(localized: "Customize Home"), symbol: "slider.horizontal.3", action: onCustomizeHome)
+                        .accessibilityIdentifier("foundation.display.customizeHome")
                 }
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                actionRow(String(localized: "Settings"), symbol: "gearshape", action: onOpenSettings)
+                    .accessibilityIdentifier("foundation.display.settings")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("foundation.display.settings")
         }
         .padding(SwiftUITokens.spacing.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -81,9 +77,34 @@ struct DisplayPanel: View {
         .accessibilityIdentifier("foundation.display.panel")
     }
 
-    // Mode is not here. It rides Home's date line (`HomeModeMenu`), where the
-    // day is named; a second control for the same choice in this panel meant
-    // two places to look and two places to disagree.
+    private func actionRow(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .frame(width: 24)
+                Text(title)
+                    .font(.lifeboard(.body))
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+            }
+            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Mode
+
+    /// The only control for the mode: Home's date line states facts about the day.
+    private var modeSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            sectionLabel("Mode")
+            HomeModeMenu(mode: $mode)
+        }
+    }
 
     // MARK: Density
 

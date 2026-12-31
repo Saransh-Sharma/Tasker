@@ -115,6 +115,7 @@ public struct AppRootHeader: View {
     /// a second, repeated date row below the header.
     public let contextAccessory: AnyView?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.sceneryIsUnderPaper) private var underPaper
 
     public init(
         model: RootHeaderModel,
@@ -138,10 +139,10 @@ public struct AppRootHeader: View {
         let usesAccessibilityLayout = dynamicTypeSize.isAccessibilitySize
         let layout = usesAccessibilityLayout
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
 
         layout {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 // The accessory rides the title's own row rather than sitting
                 // ahead of the whole block. At accessibility sizes this header
                 // becomes a VStack, and as a sibling there the accessory was a
@@ -153,25 +154,22 @@ public struct AppRootHeader: View {
                     }
                     Text(model.title)
                         .font(.system(
-                            usesAccessibilityLayout ? .title3 : .title2,
+                            .title2,
                             design: .rounded,
                             weight: .bold
                         ))
                         .foregroundStyle(primaryInk)
-                        .lineLimit(usesAccessibilityLayout ? 2 : 1)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("foundation.rootTitle")
                         .fixedSize(horizontal: false, vertical: true)
                         .modifier(OptionalKineticGreeting(isEnabled: model.titleRespondsToTouch))
-                    if usesAccessibilityLayout && contextAccessory == nil {
-                        Spacer(minLength: 0)
-                        trailingActions
-                    }
                 }
                 if let context = model.context {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(context)
                             .font(usesAccessibilityLayout ? .callout : .subheadline)
                             .foregroundStyle(secondaryInk)
-                            .lineLimit(usesAccessibilityLayout ? nil : 2)
+                            .fontWeight(.medium)
                             .fixedSize(horizontal: false, vertical: true)
                         if !usesAccessibilityLayout, let contextAccessory {
                             contextAccessory
@@ -183,16 +181,35 @@ public struct AppRootHeader: View {
                     .padding(.leading, leadingAccessory == nil ? 0 : 52)
                 }
             }
-            if usesAccessibilityLayout == false {
-                Spacer(minLength: 8)
+            .background {
+                if !underPaper { ScenicReadingLight(inverse: usesInverseInk, wide: true) }
             }
             if !usesAccessibilityLayout {
+                Spacer(minLength: 0)
                 trailingActions
-            } else if let contextAccessory {
+            } else if dynamicTypeSize >= .accessibility2, let contextAccessory {
+                // Leave the full measure for facts at the largest sizes.
+                // The toolbar can still share a line with a small illustration.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        contextAccessory.fixedSize(horizontal: true, vertical: true)
+                        Spacer(minLength: 0)
+                        trailingActions
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        contextAccessory.fixedSize(horizontal: false, vertical: true)
+                        trailingActions.frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+                .foregroundStyle(primaryInk)
+            } else {
                 HStack(spacing: 8) {
-                    contextAccessory
-                        .foregroundStyle(primaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let contextAccessory {
+                        contextAccessory
+                            .foregroundStyle(primaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .background { ScenicReadingLight(inverse: usesInverseInk) }
+                    }
                     Spacer(minLength: 0)
                     trailingActions
                 }
@@ -219,13 +236,7 @@ public struct AppRootHeader: View {
                             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                             .frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.plain)
-                    // Same ground as the "More" control beside it: a
-                    // surface backing under the glass, so the glyph reads
-                    // when the sun or moon sits behind the header controls.
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    .background(Color(SemanticColorTokens.foundationSurfaceSolid).opacity(0.72), in: Circle())
-                    .lifeBoardSystemGlass(.regular, in: Circle(), interactive: true)
+                    .modifier(ScenicHeaderControl())
                     .lifeBoardGlassIdentity(.capture)
                     .accessibilityLabel(captureExpanded ? "Close capture" : "Capture")
                     .accessibilityIdentifier("foundation.capture")
@@ -233,28 +244,22 @@ public struct AppRootHeader: View {
             }
         }
         .fixedSize()
+        // GlassEffectContainer draws a shared shadow outside its individual
+        // buttons. Keep that shadow off the lens text in the next row.
+        .clipShape(Rectangle().inset(by: -8))
     }
 }
 
 // The header's ink, kept apart from the view body.
 extension AppRootHeader {
     private var primaryInk: Color {
-        usesInverseInk
+        usesInverseInk && !underPaper
             ? Color(SemanticColorTokens.foundationOnScenicDark)
             : Color(SemanticColorTokens.inkPrimary)
     }
 
-    /// The context line sits straight on the daypart scene, never on a card.
-    /// `inkSecondary` measured 2.6:1 on the twilight sky in light appearance
-    /// and 4.1:1 on the veiled morning and golden-hour scenes in dark — the sky
-    /// moves through mid-tones a grey ink has no headroom for. Primary ink
-    /// clears 6:1 on every phase; the title keeps the hierarchy through size
-    /// and weight.
-    private var secondaryInk: Color {
-        usesInverseInk
-            ? Color(SemanticColorTokens.foundationOnScenicDarkSecondary)
-            : Color(SemanticColorTokens.inkPrimary)
-    }
+    // The context line shares the same reading field as the title.
+    private var secondaryInk: Color { primaryInk }
 }
 
 // `lifeBoardTransitionNamespace` and `lifeBoardTransitionSource` now live in
@@ -386,6 +391,8 @@ public struct ScreenScaffold<Content: View>: View {
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lifeBoardScreenScaffoldIsHosted) private var scaffoldIsHosted
+    @Environment(\.sceneryIsUnderPaper) private var sceneryIsUnderPaper
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -406,8 +413,16 @@ public struct ScreenScaffold<Content: View>: View {
     public var body: some View {
         ZStack(alignment: .top) {
             canvas
+            if !scaffoldIsHosted && placement != .focusedPresentation {
+                ScenicNavigationWash(
+                    pushed: mode != .ambient,
+                    night: atmosphereSnapshot.phase == .night || atmosphereSnapshot.phase == .twilight
+                )
+            }
             content
                 .environment(\.lifeBoardScreenScaffoldIsHosted, true)
+                // A nested scaffold draws no canvas, so it keeps the answer.
+                .environment(\.sceneryIsUnderPaper, scaffoldIsHosted ? sceneryIsUnderPaper : mode.canvasOpacity > 0)
                 #if DEBUG
                 .environment(\.previewPlacement, mode == .ambient ? placement : .secondary)
                 #endif
@@ -442,13 +457,11 @@ public struct ScreenScaffold<Content: View>: View {
                 if reduceTransparency || contrast == .increased || typeSize.isAccessibilitySize || mode == .critical {
                     base
                 } else {
-                    LinearGradient(stops: [
-                        .init(color: base.opacity(mode.canvasOpacity * 0.28), location: 0),
-                        .init(color: base.opacity(mode.canvasOpacity * 0.66), location: 0.21),
-                        .init(color: base.opacity(mode.canvasOpacity), location: 0.44),
-                        .init(color: base.opacity(mode.canvasOpacity), location: 0.68),
-                        .init(color: base.opacity(mode == .focused ? 1 : mode.canvasOpacity * 0.60), location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: SceneryPaper.scaffoldStops(
+                        mode: mode,
+                        isThick: SceneryPaper.isThick(phase: atmosphereSnapshot.phase, colorScheme: colorScheme)
+                    ).map { .init(color: base.opacity($0.opacity), location: $0.location) },
+                                   startPoint: .top, endPoint: .bottom)
                 }
             }
         }

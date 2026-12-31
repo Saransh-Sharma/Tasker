@@ -12,6 +12,7 @@ struct LifeBoardWidgetBundle: WidgetBundle {
         if #available(iOS 18.0, *) {
             CaptureControl()
             FocusControl()
+            HabitKeyControl()
         }
         FocusLiveActivityWidget()
         FastingLiveActivityWidget()
@@ -29,7 +30,8 @@ struct LifeBoardWidgetBundle: WidgetBundle {
         HabitsTodayWidget()
         StreakResilienceWidget()
         FastingDomainWidget()
-        JournalDomainWidget()
+        JournalWidget()
+        DayPlanWidget()
 
         TaskListStaticWidget(
             kind: "HomeTimelineWidget",
@@ -751,7 +753,7 @@ struct TaskListProvider: TimelineProvider {
                 )
             )
         }
-        return TaskListWidgetSnapshot.load()
+        return TaskListWidgetSnapshot.loadWithWaitingTaps()
     }
 }
 
@@ -1127,7 +1129,7 @@ public struct LogHabitStepFromWidgetIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let habitID = UUID(uuidString: habitID), TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled {
-            _ = HabitAmountActionCommand(habitID: habitID, kind: .step, delta: max(0, step)).savePending()
+            HabitAmountActionQueue.tap(HabitAmountActionCommand(habitID: habitID, kind: .step, delta: max(0, step)))
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()
@@ -1159,7 +1161,7 @@ public struct CompleteHabitFromWidgetIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let habitID = UUID(uuidString: habitID), TaskWidgetFeatureGate.interactiveTaskWidgetsEnabled {
-            _ = HabitAmountActionCommand(habitID: habitID, kind: isQuitHabit ? .abstain : .complete).savePending()
+            HabitAmountActionQueue.tap(HabitAmountActionCommand(habitID: habitID, kind: isQuitHabit ? .abstain : .complete))
         }
         WidgetCenter.shared.reloadAllTimelines()
         return .result()

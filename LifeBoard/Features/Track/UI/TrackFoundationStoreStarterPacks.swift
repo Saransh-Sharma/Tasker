@@ -1,91 +1,165 @@
 import Foundation
-import UIKit
+
+/// The records a pack made, as they were when they were read.
+private struct StarterPackThings {
+    var goals: [GoalDefinition]
+    var routines: [RoutineDefinition]
+    var habitIDs: Set<UUID>
+}
+
+private enum StarterPackError: Error {
+    case cannotCreate
+}
 
 extension TrackFoundationStore {
-    func installStarterPack(_ preview: StarterPackPreview) async {
-        let selected = preview.items.filter(\.isSelected)
-        var createdIDs: [StarterPackItemKind: Set<UUID>] = [:]
-        var createdGoals: [GoalDefinition] = []
-        var createdRoutines: [RoutineDefinition] = []
-        do {
-            for item in selected {
-                switch item.kind {
-                case .goal:
-                    let goal = GoalDefinition(title: item.title, type: .completion)
-                    try await repository.saveGoal(goal)
-                    createdGoals.append(goal)
-                    createdIDs[.goal, default: []].insert(goal.id)
-                case .routine:
-                    let steps = Self.steps(for: preview.pack)
-                    let routine = RoutineDefinition(title: item.title, steps: steps)
-                    try await repository.saveRoutine(routine)
-                    try await repository.saveRoutineSchedule(Self.defaultSchedule(for: preview.pack, routineID: routine.id))
-                    createdRoutines.append(routine)
-                    createdIDs[.routine, default: []].insert(routine.id)
-                case .habit, .reminder:
-                    guard let starterPackMutationApplier else {
-                        throw NSError(
-                            domain: "LifeBoard.StarterPack",
-                            code: 2,
-                            userInfo: [NSLocalizedDescriptionKey: String(localized: "Couldn’t add habits. Try again.")]
-                        )
-                    }
-                    let id = try await starterPackMutationApplier.createHabit(
-                        title: item.title,
-                        pack: preview.pack,
-                        itemKind: item.kind
-                    )
-                    createdIDs[item.kind, default: []].insert(id)
-                }
-            }
-            try await repository.saveStarterPackInstallation(.init(pack: preview.pack, createdIDs: createdIDs))
-            await load()
-        } catch {
-            for var goal in createdGoals {
-                goal.isArchived = true
-                goal.updatedAt = Date()
-                try? await repository.saveGoal(goal)
-            }
-            for var routine in createdRoutines {
-                routine.isArchived = true
-                routine.updatedAt = Date()
-                try? await repository.saveRoutine(routine)
-            }
-            if let starterPackMutationApplier {
-                let habitIDs = (createdIDs[.habit] ?? []).union(createdIDs[.reminder] ?? [])
-                for id in habitIDs { try? await starterPackMutationApplier.archiveHabit(id: id) }
-            }
-            errorMessage = Self.readableFailure(error)
-            await load()
+    func installedPack(_ pack: StarterPack) -> StarterPackInstallation? {
+        starterPackInstallations.first { $0.pack == pack && $0.removedAt == nil }
+    }
+
+    /// False again once a goal or routine it made is gone.
+    func hasAdded(_ item: StarterPackItem, from pack: StarterPack) -> Bool {
+        let ids = starterPackInstallations
+            .filter { $0.pack == pack && $0.removedAt == nil }
+            .reduce(into: Set<UUID>()) { $0.formUnion($1.createdIDs[item.kind] ?? []) }
+        return switch item.kind {
+        case .goal: definitions.contains { ids.contains($0.id) }
+        case .routine: routines.contains { ids.contains($0.id) && $0.isArchived == false }
+        case .habit, .reminder: ids.isEmpty == false
         }
     }
 
+    /// Adds one thing. Returns what to say when it could not.
+    @discardableResult
+    func addStarterItem(_ item: StarterPackItem, from pack: StarterPack) async -> String? {
+        guard hasAdded(item, from: pack) == false else { return nil }
+        do {
+            let id = try await create(item, from: pack)
+            var installation = installedPack(pack) ?? StarterPackInstallation(pack: pack, createdIDs: [:])
+            installation.createdIDs[item.kind, default: []].insert(id)
+            do { try await repository.saveStarterPackInstallation(installation) } catch {
+                // Without its record it could not be removed with the pack.
+                await load()
+                try? await set(things(in: [item.kind: [id]]), archived: true)
+                throw error
+            }
+            await load()
+            Haptic.commit.play()
+            SystemSurfaceRefresher.requestRefreshSoon()
+            UndoReceipts.track.offer(String(localized: "\(item.title) added")) { [self] in
+                await takeBack(id, kind: item.kind, from: pack)
+            }
+            return nil
+        } catch {
+            Haptic.fail.play()
+            await load()
+            let problem = error as NSError
+            return problem.domain == "LifeBoard.StarterPack"
+                ? problem.localizedDescription
+                : String(localized: "Couldn’t add \(item.title). Try again.")
+        }
+    }
+
+    private func create(_ item: StarterPackItem, from pack: StarterPack) async throws -> UUID {
+        switch item.kind {
+        case .goal:
+            let goal = GoalDefinition(title: item.title, type: .completion)
+            try await repository.saveGoal(goal)
+            return goal.id
+        case .routine:
+            let routine = RoutineDefinition(title: item.title, steps: Self.steps(for: pack))
+            try await repository.saveRoutine(routine)
+            try await repository.saveRoutineSchedule(Self.defaultSchedule(for: pack, routineID: routine.id))
+            return routine.id
+        case .habit:
+            guard let starterPackMutationApplier else { throw StarterPackError.cannotCreate }
+            return try await starterPackMutationApplier.createHabit(title: item.title, pack: pack, itemKind: item.kind)
+        case .reminder:
+            // A reminder is not a habit. No pack offers one; old installs may hold some.
+            throw StarterPackError.cannotCreate
+        }
+    }
+
+    private func takeBack(_ id: UUID, kind: StarterPackItemKind, from pack: StarterPack) async -> Bool {
+        await load()
+        do {
+            try await set(things(in: [kind: [id]]), archived: true)
+            if var installation = starterPackInstallations.first(where: {
+                $0.pack == pack && $0.createdIDs[kind]?.contains(id) == true
+            }) {
+                installation.createdIDs[kind]?.remove(id)
+                if installation.createdIDs.values.allSatisfy(\.isEmpty) { installation.removedAt = Date() }
+                try await repository.saveStarterPackInstallation(installation)
+            }
+        } catch {
+            errorMessage = String(localized: "Couldn’t undo. Try again.")
+            return false
+        }
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
+    }
+
+    /// Archives what the pack made. Reversible, so it runs at once with Undo.
     func removeStarterPack(_ installation: StarterPackInstallation) async {
         guard installation.removedAt == nil else { return }
+        let made = things(in: installation.createdIDs)
         do {
-            let goalIDs = installation.createdIDs[.goal] ?? []
-            for var goal in definitions where goalIDs.contains(goal.id) {
-                goal.isArchived = true
-                goal.updatedAt = Date()
-                try await repository.saveGoal(goal)
-            }
-            let routineIDs = installation.createdIDs[.routine] ?? []
-            for var routine in routines where routineIDs.contains(routine.id) {
-                routine.isArchived = true
-                routine.updatedAt = Date()
-                try await repository.saveRoutine(routine)
-            }
-            if let starterPackMutationApplier {
-                let habitIDs = (installation.createdIDs[.habit] ?? []).union(installation.createdIDs[.reminder] ?? [])
-                for id in habitIDs {
-                    try await starterPackMutationApplier.archiveHabit(id: id)
-                }
-            }
+            try await set(made, archived: true)
             var removed = installation
             removed.removedAt = Date()
             try await repository.saveStarterPackInstallation(removed)
+        } catch {
+            Haptic.fail.play()
+            try? await set(made, archived: false)
+            errorMessage = String(localized: "Couldn’t remove pack. Try again.")
             await load()
-        } catch { errorMessage = Self.readableFailure(error) }
+            return
+        }
+        await load()
+        Haptic.commit.play()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        UndoReceipts.track.offer(String(localized: "\(StarterPackCopy.title(installation.pack)) archived")) { [self] in
+            await restore(made, of: installation)
+        }
+    }
+
+    private func restore(_ made: StarterPackThings, of installation: StarterPackInstallation) async -> Bool {
+        do {
+            try await set(made, archived: false)
+            try await repository.saveStarterPackInstallation(installation)
+        } catch {
+            errorMessage = String(localized: "Couldn’t undo. Try again.")
+            return false
+        }
+        await load()
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
+    }
+
+    /// Only what is still in use: something archived earlier by hand is not
+    /// brought back by undoing the pack's removal.
+    private func things(in createdIDs: [StarterPackItemKind: Set<UUID>]) -> StarterPackThings {
+        StarterPackThings(
+            goals: definitions.filter { createdIDs[.goal]?.contains($0.id) == true },
+            routines: routines.filter { createdIDs[.routine]?.contains($0.id) == true && $0.isArchived == false },
+            habitIDs: (createdIDs[.habit] ?? []).union(createdIDs[.reminder] ?? [])
+        )
+    }
+
+    private func set(_ things: StarterPackThings, archived: Bool) async throws {
+        for var goal in things.goals {
+            goal.isArchived = archived
+            goal.updatedAt = Date()
+            try await repository.saveGoal(goal)
+        }
+        for var routine in things.routines {
+            routine.isArchived = archived
+            routine.updatedAt = Date()
+            try await repository.saveRoutine(routine)
+        }
+        for id in things.habitIDs {
+            try await starterPackMutationApplier?.setHabitArchived(id: id, isArchived: archived)
+        }
     }
 
     private static func steps(for pack: StarterPack) -> [RoutineStep] {

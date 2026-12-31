@@ -63,48 +63,60 @@ struct ComposerClarificationRow: View {
 /// What the composer thinks you meant, offered as one tappable proposal.
 ///
 /// The label names what Send will do ("Add task" saves in place). Each
-/// recognized piece is its own chip; removing one takes those words out of the
-/// draft, so a misread date or tag is corrected where it was typed.
+/// recognized piece is its own chip, and the chips wrap so every value that will
+/// be saved is on screen. Tapping one opens its choices; ✕ clears the value and
+/// keeps the words.
 struct ComposerInterpretationRow: View {
     let interpretation: ComposerInterpretation
     let onAccept: () -> Void
-    var onRemoveChip: (InterpretationChip) -> Void = { _ in }
+    let edits: CaptureEdits
+    @Binding var picker: ComposerPickerFocus
+    let onClear: (ComposerChipItem) -> Void
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Button(action: onAccept) {
-                    HStack(spacing: 8) {
-                        Image(systemName: interpretation.systemImage)
-                            .foregroundColor(Color.lifeboard(.accentPrimary))
-                        Text(interpretation.label)
-                            .lifeboardFont(.caption1)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("lifeThread.interpretation.accept")
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(interpretation.chips) { chip in
-                            ComposerInterpretationChip(chip: chip) { onRemoveChip(chip) }
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Button(action: onAccept) {
+                        HStack(spacing: 8) {
+                            Image(systemName: interpretation.systemImage)
+                                .foregroundColor(Color.lifeboard(.accentPrimary))
+                            Text(interpretation.label)
+                                .lifeboardFont(.caption1)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                         }
-                    }
-                }
-
-                Button(action: onAccept) {
-                    Image(systemName: "arrow.right.circle.fill")
-                        .foregroundStyle(Color.lifeboard(.accentPrimary))
-                        .frame(width: 32, height: 44)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("lifeThread.interpretation.accept")
+
+                    Spacer(minLength: 8)
+
+                    Button(action: onAccept) {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .foregroundStyle(Color.lifeboard(.accentPrimary))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(interpretation.label)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(interpretation.label)
+                // On the accept line only: a wheel turning below is not a press.
+                .lifeBoardPressResponse(.card, haptic: nil)
+
+                if ComposerChipItem.items(for: interpretation, edits: edits).isEmpty == false {
+                    ComposerInterpretationChips(
+                        interpretation: interpretation,
+                        edits: edits,
+                        picker: $picker,
+                        onClear: onClear
+                    )
+                    .padding(.bottom, 8)
+                }
+                if let draft = interpretation.taskCapture { ComposerFitFact(draft: draft) }
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
@@ -113,7 +125,6 @@ struct ComposerInterpretationRow: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(Color(SemanticColorTokens.foundationHairline), lineWidth: 1)
             }
-            .lifeBoardPressResponse(.card, haptic: nil)
 
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
@@ -132,40 +143,41 @@ struct ComposerInterpretationRow: View {
     }
 }
 
-private struct ComposerInterpretationChip: View {
-    let chip: InterpretationChip
-    let onRemove: () -> Void
+/// The planning reader only sees the day. Neither the wording nor the
+/// duration leaves the composer, and text edits reuse the day's projection.
+private struct ComposerFitFact: View {
+    let draft: ParsedCapture
+    @Environment(\.makeItFit) private var capability
+    @State private var capacity: FitCapacity?
 
     var body: some View {
-        HStack(spacing: 4) {
-            if let systemImage = chip.systemImage {
-                Image(systemName: systemImage)
-                    .accessibilityHidden(true)
-            }
-            Text(chip.label)
-            if chip.isRemovable {
-                Button(action: onRemove) {
-                    Image(systemName: "xmark")
-                        .fontWeight(.bold)
-                        .frame(width: 24, height: 32)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Remove \(chip.label)")
-                .accessibilityHint("Removes the words from the text")
+        let now = Date()
+        let day = FitCapacity.requestedDay(draft, now: now)
+        VStack(alignment: .leading, spacing: 0) {
+            if let capacity, let over = capacity.excess(for: draft, now: now) {
+                Text(FitCopy.cost(on: capacity.day, over: over))
+                    .lifeboardFont(.support)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                    .accessibilityLabel(FitCopy.cost(on: capacity.day, over: over, spoken: true))
+                    .accessibilityIdentifier("lifeThread.interpretation.fit")
             }
         }
-        .lifeboardFont(.caption2)
-        .fontWeight(.medium)
-        .padding(.leading, 8)
-        .padding(.trailing, chip.isRemovable ? 2 : 8)
-        .frame(minHeight: 28)
-        .background(Color(SemanticColorTokens.foundationSurfaceSolid), in: Capsule())
-        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-        .accessibilityElement(children: .combine)
+        .task(id: day) {
+            guard let day, let capability else { capacity = nil; return }
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+                let result = try await capability.loadCapacity(day, Date())
+                try Task.checkCancellation()
+                capacity = result
+            } catch {
+                if !Task.isCancelled { capacity = nil }
+            }
+        }
     }
 }
-
 
 /// Names the composer can complete: existing tags, projects, and contexts.
 ///
@@ -291,8 +303,13 @@ enum ComposerTokenPalette {
 /// composer's text view. Pure, so the range contract is unit-tested without a
 /// text view: every highlight is one parser piece with a source range.
 enum CaptureHighlightMapper {
-    static func highlights(for text: String, now: Date = Date(), calendar: Calendar = .current) -> [CaptureHighlight] {
-        let pieces = TaskCaptureParser.pieces(text, now: now, calendar: calendar)
+    static func highlights(
+        for text: String,
+        dismissing dismissals: [CaptureDismissal] = [],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [CaptureHighlight] {
+        let pieces = TaskCaptureParser.pieces(text, now: now, calendar: calendar, dismissing: dismissals)
         let raw = pieces.compactMap { piece -> CaptureHighlight? in
             guard let range = piece.sourceRange else { return nil }
             return CaptureHighlight(range: trimmed(range, in: text), kind: kind(for: piece.kind))
@@ -315,8 +332,8 @@ enum CaptureHighlightMapper {
 
     static func kind(for kind: CaptureTokenPiece.Kind) -> CaptureHighlight.Kind {
         switch kind {
-        case .date: .date
-        case .time: .time
+        case .date, .deadline: .date
+        case .time, .reminder: .time
         case .duration: .duration
         case .repeatPattern: .repeatPattern
         case .priority: .priority
@@ -332,8 +349,6 @@ enum CaptureHighlightMapper {
     static var palette: HighlightingTextPalette {
         HighlightingTextPalette(
             text: SemanticColorTokens.inkPrimary,
-            placeholder: SemanticColorTokens.inkSecondary,
-            caret: SemanticColorTokens.foundationApricotInk,
             dateInk: SemanticColorTokens.foundationApricotInk,
             tokenInk: SemanticColorTokens.inkSecondary,
             tokenBackground: SemanticColorTokens.foundationSurfaceSelected

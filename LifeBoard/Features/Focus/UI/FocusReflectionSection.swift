@@ -70,7 +70,7 @@ struct FocusReflectionSection: View {
             .accessibilityLabel("\(Int(focusedMinutes)) minutes focused" + (taskTitle.map { " on \($0)" } ?? ""))
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("How's your energy now?")
+                Text("How’s your energy now?")
                     .lifeboardFont(.headline)
                     .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
                 // The same value control the Plan card uses, so the two never

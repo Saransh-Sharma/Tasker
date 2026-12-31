@@ -10,7 +10,6 @@ import UIKit
 /// with real units live in `InsightsSeriesSection` above; this section keeps
 /// the counts separate and labelled instead of charting their sum.
 struct InsightsTrendsSection: View {
-    let interpretation: InsightsInterpretation
     let sourceCounts: [(domain: String, count: Int)]
     /// The range the charts above are showing, so this tally reads the same
     /// window.
@@ -55,6 +54,7 @@ enum InsightsDomainCopy {
         switch domain {
         case "hydration": "Water"
         case "habit": "Habits"
+        case "task": "Tasks"
         case "tracker": "Trackers"
         case "routine": "Routines"
         case "goal": "Goals"
@@ -75,6 +75,7 @@ enum InsightsDomainCopy {
         let noun: (String, String) = switch domain {
         case "hydration": ("drink logged", "drinks logged")
         case "habit": ("check-in", "check-ins")
+        case "task": ("task finished", "tasks finished")
         case "routine": ("routine run", "routines run")
         case "goal": ("update", "updates")
         case "plan": ("plan change", "plan changes")

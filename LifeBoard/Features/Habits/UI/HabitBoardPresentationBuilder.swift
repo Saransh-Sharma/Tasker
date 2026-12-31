@@ -27,11 +27,25 @@ enum HabitBoardPresentationBuilder {
         }
     }
 
+    /// The day a habit began: the day it was made, or an earlier one that was
+    /// logged. A gap after that is a day not logged, not a day before it began.
+    static func firstDay(createdAt: Date?, marks: [HabitDayMark], calendar: Calendar) -> Date? {
+        guard let createdAt else { return nil }
+        let firstLogged = marks.filter { $0.state != .none && $0.state != .future }.map(\.date).min()
+        return calendar.startOfDay(for: min(createdAt, firstLogged ?? createdAt))
+    }
+
+    /// Days before the habit began are drawn like days still to come: it was
+    /// not there to be done.
     static func buildCells(
         marks: [HabitDayMark],
         cadence: HabitCadenceDraft,
         referenceDate: Date,
         dayCount: Int,
+        currentStreak: Int = 0,
+        periodGoal: HabitPeriodGoal? = nil,
+        scheduleAnchor: Date? = nil,
+        createdAt: Date? = nil,
         calendar: Calendar = .current
     ) -> [HabitBoardCell] {
         guard dayCount > 0 else { return [] }
@@ -41,19 +55,21 @@ enum HabitBoardPresentationBuilder {
         })
         let endDay = calendar.startOfDay(for: referenceDate)
         let startDay = calendar.date(byAdding: .day, value: -(dayCount - 1), to: endDay) ?? endDay
+        let firstDay = firstDay(createdAt: createdAt, marks: marks, calendar: calendar)
 
         var preliminary = (0..<dayCount).compactMap { offset -> HabitBoardCell? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: startDay) else { return nil }
             let dayStart = calendar.startOfDay(for: day)
-            let isFuture = dayStart > endDay
+            let isLogged = marksByDay[dayStart].map { $0.state != .none } ?? false
+            let isBeforeHabit = firstDay.map { dayStart < $0 } ?? false
             let isWeekend = calendar.isDateInWeekend(dayStart)
             let state: HabitBoardCellState
 
-            if isFuture {
+            if dayStart > endDay || (isBeforeHabit && isLogged == false) {
                 state = .future
             } else if let mark = marksByDay[dayStart] {
-                state = boardState(for: mark.state, day: dayStart, cadence: cadence, referenceDay: endDay, calendar: calendar)
-            } else if shouldOccur(on: dayStart, cadence: cadence, calendar: calendar) {
+                state = boardState(for: mark.state, day: dayStart, cadence: cadence, scheduleAnchor: scheduleAnchor, referenceDay: endDay, calendar: calendar)
+            } else if shouldOccur(on: dayStart, cadence: cadence, anchor: scheduleAnchor, calendar: calendar) {
                 state = calendar.isDate(dayStart, inSameDayAs: endDay) ? .todayPending : .missed
             } else {
                 state = .bridge(kind: .single, source: .notScheduled)
@@ -66,6 +82,19 @@ enum HabitBoardPresentationBuilder {
                 isWeekend: isWeekend
             )
         }
+
+        if periodGoal != nil {
+            // "3 times a week" leaves four quiet days a week, not four misses.
+            for index in preliminary.indices where preliminary[index].state == .missed {
+                preliminary[index] = HabitBoardCell(
+                    date: preliminary[index].date,
+                    state: .bridge(kind: .single, source: .notScheduled),
+                    isToday: preliminary[index].isToday,
+                    isWeekend: preliminary[index].isWeekend
+                )
+            }
+        }
+        bridgeCoveredDays(in: &preliminary, currentStreak: currentStreak)
 
         var streakDepth = 0
         for index in preliminary.indices {
@@ -90,11 +119,13 @@ enum HabitBoardPresentationBuilder {
         return classifyBridgeKinds(in: preliminary)
     }
 
+    /// The streaks are the habit's stored ones. Counting them from `cells`
+    /// capped a 120-day run at the 28 days this screen happens to load.
     static func metrics(
-        for cells: [HabitBoardCell]
+        for cells: [HabitBoardCell],
+        currentStreak: Int,
+        bestStreak: Int
     ) -> HabitBoardRowMetrics {
-        let currentStreak = currentStreak(for: cells)
-        let bestStreak = bestStreak(for: cells)
         let totalCount = cells.filter(\.isSuccess).count
         let weekCount = Array(cells.suffix(7)).filter(\.isSuccess).count
         let monthCount = Array(cells.suffix(30)).filter(\.isSuccess).count
@@ -189,6 +220,7 @@ enum HabitBoardPresentationBuilder {
         for markState: HabitDayState,
         day: Date,
         cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?,
         referenceDay: Date,
         calendar: Calendar
     ) -> HabitBoardCellState {
@@ -205,16 +237,19 @@ enum HabitBoardPresentationBuilder {
             if day > referenceDay {
                 return .future
             }
-            if shouldOccur(on: day, cadence: cadence, calendar: calendar) {
+            if shouldOccur(on: day, cadence: cadence, anchor: scheduleAnchor, calendar: calendar) {
                 return calendar.isDate(day, inSameDayAs: referenceDay) ? .todayPending : .missed
             }
             return .bridge(kind: .single, source: .notScheduled)
         }
     }
 
-    private static func shouldOccur(
+    /// `anchor` is the day the scheduler counts an interval from. Without it
+    /// an "every 3 days" habit is placed on days it was never due.
+    static func shouldOccur(
         on date: Date,
         cadence: HabitCadenceDraft,
+        anchor: Date? = nil,
         calendar: Calendar
     ) -> Bool {
         switch cadence {
@@ -224,48 +259,31 @@ enum HabitBoardPresentationBuilder {
             let weekday = calendar.component(.weekday, from: date)
             return daysOfWeek.contains(weekday)
         case .interval(let days, _, _):
-            let epoch = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-            let offset = calendar.dateComponents([.day], from: epoch, to: calendar.startOfDay(for: date)).day ?? 0
+            let firstDay = calendar.startOfDay(for: anchor ?? Date(timeIntervalSinceReferenceDate: 0))
+            let offset = calendar.dateComponents([.day], from: firstDay, to: calendar.startOfDay(for: date)).day ?? 0
             return offset.isMultiple(of: max(1, days))
         }
     }
 
-    private static func currentStreak(for cells: [HabitBoardCell]) -> Int {
-        var streak = 0
-        for cell in cells.reversed() {
-            switch cell.state {
-            case .future:
-                continue
+    /// A day not done inside the current run is one a cover day absorbed. The
+    /// run's length says how far back it reaches, so no second rule is needed.
+    private static func bridgeCoveredDays(in cells: inout [HabitBoardCell], currentStreak: Int) {
+        var remaining = currentStreak
+        for index in cells.indices.reversed() where remaining > 0 {
+            switch cells[index].state {
             case .done:
-                streak += 1
-            case .bridge, .todayPending:
-                continue
+                remaining -= 1
             case .missed:
-                return streak
-            }
-        }
-        return streak
-    }
-
-    private static func bestStreak(for cells: [HabitBoardCell]) -> Int {
-        var best = 0
-        var streak = 0
-
-        for cell in cells {
-            switch cell.state {
-            case .done:
-                streak += 1
-                best = max(best, streak)
-            case .bridge, .todayPending:
-                continue
-            case .missed:
-                streak = 0
-            case .future:
+                cells[index] = HabitBoardCell(
+                    date: cells[index].date,
+                    state: .bridge(kind: .single, source: .covered),
+                    isToday: cells[index].isToday,
+                    isWeekend: cells[index].isWeekend
+                )
+            case .bridge, .todayPending, .future:
                 continue
             }
         }
-
-        return best
     }
 
     private static func classifyBridgeKinds(in cells: [HabitBoardCell]) -> [HabitBoardCell] {

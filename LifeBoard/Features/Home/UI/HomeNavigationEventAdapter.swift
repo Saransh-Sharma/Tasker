@@ -325,78 +325,26 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
             }
         }
         processPendingBehaviorOccurrenceActionCommand()
-        processPendingHabitAmountActionCommand()
+        processPendingHabitAmountActions()
     }
 
-    /// A widget's "+1" or "done" lands here. Steps go through the amount use
-    /// case so crossing the target completes the habit exactly once; check-ins
-    /// resolve today's occurrence. The last applied command id guards replay.
-    private static let lastHabitAmountCommandKey = "lifeboard.widget.habitAmount.lastCommandID"
-
-    private func processPendingHabitAmountActionCommand() {
-        guard let command = HabitAmountActionCommand.loadPending() else { return }
-        guard command.isExpired == false else {
-            HabitAmountActionCommand.clearPending()
-            return
-        }
-        guard UserDefaults.standard.string(forKey: Self.lastHabitAmountCommandKey) != command.commandID.uuidString else {
-            HabitAmountActionCommand.clearPending()
-            return
-        }
+    private func processPendingHabitAmountActions() {
         let coordinator = homeViewModel.useCaseCoordinator
-        let commandID = command.commandID.uuidString
-        let finish: @Sendable () -> Void = {
-            Task { @MainActor in
-                UserDefaults.standard.set(commandID, forKey: Self.lastHabitAmountCommandKey)
-                HabitAmountActionCommand.clearPending()
-                TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "habit_widget_amount")
-                NotificationCenter.default.post(name: .homeHabitMutation, object: nil)
-            }
-        }
-        switch command.kind {
-        case .step:
-            Task {
-                do {
-                    _ = try await coordinator.logHabitAmount.execute(habitID: command.habitID, change: .add(command.delta))
-                    finish()
-                } catch {
-                    HabitAmountActionCommand.clearPending()
-                }
-            }
-        case .complete, .abstain:
-            coordinator.resolveHabitOccurrence.execute(
-                habitID: command.habitID,
-                action: command.kind == .abstain ? .abstained : .complete,
-                on: Date()
-            ) { result in
-                guard case .success = result else {
-                    HabitAmountActionCommand.clearPending()
-                    return
-                }
-                finish()
-            }
-        }
+        Task { @MainActor [router] in await AppDelegate.applyHabitWidgetTaps(with: coordinator, router: router) }
     }
 
     private func processPendingBehaviorOccurrenceActionCommand() {
         guard let command = BehaviorOccurrenceActionCommand.loadPending() else { return }
-        guard command.expiresAt > Date() else {
+        guard command.isWorthApplying(given: TaskListWidgetSnapshot.load().behaviorOccurrences) else {
             BehaviorOccurrenceActionCommand.clearPending()
             return
         }
-        if let occurrence = TaskListWidgetSnapshot.load().behaviorOccurrences.first(where: {
-            $0.occurrenceID == command.occurrenceID
-        }), occurrence.result == .completed || occurrence.result == .skipped {
-            BehaviorOccurrenceActionCommand.clearPending()
-            return
-        }
-        let resolution: OccurrenceResolutionType = command.action == .complete ? .completed : .skipped
-        homeViewModel.useCaseCoordinator.resolveOccurrence.execute(
-            id: command.occurrenceID,
-            resolution: resolution,
-            actor: .user
-        ) { result in
-            guard case .success = result else { return }
+        let coordinator = homeViewModel.useCaseCoordinator
+        coordinator.resolveHabitOccurrence.apply(
+            widgetCommand: command,
+            otherBehavior: coordinator.resolveOccurrence
+        ) { isSettled in
+            guard isSettled else { return }
             BehaviorOccurrenceActionCommand.clearPending()
             TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "behavior_widget_resolution")
         }
@@ -431,13 +379,25 @@ final class NavigationEventCoordinator: HomeNavigationEventAdapterDelegate {
                 return
             }
             let requested = Date().addingTimeInterval(TimeInterval(minutes * 60))
-            homeViewModel.rescheduleTask(
-                taskID: task.id,
-                to: min(requested, Date().addingTimeInterval(24 * 60 * 60))
-            ) { _ in
-                TaskListWidgetActionCommand.clearPending()
-            }
+            snooze(task.id, to: min(requested, Date().addingTimeInterval(24 * 60 * 60)))
         }
         homeViewModel.setQuickView(.today)
+    }
+
+    /// A snooze made outside the app lands with a receipt and Undo in the shell.
+    private func snooze(_ taskID: UUID, to start: Date) {
+        guard let moves = homeViewModel.useCaseCoordinator.rescheduleTaskDefinition.moveTasks else {
+            homeViewModel.rescheduleTask(taskID: taskID, to: start) { _ in TaskListWidgetActionCommand.clearPending() }
+            return
+        }
+        Task { @MainActor [router] in
+            do {
+                let result = try await moves.move(taskIDs: [taskID], to: .laterToday(start: start), settlesInPlace: true)
+                router.showMove(result, using: moves)
+            } catch {
+                logError(event: "widget_snooze_unsaved", message: "Could not snooze a task", fields: ["error": String(describing: error)])
+            }
+            TaskListWidgetActionCommand.clearPending()
+        }
     }
 }

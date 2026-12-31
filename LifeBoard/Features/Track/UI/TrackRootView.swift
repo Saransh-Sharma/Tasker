@@ -36,7 +36,6 @@ struct TrackRootView: View {
     @State private var store: TrackStore
     @State private var module: Module = .overview
     @State private var showsMood = false
-    @State private var mood: JournalMood = .none
     @State private var showsTrackerComposer = false
     @State private var editingTracker: TrackerDefinitionValue?
     @State private var loggingTracker: TrackerDefinitionValue?
@@ -107,13 +106,7 @@ struct TrackRootView: View {
             Button("OK", role: .cancel) {}
         } message: { Text(store.errorMessage ?? "") }
         .sheet(isPresented: $showsMood) {
-            JournalMoodDialSheet(selectedMood: $mood, offersReasons: false) { energy, _ in
-                Task {
-                    await store.saveMood(mood, energy: energy)
-                    // After the save: the dial no longer plays this itself.
-                    (store.errorMessage == nil ? Haptic.commit : Haptic.fail).play()
-                }
-            }
+            MoodSheet(store: store.mood)
         }
         .sheet(isPresented: $showsTrackerComposer, onDismiss: {
             editingTracker = nil
@@ -294,8 +287,8 @@ extension TrackRootView {
                 HStack(spacing: 12) {
                     Button { showsMood = true } label: {
                         overviewTile(
-                            title: String(localized: "Mood & energy"),
-                            value: store.checkIns.first.map { $0.mood.title } ?? String(localized: "Check in"),
+                            title: String(localized: "Mood"),
+                            value: store.mood.checkIns.first.map { MoodStore.fact($0) } ?? String(localized: "Check in"),
                             symbol: "face.smiling",
                             palette: palette
                         )

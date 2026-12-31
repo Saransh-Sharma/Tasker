@@ -17,6 +17,8 @@ struct AdaptiveHomeProjectionSnapshot: Equatable, Sendable {
     var openTaskCount = 0
     var currentHabits: [String] = []
     var recoveryHabits: [String] = []
+    /// Tasks completed on the selected day.
+    var finishedTaskCount = 0
     var completionRate = 0.0
     var dailyScore = 0
     var streakDays = 0
@@ -70,6 +72,9 @@ final class HomeProjectionCoordinator {
             openTaskCount: tasks.todayOpenTaskCount,
             currentHabits: habits.habitHomeSectionState.primaryRows.prefix(5).map(\.title),
             recoveryHabits: habits.habitHomeSectionState.recoveryRows.prefix(3).map(\.title),
+            finishedTaskCount: tasks.inlineCompletedTasks.filter { task in
+                task.dateCompleted.map { Calendar.current.isDate($0, inSameDayAs: chrome.selectedDate) } ?? false
+            }.count,
             completionRate: chrome.completionRate,
             dailyScore: chrome.dailyScore,
             streakDays: chrome.progressState.streakDays,
@@ -99,6 +104,9 @@ final class AdaptiveHomeStore {
     @ObservationIgnored private var contextCandidates: [HomeContextCandidate] = []
     @ObservationIgnored private var permitsSensitiveContext = false
     @ObservationIgnored private let contextEngine: HomeContextService
+    @ObservationIgnored private let minimumContextDisplay: TimeInterval
+    @ObservationIgnored private var contextFreezeReasons: Set<String> = []
+    @ObservationIgnored private var pendingContextApply: Task<Void, Never>?
     @ObservationIgnored private let contextPreferences: HomeContextPreferenceStore
     @ObservationIgnored let registry: DashboardWidgetRegistry
 
@@ -106,11 +114,13 @@ final class AdaptiveHomeStore {
         repository: (any DashboardLayoutRepository)?,
         registry: DashboardWidgetRegistry = DefaultDashboardWidgetRegistry.shared,
         contextPolicy: any HomeContextPolicy = DeterministicHomeContextPolicy(),
-        contextPreferences: HomeContextPreferenceStore = .init()
+        contextPreferences: HomeContextPreferenceStore = .init(),
+        minimumContextDisplay: TimeInterval = 45
     ) {
         self.repository = repository
         self.registry = registry
-        contextEngine = HomeContextService(policy: contextPolicy)
+        self.minimumContextDisplay = minimumContextDisplay
+        contextEngine = HomeContextService(policy: contextPolicy, minimumDisplayDuration: minimumContextDisplay)
         self.contextPreferences = contextPreferences
         layout = DashboardLayoutValue(
             mode: .smart,
@@ -302,6 +312,16 @@ final class AdaptiveHomeStore {
     ) {
         contextCandidates = candidates
         permitsSensitiveContext = permitsSensitiveHomeContent
+        pendingContextApply?.cancel()
+        pendingContextApply = nil
+        // The minimum display time steadies suggestions someone may be reading.
+        // An empty list has nothing to steady: holding it hid the first real
+        // suggestions behind the blank evaluation Home makes as it mounts.
+        let isFrozen = isCustomizing || contextFreezeReasons.isEmpty == false
+        let force = force || (contextSelection.candidates.isEmpty && isFrozen == false)
+        if isFrozen == false, contextEngine.canReevaluate(now: now, force: force) == false {
+            applyContextWhenDisplayTimeEnds(now: now)
+        }
         contextSelection = contextEngine.reevaluate(
             candidates: candidates,
             dispositions: contextPreferences.dispositions(at: now),
@@ -311,7 +331,24 @@ final class AdaptiveHomeStore {
         )
     }
 
+    /// Newer candidates held back by the minimum display time still arrive,
+    /// without waiting for a scroll or a tab switch. While Home is frozen they
+    /// wait for the unfreeze instead.
+    private func applyContextWhenDisplayTimeEnds(now: Date) {
+        let remaining = minimumContextDisplay - now.timeIntervalSince(contextSelection.evaluatedAt)
+        pendingContextApply = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, remaining)))
+            guard Task.isCancelled == false, let self else { return }
+            refreshContext(
+                candidates: contextCandidates,
+                permitsSensitiveHomeContent: permitsSensitiveContext,
+                force: isCustomizing == false && contextFreezeReasons.isEmpty
+            )
+        }
+    }
+
     func setContextFrozen(_ frozen: Bool, reason: String) {
+        if frozen { contextFreezeReasons.insert(reason) } else { contextFreezeReasons.remove(reason) }
         contextEngine.setFrozen(frozen, reason: reason)
     }
 
@@ -332,6 +369,14 @@ final class AdaptiveHomeStore {
             now: now,
             force: true
         )
+    }
+
+    /// Whether the person hid this suggestion, for today or for good.
+    func hidesSuggestion(_ id: String, now: Date = HomeReferenceClock.now) -> Bool {
+        switch contextPreferences.dispositions(at: now)[id] {
+        case .hiddenToday, .neverSuggest: true
+        case .available, .suggestLess, .pinned, nil: false
+        }
     }
 
     func suggestContextLessOften(_ candidate: HomeContextCandidate, now: Date = HomeReferenceClock.now) {

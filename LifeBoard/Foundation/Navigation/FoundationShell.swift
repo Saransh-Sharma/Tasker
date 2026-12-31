@@ -293,6 +293,7 @@ public struct FoundationShell: View {
                     }) {
                         PresentationScaffold(mode: .utility, readableWidth: 520) {
                             DisplayPanel(
+                                mode: Binding(get: { runtime.router.dashboardMode }, set: { runtime.router.dashboardMode = $0 }),
                                 density: dashboardDensityBinding,
                                 daypart: daypartSelectionBinding,
                                 resolvedDaypart: atmosphereSnapshot.semanticDaypart,
@@ -302,10 +303,16 @@ public struct FoundationShell: View {
                                     pendingDisplayPanelSettingsPush = true
                                     showsHomeDisplayPanel = false
                                 },
-                                onMeasure: { homeDisplayPanelHeight = $0 }
+                                onMeasure: { homeDisplayPanelHeight = $0 },
+                                onCustomizeHome: {
+                                    showsHomeDisplayPanel = false
+                                    HomeCustomizationRequest.shared.send()
+                                }
                             )
                         }
                         .environment(\.lifeBoardAtmosphereSnapshot, atmosphereSnapshot)
+                        .environment(\.briefingRouter, router)
+                        .environment(\.briefingDestination, BriefingDestination { AnyView(routeView($0)) })
                         .presentationDetents(
                             dynamicTypeSize.isAccessibilitySize
                                 ? [.large]
@@ -375,14 +382,6 @@ public struct FoundationShell: View {
         .onChange(of: router.path(for: router.selectedDestination).count) { _, _ in
             lifeThreadComposerIsFocused = false
             lifeThreadComposer.closeTools()
-        }
-        // Sending ends editing, so the keyboard goes away and nothing moves
-        // VoiceOver to the receipt; say what happened once, when it is made.
-        .onChange(of: lifeBoardActionReceipt?.id) { _, id in
-            guard id != nil, let receipt = lifeBoardActionReceipt else { return }
-            AccessibilityNotification.Announcement(
-                ActionReceiptPresentation.announcement(message: receipt.message, canUndo: receipt.canUndo)
-            ).post()
         }
         // The comfort gate for Metal effects.
         //
@@ -539,7 +538,7 @@ public struct FoundationShell: View {
             && activeScreenMode != .focused
             && activeScreenMode != .editor
             && activeScreenMode != .utility
-            && (destination != .home || dynamicTypeSize.isAccessibilitySize == false)
+            && (!dynamicTypeSize.isAccessibilitySize || !runtime.router.path(for: destination).isEmpty)
     }
 
     func showsGlobalChrome(for destination: Destination) -> Bool {

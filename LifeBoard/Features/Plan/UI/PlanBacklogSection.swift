@@ -24,10 +24,6 @@ struct PlanBacklogSection: View {
     @Binding var showsBacklogDeletionConfirmation: Bool
     @Binding var pendingFocusSetup: FocusSetupContext?
     let onOpenTask: (UUID) -> Void
-    /// What the last bulk action did, with Undo. Bulk moves used to land in
-    /// silence, and Archive took rows away with no way back from this screen.
-    /// Keyed to the mutation it names, so Undo never reverses a later change.
-    @State private var bulkReceipt: (receipt: PlanReceipt, mutationID: UUID)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -40,21 +36,22 @@ struct PlanBacklogSection: View {
                 backlogControls
                 if let undoState = store.backlogDeletionUndoState {
                     deletionUndoBanner(undoState)
-                } else if let bulkReceipt, store.lastMutationReceiptID == bulkReceipt.mutationID {
-                    bulkReceiptBar(bulkReceipt.receipt)
+                } else if let receipt = store.receipt {
+                    // What the last change here did, with Undo. Bulk moves used
+                    // to land in silence, and Archive had no way back.
+                    changeReceiptBar(receipt)
                 }
                 if !selectedTaskIDs.isEmpty { bulkActionBar }
                 let filtered = snapshot.groups.mapValues { filteredBacklogTasks($0) }
-                ForEach(BacklogGroup.allCases, id: \.self) { group in
-                    let values = filtered[group] ?? []
+                ForEach(PlanBacklogGrouping.sections(filtered)) { entry in
+                    let values = entry.tasks
                     if !values.isEmpty {
                         LazyVStack(spacing: 0) {
-                            PlanSectionHeader(title(group), systemImage: symbol(group))
+                            PlanSectionHeader(title(entry.id), systemImage: symbol(entry.id))
                             ForEach(values) { task in
                                 PlanTaskCard(
                                     store: store,
                                     task: task,
-                                    planned: task.metadata.planningDay != nil,
                                     lens: lens,
                                     selectedTaskIDs: $selectedTaskIDs,
                                     pendingBacklogDeletionTaskIDs: $pendingBacklogDeletionTaskIDs,
@@ -87,35 +84,19 @@ struct PlanBacklogSection: View {
                 PlanBacklogSkeleton()
             }
         }
+        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
     }
 
     private func clearFilters() {
         backlogSearch = ""
-        backlogContextFilter = .all
-        backlogReadinessFilter = .all
-        backlogEnergyFilter = .all
-        backlogDurationFilter = .all
-        backlogProjectFilter = .all
+        apply(BacklogFilters())
     }
 
+    /// Search, then one wrapping line of controls: the filter menu, the filters
+    /// in force, and the way into every task list. Five menus that each said
+    /// "All …" pushed the first task below the middle of the screen.
     private var backlogControls: some View {
-        VStack(spacing: 12) {
-            Button {
-                showsTaskLibrary = true
-            } label: {
-                HStack {
-                    Label("Task lists", systemImage: "checklist")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens all task lists")
-            .accessibilityIdentifier("plan.taskLibrary.open")
-
+        VStack(alignment: .leading, spacing: 8) {
             TextField("Search backlog", text: $backlogSearch, prompt: Text("Search backlog").foregroundColor(Color(SemanticColorTokens.inkSecondary)))
                 .textFieldStyle(.plain)
                 // Clay well, not the system rounded border: that drew a pure white
@@ -124,84 +105,122 @@ struct PlanBacklogSection: View {
                 .frame(minHeight: 44)
                 .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
                 .accessibilityIdentifier("plan.backlog.search")
-            ScrollView(.horizontal) {
-                HStack {
-                Menu(backlogContextFilter.rawValue) {
-                    Picker("Context", selection: $backlogContextFilter) {
-                        ForEach(BacklogContextFilter.allCases) { Text($0.rawValue).tag($0) }
+            OptionFlow(spacing: 8) {
+                filterMenu
+                ForEach(filters.active) { filter in
+                    Button {
+                        Haptic.pick.play()
+                        var next = filters
+                        next.clear(filter.kind)
+                        apply(next)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(filter.title)
+                            Image(systemName: "xmark").imageScale(.small).accessibilityHidden(true)
+                        }
                     }
+                    .buttonStyle(.lifeBoardChip)
+                    .accessibilityLabel("Remove filter \(filter.title)")
+                    .accessibilityIdentifier("plan.backlog.filter.remove.\(filter.kind.rawValue)")
                 }
-                Menu(backlogReadinessFilter.rawValue) {
-                    Picker("Readiness", selection: $backlogReadinessFilter) {
-                        ForEach(BacklogReadinessFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                }
-                Menu(backlogEnergyFilter.rawValue) {
-                    Picker("Energy", selection: $backlogEnergyFilter) {
-                        ForEach(BacklogEnergyFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                }
-                Menu(backlogDurationFilter.title) {
-                    Picker("Duration", selection: $backlogDurationFilter) {
-                        ForEach(BacklogDurationFilter.allCases) { Text($0.title).tag($0) }
-                    }
-                }
-                Menu(backlogProjectFilter.rawValue) {
-                    Picker("Project", selection: $backlogProjectFilter) {
-                        ForEach(BacklogProjectFilter.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                }
-                if !selectedTaskIDs.isEmpty {
-                    Button("Clear") { selectedTaskIDs.removeAll() }
-                }
-                }
+                Button("Task lists", systemImage: "checklist") { showsTaskLibrary = true }
+                    .buttonStyle(.lifeBoardChip)
+                    .accessibilityHint("Opens all task lists")
+                    .accessibilityIdentifier("plan.taskLibrary.open")
             }
-            .scrollIndicators(.hidden)
-            .font(.subheadline)
-            .buttonStyle(.lifeBoardChip)
-            .tint(Color(SemanticColorTokens.inkPrimary))
+            .lifeBoardMotion(.localState, value: filters)
         }
         .padding(12)
         .background(Color(SemanticColorTokens.foundationSurfaceRecessed), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
     }
 
-    private var bulkActionBar: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text("\(selectedTaskIDs.count) selected").font(.subheadline.weight(.semibold))
-            ScrollView(.horizontal) {
-                HStack {
-                    Button("Plan today", systemImage: "calendar") {
-                        store.previewBulkPlan(
-                            selectedTaskIDs,
-                            on: PlanningDay(date: Date())
-                        )
-                        selectedTaskIDs.removeAll()
-                    }
-                    Button(DecisionDestination.someday.title, systemImage: DecisionDestination.someday.systemImage) {
-                        runBulk("moved to Someday") { await store.bulkUpdate($0, disposition: .someday) }
-                    }
-                    Button("Waiting", systemImage: "hourglass") {
-                        runBulk("marked waiting") { await store.bulkUpdate($0, availability: .waiting) }
-                    }
-                    Button("Paused", systemImage: "pause.circle") {
-                        runBulk("paused") { await store.bulkUpdate($0, availability: .paused) }
-                    }
-                    Button("Archive", systemImage: "archivebox") {
-                        runBulk("archived") { await store.bulkUpdate($0, disposition: .archived) }
-                    }
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        pendingBacklogDeletionTaskIDs = selectedTaskIDs
-                        showsBacklogDeletionConfirmation = true
-                    }
-                    Menu("Context", systemImage: "person.2") {
-                        ForEach(PlanningContext.allCases, id: \.self) { context in
-                            Button(context.displayName) {
-                                runBulk("set to \(context.displayName)") { await store.bulkUpdate($0, context: context) }
+    /// Buttons, not `Picker`s, and outside the chips' button style. That style
+    /// reached the menu's own rows and drew each option as several dead ones,
+    /// so the menu wears the chip's look on its label instead.
+    private var filterMenu: some View {
+        Menu {
+            ForEach(BacklogActiveFilter.Kind.allCases) { kind in
+                Menu(kind.title) {
+                    ForEach(BacklogFilters.choices(for: kind)) { choice in
+                        Button {
+                            Haptic.pick.play()
+                            var next = filters
+                            next.select(choice)
+                            apply(next)
+                        } label: {
+                            if filters.isSelected(choice) {
+                                Label(choice.title, systemImage: "checkmark")
+                            } else {
+                                Text(choice.title)
                             }
                         }
                     }
                 }
-                .buttonStyle(.lifeBoardChip)
+            }
+        } label: {
+            chipLabel("Filter", systemImage: "line.3.horizontal.decrease")
+        }
+        .accessibilityIdentifier("plan.backlog.filter")
+    }
+
+    private func chipLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .lifeboardFont(.buttonSmall)
+            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .lifeBoardClaySurface(.resting, cornerRadius: Radius.pill)
+            .contentShape(Capsule())
+    }
+
+    private var filters: BacklogFilters {
+        BacklogFilters(
+            context: backlogContextFilter,
+            readiness: backlogReadinessFilter,
+            energy: backlogEnergyFilter,
+            duration: backlogDurationFilter,
+            project: backlogProjectFilter
+        )
+    }
+
+    private func apply(_ filters: BacklogFilters) {
+        backlogContextFilter = filters.context
+        backlogReadinessFilter = filters.readiness
+        backlogEnergyFilter = filters.energy
+        backlogDurationFilter = filters.duration
+        backlogProjectFilter = filters.project
+    }
+
+    private var bulkActionBar: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                Text("\(selectedTaskIDs.count) selected").font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                Button("Clear") { selectedTaskIDs.removeAll() }
+                    .buttonStyle(.plain)
+                    .lifeboardFont(.buttonSmall)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            ScrollView(.horizontal) {
+                HStack {
+                    PlanMoveButton(taskIDs: Array(selectedTaskIDs)) { selectedTaskIDs.removeAll() }
+                        .buttonStyle(.lifeBoardChip)
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        pendingBacklogDeletionTaskIDs = selectedTaskIDs
+                        showsBacklogDeletionConfirmation = true
+                    }
+                    .buttonStyle(.lifeBoardChip)
+                    Menu {
+                        ForEach(PlanningContext.allCases, id: \.self) { context in
+                            Button(context.displayName) {
+                                runBulk { await store.bulkUpdate($0, context: context) }
+                            }
+                        }
+                    } label: {
+                        chipLabel("Context", systemImage: "person.2")
+                    }
+                }
             }
             .scrollIndicators(.hidden)
         }
@@ -213,15 +232,10 @@ struct PlanBacklogSection: View {
     private func deletionUndoBanner(_ state: BacklogDeletionUndoState) -> some View {
         ReceiptBar(
             ActionReceiptPresentation(
-                message: state.deletedCount == 1
-                    ? String(localized: "Deleted 1 task")
-                    : String(localized: "Deleted \(state.deletedCount) tasks")
+                id: state.receiptID,
+                message: PlanReceipt.Copy.tasksDeleted(state.deletedCount).message
             ),
-            undo: {
-                Task {
-                    if await store.undoLastMutation() == false { Haptic.fail.play() }
-                }
-            },
+            performUndo: { await store.undo(receiptID: state.receiptID) },
             onDismiss: {
                 withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
                     store.dismissBacklogDeletionReceipt()
@@ -232,42 +246,45 @@ struct PlanBacklogSection: View {
         .accessibilityIdentifier("plan.backlog.deletionUndo")
     }
 
-    private func bulkReceiptBar(_ receipt: PlanReceipt) -> some View {
+    private func changeReceiptBar(_ receipt: PlanReceipt) -> some View {
         ReceiptBar(
             ActionReceiptPresentation(id: receipt.id, message: receipt.message, detail: receipt.detail),
-            undo: {
-                Task {
-                    if await store.undoLastMutation() == false { Haptic.fail.play() }
-                }
-            },
+            performUndo: { await store.undo(receipt) },
             onDismiss: {
                 withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                    bulkReceipt = nil
+                    store.clearReceipt()
                 }
             }
         )
+        .id(receipt.id)
         .transition(.move(edge: .top).combined(with: .opacity))
         .accessibilityIdentifier("plan.backlog.bulkReceipt")
     }
 
-    /// Commits a bulk change, then names it with Undo. The receipt appears only
-    /// once the store has a reversible receipt for it: a failed write already
-    /// raises Plan's error alert.
-    private func runBulk(_ verb: String, _ apply: @escaping (Set<UUID>) async -> Void) {
+    /// Commits a bulk change; the store names it. A failed write already raises
+    /// Plan's error alert, so here it only plays the haptic.
+    private func runBulk(_ apply: @escaping (Set<UUID>) async -> Void) {
         let ids = selectedTaskIDs
         let before = store.lastMutationReceiptID
         selectedTaskIDs.removeAll()
         Task {
             await apply(ids)
-            guard let after = store.lastMutationReceiptID, after != before else {
-                Haptic.fail.play()
-                return
-            }
-            Haptic.commit.play()
-            let noun = ids.count == 1 ? "1 task" : "\(ids.count) tasks"
-            withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
-                bulkReceipt = (PlanReceipt(message: "\(noun) \(verb)"), after)
-            }
+            let didCommit = store.lastMutationReceiptID != nil && store.lastMutationReceiptID != before
+            (didCommit ? Haptic.commit : Haptic.fail).play()
+        }
+    }
+
+    private func title(_ section: PlanBacklogGrouping.Section) -> String {
+        switch section {
+        case .earlier: String(localized: "From earlier")
+        case .group(let group): title(group)
+        }
+    }
+
+    private func symbol(_ section: PlanBacklogGrouping.Section) -> String {
+        switch section {
+        case .earlier: "arrow.uturn.forward.circle"
+        case .group(let group): symbol(group)
         }
     }
 
@@ -296,46 +313,7 @@ struct PlanBacklogSection: View {
     private func filteredBacklogTasks(_ values: [PlanningTaskSummary]) -> [PlanningTaskSummary] {
         let query = backlogSearch.trimmingCharacters(in: .whitespacesAndNewlines)
         return values.filter { task in
-            let matchesSearch = query.isEmpty || task.title.localizedCaseInsensitiveContains(query)
-            let matchesContext: Bool
-            switch backlogContextFilter {
-            case .all: matchesContext = true
-            case .work: matchesContext = task.metadata.planningContext == .work
-            case .personal: matchesContext = task.metadata.planningContext == .personal
-            case .neutral: matchesContext = task.metadata.planningContext == .neutral
-            }
-            let matchesReadiness: Bool
-            switch backlogReadinessFilter {
-            case .all: matchesReadiness = true
-            case .ready: matchesReadiness = task.dependenciesReady
-            case .blocked: matchesReadiness = !task.dependenciesReady
-            case .estimateMissing: matchesReadiness = task.estimatedDuration == nil
-            case .hasDeadline: matchesReadiness = task.dueDate != nil
-            }
-            let matchesEnergy: Bool
-            switch backlogEnergyFilter {
-            case .all: matchesEnergy = true
-            case .low: matchesEnergy = task.requiredEnergy.map { $0 <= 2 } ?? false
-            case .medium: matchesEnergy = task.requiredEnergy == 3
-            case .high: matchesEnergy = task.requiredEnergy.map { $0 >= 4 } ?? false
-            case .missing: matchesEnergy = task.requiredEnergy == nil
-            }
-            let matchesDuration: Bool
-            switch backlogDurationFilter {
-            case .all: matchesDuration = true
-            case .quick: matchesDuration = task.estimatedDuration.map { $0 <= 15 * 60 } ?? false
-            case .short: matchesDuration = task.estimatedDuration.map { $0 <= 30 * 60 } ?? false
-            case .hour: matchesDuration = task.estimatedDuration.map { $0 <= 60 * 60 } ?? false
-            case .long: matchesDuration = task.estimatedDuration.map { $0 > 60 * 60 } ?? false
-            case .missing: matchesDuration = task.estimatedDuration == nil
-            }
-            let matchesProject: Bool
-            switch backlogProjectFilter {
-            case .all: matchesProject = true
-            case .assigned: matchesProject = task.projectID != nil
-            case .unassigned: matchesProject = task.projectID == nil
-            }
-            return matchesSearch && matchesContext && matchesReadiness && matchesEnergy && matchesDuration && matchesProject
+            (query.isEmpty || task.title.localizedCaseInsensitiveContains(query)) && filters.matches(task)
         }
     }
 }

@@ -4,7 +4,7 @@
 > Audience: Users, support, product, design, engineering, and QA
 > Capability status: Current workspace, with future work isolated in the blueprint
 > Source authority: Runtime code, persistence models, routes, public Swift APIs, and observed verification
-> Last verified: 2026-08-13
+> Last verified: 2026-12-30 for the navigation model. Earlier coverage retains its original scope.
 
 This handbook explains what LifeBoard currently does, how to use it as a personal operating system, and where to find evidence about implementation status. It does not treat a design aspiration as shipped behavior.
 
@@ -38,15 +38,14 @@ LifeBoard organizes action through one maintainable chain:
 
 `life area → project or goal → task, habit, routine, or tracker → day/week placement → evidence and review`
 
-The five roots answer different questions:
+The four tabs answer different questions.
 
-- **Home:** What matters now?
-- **Plan:** When and in what order?
-- **Track:** What am I sustaining or learning?
-- **Insights:** What patterns does my evidence support?
-- **EVA:** Help me understand or safely change the plan.
+- **Home** helps you choose what to do next and see what is due.
+- **Plan** places work around real commitments.
+- **Track** records habits, routines and health activity.
+- **Journal** opens on today’s writing and leads to the library.
 
-Journal, Notes, Knowledge, Focus, Settings, and entity details are destinations within this system, not parallel roots or duplicate stores.
+Open Eva from a header or the composer. Open Insights from Track. Notes, Focus, Settings and individual records remain reachable by their own routes. The [design brief](../plans/beyond-home.md) covers every screen beyond Home, including those other three primary destinations.
 
 ## Shared behavior contract
 

@@ -48,6 +48,7 @@ final class ColorTokenGenerationTests: XCTestCase {
         )
     }
 
+    // Supporting statuses are also small text, including on selected controls.
     func testPrimaryAndAssistantAccentsMatchBrandRoles() {
         let colors = Theme(index: 0).tokens.color
 
@@ -63,9 +64,9 @@ final class ColorTokenGenerationTests: XCTestCase {
         )
         // Assistant accent retains warm sun; status colors move to clay tones.
         assertEqualColor(colors.assistantAccent.resolvedColor(with: .init(userInterfaceStyle: .light)), UIColor(lifeboardHex: "#F0CD87"))
-        assertEqualColor(colors.warningAccent.resolvedColor(with: .init(userInterfaceStyle: .light)), UIColor(lifeboardHex: "#8A6A2F"))
+        assertEqualColor(colors.warningAccent.resolvedColor(with: .init(userInterfaceStyle: .light)), UIColor(lifeboardHex: "#76561E"))
         assertEqualColor(colors.dangerAccent.resolvedColor(with: .init(userInterfaceStyle: .light)), UIColor(lifeboardHex: "#A14E41"))
-        assertEqualColor(colors.stateInfo.resolvedColor(with: .init(userInterfaceStyle: .light)), UIColor(lifeboardHex: "#68727E"))
+        assertEqualColor(colors.stateInfo.resolvedColor(with: .init(userInterfaceStyle: .light)), UIColor(lifeboardHex: "#52616F"))
     }
 
     func testPriorityColorsUseBrandFamilies() {
@@ -73,8 +74,8 @@ final class ColorTokenGenerationTests: XCTestCase {
 
         let traits = UITraitCollection(userInterfaceStyle: .light)
         assertEqualColor(colors.priorityNone.resolvedColor(with: traits), UIColor(lifeboardHex: "#675947"))
-        assertEqualColor(colors.priorityLow.resolvedColor(with: traits), UIColor(lifeboardHex: "#5D6A4D"))
-        assertEqualColor(colors.priorityHigh.resolvedColor(with: traits), UIColor(lifeboardHex: "#B5654F"))
+        assertEqualColor(colors.priorityLow.resolvedColor(with: traits), UIColor(lifeboardHex: "#536348"))
+        assertEqualColor(colors.priorityHigh.resolvedColor(with: traits), UIColor(lifeboardHex: "#975237"))
         assertEqualColor(colors.priorityMax.resolvedColor(with: traits), UIColor(lifeboardHex: "#A14E41"))
     }
 

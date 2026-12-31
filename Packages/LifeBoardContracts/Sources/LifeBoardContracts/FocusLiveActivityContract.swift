@@ -128,6 +128,8 @@ public struct RoutineActivityAttributes: ActivityAttributes, Sendable {
         public var completedStepCount: Int
         public var totalStepCount: Int
         public var updatedAt: Date
+        /// Optional, so an activity started before it existed still decodes.
+        public var endsAt: Date?
         public var primaryCommandToken: UUID
         public var stopCommandToken: UUID
 
@@ -137,6 +139,7 @@ public struct RoutineActivityAttributes: ActivityAttributes, Sendable {
             completedStepCount: Int,
             totalStepCount: Int,
             updatedAt: Date,
+            endsAt: Date? = nil,
             primaryCommandToken: UUID = UUID(),
             stopCommandToken: UUID = UUID()
         ) {
@@ -145,6 +148,7 @@ public struct RoutineActivityAttributes: ActivityAttributes, Sendable {
             self.completedStepCount = max(0, completedStepCount)
             self.totalStepCount = max(0, totalStepCount)
             self.updatedAt = updatedAt
+            self.endsAt = endsAt
             self.primaryCommandToken = primaryCommandToken
             self.stopCommandToken = stopCommandToken
         }

@@ -26,8 +26,9 @@ public enum NotificationSubjectLink {
             return URL(string: "lifeboard://focus/\(sessionID.uuidString)")
         }
         if let habitID = id("habitID") { return URL(string: "lifeboard://habit/\(habitID)") }
-        if let trackerID = id("trackerID") { return URL(string: "lifeboard://tracker/\(trackerID)") }
+        for kind in ["tracker", "routine"] { if let value = id("\(kind)ID") { return URL(string: "lifeboard://\(kind)/\(value)") } }
         if id("medicationID") != nil { return URL(string: "lifeboard://care") }
+        if id("fastingSessionID") != nil { return URL(string: "lifeboard://fasting") }
         if let sessionID = id("focusSessionID") { return URL(string: "lifeboard://focus/\(sessionID)") }
         return nil
     }
@@ -115,17 +116,17 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
 
     /// Executes cancelTaskReminder.
     public func cancelTaskReminder(taskId: UUID) {
-        center.removePendingNotificationRequests(
-            withIdentifiers: [
+        NotificationGate.shared.submitRemoval(
+            ids: [
                 taskId.uuidString,
                 "task.reminder.\(taskId.uuidString)"
             ]
         )
     }
 
-    /// Executes cancelAllReminders.
+    /// Cancels every task reminder. Other owners keep theirs.
     public func cancelAllReminders() {
-        center.removeAllPendingNotificationRequests()
+        NotificationGate.shared.submitCancelAll(owner: .tasks)
     }
 
     /// Executes send.
@@ -140,7 +141,7 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
             content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         )
-        center.add(request)
+        NotificationGate.shared.submit(request, owner: .other, immediately: true)
     }
 
     /// Executes requestPermission.
@@ -200,8 +201,8 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
         let triggerInterval = max(request.fireDate.timeIntervalSinceNow, 1)
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: triggerInterval, repeats: request.repeats)
         let notificationRequest = UNNotificationRequest(identifier: request.id, content: content, trigger: trigger)
-
-        center.add(notificationRequest) { error in
+        let isSnooze = request.id.hasPrefix("task.snooze.") // The app may be suspended right after the action.
+        NotificationGate.shared.submit(notificationRequest, owner: .init(identifier: request.id), immediately: isSnooze) { error in
             if let error {
                 logError(
                     event: "notification_schedule_failed",
@@ -227,12 +228,12 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
     /// Executes cancel.
     public func cancel(ids: [String]) {
         guard ids.isEmpty == false else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        NotificationGate.shared.submitRemoval(ids: ids)
     }
 
     /// Executes pendingRequests.
     public func pendingRequests(completion: @escaping @Sendable ([PendingNotificationRequest]) -> Void) {
-        center.getPendingNotificationRequests { requests in
+        NotificationGate.shared.pendingRequests { requests in
             let now = Date()
             let mapped = requests.map { request -> PendingNotificationRequest in
                 let persistedFireDateRaw = request.content.userInfo[LocalNotificationRequest.UserInfoKey.fireDateUnix] as? String
@@ -302,78 +303,6 @@ public final class LocalNotificationService: NotificationServiceProtocol, UserNo
     }
 }
 
-public enum NotificationCategories {
-    public static func all() -> Set<UNNotificationCategory> {
-        let openAction = UNNotificationAction(
-            identifier: NotificationActionID.open.rawValue,
-            title: String(localized: "Open"),
-            options: [.foreground]
-        )
-        let completeAction = UNNotificationAction(
-            identifier: NotificationActionID.complete.rawValue,
-            title: String(localized: "Complete"),
-            options: []
-        )
-        let snooze15Action = UNNotificationAction(
-            identifier: NotificationActionID.snooze15m.rawValue,
-            title: String(localized: "Snooze 15 min"),
-            options: []
-        )
-        let taskCategory = UNNotificationCategory(
-            identifier: NotificationCategoryID.taskActionable.rawValue,
-            actions: [openAction, completeAction, snooze15Action],
-            intentIdentifiers: [],
-            options: []
-        )
-
-        let openTodayAction = UNNotificationAction(
-            identifier: NotificationActionID.openToday.rawValue,
-            title: String(localized: "Open Today"),
-            options: [.foreground]
-        )
-        let planWeekAction = UNNotificationAction(
-            identifier: NotificationActionID.openWeeklyPlanner.rawValue,
-            title: String(localized: "Plan week"),
-            options: [.foreground]
-        )
-        let snooze30Action = UNNotificationAction(
-            identifier: NotificationActionID.snooze30m.rawValue,
-            title: String(localized: "Snooze 30 min"),
-            options: []
-        )
-        let morningCategory = UNNotificationCategory(
-            identifier: NotificationCategoryID.dailyMorning.rawValue,
-            actions: [openTodayAction, planWeekAction, snooze30Action],
-            intentIdentifiers: [],
-            options: []
-        )
-
-        let openDoneAction = UNNotificationAction(
-            identifier: NotificationActionID.openDone.rawValue,
-            title: String(localized: "Close the day"),
-            options: [.foreground]
-        )
-        let reviewWeekAction = UNNotificationAction(
-            identifier: NotificationActionID.openWeeklyReview.rawValue,
-            title: String(localized: "Review week"),
-            options: [.foreground]
-        )
-        let snooze60Action = UNNotificationAction(
-            identifier: NotificationActionID.snooze60m.rawValue,
-            title: String(localized: "Snooze 1 hr"),
-            options: []
-        )
-        let nightlyCategory = UNNotificationCategory(
-            identifier: NotificationCategoryID.dailyNightly.rawValue,
-            actions: [openDoneAction, reviewWeekAction, snooze60Action],
-            intentIdentifiers: [],
-            options: []
-        )
-
-        return [taskCategory, morningCategory, nightlyCategory]
-    }
-}
-
 /// Reconciliation coordinator with immutable dependencies; internal observer/timer state is main-queue confined.
 public final class TaskNotificationOrchestrator: @unchecked Sendable {
     private let taskRepository: TaskDefinitionRepositoryProtocol
@@ -383,6 +312,8 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
     private let calendar: Calendar
     private let now: () -> Date
     private let dayLoopClosureLog: DayLoopClosureLog
+    private let tonight: EveningPlanReader
+    private let mornings: MorningPlanReader
 
     private let managedPrefixes: [String] = [
         "task.reminder.",
@@ -411,7 +342,9 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
         calendar: Calendar = .current,
         now: @escaping () -> Date = Date.init,
         reconcileDebounceInterval: TimeInterval = 0,
-        dayLoopClosureLog: DayLoopClosureLog = DayLoopClosureLog()
+        dayLoopClosureLog: DayLoopClosureLog = DayLoopClosureLog(),
+        openPlanningTasks: (@Sendable () async throws -> [PlanningTaskSummary])? = nil,
+        commitments: (@Sendable (Date, Date) async throws -> [CalendarCommitment])? = nil
     ) {
         self.taskRepository = taskRepository
         self.notificationService = notificationService
@@ -421,6 +354,8 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
         self.now = now
         self.reconcileDebounceInterval = max(0, reconcileDebounceInterval)
         self.dayLoopClosureLog = dayLoopClosureLog
+        tonight = EveningPlanReader(openTasks: openPlanningTasks, calendar: calendar)
+        mornings = MorningPlanReader(openTasks: openPlanningTasks, commitments: commitments, calendar: calendar)
 
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd"
@@ -440,7 +375,9 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
             NSNotification.Name("TaskUpdated"),
             NSNotification.Name("TaskDeleted"),
             NSNotification.Name("TaskCompletionChanged"),
-            Notification.Name("HomeTaskMutationEvent")
+            Notification.Name("HomeTaskMutationEvent"),
+            // An event moved: the morning names the first one's time.
+            Notification.Name("EKEventStoreChangedNotification")
         ]
         names.forEach { name in
             let token = NotificationCenter.default.addObserver(
@@ -510,9 +447,13 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
                 PerformanceTrace.end(interval)
                 self.completeReconcileCycle()
             case .success(let tasks):
-                self.applyReconciliation(tasks: tasks, reason: mergedReason) {
-                    PerformanceTrace.end(interval)
-                    self.completeReconcileCycle()
+                self.tonight.left(in: tasks, on: self.now()) { left in
+                    self.mornings.read(tasks, now: self.now()) { mornings in
+                        self.applyReconciliation(tasks: tasks, leftTonight: left, mornings: mornings, reason: mergedReason) {
+                            PerformanceTrace.end(interval)
+                            self.completeReconcileCycle()
+                        }
+                    }
                 }
             }
         }
@@ -531,6 +472,8 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
 
     private func applyReconciliation(
         tasks: [TaskDefinition],
+        leftTonight: [UUID]?,
+        mornings: MorningPlan,
         reason: String,
         completion: @escaping @Sendable () -> Void
     ) {
@@ -543,6 +486,8 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
             let preferences = self.preferencesStore.load()
             let desired = self.desiredRequests(
                 tasks: tasks,
+                leftTonight: leftTonight,
+                mornings: mornings,
                 nowDate: nowDate,
                 preferences: preferences,
                 exactDailyXPByDateKey: exactDailyXPByDateKey
@@ -556,8 +501,11 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
                     partialResult[request.id] = request
                 }
 
-                let staleIDs = pendingByID.keys
-                    .filter { self.isManagedIdentifier($0) && desiredByID[$0] == nil }
+                let closedStamps = self.dayLoopClosureLog.closedStamps()
+                let staleIDs = pendingByID.values
+                    .filter { self.isManagedIdentifier($0.id) && desiredByID[$0.id] == nil }
+                    .filter { !LaterReminder.isStillWanted($0.id, taskID: $0.taskID, tasks: tasks, closedStamps: closedStamps) }
+                    .map(\.id)
                     .sorted()
                 let changedIDs = desiredByID.compactMap { id, request -> String? in
                     guard let existing = pendingByID[id] else { return nil }
@@ -629,6 +577,8 @@ public final class TaskNotificationOrchestrator: @unchecked Sendable {
 extension TaskNotificationOrchestrator {
     private func desiredRequests(
         tasks: [TaskDefinition],
+        leftTonight: [UUID]?,
+        mornings: MorningPlan,
         nowDate: Date,
         preferences: NotificationPreferences,
         exactDailyXPByDateKey: [String: Int] = [:]
@@ -646,11 +596,12 @@ extension TaskNotificationOrchestrator {
             requests.append(contentsOf: makeOverdueNotifications(tasks: openTasks, nowDate: nowDate))
         }
         if preferences.morningAgendaEnabled {
-            requests.append(contentsOf: makeMorningAgendaNotifications(tasks: tasks, nowDate: nowDate, preferences: preferences))
+            requests.append(contentsOf: makeMorningAgendaNotifications(mornings: mornings, nowDate: nowDate, preferences: preferences))
         }
         if preferences.nightlyRetrospectiveEnabled {
             requests.append(contentsOf: makeNightlyRetrospectiveNotifications(
                 tasks: tasks,
+                leftTonight: leftTonight,
                 nowDate: nowDate,
                 preferences: preferences,
                 exactDailyXPByDateKey: exactDailyXPByDateKey
@@ -780,17 +731,13 @@ extension TaskNotificationOrchestrator {
     }
 
     private func makeMorningAgendaNotifications(
-        tasks: [TaskDefinition],
+        mornings: MorningPlan,
         nowDate: Date,
         preferences: NotificationPreferences
     ) -> [LocalNotificationRequest] {
-        // A morning with nothing on it gets no notification: "No tasks
-        // queued" was a nudge about nothing.
-        let quietStamps = Set((0...2).compactMap { offset -> String? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: nowDate)) else { return nil }
-            return morningAgendaBody(tasks: tasks, day: day) == nil ? dateStamp(for: day) : nil
-        })
-        return makeDailyNotifications(
+        // A morning with nothing on it has no body, and gets no notification.
+        // Every change to a task plans these again, so the numbers stay true.
+        makeDailyNotifications(
             prefix: "daily.morning",
             kind: .morningPlan,
             title: String(localized: "Start the day"),
@@ -798,15 +745,17 @@ extension TaskNotificationOrchestrator {
             hour: preferences.morningHour,
             minute: preferences.morningMinute
         ) { day, _ in
-            self.morningAgendaBody(tasks: tasks, day: day) ?? ""
+            let readAt = self.calendar.date(
+                bySettingHour: preferences.morningHour, minute: preferences.morningMinute, second: 0, of: day
+            )
+            return mornings.body(on: day, readAt: readAt ?? day) ?? ""
         }
-        .filter { request in
-            quietStamps.contains(String(request.id.suffix(8))) == false
-        }
+        .filter { $0.body.isEmpty == false }
     }
 
     private func makeNightlyRetrospectiveNotifications(
         tasks: [TaskDefinition],
+        leftTonight: [UUID]?,
         nowDate: Date,
         preferences: NotificationPreferences,
         exactDailyXPByDateKey: [String: Int]
@@ -820,14 +769,15 @@ extension TaskNotificationOrchestrator {
             hour: preferences.nightlyHour,
             minute: preferences.nightlyMinute
         ) { _, _ in
-            // Static on purpose: the body is written up to two days ahead,
-            // so a done/left count would be stale by the time it fires.
+            // Static on purpose: these are written up to two days ahead, so a
+            // count would be stale by then. Tonight's is filled in below.
             String(localized: "See what’s done and what’s left.")
         }
         .filter { request in
             let stamp = String(request.id.suffix(8))
             return closedStamps.contains(stamp) == false
         }
+        .map { EveningReminder.filledIn($0, tasks: tasks, left: leftTonight, now: nowDate, calendar: calendar) }
     }
 
     private func makeDailyNotifications(
@@ -864,62 +814,6 @@ extension TaskNotificationOrchestrator {
                 route: route
             )
         }
-    }
-
-    /// `nil` when the day has nothing due or slipped.
-    private func morningAgendaBody(tasks: [TaskDefinition], day: Date) -> String? {
-        let start = calendar.startOfDay(for: day)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-        let openTasks = tasks.filter { !$0.isComplete }
-
-        let dueToday = openTasks.filter { task in
-            guard let dueDate = task.dueDate else { return false }
-            return dueDate >= start && dueDate < end
-        }
-        let overdue = openTasks.filter { task in
-            guard let dueDate = task.dueDate else { return false }
-            return dueDate < start
-        }
-
-        let candidate = (dueToday + overdue).sorted(by: taskUrgencySort(lhs:rhs:))
-        let openCount = candidate.count
-        let highCount = candidate.filter { $0.priority.isHighPriority }.count
-        let overdueCount = overdue.count
-
-        guard let topTask = candidate.first else { return nil }
-
-        var detail: [String] = []
-        if highCount > 0 { detail.append(String(localized: "\(highCount) high priority")) }
-        if overdueCount > 0 { detail.append(String(localized: "\(overdueCount) from earlier")) }
-        let count = openCount == 1 ? String(localized: "1 task today") : String(localized: "\(openCount) tasks today")
-        let summary = detail.isEmpty ? count : "\(count) (\(detail.joined(separator: ", ")))"
-        return String(localized: "\(summary). First: “\(topTask.title)”")
-    }
-
-    private func nightlyRetrospectiveBody(tasks: [TaskDefinition], day: Date, exactDayXP: Int?) -> String {
-        let start = calendar.startOfDay(for: day)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-
-        let completedToday = tasks
-            .filter { task in
-                guard let dateCompleted = task.dateCompleted else { return false }
-                return dateCompleted >= start && dateCompleted < end
-            }
-            .sorted(by: taskUrgencySort(lhs:rhs:))
-
-        // Unused today; kept neutral in case the evening body turns dynamic.
-        guard completedToday.isEmpty == false else {
-            return String(localized: "Nothing done today")
-        }
-
-        let dueTodayIDs = Set(tasks.compactMap { task -> UUID? in
-            guard let dueDate = task.dueDate, dueDate >= start, dueDate < end else { return nil }
-            return task.id
-        })
-        let completedIDs = Set(completedToday.map(\.id))
-        let totalCount = max(completedToday.count, dueTodayIDs.union(completedIDs).count)
-        let doneCount = completedToday.count
-        return String(localized: "\(doneCount) of \(totalCount) done today")
     }
 
     /// "Due at 3:30 PM", "Due tomorrow at 9:00 AM", "Due Thu, Feb 26": the

@@ -25,21 +25,62 @@ struct PlanDaySection: View {
     let onMakeItFit: () -> Void
     let onOpenTask: (UUID) -> Void
     let onOpenOverdueRescue: (OverdueRescueLaunchContext) -> Void
+    /// What sits beside the day on a wide window; nil on iPhone.
+    let sidePane: PlanSidePane?
+    let paneSelection: PlanPaneSelection
+    let taskPane: (@MainActor (UUID) -> AnyView)?
+    let onOpenFullTask: (UUID) -> Void
+    @FocusState.Binding var focusedTaskID: UUID?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.homeStartFocus) private var startFocusNow
+    @State private var canvasDrag = PlanCanvasDrag()
+    @State private var showsUnscheduled = false
 
     var body: some View {
+        HStack(alignment: .top, spacing: PlanPaneLayout.spacing) {
+            mainPane
+                .frame(maxWidth: .infinity, alignment: .top)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(sidePane == nil ? "" : String(localized: "Day"))
+            if let sidePane, let snapshot = store.sizedDaySnapshot { side(sidePane, snapshot) }
+        }
+        // Shared, so a row dragged from the side pane draws its real length.
+        .environment(canvasDrag)
+        .planProposalPreview(store: store, isCanvas: effectiveDayPresentation == .canvas)
+    }
+
+    /// Beside a pane the root stops scrolling, so the agenda scrolls itself.
+    @ViewBuilder
+    private var mainPane: some View {
+        if sidePane != nil, effectiveDayPresentation != .canvas {
+            ScrollView { dayContent.padding(.bottom, 40) }
+        } else {
+            dayContent
+        }
+    }
+
+    private var dayContent: some View {
         // Restated from the root's `LazyVStack(spacing: 16)`; see the `-Onone`
         // note at the foot of `PlanRootView.swift` for why these
         // children live behind a struct at all.
         VStack(spacing: 12) {
             if store.isLoading && store.daySnapshot == nil {
-                StatusSurface(
-                    state: .loading,
-                    title: String(localized: "Loading…"),
-                    message: ""
-                )
+                if store.loadingTasks.isEmpty {
+                    StatusSurface(state: .loading, title: String(localized: "Loading…"), message: "")
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(store.loadingTasks.prefix(5)) { task in
+                            Text(task.title).lifeboardFont(.body).frame(minHeight: 44)
+                        }
+                        ProgressView().accessibilityLabel("Loading plan")
+                    }
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
+                }
             } else if let errorMessage = store.errorMessage, store.daySnapshot == nil {
                 StatusSurface(
                     state: .recoverableError,
@@ -48,15 +89,16 @@ struct PlanDaySection: View {
                     actionTitle: String(localized: "Try again"),
                     action: { Task { await store.load() } }
                 )
-            } else if let snapshot = store.daySnapshot {
+            } else if let snapshot = store.sizedDaySnapshot {
                 if effectiveDayPresentation == .canvas {
                     decisionLine(snapshot)
+                        .zIndex(1)
                         // The line folds away (or changes) as its decision is made,
                         // instead of vanishing between two frames: a rescue decided,
                         // a preview staged or applied, a repair answered.
                         .animation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion), value: PlanRescuePool.count(store.tasks))
                         .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.pendingScenario?.id)
-                        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.repairProposals.count)
+                        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: needsNewTime.count)
                         .onChange(of: PlanRescuePool.count(store.tasks)) { previous, current in
                             if previous > 0, current == 0 {
                                 AccessibilityNotification.Announcement("All sorted").post()
@@ -65,19 +107,24 @@ struct PlanDaySection: View {
                 } else {
                     decisionSlot(snapshot)
                         .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.pendingScenario?.id)
-                        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.repairProposals.count)
+                        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: needsNewTime.count)
                     PlanCalendarStateSection(store: store, snapshot: snapshot)
                 }
 
                 // Under the decision it answers, above the day it changed: a
                 // bottom inset here sits behind the floating composer.
-                PlanDayReceipt(store: store)
+                PlanReceiptRow(store: store, identifier: "plan.day.receipt")
 
                 if effectiveDayPresentation == .canvas {
                     // The drawer floats over the canvas's lower edge rather than
                     // sitting under it, so opening it never reflows the day.
-                    if anytimeToday(snapshot).isEmpty == false {
-                        PlanAnytimeRow(tasks: anytimeToday(snapshot), onOpenTask: onOpenTask)
+                    // One list for the chips, the tray and the pane, so their
+                    // counts agree however many chips fit.
+                    let anytime = anytimeToday(snapshot)
+                    if anytime.isEmpty == false {
+                        PlanAnytimeChips(tasks: anytime, onOpenTask: onOpenTask) {
+                            showUnscheduled()
+                        }
                     }
                     if snapshot.blocks.isEmpty, snapshot.commitments.isEmpty, snapshot.plannedTasks.isEmpty {
                         Button {
@@ -106,54 +153,35 @@ struct PlanDaySection: View {
                                         if store.errorMessage == nil { Haptic.commit.play() }
                                     }
                                 },
-                                moveBlock: { block, minutes in Task { await store.moveBlock(block, minutesDelta: minutes) } },
+                                addBlock: store.addBlockInOpenTime,
+                                moveBlock: { block, minutes in await store.moveBlock(block, minutesDelta: minutes) },
                                 resizeBlock: { block, minutes in Task { await store.resizeBlock(block, minutesDelta: minutes) } },
                                 resizeBlockEdges: { block, start, end in
-                                    Task {
-                                        await store.resizeBlockEdges(
-                                            block,
-                                            startMinutesDelta: start,
-                                            endMinutesDelta: end
-                                        )
-                                    }
+                                    await store.resizeBlockEdges(block, startMinutesDelta: start, endMinutesDelta: end)
                                 },
                                 splitBlock: { block in Task { await store.splitBlock(block) } },
                                 deleteBlock: { block in Task { await store.deleteBlock(block) } },
-                                startFocus: { block in
-                                    pendingFocusSetup = .init(
-                                        taskID: block.taskID,
-                                        timeBlockID: block.id,
-                                        title: block.title,
-                                        suggestedDuration: block.duration,
-                                        subtaskID: nil
-                                    )
-                                },
+                                startFocus: startFocus,
                                 onOpenTask: onOpenTask,
-                                changeDay: { delta in Task { await store.moveSelection(by: delta) } }
+                                changeDay: { delta in Task { await store.moveSelection(by: delta) } },
+                                pastFocus: store.pastFocus.blocks(on: snapshot.day)
                             )
-                            if PlanDrawerGeometry.isVisible(anytimeCount: 0, unscheduledCount: snapshot.unscheduledTasks.count) {
+                            .contentShape(Rectangle())
+                            .clipped()
+                            if sidePane == nil, PlanDrawerGeometry.isVisible(anytimeCount: anytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
                                 Color.clear.frame(height: PlanDrawerGeometry.lipHeight + 8)
                             }
                         }
-                        PlanUnscheduledDrawer(
-                            // Anytime work has its own row above the canvas.
-                            anytime: [],
-                            unscheduled: snapshot.unscheduledTasks,
-                            placement: { task in snapshot.fitsNextCandidates.first { $0.taskID == task.id } },
-                            onPlace: { candidate in
-                                Task {
-                                    await store.createBlock(
-                                        title: candidate.taskTitle,
-                                        start: candidate.window.startAt,
-                                        duration: candidate.estimate,
-                                        taskID: candidate.taskID,
-                                        showsReceipt: true
-                                    )
-                                    if store.errorMessage == nil { Haptic.settle.play() }
-                                }
-                            },
-                            row: { task, planned in taskCard(task, planned: planned) }
-                        )
+                        if sidePane == nil {
+                            PlanUnscheduledDrawer(
+                                isExpanded: $showsUnscheduled,
+                                anytime: anytime,
+                                unscheduled: snapshot.unscheduledTasks,
+                                placement: { placement(of: $0, in: snapshot) },
+                                onPlace: { place($0) },
+                                row: { taskCard($0) }
+                            )
+                        }
                     }
                 } else {
                     PlanScheduleSection(
@@ -161,7 +189,8 @@ struct PlanDaySection: View {
                         snapshot: snapshot,
                         scheduleGrouping: $scheduleGrouping,
                         showsBlockComposer: $showsBlockComposer,
-                        pendingFocusSetup: $pendingFocusSetup
+                        pendingFocusSetup: $pendingFocusSetup,
+                        onOpenTask: onOpenTask
                     )
                 }
 
@@ -190,13 +219,13 @@ struct PlanDaySection: View {
                             .accessibilityIdentifier("plan.day.empty")
                         }
                     } else {
-                        ForEach(snapshot.plannedTasks) { taskCard($0, planned: true) }
+                        ForEach(snapshot.plannedTasks) { taskCard($0) }
                     }
                     // A header over nothing is a heading VoiceOver announces and a
                     // line the eye has to skip.
-                    if snapshot.unscheduledTasks.isEmpty == false {
+                    if sidePane == nil, snapshot.unscheduledTasks.isEmpty == false {
                         PlanSectionHeader("Unscheduled", systemImage: "tray", count: snapshot.unscheduledTasks.count)
-                        ForEach(snapshot.unscheduledTasks) { taskCard($0, planned: false) }
+                        ForEach(snapshot.unscheduledTasks) { taskCard($0) }
                     }
                 }
             }
@@ -207,6 +236,47 @@ struct PlanDaySection: View {
 }
 
 extension PlanDaySection {
+    @ViewBuilder
+    private func side(_ pane: PlanSidePane, _ snapshot: PlanDaySnapshot) -> some View {
+        if case .task(let id) = pane, let taskPane {
+            PlanTaskPane(taskID: id, selection: paneSelection, editor: taskPane, onOpenFull: onOpenFullTask)
+        } else {
+            PlanUnscheduledPane(
+                // The agenda lists these under its planned tasks.
+                anytime: effectiveDayPresentation == .canvas ? anytimeToday(snapshot) : [],
+                unscheduled: snapshot.unscheduledTasks,
+                selection: paneSelection,
+                focusedTaskID: $focusedTaskID,
+                placement: { placement(of: $0, in: snapshot) },
+                onPlace: { place($0) },
+                row: { taskCard($0) }
+            )
+        }
+    }
+
+    /// "+4" beside the chips: the list is a pane on a wide window, else the drawer.
+    private func showUnscheduled() {
+        guard sidePane == nil else { return paneSelection.close() }
+        withAnimation(InteractionMotion.dragRelease(reduceMotion: reduceMotion)) { showsUnscheduled = true }
+    }
+
+    private func placement(of task: PlanningTaskSummary, in snapshot: PlanDaySnapshot) -> TaskFreeWindowCandidate? {
+        snapshot.fitsNextCandidates.first { $0.taskID == task.id }
+    }
+
+    private func place(_ candidate: TaskFreeWindowCandidate) {
+        Task {
+            await store.createBlock(
+                title: candidate.taskTitle,
+                start: candidate.startAt(notBefore: Date()),
+                duration: candidate.estimate,
+                taskID: candidate.taskID,
+                showsReceipt: true
+            )
+            if store.errorMessage == nil { Haptic.settle.play() }
+        }
+    }
+
     /// One decision at a time.
     ///
     /// These five could all render at once — an active focus session, a
@@ -236,9 +306,9 @@ extension PlanDaySection {
             )
         } else if store.pendingScenario != nil {
             PlanMinimumViableDayCard(store: store)
-        } else if store.repairProposals.isEmpty == false {
+        } else if needsNewTime.isEmpty == false {
             VStack(spacing: 12) {
-                PlanRepairDeck(proposals: store.repairProposals) { action, proposal in
+                PlanRepairDeck(proposals: needsNewTime, snapshot: snapshot) { action, proposal in
                     Haptic.pick.play()
                     if action == .askEva {
                         onAskEva()
@@ -269,7 +339,7 @@ extension PlanDaySection {
             hasActiveFocus: store.activeFocusSession != nil,
             hasPendingReflection: store.pendingFocusReflection != nil,
             hasStagedScenario: store.pendingScenario != nil,
-            repairCount: store.repairProposals.count,
+            repairCount: needsNewTime.count,
             isOverCapacityToday: V2FeatureFlags.evaMakeItFitTodayV1Enabled
                 && isToday(snapshot.day)
                 && snapshot.capacity.overloadDuration > 0,
@@ -279,9 +349,11 @@ extension PlanDaySection {
         switch kind {
         case .activeFocus:
             if let session = store.activeFocusSession {
+                let isTimeUp = session.isTimeUp(companion: store.focusCompanion)
+                let activeTitle = session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress")
                 PlanDecisionLine(
-                    title: (session.state == .paused ? String(localized: "Focus paused") : String(localized: "Focus in progress")) + focusSuffix(session),
-                    systemImage: session.state == .paused ? "pause.circle.fill" : "timer",
+                    title: (isTimeUp ? session.timeUpSummary : activeTitle) + focusSuffix(session),
+                    systemImage: isTimeUp ? "checkmark.circle.fill" : session.state == .paused ? "pause.circle.fill" : "timer",
                     actionTitle: "Controls"
                 ) {
                     PlanActiveFocusCard(store: store, session: session, pendingFocusEndOutcome: $pendingFocusEndOutcome)
@@ -303,16 +375,14 @@ extension PlanDaySection {
             // (this used to pass empty title, symbol and action strings).
             PlanMinimumViableDayCard(store: store)
                 .transition(.opacity.combined(with: .move(edge: .top)))
-        case .repair(let count):
+        case .repair:
             PlanDecisionLine(
-                title: count == 1
-                    ? String(localized: "1 task needs a new time")
-                    : String(localized: "\(count) tasks need a new time"),
+                title: PlanDecisionLineKind.repairTitle(needsNewTime, in: snapshot),
                 systemImage: "arrow.triangle.2.circlepath",
                 actionTitle: "Review"
             ) {
                 VStack(spacing: 12) {
-                    PlanRepairDeck(proposals: store.repairProposals) { action, proposal in
+                    PlanRepairDeck(proposals: needsNewTime, snapshot: snapshot) { action, proposal in
                         Haptic.pick.play()
                         if action == .askEva {
                             onAskEva()
@@ -320,40 +390,49 @@ extension PlanDaySection {
                             store.previewRepair(proposal, action: action)
                         }
                     }
-                    makeItFitEntry(for: snapshot)
+                    // Over capacity, the header holds this action.
+                    if snapshot.capacity.overloadDuration == 0 { makeItFitEntry(for: snapshot) }
                 }
             }
         case .overCapacity:
-            PlanDecisionLine(
-                title: String(localized: "\(PlanCapacityCopy.duration(snapshot.capacity.overloadDuration)) over working hours"),
-                systemImage: "arrow.left.and.right.circle",
-                actionTitle: "Make it fit",
-                action: onMakeItFit
-            ) { EmptyView() }
+            // The header already says how far over and offers Make it fit, so
+            // the slot is free for work from earlier days.
+            let count = PlanRescuePool.count(store.tasks)
+            if count > 0 { rescueLine(count) }
         case .rescue(let count):
-            PlanDecisionLine(
-                title: count == 1
-                    ? String(localized: "1 task from earlier")
-                    : String(localized: "\(count) tasks from earlier"),
-                systemImage: "arrow.uturn.forward.circle",
-                actionTitle: "Rescue",
-                actionIdentifier: "plan.day.openRescue",
-                action: { PlanOpenDayRescueCard.open(store: store, onOpenOverdueRescue: onOpenOverdueRescue) }
-            ) { EmptyView() }
+            rescueLine(count)
         case .calendarPrompt:
-            PlanDecisionLine(
-                title: String(localized: "Show your calendar"),
-                systemImage: "calendar.badge.plus",
-                actionTitle: "Allow",
-                action: {
-                    Task {
-                        PermissionPromptState.recordRequested(.calendar)
-                        await store.requestCalendarAccess()
-                    }
-                }
-            ) { EmptyView() }
+            FeatureHintRow(location: .plan)
         case .none:
-            EmptyView()
+            if store.canSuggestFocus, isToday(snapshot.day), !snapshot.plannedTasks.isEmpty {
+                FeatureHintRow(location: .focus)
+            }
+        }
+    }
+
+    private func rescueLine(_ count: Int) -> some View {
+        PlanDecisionLine(
+            title: count == 1
+                ? String(localized: "1 task from earlier")
+                : String(localized: "\(count) tasks from earlier"),
+            systemImage: "arrow.uturn.forward.circle",
+            actionTitle: "Rescue",
+            actionIdentifier: "plan.day.openRescue",
+            action: { PlanOpenDayRescueCard.open(store: store, onOpenOverdueRescue: onOpenOverdueRescue) }
+        ) { EmptyView() }
+    }
+
+    private var needsNewTime: [PlanRepairProposal] {
+        PlanDecisionLineKind.needsNewTime(store.repairProposals)
+    }
+
+    /// A block with a task starts at once, as Home's Now card does. A block
+    /// without one still asks what the session is for.
+    private func startFocus(_ block: InternalTimeBlock) {
+        if let taskID = block.taskID, let startFocusNow {
+            Task { _ = await startFocusNow.start(taskID, PlanQuickFocus.hint(for: block)) }
+        } else {
+            pendingFocusSetup = PlanQuickFocus.setup(for: block)
         }
     }
 
@@ -397,11 +476,10 @@ extension PlanDaySection {
         requiresAgendaPresentation ? .agenda : dayPresentation
     }
 
-    private func taskCard(_ task: PlanningTaskSummary, planned: Bool) -> some View {
+    private func taskCard(_ task: PlanningTaskSummary) -> some View {
         PlanTaskCard(
             store: store,
             task: task,
-            planned: planned,
             lens: lens,
             selectedTaskIDs: $selectedTaskIDs,
             pendingBacklogDeletionTaskIDs: $pendingBacklogDeletionTaskIDs,
@@ -480,12 +558,12 @@ struct PlanOpenDayRescueCard: View {
 /// Mechanics mirror `WeeklyWorkspaceShelfHandle` (the same handle, travel
 /// threshold, spring, and haptic) without extracting it; see the plan note.
 struct PlanUnscheduledDrawer<Row: View>: View {
+    @Binding var isExpanded: Bool
     let anytime: [PlanningTaskSummary]
     let unscheduled: [PlanningTaskSummary]
     let placement: (PlanningTaskSummary) -> TaskFreeWindowCandidate?
     let onPlace: (TaskFreeWindowCandidate) -> Void
-    @ViewBuilder let row: (PlanningTaskSummary, Bool) -> Row
-    @State private var isExpanded = false
+    @ViewBuilder let row: (PlanningTaskSummary) -> Row
     @State private var pull: CGFloat = 0
     /// Where the drawer's bottom edge sits in the window — the height it can
     /// grow into. `UIScreen` was the whole display, not a Split View pane or a
@@ -499,34 +577,13 @@ struct PlanUnscheduledDrawer<Row: View>: View {
                 handle
                 if isExpanded {
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 12) {
-                            // Group titles only earn their place when there are two
-                            // groups; with one, the handle already says what this is.
-                            if anytime.isEmpty == false, unscheduled.isEmpty == false {
-                                PlanSectionHeader("Anytime today", systemImage: "sun.max")
-                            }
-                            if anytime.isEmpty == false {
-                                ForEach(anytime) { task in row(task, true) }
-                            }
-                            if anytime.isEmpty == false, unscheduled.isEmpty == false {
-                                PlanSectionHeader("Unscheduled", systemImage: "tray")
-                            }
-                            if unscheduled.isEmpty == false {
-                                ForEach(unscheduled) { task in
-                                    VStack(alignment: .trailing, spacing: 4) {
-                                        row(task, false)
-                                        if let candidate = placement(task) {
-                                            Button("Place at \(PlanSectionCopy.time(candidate.window.startAt))") {
-                                                onPlace(candidate)
-                                            }
-                                            .buttonStyle(.lifeBoardChip)
-                                            .accessibilityHint("Schedules it at that time")
-                                            .accessibilityIdentifier("plan.day.unscheduled.place.\(task.id.uuidString)")
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        PlanUnscheduledRows(
+                            anytime: anytime,
+                            unscheduled: unscheduled,
+                            placement: placement,
+                            onPlace: onPlace,
+                            row: row
+                        )
                         .padding(16)
                     }
                     .frame(height: max(96, PlanDrawerGeometry.expandedHeight(
@@ -623,13 +680,8 @@ enum PlanDrawerGeometry {
 }
 
 
-/// Today's work with a day but no time, as one row above the canvas — the
-/// all-day strip calendars use. Hidden in the drawer, a task kept "for today"
-/// seemed to vanish the moment it was placed.
-struct PlanAnytimeRow: View {
-    let tasks: [PlanningTaskSummary]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+/// Which tasks the Anytime row holds; `PlanAnytimeChips` draws it.
+enum PlanAnytimeRow {
     /// Planned for this day with no time on it. A start time left over from
     /// another day (work kept from Overdue Rescue) does not place a task on
     /// today's timeline, so it belongs here too — otherwise it is planned for
@@ -641,75 +693,32 @@ struct PlanAnytimeRow: View {
             return calendar.isDate(start, inSameDayAs: dayStart) == false
         }
     }
-    let onOpenTask: (UUID) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text("Anytime")
-                .lifeboardFont(.caption1)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(tasks) { task in
-                        Button(task.title) {
-                            Haptic.pick.play()
-                            onOpenTask(task.id)
-                        }
-                            .buttonStyle(.lifeBoardChip)
-                            .lineLimit(1)
-                            // Drag a chip onto the canvas to give it a time.
-                            .draggable(task.id.uuidString)
-                            .accessibilityHint("Opens the task")
-                            // Work kept for today arrives rather than appearing.
-                            .transition(.scale(scale: 0.92).combined(with: .opacity))
-                    }
-                }
-                .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: tasks.map(\.id))
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("plan.day.anytime")
-    }
 }
 
 
-/// Open work whose deadline fell before today — what Overdue Rescue decides.
+/// Open work from earlier days — what Rescue decides, counted as Home counts it.
 enum PlanRescuePool {
     static func count(_ tasks: [PlanningTaskSummary], now: Date = Date(), calendar: Calendar = .current) -> Int {
-        let startOfToday = calendar.startOfDay(for: now)
-        return tasks.filter { task in
-            guard let due = task.dueDate, due < startOfToday else { return false }
-            // Already given a day from today on: that was the decision.
-            if let planned = PlanDayProjectionInputs.effectivePlanningDay(for: task, calendar: calendar)?.startDate(calendar: calendar),
-               planned >= startOfToday {
-                return false
-            }
-            switch task.metadata.unscheduledDisposition {
-            case .deleted, .archived: return false
-            default: return true
-            }
-        }.count
+        FromEarlier.count(tasks, now: now, calendar: calendar)
     }
 }
 
-/// The day lens's receipt, with Undo through the store's last mutation.
-private struct PlanDayReceipt: View {
+/// A lens's receipt, with Undo for the change it names.
+struct PlanReceiptRow: View {
     let store: PlanStore
+    let identifier: String
 
     var body: some View {
         if let receipt = store.receipt {
             ReceiptBar(
                 ActionReceiptPresentation(id: receipt.id, message: receipt.message, detail: receipt.detail),
-                undo: {
-                    Task {
-                        if await store.undoLastMutation() == false { Haptic.fail.play() }
-                    }
-                },
+                performUndo: { await store.undo(receipt) },
                 destination: nil,
                 onDismiss: { store.clearReceipt() }
             )
+            .id(receipt.id)
             .transition(.move(edge: .top).combined(with: .opacity))
-            .accessibilityIdentifier("plan.day.receipt")
+            .accessibilityIdentifier(identifier)
         }
     }
 }

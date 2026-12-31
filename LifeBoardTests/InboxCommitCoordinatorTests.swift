@@ -737,7 +737,7 @@ private actor BatchPlanningRepository: PlanningRepository, PlanningMutationRepos
             metadataByTaskID[after.taskID] = after
         case let .batch(mutations):
             for mutation in mutations { applyForward(mutation) }
-        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             break
         }
     }
@@ -748,7 +748,7 @@ private actor BatchPlanningRepository: PlanningRepository, PlanningMutationRepos
             metadataByTaskID[before.taskID] = before
         case let .batch(mutations):
             for mutation in mutations.reversed() { applyUndo(mutation) }
-        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion:
+        case .saveTimeBlock, .deleteTimeBlock, .setTaskCompletion, .setTaskMoveState:
             break
         }
     }
@@ -858,6 +858,15 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         let deleted = await writer.deleted
         XCTAssertEqual(deleted, [taskID])
         XCTAssertEqual(queue.read(), [pending])
+    }
+
+    func testUnreadableInboxIsNeverReplacedByAnEmptyQueue() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let original = Data("partial write".utf8)
+        try original.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        XCTAssertFalse(PendingCaptureInbox.upsert([], at: url))
+        XCTAssertEqual(try Data(contentsOf: url), original)
     }
 
     func testConcurrentCaptureWritesKeepEveryStableIdentityAndDeduplicateRetries() {
@@ -1059,7 +1068,25 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         XCTAssertEqual(request.tagNames, ["writing"])
         XCTAssertEqual(request.contextName, "desk")
         XCTAssertEqual(request.priority, .high)
-        XCTAssertEqual(request.dueDate, parsed.dueDate)
+        // "tomorrow 2pm" names the day to do it. Only "by" or "due" sets a deadline.
+        XCTAssertEqual(request.plannedDate, parsed.dueDate)
+        XCTAssertNil(request.dueDate)
+    }
+
+    /// "By" and "due" set the deadline; the planned day beside it is kept.
+    func testReviewedRequestKeepsAPlanAndADeadline() {
+        let both = TaskCaptureParser.parse("draft report today by tomorrow")
+        let request = InboxCaptureCommitRequest.reviewed(captureID: UUID(), parsed: both, fallbackTitle: "raw")
+        XCTAssertEqual(request.title, "draft report")
+        XCTAssertNotNil(request.plannedDate)
+        XCTAssertEqual(request.plannedDate, both.plannedDay)
+        XCTAssertEqual(request.dueDate, both.deadline)
+        XCTAssertNotEqual(request.plannedDate, request.dueDate)
+
+        let due = TaskCaptureParser.parse("draft report by tomorrow")
+        let deadlineOnly = InboxCaptureCommitRequest.reviewed(captureID: UUID(), parsed: due, fallbackTitle: "raw")
+        XCTAssertNil(deadlineOnly.plannedDate)
+        XCTAssertEqual(deadlineOnly.dueDate, due.deadline)
     }
 
     func testReviewedRequestFallsBackWhenTheParsedTitleIsEmpty() {
@@ -1094,11 +1121,13 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         draft.tagNames = ["Writing", " writing ", "Deep work"]
         draft.contextName = "  home "
 
+        XCTAssertEqual(draft.plannedDate, parsed.dueDate, "The parsed day stays the planned day")
         XCTAssertEqual(
             draft.commitRequest,
             InboxCaptureCommitRequest(
                 captureID: captureID,
                 title: "Final reviewed title",
+                plannedDate: draft.plannedDate,
                 dueDate: reviewedDate,
                 isAllDay: false,
                 estimatedDuration: 35 * 60,

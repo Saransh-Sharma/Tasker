@@ -26,6 +26,7 @@ public struct AddTaskSheetView: View {
     @State private var successResetTask: Task<Void, Never>?
     @State private var showTimeEditor = false
     @State private var showDetails = false
+    @State private var didAttemptSave = false
     @State private var didAutoFocusTitleField = false
     @State private var previewPop = false
     @State private var previewPopTask: Task<Void, Never>?
@@ -74,6 +75,26 @@ public struct AddTaskSheetView: View {
             .padding(.horizontal, spacing.s16)
             .padding(.top, spacing.s8)
 
+            // Outside the scroll view: raising the keyboard scrolled the field
+            // half under the bar.
+            VStack(spacing: spacing.s8) {
+                AddTaskTitleField(
+                    text: $viewModel.taskName,
+                    isFocused: $titleFieldFocused,
+                    placeholder: "Task name",
+                    onSubmit: handleCreate
+                )
+
+                if let validationText {
+                    AddTaskErrorView(message: validationText)
+                        .accessibilityIdentifier("addTask.validation")
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, spacing.s16)
+            .padding(.top, spacing.s8)
+            .lifeBoardMotion(.localState, value: validationText)
+
             ScrollView {
                 VStack(spacing: spacing.s16) {
                     TaskTimelinePreview(
@@ -89,14 +110,6 @@ public struct AddTaskSheetView: View {
                     .scaleEffect(previewPop && !reduceMotion ? 1.03 : 1.0)
                     .animation(MotionProfile.localState.animation(reduceMotion: reduceMotion), value: previewPop)
                     .cardEntrance(index: 0)
-
-                    AddTaskTitleField(
-                        text: $viewModel.taskName,
-                        isFocused: $titleFieldFocused,
-                        placeholder: "Task name",
-                        onSubmit: handleCreate
-                    )
-                    .cardEntrance(index: 1)
 
                     // What the title will become, before it is saved: "Call mom
                     // tomorrow 3pm #family" files a dated, tagged task.
@@ -114,7 +127,7 @@ public struct AddTaskSheetView: View {
                         selectedLifeArea: selectedLifeArea,
                         onEditTime: { showTimeEditor = true }
                     )
-                    .cardEntrance(index: 2)
+                    .cardEntrance(index: 1)
 
                     CalmInlineReveal(
                         title: "Refine",
@@ -129,12 +142,7 @@ public struct AddTaskSheetView: View {
                             onExpand: expandSheet
                         )
                     }
-                    .cardEntrance(index: 3)
-
-                    if let validationText {
-                        AddTaskErrorView(message: validationText)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
+                    .cardEntrance(index: 2)
                 }
                 .padding(.horizontal, spacing.s16)
                 .padding(.top, spacing.s12)
@@ -207,6 +215,7 @@ public struct AddTaskSheetView: View {
             guard let taskID, let pendingBehavior else { return }
             handleCreatedTask(taskID, behavior: pendingBehavior)
         }
+        .onChange(of: isPreviewAwaiting) { _, isEmpty in if isEmpty == false { didAttemptSave = false } }
         // The preview settles on structural changes (time, duration); title
         // typing updates the preview text under a quiet content transition,
         // so the card no longer pops on every keystroke.
@@ -224,7 +233,7 @@ public struct AddTaskSheetView: View {
         if let error = viewModel.errorMessage {
             return error
         }
-        return viewModel.validationErrors.first?.errorDescription
+        return ValidationError.shown(from: viewModel.validationErrors, didAttemptSave: didAttemptSave)?.errorDescription
     }
 
     private var detailsSummary: String {
@@ -269,7 +278,14 @@ public struct AddTaskSheetView: View {
     }
 
     private func handleCreate() {
-        guard canCreate else { return }
+        guard canCreate else {
+            if isPreviewAwaiting {
+                didAttemptSave = true
+                viewModel.validateInput()
+                titleFieldFocused = true
+            }
+            return
+        }
         pendingBehavior = .dismiss
         showAddAnother = false
         submit()
@@ -398,178 +414,7 @@ private enum TaskSubmissionBehavior {
     case addAnother
 }
 
-/// The essentials rail — a single calm "when & where" unit. A chip rail (Time, Life area)
-/// sits over the always-visible duration presets. The Time chip keeps the
-/// `addTask.schedule.timeRow` identifier and the duration presets keep
-/// `addTask.scheduleEditor` / `addTask.schedule.duration.*`, all of which the UI suite
-/// asserts on directly (no expand step), so they must remain mounted and hittable.
-private struct TaskEssentials: View {
-    @ObservedObject var viewModel: AddTaskViewModel
-    let scheduledStartAt: Date?
-    let scheduledEndAt: Date?
-    var dueDate: Date? = nil
-    @Binding var duration: TimeInterval?
-    let selectedLifeArea: LifeArea?
-    let onEditTime: () -> Void
-
-    @State private var showLifeArea = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var timeText: String {
-        guard let scheduledStartAt else { return AddTaskViewModel.anytimeLabel(day: dueDate) }
-        return AddTaskViewModel.scheduleRangeLabel(start: scheduledStartAt, end: scheduledEndAt)
-    }
-
-    private var lifeAreaAccent: Color {
-        guard let area = selectedLifeArea else { return Color.lifeboard(.accentPrimary) }
-        return Color(lifeboardHex: LifeAreaColorPalette.normalizeOrMap(hex: area.color, for: area.id))
-    }
-
-    private var lifeAreaIcon: String { selectedLifeArea?.icon ?? "circle.dashed" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    CalmSummaryChip(
-                        icon: "clock",
-                        label: timeText,
-                        state: scheduledStartAt == nil && dueDate == nil ? .empty : .filled,
-                        accentColor: Color.lifeboard(.accentPrimary),
-                        action: onEditTime
-                    )
-                    .accessibilityIdentifier("addTask.schedule.timeRow")
-
-                    CalmSummaryChip(
-                        icon: lifeAreaIcon,
-                        label: selectedLifeArea?.name ?? "Any area",
-                        state: showLifeArea ? .active : (selectedLifeArea == nil ? .empty : .filled),
-                        accentColor: lifeAreaAccent,
-                        action: {
-                            withAnimation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion)) { showLifeArea.toggle() }
-                        }
-                    )
-                }
-                .padding(.horizontal, 1)
-            }
-
-            DurationPicker(duration: $duration)
-
-            if showLifeArea {
-                LifeAreaPicker(viewModel: viewModel)
-                    .transition(.asymmetric(
-                        insertion: .opacity.combined(with: .move(edge: .top)),
-                        removal: .opacity
-                    ))
-            }
-        }
-    }
-}
-
-private struct DurationPicker: View {
-    @Binding var duration: TimeInterval?
-    @State private var showCustomDuration = false
-    @State private var customMinutes = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let presets: [(label: String, minutes: Int)] = [15, 30, 45, 60, 90].map {
-        (LifeBoardDuration.text(minutes: $0), $0)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Duration")
-                .font(.lifeboard(.callout).weight(.semibold))
-                .foregroundStyle(Color.lifeboard(.textPrimary))
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(presets, id: \.minutes) { preset in
-                        AddTaskMetadataChip(
-                            icon: "timer",
-                            text: preset.label,
-                            isActive: matches(minutes: preset.minutes)
-                        ) {
-                            withAnimation(MotionProfile.selection.animation(reduceMotion: reduceMotion)) {
-                                duration = TimeInterval(preset.minutes * 60)
-                                showCustomDuration = false
-                            }
-                        }
-                        .accessibilityIdentifier("addTask.schedule.duration.\(preset.minutes)")
-                    }
-
-                    AddTaskMetadataChip(
-                        icon: "pencil",
-                        text: customTitle,
-                        isActive: showCustomDuration || isCustomDuration,
-                        action: toggleCustom
-                    )
-                }
-            }
-
-            if showCustomDuration {
-                HStack(spacing: 8) {
-                    TextField("Minutes", text: $customMinutes, prompt: Text("Minutes").foregroundColor(Color(SemanticColorTokens.inkSecondary)))
-                        .font(.lifeboard(.callout))
-                        .padKeyboard(.numberPad)
-                        .padding(.horizontal, 12)
-                        .frame(width: 116, height: 44)
-                        .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
-                        .accessibilityIdentifier("addTask.schedule.customDurationField")
-
-                    Button("Set", action: applyCustom)
-                        .font(.lifeboard(.callout).weight(.semibold))
-                        .foregroundStyle(Color.lifeboard(.accentPrimary))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .buttonStyle(.plain)
-
-                    Spacer(minLength: 0)
-                }
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .padding(16)
-        .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
-        .accessibilityIdentifier("addTask.scheduleEditor")
-    }
-
-    private var customTitle: String {
-        guard isCustomDuration, let duration else { return "Custom" }
-        return Self.durationLabel(duration)
-    }
-
-    private var isCustomDuration: Bool {
-        guard let duration else { return false }
-        let minutes = Int((duration / 60).rounded())
-        return presets.contains { $0.minutes == minutes } == false
-    }
-
-    private func matches(minutes: Int) -> Bool {
-        guard let duration else { return false }
-        return Int((duration / 60).rounded()) == minutes
-    }
-
-    private func toggleCustom() {
-        customMinutes = duration.map { "\(max(1, Int(($0 / 60).rounded())))" } ?? ""
-        withAnimation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion)) {
-            showCustomDuration.toggle()
-        }
-    }
-
-    private func applyCustom() {
-        guard let minutes = Int(customMinutes), minutes > 0 else { return }
-        duration = TimeInterval(minutes * 60)
-        withAnimation(MotionProfile.cardReflow.animation(reduceMotion: reduceMotion)) {
-            showCustomDuration = false
-        }
-    }
-
-    private static func durationLabel(_ duration: TimeInterval) -> String {
-        LifeBoardDuration.text(minutes: max(1, Int((duration / 60).rounded())))
-    }
-}
-
-private struct LifeAreaPicker: View {
+struct LifeAreaPicker: View {
     @ObservedObject var viewModel: AddTaskViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

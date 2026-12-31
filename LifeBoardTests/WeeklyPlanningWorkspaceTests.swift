@@ -381,15 +381,17 @@ final class WeeklyPlanningWorkspaceTests: XCTestCase {
         XCTAssertEqual(availability.skippedCommitmentIDs, ["meeting"])
     }
 
+    /// The line under "Week planned · 9 placed" gives the week's load; the
+    /// title already says how many were placed.
     func testClosingSummaryNamesEveryPersistedKindOfRelease() {
         XCTAssertEqual(
             WeeklyWorkspaceCopy.closingSummary(
-                placed: 8,
+                tasks: 8,
                 tasksReleased: 3,
                 meetingsReleased: 2,
                 freeMinutes: 360
             ),
-            "8 tasks placed · 2 meetings skipped · 3 to Someday · 6 hr free"
+            "8 tasks · 2 meetings skipped · 3 to Someday · 6 hr free"
         )
     }
 

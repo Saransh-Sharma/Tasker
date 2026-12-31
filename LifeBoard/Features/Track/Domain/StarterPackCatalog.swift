@@ -11,7 +11,9 @@ public enum StarterPackCatalog {
         case .lowEnergyRecovery:
             items = [item("recovery-check-in", .habit, String(localized: "Energy check-in")), item("recovery-routine", .routine, String(localized: "Low energy routine"))]
         case .medicationSupport:
-            items = [item("medication-reminder", .reminder, String(localized: "Medication reminder")), item("medication-routine", .routine, String(localized: "Medication routine"))]
+            // Dose reminders come from a medication's schedule. A habit in their
+            // place would ask for the same dose twice.
+            items = [item("medication-routine", .routine, String(localized: "Medication routine"))]
         case .eveningWindDown:
             items = [item("evening-habit", .habit, String(localized: "Evening reflection")), item("evening-routine", .routine, String(localized: "Evening wind-down"))]
         }

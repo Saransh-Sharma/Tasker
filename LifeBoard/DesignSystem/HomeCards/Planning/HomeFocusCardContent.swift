@@ -57,7 +57,7 @@ struct HomeFocusCardContent: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color(SemanticColorTokens.foundationSurfaceSolid))
                 .padding(.horizontal, 14)
-                .frame(minHeight: 44)
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
                 .background(Color(SemanticColorTokens.inkPrimary), in: Capsule())
             }
             .buttonStyle(.plain)

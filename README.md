@@ -4,7 +4,7 @@
 **Audience:** Users, product, design, engineering, QA, and support
 **Capability status:** Current workspace; individual features may still require device or release validation
 **Source authority:** [Product handbook](docs/product/README.md), [public capability matrix](docs/product/PUBLIC_CAPABILITY_MATRIX.md), and [completion status](docs/life-os/LIFEBOARD_UNIFIED_COMPLETION_STATUS.md)
-**Last verified:** 2026-12-27 for rendering and simulator evidence. The wider product review is dated 2026-08-13.
+**Last verified:** 2026-12-30 for navigation, briefings and the Waves 0–5 review. Rendering measurements are dated 2026-12-27.
 
 > One place to run the life you actually have.
 
@@ -22,6 +22,19 @@ The app is built for iPhone and iPad, includes Mac Catalyst, widgets, Live
 Activities, App Intents and Shortcuts, Spotlight and notification routes, a
 share extension, and a Watch companion with complications and durable capture.
 
+## From Home to the rest of the app
+
+[LifeBoard 2.4 release candidate](docs/plans/lifeboard-2.4-review.md) · Review findings and next steps
+
+Start with the next task or check what’s due. Home keeps these two choices independent. Tap for details, swipe through alternatives or plan a deadline today. A Someday deadline stays visible until you deal with it. Browsing never changes your plan.
+
+**Morning** starts with the day at a glance. It calls out a conflict or the next commitment, then shows the deadlines and activity that matter today. On a busy day, scrub the timeline at the left to read event names. **Now**, **Week** and **Catch-up** offer shorter reviews. **Night** brings together what happened, what needs closing and tomorrow’s first commitment.
+
+Try a complete loop. Start Focus from a task, end the session and keep the task open. Return to that same task and compare planned with recorded time. The session counts even if you still have work to do.
+
+- [Run a day](docs/guides/RUNNING_YOUR_DAY.md) or [review the Wave 4 and 5 checks](docs/plans/waves-4-5-delivery.md).
+- [Design beyond Home](docs/plans/beyond-home.md) covers every other screen, from the three other tabs to sheets, editors and recovery states. It describes the next design pass. The current app still mixes immersive scenes and simpler detail pages.
+
 ## Adaptive Depth
 
 Home opens onto a mountain lake. Birds shift above the treeline, clouds pass the sun,
@@ -33,7 +46,7 @@ movement changes with the work on screen.
 |---|---|
 | ![Home with a morning sun above the lake, transparent Home tile and capture bar](docs/design/blender/home-relevance/home-morning.jpg) | ![Eva at dawn with a small desk illustration, privacy choices and a glass composer above the water](docs/design/blender/home-relevance/eva-light.jpg) |
 
-These are seeded iPhone 16 Simulator captures. [See the five main tabs, night appearance and supporting screens](docs/design/blender/home-relevance/README.md).
+These are seeded iPhone 16 Simulator captures. [See the earlier navigation, night appearance and supporting screens](docs/design/blender/home-relevance/README.md).
 
 ### Choose how the scene moves
 
@@ -119,19 +132,23 @@ The examples below illustrate product workflows from the earlier design. The [De
 | **Ask EVA, then review** | **Recover when plans change** |
 | ![EVA showing a populated conversation and reviewable planning assistance](screenshots/readme/16-eva-proposal-review.webp) | ![LifeBoard recovery flow showing realistic overdue work ready to replan](screenshots/readme/17-recovery-overdue-rescue.webp) |
 
-## The five roots
+## Four tabs, and two screens you call
 
-| Root | Question | What it owns |
+| Tab | Question | What it owns |
 |---|---|---|
 | **Home** | What matters now? | Daily orientation, Focus Now, signals, tasks, habits, timeline, Daily Loop, and recovery |
 | **Plan** | When and in what order? | Inbox, Day, Week, Backlog, capacity, scheduling, Focus, weekly planning, and review |
-| **Track** | What am I sustaining or learning? | Habits, routines, goals, trackers, care, wellness, nutrition, fasting, and Life Moments |
-| **Insights** | What changed, and what supports that conclusion? | Trends, evidence, health insights, weekly review, and explainable reflection |
-| **EVA** | Help me understand or change this safely | Local-first conversation, day overview, task breakdown, proposals, Apply, receipts, and Undo |
+| **Track** | What am I sustaining or learning? | Today's habits, routines, goals, trackers, care, wellness, nutrition, fasting, and Life Moments |
+| **Journal** | What do I want to remember? | Today's entry, library, calendar, gallery, and patterns |
 
-Journal, Notes and Knowledge, Focus, Settings, projects, tasks, habits, health,
-and other record details are typed destinations reached from those roots. They
-do not create competing global systems.
+| Screen | Question | Opened from |
+|---|---|---|
+| **Eva** | Help me understand or change this safely | The header of every tab, and the composer |
+| **Insights** | What changed, and what supports that conclusion? | Track |
+
+Notes and Knowledge, Focus, Settings, projects, tasks, habits, health, and
+other record details are typed destinations reached from those tabs. They do
+not create competing global systems.
 
 ## Run every part of life
 
@@ -258,6 +275,9 @@ Watch, notification, Spotlight, or lock-screen disclosure.
 - [EVA and the Ultimate Life OS Roadmap](docs/eva/LIFE_OS_PRODUCT_ROADMAP.md)
 - [Product Requirements](PRODUCT_REQUIREMENTS_DOCUMENT.md)
 - [Current Architecture](docs/architecture/LIFEBOARD_V2_ARCHITECTURE_GUIDE.md)
+- [Beyond Home design brief and route checklist](docs/plans/beyond-home.md)
+- [Product UI and interaction guide](docs/design/LIFEBOARD_PRODUCT_UI_UX_GUIDE.md)
+
 - [Design Contract](DESIGN.md)
 - [Adaptive Depth artwork, material authoring and scene pipeline](docs/design/blender/README.md)
 - [Simulator measurements and device acceptance](docs/design/blender/idle.md)

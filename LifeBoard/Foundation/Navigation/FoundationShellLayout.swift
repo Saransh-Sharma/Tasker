@@ -44,7 +44,7 @@ extension FoundationShell {
                 // invisible roots. The dock or the switcher is the only visible
                 // tab authority; the system tab bar stays hidden.
                 TabView(selection: $router.selectedDestination) {
-                    ForEach(Destination.allCases, id: \.self) { destination in
+                    ForEach(Destination.mounted(selected: router.selectedDestination), id: \.self) { destination in
                         Tab(destination.title, systemImage: destination.systemImage, value: destination) {
                             retainedDestinationNavigation(
                                 destination,
@@ -65,7 +65,10 @@ extension FoundationShell {
                                 shellBottomReservation(for: destination)
                             )
                             .safeAreaInset(edge: .bottom, spacing: 0) {
-                                Color.clear.frame(height: shellBottomReservation(for: destination))
+                                // A root reserves physical space inside its own stack.
+                                // Pushed screens still need the scrolling safe-area inset.
+                                Color.clear.frame(height: router.path(for: destination).isEmpty
+                                    ? 0 : shellBottomReservation(for: destination))
                             }
                             // `DESIGN.md`'s motion grammar is source → travel →
                             // settle. Each retained root rests on the side it
@@ -161,7 +164,7 @@ extension FoundationShell {
                         }
                     }
                     // The dock was uncapped: at accessibility sizes an iPad kept
-                    // the dock and drew five icon-only buttons across ~1340 pt.
+                    // the dock and drew icon-only buttons across ~1340 pt.
                     .frame(maxWidth: usesDock ? 560 : 720)
                     .padding(.horizontal, usesDock ? 12 : 20)
                     .padding(.bottom, usesDock ? FoundationShell.compactChromeBottomPadding : 12)
@@ -178,7 +181,9 @@ extension FoundationShell {
                                 endPoint: .bottom
                             )
                             .frame(height: 44)
-                            .offset(y: -(measuredChromeHeight - 22))
+                            // The root already ends at the top of the composer.
+                            // Keep the fade under chrome, clear of the last row.
+                            .offset(y: -(measuredChromeHeight - 44))
                             .allowsHitTesting(false)
                         }
                     }
@@ -231,7 +236,7 @@ extension FoundationShell {
         Group {
             ZStack {
                 HStack(spacing: 0) {
-                    ForEach(Destination.allCases, id: \.self) { destination in
+                    ForEach(Destination.dock, id: \.self) { destination in
                         Button {
                             router.activateRoot(destination)
                             // Intent-named rather than engine-named: this is a
@@ -244,30 +249,29 @@ extension FoundationShell {
                                     // Scales with Dynamic Type; a fixed 17pt is
                                     // the one size that cannot. Bounded at
                                     // `accessibility1` because the dock is
-                                    // fixed chrome carrying five targets — past
+                                    // fixed chrome carrying four targets — past
                                     // that the glyphs crowd each other out and
                                     // start eating the composer above them.
-                                    .font(.body.weight(router.selectedDestination == destination ? .semibold : .regular))
+                                    .font(.body.weight(router.selectedDestination.dockSelection == destination ? .semibold : .regular))
                                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                                     .modifier(
                                         DockLift(
-                                            isSelected: router.selectedDestination == destination,
+                                            isSelected: router.selectedDestination.dockSelection == destination,
                                             reduceMotion: reduceMotion
                                         )
                                     )
                                 if dynamicTypeSize.isAccessibilitySize == false {
                                     Text(destination.title)
-                                        .font(.caption2.weight(router.selectedDestination == destination ? .semibold : .regular))
+                                        .font(.caption.weight(router.selectedDestination.dockSelection == destination ? .bold : .semibold))
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             .foregroundStyle(
-                                router.selectedDestination == destination
-                                    ? Color(SemanticColorTokens.inkPrimary)
-                                    : Color(SemanticColorTokens.inkSecondary)
+                                Color(SemanticColorTokens.inkPrimary)
                             )
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .background {
-                                if router.selectedDestination == destination {
+                                if router.selectedDestination.dockSelection == destination {
                                     Capsule()
                                         .fill(Color(SemanticColorTokens.foundationSurfaceSelected).opacity(0.9))
                                         .padding(.horizontal, 4)
@@ -294,7 +298,7 @@ extension FoundationShell {
                                 ? "Returns to the top of \(destination.title)"
                                 : ""
                         )
-                        .accessibilityAddTraits(router.selectedDestination == destination ? .isSelected : [])
+                        .accessibilityAddTraits(router.selectedDestination.dockSelection == destination ? .isSelected : [])
                         .accessibilityIdentifier("foundation.destination.\(destination.rawValue)")
                     }
                 }
@@ -310,6 +314,8 @@ extension FoundationShell {
                 // over its title ("Pıan") in every appearance. The system glass
                 // below already refracts what is behind the dock.
                 .lifeBoardGlassSurface(cornerRadius: Radius.dock, interactive: true)
+                .background(Color.lifeboard(.bgElevated).opacity(0.92),
+                            in: RoundedRectangle(cornerRadius: Radius.dock, style: .continuous))
                 .lifeBoardGlassIdentity(.dockSelection)
                 .overlay {
                     // Continuous corners, like every other rounded shape in the
@@ -365,6 +371,7 @@ extension FoundationShell {
         // show "Track" here and then its own greeting underneath, two headings
         // that filled the first screen.
         case .track: runtime.preferences.resolvedDaypart().greeting
+        case .journal: String(localized: "Journal")
         case .insights: String(localized: "Insights")
         case .eva: String(localized: "Eva")
         }
@@ -377,17 +384,12 @@ extension FoundationShell {
         // Home and Track carry a control on this line (the mode menu, the
         // daypart indicator), so both keep the date under their greeting.
         case .home, .track:
-            dynamicTypeSize.isAccessibilitySize
-                ? Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                : Date().formatted(.dateTime.weekday(.wide).month(.wide).day())
-        case .plan, .insights: ""
-        // The privacy promise moved to the lock badge on Eva's own strip,
-        // which expands to the full sentence and the sharing controls on
-        // tap. Repeating it here spent two wrapped lines of a chat screen
-        // restating something that never changes.
-        case .eva:
-            // At AX sizes the hint travels with the scrollable welcome.
-            dynamicTypeSize.isAccessibilitySize ? "" : String(localized: "Ask \(AssistantIdentityText.currentSnapshot().displayName) or type /")
+            // Short at every size: it shares the line with a control and the
+            // two header buttons, and the long form broke onto a second line.
+            Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        case .plan, .journal, .insights: ""
+        // Eva's field already says "Ask Eva"; its hint names the commands.
+        case .eva: ""
         }
     }
 
@@ -401,7 +403,7 @@ extension FoundationShell {
 
 }
 
-/// The regular-width switcher. Root shortcuts (⌘1–5) live in the main menu —
+/// The regular-width switcher. Root shortcuts (⌘1–6) live in the main menu —
 /// see `AppCommandMenu`.
 ///
 /// Two extensions rather than one, because the file-size gate measures the
@@ -412,8 +414,8 @@ extension FoundationShell {
     func expandedRootSwitcher(router: AppRouter) -> some View {
         @Bindable var router = router
         return HStack(spacing: 4) {
-            ForEach(Destination.allCases, id: \.self) { destination in
-                let isSelected = router.selectedDestination == destination
+            ForEach(Destination.dock, id: \.self) { destination in
+                let isSelected = router.selectedDestination.dockSelection == destination
                 Button {
                     // The same rule as the phone dock: a second tap on the
                     // current root returns to its top.

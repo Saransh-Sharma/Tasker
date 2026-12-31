@@ -1,19 +1,22 @@
+import LifeBoardDomain
 import SwiftUI
 import UIKit
 
-/// The date/lens header above Plan's content: day stepping, the capacity
-/// one-liner, and undo for the last planning mutation.
+/// The header above the Day and Week lenses: which day or week, one fact about
+/// it, and undo for the last planning mutation.
 ///
-/// On Day this is the one place the day is named and changed. The canvas used
-/// to carry a second ‹ › pair and a "Room in the day" card repeated the
-/// capacity line, which put six layers above the first hour; the bar now owns
-/// both, and the capacity line is the entry to working hours.
+/// On Day this is the one place the day is named and changed. The fact is
+/// either the room left, which opens working hours, or how far over the day is,
+/// which opens Make it fit. Inbox and Backlog have no header: the lens picker
+/// above already says their name.
 struct PlanOrientationBar: View {
     let store: PlanStore
     let lens: PlanLens
+    /// How far over today is, when that is brought up. Home's row says the same.
+    var overrun: TimeInterval?
     var onEditWorkingHours: () -> Void = {}
-    /// A quiet secondary action, never the hero: Eva over this day.
-    var onAskEva: (() -> Void)? = nil
+    /// Present only where a day that is over can be made to fit.
+    var onMakeItFit: (() -> Void)?
     var presentation: PresentationToggle?
     @State private var showsDatePicker = false
 
@@ -26,19 +29,19 @@ struct PlanOrientationBar: View {
         let toggle: () -> Void
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     @Environment(\.dynamicTypeSize) private var typeSize
-    private var stacksDay: Bool { lens == .day && typeSize.isAccessibilitySize }
+    private var isStacked: Bool { typeSize.isAccessibilitySize }
+
+    nonisolated static func isShown(on lens: PlanLens) -> Bool { lens == .day || lens == .week }
 
     var body: some View {
         Group {
-            if stacksDay {
+            if isStacked {
                 VStack(alignment: .leading, spacing: 8) {
-                    dayTitle
-                    capacityLine
+                    title
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 44, maximum: 52), spacing: 4)], alignment: .leading, spacing: 4) {
-                        stepButton(-1, symbol: "chevron.left", label: "Previous day")
-                        stepButton(1, symbol: "chevron.right", label: "Next day")
+                        backButton
+                        forwardButton
                         controls
                     }
                     // Cap symbol sizes within the fixed tap targets, never reading text.
@@ -48,21 +51,12 @@ struct PlanOrientationBar: View {
                 .padding(12)
             } else {
                 HStack(spacing: 4) {
-                    if lens == .day {
-                        stepButton(-1, symbol: "chevron.left", label: "Previous day")
-                        VStack(alignment: .leading, spacing: 4) {
-                            dayTitle
-                            capacityLine
-                        }
-                    } else {
-                        Text(lens.rawValue)
-                            .lifeboardFont(.headline)
-                            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                            .padding(.leading, 12)
-                    }
-                    Spacer(minLength: 8)
+                    backButton
+                    title.frame(maxWidth: .infinity, alignment: .leading)
+                    forwardButton
                     controls
                 }
+                .padding(.vertical, 4)
             }
         }
         .buttonStyle(.plain)
@@ -76,82 +70,101 @@ struct PlanOrientationBar: View {
         .accessibilityIdentifier("plan.header")
         .homeAmbientArtwork(.compactTimeline)
         .lifeBoardGlassSurface(cornerRadius: Radius.card, interactive: true)
+        .task { await store.followWeekStart() }
+        .onReceive(NotificationCenter.default.publisher(for: WorkspacePreferencesStore.didChangeNotification)) { _ in
+            Task { await store.followWeekStart() }
+        }
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        if lens == .day {
+            VStack(alignment: .leading, spacing: isStacked ? 8 : 0) {
+                dayTitle
+                capacityLine
+            }
+        } else {
+            Text(PlanWeekLayout.rangeTitle(store.weekSnapshot?.days.map(\.day) ?? []) ?? lens.rawValue)
+                .lifeboardFont(.headline)
+                .monospacedDigit()
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("plan.header.week")
+        }
     }
 
     @ViewBuilder
     private var controls: some View {
+        if isShowingNow == false {
+            Button {
+                Haptic.pick.play()
+                Task { await store.select(day: PlanningDay(date: Date())) }
+            } label: {
+                if isStacked {
+                    Image(systemName: "calendar.badge.clock")
+                } else {
+                    Text("Today")
+                }
+            }
+            .lifeboardFont(.buttonSmall)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityLabel("Return to today")
+        }
         if store.lastMutationReceiptID != nil {
             Button { Task { await store.undoLastMutation() } } label: {
                 Image(systemName: "arrow.uturn.backward")
                     .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             // Not bare "Undo": a receipt's Undo is often on screen at the
             // same time, and two identical labels are indistinguishable.
             .accessibilityLabel("Undo last planning change")
             .accessibilityIdentifier("plan.header.undo")
         }
-        if lens == .day {
-            if isShowingToday == false {
-                Button {
-                    Haptic.pick.play()
-                    Task { await store.select(day: PlanningDay(date: Date())) }
-                } label: {
-                    if stacksDay {
-                        Image(systemName: "calendar.badge.clock")
-                    } else {
-                        Text("Today")
-                    }
-                }
-                .lifeboardFont(.buttonSmall)
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityLabel("Return to today")
+        if lens == .day, let presentation {
+            Button {
+                Haptic.pick.play()
+                presentation.toggle()
+            } label: {
+                Image(systemName: presentation.showsAgenda ? "calendar.day.timeline.left" : "list.bullet")
+                    .lifeboardFont(.buttonSmall)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            if !stacksDay {
-                stepButton(1, symbol: "chevron.right", label: "Next day")
-            }
-            if let onAskEva {
-                Button {
-                    Haptic.pick.play()
-                    onAskEva()
-                } label: {
-                    Image(systemName: "sparkles")
-                        .lifeboardFont(.buttonSmall)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Ask Eva about today")
-                .accessibilityIdentifier("plan.header.askEva")
-            }
-            if let presentation {
-                Button {
-                    Haptic.pick.play()
-                    presentation.toggle()
-                } label: {
-                    Image(systemName: presentation.showsAgenda ? "calendar.day.timeline.left" : "list.bullet")
-                        .lifeboardFont(.buttonSmall)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .disabled(presentation.isForced)
-                .accessibilityLabel(presentation.showsAgenda ? "Show as timeline" : "Show as agenda")
-                .accessibilityHint(presentation.isForced ? "Agenda only at this setting" : "")
-                .accessibilityIdentifier("plan.day.presentation.toggle")
-            }
+            .disabled(presentation.isForced)
+            .accessibilityLabel(presentation.showsAgenda ? "Show as timeline" : "Show as agenda")
+            .accessibilityHint(presentation.isForced ? "Agenda only at this setting" : "")
+            .accessibilityIdentifier("plan.day.presentation.toggle")
         }
     }
 
     private var dayTitle: some View {
-        Button {
+        let full = PlanCapacityCopy.dayTitle(store.selectedDay)
+        return Button {
             Haptic.pick.play()
             showsDatePicker = true
         } label: {
-            Text(PlanCapacityCopy.dayTitle(store.selectedDay))
-                .lifeboardFont(.headline)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .lineLimit(stacksDay ? nil : 2)
-                .fixedSize(horizontal: false, vertical: stacksDay)
-                .multilineTextAlignment(.leading)
+            Group {
+                if isStacked {
+                    Text(full).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    // One line always. When undo and Today take the room, the
+                    // weekday goes before the date does.
+                    ViewThatFits(in: .horizontal) {
+                        Text(full).lineLimit(1)
+                        Text(PlanCapacityCopy.shortDayTitle(store.selectedDay)).lineLimit(1)
+                        Text(PlanCapacityCopy.dateOnly(store.selectedDay)).lineLimit(1)
+                    }
+                }
+            }
+            .lifeboardFont(.headline)
+            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: 44, alignment: isStacked ? .center : .bottom)
+            .contentShape(Rectangle())
         }
+        .accessibilityLabel(full)
         .accessibilityHint("Choose a day")
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -181,11 +194,15 @@ struct PlanOrientationBar: View {
     }
 
     private var capacityLine: some View {
-        let capacity = store.daySnapshot?.capacity
-        let isOver = (capacity?.overloadDuration ?? 0) > 0
+        let capacity = store.selectedDaySize
+        let makeItFit = overrun != nil ? onMakeItFit : nil
+        let isOver = makeItFit != nil || (capacity?.overloadDuration ?? 0) > 0
+        let over = makeItFit == nil ? nil : overrun
+        let full = over.map(PlanCapacityCopy.overLabel) ?? capacity.map(PlanCapacityCopy.openLabel) ?? String(localized: "Loading…")
+        let short = over.map(PlanCapacityCopy.shortOverLabel) ?? capacity.map(PlanCapacityCopy.shortOpenLabel) ?? full
         return Button {
             Haptic.pick.play()
-            onEditWorkingHours()
+            if let makeItFit { makeItFit() } else { onEditWorkingHours() }
         } label: {
             // Over capacity carries its signal in an apricot glyph beside
             // primary ink: apricot text on grey clay did not reach body-text
@@ -197,7 +214,7 @@ struct PlanOrientationBar: View {
                         .accessibilityHidden(true)
                         .transition(.opacity)
                 }
-                Text(capacity.map(PlanCapacityCopy.openLabel) ?? String(localized: "Loading…"))
+                capacityText(full: full, short: short, offersFit: makeItFit != nil)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(
@@ -205,42 +222,88 @@ struct PlanOrientationBar: View {
                             ? Color(SemanticColorTokens.inkPrimary)
                             : Color(SemanticColorTokens.inkSecondary)
                     )
-                    .lineLimit(stacksDay ? nil : 1)
                     .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: stacksDay)
             }
             .lifeboardFont(.caption1)
             .animation(MotionProfile.localState.animation(reduceMotion: reduceMotion), value: capacity?.remainingKnownCapacity)
             .animation(MotionProfile.localState.animation(reduceMotion: reduceMotion), value: isOver)
+            // A full target when it is the day's action. The calm fact stays a
+            // line; working hours are also in the "…" menu.
+            .frame(minHeight: makeItFit != nil || isStacked ? 44 : 24, alignment: isStacked ? .center : .top)
+            .contentShape(Rectangle())
         }
-        .accessibilityHint("Opens working hours")
-        .accessibilityIdentifier("plan.capacity.edit")
+        .accessibilityLabel(makeItFit == nil ? full : String(localized: "\(full), Make it fit"))
+        .accessibilityHint(makeItFit == nil ? "Opens working hours" : "Opens a preview first")
+        .accessibilityIdentifier(makeItFit == nil ? "plan.capacity.edit" : "plan.header.makeItFit")
     }
 
-    private var isShowingToday: Bool {
-        store.selectedDay.startDate().map { Calendar.current.isDateInToday($0) } ?? true
+    /// Full words when they fit, "1h 30m over" when the controls have taken the
+    /// room, then two lines. Never cut short: the number is the point.
+    private func capacityText(full: String, short: String, offersFit: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if isStacked == false {
+                capacityRow(full, offersFit: offersFit)
+                capacityRow(short, offersFit: offersFit)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isStacked ? full : short).fixedSize(horizontal: false, vertical: true)
+                if offersFit { Text("Make it fit").fontWeight(.semibold) }
+            }
+        }
     }
 
-    private func stepButton(_ delta: Int, symbol: String, label: String) -> some View {
+    private func capacityRow(_ fact: String, offersFit: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(fact)
+            if offersFit {
+                Text(verbatim: "·")
+                Text("Make it fit").fontWeight(.semibold)
+            }
+        }
+        .lineLimit(1)
+    }
+
+    /// Whether the day or week on screen holds today.
+    private var isShowingNow: Bool {
+        let today = PlanningDay(date: Date())
+        guard lens == .week, let week = store.weekSnapshot else { return store.selectedDay.isSameDay(as: today) }
+        return week.days.contains { $0.day.isSameDay(as: today) }
+    }
+
+    private var backButton: some View {
+        stepButton(-1, symbol: "chevron.left", label: lens == .week ? "Previous week" : "Previous day")
+    }
+
+    private var forwardButton: some View {
+        stepButton(1, symbol: "chevron.right", label: lens == .week ? "Next week" : "Next day")
+    }
+
+    private func stepButton(_ delta: Int, symbol: String, label: LocalizedStringKey) -> some View {
         Button {
             Haptic.pick.play()
-            Task { await store.moveSelection(by: delta) }
+            Task { await store.moveSelection(by: lens == .week ? delta * 7 : delta) }
         } label: {
             Image(systemName: symbol)
                 .lifeboardFont(.buttonSmall)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
     }
 }
 
 /// Plan-wide actions that have no other home at the root, whose navigation
-/// bar is hidden: an open-ended focus session and a project from a template.
+/// bar is hidden: an open-ended focus session, a project from a template, and
+/// on Day, Eva and working hours, which the header has no room for.
 /// They sat in a toolbar nobody could see; they now sit beside the lens picker.
 struct PlanActionsMenu: View {
     let onStartFocus: () -> Void
     let onNewProjectFromTemplate: () -> Void
+    let onOpenProjects: () -> Void
+    var onAskEva: (() -> Void)?
+    var onEditWorkingHours: (() -> Void)?
+    /// Only while the timeline is on screen.
+    var showsZoom = false
 
     var body: some View {
         Menu {
@@ -256,6 +319,20 @@ struct PlanActionsMenu: View {
                 Label("Project from template", systemImage: "folder.badge.plus")
             }
             .accessibilityIdentifier("plan.projectTemplates.open")
+            Button("Projects", systemImage: "folder", action: onOpenProjects)
+                .accessibilityIdentifier("plan.projects.open")
+            if let onAskEva {
+                Button("Ask Eva", systemImage: "sparkles") {
+                    Haptic.pick.play()
+                    onAskEva()
+                }
+                .accessibilityIdentifier("plan.header.askEva")
+            }
+            if let onEditWorkingHours {
+                Button("Working hours", systemImage: "clock", action: onEditWorkingHours)
+                    .accessibilityIdentifier("plan.workingHours.open")
+            }
+            if showsZoom { PlanCanvasZoomButtons() }
         } label: {
             Image(systemName: "ellipsis.circle")
                 .lifeboardFont(.headline)
@@ -273,6 +350,22 @@ struct PlanActionsMenu: View {
 /// the person's; "open" and "over" are what they would say.
 enum PlanCapacityCopy {
     static func openLabel(_ capacity: CapacityBudget) -> String {
+        label(capacity, duration: duration)
+    }
+
+    static func overLabel(_ seconds: TimeInterval) -> String { String(localized: "\(duration(seconds)) over") }
+
+    static func shortOverLabel(_ seconds: TimeInterval) -> String {
+        let text = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+        return String(localized: "\(text) over")
+    }
+
+    /// "1h 30m over", for the header when its controls leave little room.
+    static func shortOpenLabel(_ capacity: CapacityBudget) -> String {
+        label(capacity) { Duration.seconds($0).formatted(.units(allowed: [.hours, .minutes], width: .narrow)) }
+    }
+
+    private static func label(_ capacity: CapacityBudget, duration: (TimeInterval) -> String) -> String {
         if capacity.workingDuration <= 0 { return String(localized: "No working hours set") }
         if capacity.overloadDuration > 0 { return String(localized: "\(duration(capacity.overloadDuration)) over") }
         // An explicit zero is a real answer, not missing data.
@@ -294,6 +387,21 @@ enum PlanCapacityCopy {
             return "Tomorrow · \(label)"
         }
         return label
+    }
+
+    /// "Today · Dec 29", for the header when its controls leave little room.
+    static func shortDayTitle(_ day: PlanningDay, now: Date = Date(), calendar: Calendar = .current) -> String {
+        guard let date = day.startDate(calendar: calendar) else { return dayTitle(day, now: now, calendar: calendar) }
+        let label = dateOnly(day, calendar: calendar)
+        if calendar.isDate(date, inSameDayAs: now) { return "Today · \(label)" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
+            return "Tomorrow · \(label)"
+        }
+        return label
+    }
+
+    static func dateOnly(_ day: PlanningDay, calendar: Calendar = .current) -> String {
+        day.startDate(calendar: calendar)?.formatted(.dateTime.day().month(.abbreviated)) ?? "Selected day"
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
@@ -335,6 +443,33 @@ enum PlanDecisionLineKind: Equatable {
         if rescueCount > 0 { return .rescue(count: rescueCount) }
         if calendarNotRequested { return .calendarPrompt }
         return .none
+    }
+}
+
+extension PlanDecisionLineKind {
+    /// Work whose time passed. The service also proposes a repair for an
+    /// overloaded day; counting that one made a full day read "1 task needs a
+    /// new time" and offered moves for a task it could not name. The header
+    /// says how far over the day is and opens Make it fit.
+    static func needsNewTime(_ proposals: [PlanRepairProposal]) -> [PlanRepairProposal] {
+        proposals.filter { $0.trigger == .missedPlannedWork }
+    }
+
+    /// "Write spec needs a new time", or the first name and how many more.
+    static func repairTitle(_ proposals: [PlanRepairProposal], in snapshot: PlanDaySnapshot) -> String {
+        var names: [String] = []
+        var seen: Set<UUID> = []
+        for proposal in proposals where seen.insert(proposal.taskID ?? proposal.id).inserted {
+            if let name = PlanRepairSubject.resolve(proposal, in: snapshot)?.title { names.append(name) }
+        }
+        guard let first = names.first else {
+            return seen.count == 1
+                ? String(localized: "1 task to move")
+                : String(localized: "\(seen.count) tasks to move")
+        }
+        return names.count == 1
+            ? String(localized: "\(first) needs a new time")
+            : String(localized: "\(first), \(names.count - 1) more to move")
     }
 }
 

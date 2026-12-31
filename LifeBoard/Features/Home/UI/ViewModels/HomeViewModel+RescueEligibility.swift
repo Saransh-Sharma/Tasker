@@ -14,27 +14,44 @@ import UIKit
 import WidgetKit
 #endif
 
+/// Rescue takes everything `FromEarlier` names, however recent.
+///
+/// `launchOverdueRescue` applies that rule, with each task's plan beside it, so
+/// what reaches the deck is already chosen. The stored task alone cannot say a
+/// planned day has passed; this only drops what stopped being open since.
 enum OverdueRescueEligibilityPolicy {
     static func isStaleOverdueTask(
         _ task: TaskDefinition,
         referenceDate: Date,
         calendar: Calendar = .current
     ) -> Bool {
-        guard !task.isComplete, task.parentTaskID == nil, let dueDate = task.dueDate else {
-            return false
-        }
-
-        let anchorDay = calendar.startOfDay(for: referenceDate)
-        guard let cutoff = calendar.date(byAdding: .day, value: -14, to: anchorDay) else {
-            return false
-        }
-        return dueDate < cutoff
+        task.isComplete == false && task.parentTaskID == nil
     }
 }
 
 extension HomeViewModel {
+    /// Every task from earlier: those past their deadline, and those whose
+    /// planned day has passed, which only the plan knows.
+    func loadTasksFromEarlier(now: Date) async throws -> [TaskDefinition] {
+        let plans = await FromEarlier.openPlans() ?? []
+        let late: [TaskDefinition] = try await withCheckedThrowingContinuation { continuation in
+            useCaseCoordinator.getTasks.getOverdueTasks { continuation.resume(with: $0) }
+        }
+        var tasks = Dictionary(late.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let repository = useCaseCoordinator.taskDefinitionRepository
+        for plan in FromEarlier.tasks(in: plans, now: now) where tasks[plan.id] == nil {
+            let task: TaskDefinition? = try await withCheckedThrowingContinuation { continuation in
+                repository.fetchTaskDefinition(id: plan.id) { continuation.resume(with: $0) }
+            }
+            if let task { tasks[plan.id] = task }
+        }
+        let planByID = Dictionary(plans.map { ($0.id, $0.metadata) }, uniquingKeysWith: { first, _ in first })
+        return tasks.values.filter { FromEarlier.includes($0, plan: planByID[$0.id], now: now) }
+    }
+
     func isRescueEligibleTask(_ task: TaskDefinition, on referenceDate: Date) -> Bool {
-        OverdueRescueEligibilityPolicy.isStaleOverdueTask(task, referenceDate: referenceDate)
+        // Synchronous callers have no plan to hand; the stored dates decide.
+        FromEarlier.includes(task, plan: nil, now: referenceDate)
     }
 
     func isOverdueRescueDeckEligibleTask(_ task: TaskDefinition, on referenceDate: Date) -> Bool {
@@ -98,6 +115,8 @@ extension HomeViewModel {
                 cadence: row.cadence,
                 referenceDate: date,
                 dayCount: 7,
+                currentStreak: row.currentStreak,
+                scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
             let expandedCells = HabitBoardPresentationBuilder.buildCells(
@@ -105,6 +124,8 @@ extension HomeViewModel {
                 cadence: row.cadence,
                 referenceDate: date,
                 dayCount: 30,
+                currentStreak: row.currentStreak,
+                scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
 
@@ -129,7 +150,8 @@ extension HomeViewModel {
                 boardCellsCompact: compactCells,
                 boardCellsExpanded: expandedCells,
                 riskState: todayMark?.state == .failure ? .broken : .stable,
-                helperText: HabitBoardPresentationBuilder.cadenceLabel(for: row.cadence, calendar: calendar)
+                helperText: HabitBoardPresentationBuilder.cadenceLabel(for: row.cadence, calendar: calendar),
+                scheduleAnchor: row.scheduleAnchor
             )
         }
     }

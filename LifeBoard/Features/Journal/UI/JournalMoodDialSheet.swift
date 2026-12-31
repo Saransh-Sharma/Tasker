@@ -50,9 +50,9 @@ extension JournalMood {
 
 struct JournalMoodDialSheet: View {
     @Binding var selectedMood: JournalMood
-    /// Energy (if given) and the chosen reason ids.
+    /// Energy (if given). The second value is always empty: reasons belong to
+    /// the journal's follow-up sheet.
     let onSave: (Int?, [String]) -> Void
-    @State private var reasons: [String] = []
 
     @Environment(\.dismiss) private var dismiss
     // Light-only `palette(for:)` painted light-appearance ink (#6F6252)
@@ -63,21 +63,13 @@ struct JournalMoodDialSheet: View {
     /// rather than always painting afternoon.
     @Environment(\.lifeBoardAtmosphereSnapshot) private var atmosphere
     @State private var draftMood: JournalMood
-    @State private var stage: Stage = .mood
     @State private var energy = 3.0
     @State private var includesEnergy = false
 
-    /// Two steps: the mood with an optional energy level inline, then the
-    /// optional reasons. Energy used to be its own step behind a toggle.
-    private enum Stage { case mood, reasons }
-
-    /// Home's quick mood dial has nowhere to keep reasons, so it skips the stage.
-    private let offersReasons: Bool
-
-    init(selectedMood: Binding<JournalMood>, offersReasons: Bool = true, onSave: @escaping (Int?, [String]) -> Void) {
+    /// `offersReasons` does nothing now; it goes when Home and Track drop it.
+    init(selectedMood: Binding<JournalMood>, offersReasons _: Bool = false, onSave: @escaping (Int?, [String]) -> Void) {
         _selectedMood = selectedMood
         _draftMood = State(initialValue: selectedMood.wrappedValue)
-        self.offersReasons = offersReasons
         self.onSave = onSave
     }
 
@@ -93,14 +85,7 @@ struct JournalMoodDialSheet: View {
 
             VStack(spacing: 0) {
                 header(palette: palette)
-                switch stage {
-                case .mood:
-                    moodStage(palette: palette)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                case .reasons:
-                    reasonsStage(palette: palette)
-                        .transition(.opacity.combined(with: .move(edge: .trailing)))
-                }
+                moodStage(palette: palette)
             }
         }
         .foregroundStyle(palette.color(for: .foreground))
@@ -110,38 +95,20 @@ struct JournalMoodDialSheet: View {
 
     private func header(palette: DaypartPalette) -> some View {
         HStack {
-            // Back between steps, so a mood chosen too quickly can be changed
-            // without abandoning the whole check-in.
-            Button(stage == .mood ? "Cancel" : "Back") {
-                switch stage {
-                case .mood: dismiss()
-                case .reasons:
-                    withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) { stage = .mood }
-                }
-            }
+            Button("Cancel") { dismiss() }
             .frame(minWidth: 56, minHeight: 44)
-            .accessibilityIdentifier(stage == .mood ? "journal.moodDial.cancel" : "journal.moodDial.back")
+            .accessibilityIdentifier("journal.moodDial.cancel")
             Spacer()
-            Text(stage == .mood ? "How are you feeling?" : "What shaped it?")
+            Text("Mood")
                 .font(.headline)
             Spacer()
-            Button(isFinalStage ? "Done" : "Next") {
-                if isFinalStage {
-                    commit()
-                } else {
-                    withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) { stage = .reasons }
-                }
-            }
-            .accessibilityIdentifier(isFinalStage ? "journal.moodDial.done" : "journal.moodDial.next")
+            Button("Done", action: commit)
+            .accessibilityIdentifier("journal.moodDial.done")
             .fontWeight(.semibold)
             .frame(minWidth: 56, minHeight: 44)
         }
         .padding(.horizontal, 18)
         .padding(.top, 12)
-    }
-
-    private var isFinalStage: Bool {
-        stage == .reasons || offersReasons == false
     }
 
     private func moodStage(palette: DaypartPalette) -> some View {
@@ -230,47 +197,9 @@ struct JournalMoodDialSheet: View {
         .lifeBoardRaisedClayCard(palette: palette)
     }
 
-    /// Optional, a few taps: why the mood was what it was. Stored as chips on
-    /// the mood block, never counted as AI evidence without the day's consent.
-    private func reasonsStage(palette: DaypartPalette) -> some View {
-        VStack(spacing: 16) {
-            Text(reasons.isEmpty ? String(localized: "Pick any that apply.") : JournalMoodReasons.titles(for: reasons).joined(separator: ", "))
-                .font(.subheadline)
-                .foregroundStyle(palette.color(for: .foregroundSecondary))
-                .multilineTextAlignment(.center)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
-                ForEach(JournalMoodReasons.catalog) { reason in
-                    let isOn = reasons.contains(reason.id)
-                    Button {
-                        Haptic.pick.play()
-                        if isOn { reasons.removeAll { $0 == reason.id } } else { reasons.append(reason.id) }
-                    } label: {
-                        Label(reason.title, systemImage: reason.systemImage)
-                            .font(.subheadline.weight(isOn ? .semibold : .regular))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .background(
-                        (isOn ? Color(SemanticColorTokens.foundationSurfaceSelected) : Color(SemanticColorTokens.foundationSurfaceRecessed)).opacity(isOn ? 1 : 0.6),
-                        in: Capsule()
-                    )
-                    .overlay {
-                        if isOn { Capsule().strokeBorder(Color(SemanticColorTokens.foundationApricotInk), lineWidth: 1.5) }
-                    }
-                    .accessibilityAddTraits(isOn ? [.isSelected] : [])
-                    .accessibilityIdentifier("journal.mood.reason.\(reason.id)")
-                }
-            }
-            Button("Save without reasons") { reasons = []; commit() }
-                .frame(minHeight: 44)
-            Spacer()
-        }
-        .padding(24)
-    }
-
     private func commit() {
         selectedMood = draftMood
-        onSave(includesEnergy ? Int(energy.rounded()) : nil, reasons)
+        onSave(includesEnergy ? Int(energy.rounded()) : nil, [])
         // No commit haptic here: the check-in has not been saved yet. The
         // host plays it once the save succeeds.
         dismiss()

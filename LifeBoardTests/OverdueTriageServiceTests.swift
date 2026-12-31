@@ -33,18 +33,20 @@ final class OverdueTriageServiceTests: XCTestCase {
         XCTAssertEqual(envelope.schemaVersion, 2)
         XCTAssertEqual(envelope.commands.count, 3)
 
-        var dueDateByTask: [UUID: Date] = [:]
+        // Rule: a move keeps a deadline still ahead, so moving a task to another
+        // day is `deferTask`. This was `updateTask`, which wrote the deadline.
+        var dayByTask: [UUID: Date] = [:]
         for command in envelope.commands {
-            guard case let .updateTask(taskID, _, dueDate) = command else {
-                return XCTFail("Expected updateTask commands only")
+            guard case let .deferTask(taskID, targetDate, _) = command else {
+                return XCTFail("Expected deferTask commands only")
             }
-            dueDateByTask[taskID] = dueDate
+            dayByTask[taskID] = targetDate
         }
 
-        XCTAssertEqual(dueDateByTask[noneTask.id], expectedNextWeek)
-        XCTAssertEqual(dueDateByTask[lowTask.id], expectedNextWeek)
-        XCTAssertEqual(dueDateByTask[highTask.id], expectedTomorrow)
-        XCTAssertNil(dueDateByTask[maxTask.id])
+        XCTAssertEqual(dayByTask[noneTask.id], expectedNextWeek)
+        XCTAssertEqual(dayByTask[lowTask.id], expectedNextWeek)
+        XCTAssertEqual(dayByTask[highTask.id], expectedTomorrow)
+        XCTAssertNil(dayByTask[maxTask.id])
 
         let summary = suggestion?.summaryLines.joined(separator: " | ") ?? ""
         XCTAssertTrue(summary.contains("next week"))

@@ -35,7 +35,7 @@ The homepage opens with:
 - Secondary action: “Explore the Life OS”
 
 The story then moves through fragmentation, the canonical eight-stage loop,
-the five roots, a realistic day, seven life domains, feature proof, trust,
+the four tabs, Eva and Insights on demand, a realistic day, seven life domains, feature proof, trust,
 Apple ecosystem continuity, and a final download invitation. Eva and XP support
 the story; neither replaces the broader Life OS position.
 

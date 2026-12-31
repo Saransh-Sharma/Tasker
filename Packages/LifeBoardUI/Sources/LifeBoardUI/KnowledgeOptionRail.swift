@@ -115,16 +115,21 @@ public struct OptionRail<Value: Hashable>: View {
                     ? SemanticColorTokens.inkPrimary
                     : SemanticColorTokens.inkSecondary)
             )
-            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .frame(minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44)
             .lifeBoardClaySurface(
                 isSelected ? .raised : .well,
                 cornerRadius: Radius.pill
             )
-            .contentShape(Capsule())
+            .overlay {
+                if isSelected {
+                    Capsule().strokeBorder(Color(SemanticColorTokens.inkSecondary), lineWidth: 1)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .lifeBoardMotion(.selection, value: selection)

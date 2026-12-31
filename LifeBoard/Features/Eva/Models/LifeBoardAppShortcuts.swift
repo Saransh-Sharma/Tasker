@@ -86,7 +86,7 @@ struct InboxTaskCaptureService {
             projectName: inboxProject.name,
             lifeAreaID: inboxProject.lifeAreaID,
             dueDate: resolvedDueDate,
-            isAllDay: resolvedIsAllDay,
+            isAllDay: resolvedIsAllDay, alertReminderTime: parsed.reminderDate(),
             createdAt: Date()
         )
         return try await createTask(request: request)

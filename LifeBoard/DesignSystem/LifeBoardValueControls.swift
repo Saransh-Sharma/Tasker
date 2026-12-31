@@ -175,6 +175,9 @@ private struct OptionRailBloom: ViewModifier {
 /// empty.
 struct OptionFlow: Layout {
     let spacing: CGFloat
+    /// The bounds arrive rounded to the pixel grid, so a row measured to fit
+    /// exactly could wrap again when placed and overlap what follows.
+    private static let tolerance: CGFloat = 0.5
 
     init(spacing: CGFloat = 8) {
         self.spacing = spacing
@@ -189,7 +192,7 @@ struct OptionFlow: Layout {
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if rowWidth > 0, rowWidth + spacing + size.width > maxWidth {
+            if rowWidth > 0, rowWidth + spacing + size.width > maxWidth + Self.tolerance {
                 totalHeight += rowHeight + spacing
                 widestRow = max(widestRow, rowWidth)
                 rowWidth = size.width
@@ -216,7 +219,7 @@ struct OptionFlow: Layout {
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
-            if x > bounds.minX, x + size.width > bounds.maxX {
+            if x > bounds.minX, x + size.width > bounds.maxX + Self.tolerance {
                 x = bounds.minX
                 y += rowHeight + spacing
                 rowHeight = 0

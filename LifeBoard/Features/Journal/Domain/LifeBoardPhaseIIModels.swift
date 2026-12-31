@@ -785,13 +785,13 @@ public struct JournalPrompt: Identifiable, Codable, Hashable, Sendable {
         }
         switch daypart {
         case .morning:
-            return Self(id: "morning", title: String(localized: "What matters most today?"), supportiveCopy: String(localized: "One thing."))
+            return Self(id: "morning", title: String(localized: "What has to happen today?"), supportiveCopy: String(localized: "One, not the list."))
         case .afternoon:
-            return Self(id: "afternoon", title: String(localized: "What’s on your mind?"), supportiveCopy: String(localized: "Name it."))
+            return Self(id: "afternoon", title: String(localized: "Who did you talk to?"), supportiveCopy: String(localized: "A name is enough."))
         case .evening:
-            return Self(id: "evening", title: String(localized: "What stayed with you today?"), supportiveCopy: String(localized: "What stood out."))
+            return Self(id: "evening", title: String(localized: "What do you want to remember about today?"), supportiveCopy: String(localized: "What stood out.")) // copy:allow(length) approved prompt
         case .night:
-            return Self(id: "night", title: String(localized: "What can wait until tomorrow?"), supportiveCopy: String(localized: "It can wait."))
+            return Self(id: "night", title: String(localized: "What’s one thing for tomorrow?"), supportiveCopy: String(localized: "A sentence, not a plan."))
         }
     }
 }
@@ -1160,41 +1160,6 @@ public enum JournalBackupFailure: LocalizedError, Equatable, Sendable {
         case .payloadTooLarge: String(localized: "Couldn’t import backup. A media file is too large.")
         case .protectedFileFailure: String(localized: "Couldn’t save backup files.")
         }
-    }
-}
-
-public struct JournalPrivacyPolicy: Codable, Hashable, Sendable {
-    public var requiresAuthentication: Bool
-    public var shieldsAppSwitcher: Bool
-    public var excludesSensitiveEntriesFromExport: Bool
-    public var permitsJournalEvidenceForEva: Bool
-
-    public init(
-        requiresAuthentication: Bool = false,
-        shieldsAppSwitcher: Bool = true,
-        excludesSensitiveEntriesFromExport: Bool = true,
-        permitsJournalEvidenceForEva: Bool = false
-    ) {
-        self.requiresAuthentication = requiresAuthentication
-        self.shieldsAppSwitcher = shieldsAppSwitcher
-        self.excludesSensitiveEntriesFromExport = excludesSensitiveEntriesFromExport
-        self.permitsJournalEvidenceForEva = permitsJournalEvidenceForEva
-    }
-}
-
-public enum JournalPrivacyPolicyPersistence {
-    public static let defaultsKey = "lifeboard.journal.privacy-policy.v1"
-
-    public static func load(from defaults: UserDefaults) -> JournalPrivacyPolicy {
-        guard let data = defaults.data(forKey: defaultsKey),
-              let value = try? JSONDecoder().decode(JournalPrivacyPolicy.self, from: data) else {
-            return JournalPrivacyPolicy()
-        }
-        return value
-    }
-
-    public static func save(_ policy: JournalPrivacyPolicy, to defaults: UserDefaults) throws {
-        defaults.set(try JSONEncoder().encode(policy), forKey: defaultsKey)
     }
 }
 

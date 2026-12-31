@@ -68,17 +68,20 @@ final class AppOnboardingCoordinator: NSObject {
                 },
                 createTask: { [weak self] request in
                     guard let self else { return request.toTaskDefinition(projectName: request.projectName) }
-                    return try await self.presentationDependencyContainer.coordinator.createTaskDefinition.executeAsync(request: request)
+                    return try await self.presentationDependencyContainer.coordinator.createTaskDefinition.executeAsync(
+                        request: request,
+                        scheduleIsIndependent: true
+                    )
                 },
-                fetchReflection: { [weak self] id in
-                    guard let self else { return nil }
-                    return try await self.presentationDependencyContainer.coordinator.reflectionNoteRepository
-                        .fetchNotesAsync(query: ReflectionNoteQuery(limit: 200))
-                        .first(where: { $0.id == id })
-                },
-                saveReflection: { [weak self] note in
-                    guard let self else { return note }
-                    return try await self.presentationDependencyContainer.coordinator.reflectionNoteRepository.saveNoteAsync(note)
+                appendJournalEntry: { id, text in
+                    guard let container = await MainActor.run(body: {
+                        (UIApplication.shared.delegate as? AppDelegate)?.persistentContainer
+                    }) else { throw OnboardingJournalEntry.StoreUnavailable() }
+                    try await OnboardingJournalEntry.append(
+                        id: id,
+                        text: text,
+                        to: CoreDataLifeBoardPhaseIIRepository(container: container)
+                    )
                 },
                 saveWorkingHours: { profile in
                     guard let container = await MainActor.run(body: {
@@ -105,7 +108,9 @@ final class AppOnboardingCoordinator: NSObject {
 
     /// The v6 journey. Same commit path, same power-up services, same merge-mode
     /// preseed — only the questions and the map differ.
-    lazy var lifeWeaveModel: LifeWeaveOnboardingModel = {
+    lazy var lifeWeaveModel: LifeWeaveOnboardingModel = makeLifeWeaveModel()
+
+    private func makeLifeWeaveModel() -> LifeWeaveOnboardingModel {
         LifeWeaveOnboardingModel(
             stateStore: stateStore,
             commitCoordinator: commitCoordinator,
@@ -117,9 +122,21 @@ final class AppOnboardingCoordinator: NSObject {
             powerUps: Self.makePowerUpDependencies(
                 calendarService: presentationDependencyContainer.coordinator.calendarIntegrationService,
                 appManager: evaAppManager
+            ),
+            habitWriter: LifeWeaveHabitWriter(
+                create: { [presentationDependencyContainer] request in
+                    _ = try await presentationDependencyContainer.coordinator.createHabit.executeAsync(request: request)
+                },
+                delete: { [presentationDependencyContainer] id in
+                    try await withCheckedThrowingContinuation { continuation in
+                        presentationDependencyContainer.coordinator.deleteHabit.execute(id: id) { result in
+                            continuation.resume(with: result)
+                        }
+                    }
+                }
             )
         )
-    }()
+    }
 
     /// The real services behind the power-up chain.
     ///

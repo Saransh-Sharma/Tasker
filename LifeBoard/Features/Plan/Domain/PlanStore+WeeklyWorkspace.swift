@@ -19,22 +19,14 @@ extension PlanStore {
 
     /// Open tasks with no day, split by how they got there.
     func workspaceTasks(in lane: WeeklyWorkspaceLane, now: Date = Date()) -> [PlanningTaskSummary] {
-        let today = startOfToday(now)
         switch lane {
         case .overdue:
             // Overdue means "the day it was put on has passed", not "past its
             // deadline". A task placed on Monday and untouched is the thing
             // this surface exists to rescue, whether or not it had a due date.
+            // One rule for work from earlier, shared with Home, the widget and Rescue.
             return tasks
-                .filter { task in
-                    guard task.metadata.unscheduledDisposition != .deleted,
-                          task.metadata.availability == .actionable else { return false }
-                    if let placed = task.metadata.planningDay?.startDate(calendar: workspaceCalendar) {
-                        return placed < today
-                    }
-                    if let due = task.dueDate { return due < today }
-                    return false
-                }
+                .filter { FromEarlier.includes($0, now: now, calendar: workspaceCalendar) }
                 .sorted { lhs, rhs in
                     let left = workspaceOverdueDate(lhs) ?? .distantFuture
                     let right = workspaceOverdueDate(rhs) ?? .distantFuture
@@ -122,11 +114,10 @@ extension PlanStore {
 
     /// Places one task on one day.
     ///
-    /// Writes `planningDay` — "the day I intend to do this" — and never
-    /// `dueDate`, which means "when it must be finished". Conflating them is
-    /// the classic planner defect: moving a task to Thursday to *work* on it
-    /// silently rewrites a real deadline, and the user finds out when something
-    /// ships late.
+    /// Writes `planningDay`, "the day I intend to do this". `dueDate` means
+    /// "when it must be finished", so one still ahead stays: moving a task to
+    /// Thursday to *work* on it must not rewrite a real deadline. One that has
+    /// arrived goes along (`MoveTaskUseCase.consequences`), as everywhere else.
     @discardableResult
     func place(_ task: PlanningTaskSummary, on day: PlanningDay) async -> Bool {
         guard WeeklyPlanningHorizon.canReceivePlacement(day, today: todayPlanningDay()) else {
@@ -218,11 +209,7 @@ extension PlanStore {
         let selected = tasks.filter { taskIDs.contains($0.id) }
         guard selected.isEmpty == false else { return false }
         let mutations = selected.map { task -> PlanMutation in
-            var after = task.metadata
-            after.planningDay = nil
-            after.unscheduledDisposition = .someday
-            after.updatedAt = Date()
-            return .saveTaskMetadata(before: task.metadata, after: after)
+            .saveTaskMetadata(before: task.metadata, after: task.metadata.resting(as: .someday))
         }
         do {
             try await workspaceCommit(

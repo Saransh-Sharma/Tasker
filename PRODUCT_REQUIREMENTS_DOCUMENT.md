@@ -4,7 +4,7 @@
 **Audience:** Product, design, engineering, QA, support, privacy, and release teams
 **Capability status:** Current product requirements; future requirements are isolated in the [LifeOS blueprint](docs/product/LIFEOS_FUTURE_BLUEPRINT.md)
 **Source authority:** Current workspace, [product handbook](docs/product/README.md), and [completion status](docs/life-os/LIFEBOARD_UNIFIED_COMPLETION_STATUS.md)
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-30 for product navigation. The broader review is dated 2026-08-13.
 
 ## Vision
 
@@ -109,19 +109,22 @@ health, or planning stores.
 
 ## Product architecture
 
-### Five persistent roots
+### Four tabs and two on-demand destinations
 
-| Root | Responsibility | Required retained context |
+Home, Plan, Track and Journal are the primary tabs. Insights opens from Track. Eva normally opens over the current screen. The table records what each destination must preserve.
+
+The next [design pass beyond Home](docs/plans/beyond-home.md) includes all non-Home tabs and their secondary screens, sheets, forms and return paths. Use the immersive Home scene as the visual reference and Morning as the reference for dense reading. Protect task identity, privacy, edit state and accessibility across each transition.
+
+| Destination | Responsibility | Required retained context |
 |---|---|---|
 | Home | Orientation, current focus, timeline, signals, Daily Loop, recovery | Selected day, scroll position, card layout, active sheet intent |
 | Plan | Inbox, Day, Week, Backlog, capacity, Focus, review | Selected lens/day, filters, navigation stack, active session |
 | Track | Today, life areas, history, habits, routines, goals, care, wellness | Selected lens/domain, drafts, filters, navigation stack |
+| Journal | Today, writing, library, calendar and patterns | Selected date, draft, attachment state and privacy boundary |
 | Insights | Overview, trends, review, experience, evidence | Selected lens/timeframe and evidence destination |
 | EVA | Conversation, day overview, proposals, model/runtime state | Thread, draft, run identity, context grants, proposal state |
 
-Each root owns an independent typed navigation stack. Root switching preserves
-visited product roots; EVA may be reconstructed when inactive to release
-visibility-scoped model work.
+Each tab retains its typed navigation stack. Dismissing Eva restores the presenting screen. Inactive model work may be released without discarding the conversation or its draft.
 
 ### Life organization model
 

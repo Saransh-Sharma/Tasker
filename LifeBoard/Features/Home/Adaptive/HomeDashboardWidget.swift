@@ -24,7 +24,21 @@ struct HomeDashboardWidget: View {
     @Binding var showsMoodDial: Bool
     @Binding var expandedTaskWidgetIDs: Set<UUID>
     var shortcut = false
+    /// Inside Keep steady the section is the surface: no glass of its own, and
+    /// a module with nothing to show is a row.
+    var isNested = false
+    var now: HomeNow?
+    /// What the Now card on the same screen already shows.
+    var nowCard: HomeNowCardContext = .hidden
     let onOpenWidget: (DashboardWidgetKind) -> Void
+
+    /// This card as part of Keep steady.
+    func nested(asRow: Bool = false) -> HomeDashboardWidget {
+        var copy = self
+        copy.isNested = true
+        copy.shortcut = asRow
+        return copy
+    }
 
     var body: some View {
         VStack(spacing: store.isCustomizing ? 6 : 0) {
@@ -49,16 +63,7 @@ struct HomeDashboardWidget: View {
             }
 
             if shortcut && !store.isCustomizing {
-                if kind == .tasks {
-                    // Another day may still hold work. The date control lives
-                    // in the full card, so an empty Today keeps it here.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { shortcutButton; HomeTaskAgendaDatePicker(store: lifeOSStore) }
-                        VStack(alignment: .leading, spacing: 4) { shortcutButton; HomeTaskAgendaDatePicker(store: lifeOSStore) }
-                    }
-                } else {
-                    shortcutButton
-                }
+                if isNested { moduleRow } else { shortcutButton }
             } else {
                 tile
             }
@@ -71,34 +76,56 @@ struct HomeDashboardWidget: View {
                 onResize: { expanding in store.cycleSize(id: placement.id, expanding: expanding) }
             )
         )
-        .onLongPressGesture(minimumDuration: 0.45) {
-            guard store.isCustomizing == false else { return }
-            withAnimation(motionAnimation) { store.beginCustomization() }
-            Haptic.pick.play()
-        }
-        .accessibilityAction(named: "Customize") { store.beginCustomization() }
         #if DEBUG
         .modifier(HomeProductionPlacementEvidence(id: placement.id))
         #endif
     }
 
 
-    private var shortcutButton: some View {
-        let target = HomeWidgetRouteResolver.target(
+    private var shortcutTarget: HomeWidgetOpenTarget? {
+        HomeWidgetRouteResolver.target(
             for: kind, resolution: lifeOSStore.cardResolution(kind: kind, size: preset), daypart: daypart
         )
-        return Button {
-            switch kind {
-            case .tasks: captureRouter.request(kind: .task, source: .widget)
-            case .care: router.navigate(.careLibrary, in: .track)
-            case .recentMeal: router.openLeaf(.nutrition(.logMeal), in: .track)
-            case .evaConversation: router.select(.eva)
-            default:
-                if let target { router.openLeaf(target.route, in: .track) }
-                else { onOpenWidget(kind) }
+    }
+
+    private func openShortcut() {
+        switch kind {
+        case .care: router.navigate(.careLibrary, in: .track)
+        case .recentMeal: router.openLeaf(.nutrition(.logMeal), in: .track)
+        case .evaConversation: router.select(.eva)
+        default:
+            if let shortcutTarget { router.openLeaf(shortcutTarget.route, in: .track) }
+            else { onOpenWidget(kind) }
+        }
+    }
+
+    /// "Routines · View routines": the module's name and its one action.
+    private var moduleRow: some View {
+        OpenRow(
+            title: store.registry.descriptor(for: kind)?.title ?? shortcutTitle(shortcutTarget),
+            accessibilityID: shortcutIdentifier,
+            open: openShortcut,
+            leading: {
+                Image(systemName: HomeSectionCopy.symbol(for: kind, store: store))
+                    .foregroundStyle(palette.color(for: .foregroundSecondary))
+                    .accessibilityHidden(true)
+            },
+            trailing: {
+                Text(shortcutTitle(shortcutTarget))
+                    .lifeboardFont(.support)
+                    .foregroundStyle(palette.color(for: .foregroundSecondary))
+                Image(systemName: "chevron.right")
+                    .lifeboardFont(.meta)
+                    .flipsForRightToLeftLayoutDirection(true)
+                    .foregroundStyle(palette.color(for: .foregroundSecondary))
+                    .accessibilityHidden(true)
             }
-        } label: {
-            Label(shortcutTitle(target), systemImage: HomeSectionCopy.symbol(for: kind, store: store))
+        )
+    }
+
+    private var shortcutButton: some View {
+        Button(action: openShortcut) {
+            Label(shortcutTitle(shortcutTarget), systemImage: HomeSectionCopy.symbol(for: kind, store: store))
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
@@ -113,7 +140,6 @@ struct HomeDashboardWidget: View {
 
     private var shortcutIdentifier: String {
         switch kind {
-        case .tasks: "home.tasks.add"
         case .care, .routines: "home.\(kind.rawValue).open"
         case .scheduleCapacity: "home.capacity.openDay"
         case .compactTimeline: "home.timeline.openDay"
@@ -124,7 +150,6 @@ struct HomeDashboardWidget: View {
 
     private func shortcutTitle(_ target: HomeWidgetOpenTarget?) -> String {
         switch kind {
-        case .tasks: String(localized: "Add a task")
         case .care: String(localized: "Open Care")
         case .recentMeal: String(localized: "Log meal")
         case .evaConversation: String(localized: "Open Eva")
@@ -213,11 +238,35 @@ struct HomeDashboardWidget: View {
                 }
             }
         }
-        .modifier(HomeTileSurface(
-            style: .init(kind: kind, preset: preset),
-            palette: palette
-        ))
-        .frame(minHeight: preset.minimumCardHeight)
+        .modifier(HomeTileFrame(kind: kind, preset: preset, palette: palette, isNested: isNested))
+        .overlay(alignment: .topTrailing) { tileMenu }
+    }
+
+    /// An overlay, so the header keeps its height. A glance card has no header
+    /// to put it in; the display panel offers it there.
+    @ViewBuilder
+    private var tileMenu: some View {
+        if preset != .compact, kind != .focusNow, store.isCustomizing == false, V2FeatureFlags.dashboardCustomizationV2Enabled {
+            let otherDays: (() -> Void)? = kind == .tasks ? { showOtherDays() } : nil
+            HomeTileMenu(
+                title: store.registry.descriptor(for: kind)?.title ?? String(localized: "Card"),
+                kind: kind,
+                palette: palette,
+                onShowOtherDays: otherDays,
+                onCustomize: { customize() }
+            )
+            .padding(4)
+        }
+    }
+
+    private func customize() {
+        withAnimation(motionAnimation) { store.beginCustomization() }
+        Haptic.pick.play()
+    }
+
+    private func showOtherDays() {
+        withAnimation(reduceMotion ? nil : motionAnimation) { _ = expandedTaskWidgetIDs.insert(placement.id) }
+        Haptic.pick.play()
     }
 
     private var archetypeWidget: some View {
@@ -237,9 +286,8 @@ struct HomeDashboardWidget: View {
 
     private var focusNowWidget: some View {
         HomeFocusNowWidget(
-            preset: preset,
+            now: now,
             lifeOSStore: lifeOSStore,
-            projectionAdapter: projectionAdapter,
             router: router,
             captureRouter: captureRouter,
             palette: palette
@@ -279,6 +327,7 @@ struct HomeDashboardWidget: View {
             palette: palette,
             motionAnimation: motionAnimation,
             reduceMotion: reduceMotion,
+            nowCard: nowCard,
             expandedTaskWidgetIDs: $expandedTaskWidgetIDs
         )
     }
@@ -319,6 +368,28 @@ struct HomeDashboardWidget: View {
             dayLoopSummary: dayLoopSummary,
             palette: palette
         )
+    }
+}
+
+/// A tile's surface, or none where its section is the surface.
+private struct HomeTileFrame: ViewModifier {
+    let kind: DashboardWidgetKind
+    let preset: WidgetSizePreset
+    let palette: DaypartPalette
+    let isNested: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isNested {
+            content
+                .foregroundStyle(palette.color(for: .foreground))
+                .tint(palette.color(for: .foreground))
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+        } else {
+            content
+                .modifier(HomeTileSurface(style: .init(kind: kind, preset: preset), palette: palette))
+                .frame(minHeight: preset.minimumCardHeight)
+        }
     }
 }
 

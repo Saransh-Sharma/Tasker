@@ -137,6 +137,9 @@ struct EvaTaskCardSnapshot: Codable, Equatable, Hashable {
     var scheduledStartAt: Date?
     var scheduledEndAt: Date?
     var estimatedDuration: TimeInterval?
+    /// When the task was last written, on a "before" only. Every edit stamps
+    /// it, a change of planning day included. `nil` on cards saved earlier.
+    var updatedAt: Date?
 }
 
 struct EvaProposalCard: Identifiable, Codable, Equatable, Hashable, Sendable {
@@ -223,53 +226,5 @@ enum EvaProposalApplyButtonTitleResolver {
     static func title(cards: [EvaProposalCard], selectedCardIDs: Set<UUID>) -> String {
         let defaultIDs = Set(cards.filter(\.isSelectedByDefault).map(\.id))
         return selectedCardIDs == defaultIDs ? String(localized: "Apply all") : String(localized: "Apply selected")
-    }
-}
-
-struct EvaAppliedRunHistoryEntry: Codable, Equatable, Identifiable {
-    var id: UUID { runID }
-    let runID: UUID
-    let threadID: String
-    let prompt: String
-    let summary: String
-    let appliedCards: [EvaProposalCard]
-    let discardedCardCount: Int
-    let contextReceipt: EvaContextReceipt
-    let appliedAt: Date
-    let undoExpiresAt: Date
-    let status: String
-    let undoStatus: String
-}
-
-final class EvaAppliedRunHistoryStore: @unchecked Sendable {
-    static let shared = EvaAppliedRunHistoryStore()
-
-    private let defaults: UserDefaults
-    private let key = "feature.eva.applied_run_history.entries"
-    private let maxEntries = 50
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
-
-    func record(_ entry: EvaAppliedRunHistoryEntry) {
-        var current = entries()
-        current.removeAll { $0.runID == entry.runID }
-        current.insert(entry, at: 0)
-        if current.count > maxEntries {
-            current = Array(current.prefix(maxEntries))
-        }
-        if let data = try? JSONEncoder().encode(current) {
-            defaults.set(data, forKey: key)
-        }
-    }
-
-    func entries() -> [EvaAppliedRunHistoryEntry] {
-        guard let data = defaults.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([EvaAppliedRunHistoryEntry].self, from: data)) ?? []
-    }
-
-    func clear() {
-        defaults.removeObject(forKey: key)
     }
 }

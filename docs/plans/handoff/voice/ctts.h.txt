@@ -1,0 +1,24 @@
+// Hand-written C header for ctts_capi.cpp (upstream ships none).
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef struct CttsHandle CttsHandle;
+CttsHandle *_Nullable ctts_create(void);
+void ctts_destroy(CttsHandle *_Nullable h);
+const char *_Nonnull ctts_h_last_error(const CttsHandle *_Nullable h);
+int ctts_h_load_model(CttsHandle *_Nonnull h, const uint8_t *_Nonnull buf, size_t size);
+int ctts_h_load_voice(CttsHandle *_Nonnull h, const uint8_t *_Nonnull buf, size_t size);
+void ctts_h_set_windows(CttsHandle *_Nonnull h, int enc_window, int dec_window);
+void ctts_h_set_threads(CttsHandle *_Nonnull h, int n_threads);
+int ctts_h_synthesize(CttsHandle *_Nonnull h, const int32_t *_Nonnull ids, int len);
+void ctts_h_stream_init(CttsHandle *_Nonnull h);
+int ctts_h_stream_step(CttsHandle *_Nonnull h, const int32_t *_Nonnull ids, int chunk_len, int commit_len);
+const float *_Nullable ctts_h_get_audio_ptr(const CttsHandle *_Nonnull h);
+int ctts_h_get_audio_len(const CttsHandle *_Nonnull h);
+int ctts_sample_rate(void);
+#ifdef __cplusplus
+}
+#endif

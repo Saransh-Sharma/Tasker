@@ -141,18 +141,18 @@ extension HomeViewModel {
         let compactCells = optimisticallyPatchedBoardCells(
             from: row.boardCellsCompact,
             marks: marks,
-            cadence: row.cadence,
+            row: row,
             referenceDate: referenceDate,
             fallbackDayCount: 7
         )
         let expandedCells = optimisticallyPatchedBoardCells(
             from: row.boardCellsExpanded,
             marks: marks,
-            cadence: row.cadence,
+            row: row,
             referenceDate: referenceDate,
             fallbackDayCount: 30
         )
-        let metrics = HabitBoardPresentationBuilder.metrics(for: expandedCells)
+        let streak = optimisticStreak(for: row, dayState: optimisticDayState, on: referenceDate)
         let occurrenceState = optimisticOccurrenceState(for: request)
         let state = optimisticHomeHabitState(
             for: row,
@@ -182,13 +182,15 @@ extension HomeViewModel {
             cadenceLabel: row.cadenceLabel,
             dueAt: row.dueAt,
             state: state,
-            currentStreak: metrics.currentStreak,
-            bestStreak: max(row.bestStreak, metrics.bestStreak),
+            currentStreak: streak, bestStreak: max(row.bestStreak, streak),
             last14Days: marks,
             boardCellsCompact: compactCells,
             boardCellsExpanded: expandedCells,
             riskState: riskState,
-            helperText: row.helperText
+            helperText: row.helperText,
+            scheduleAnchor: row.scheduleAnchor,
+            periodGoal: row.periodGoal,
+            createdAt: row.createdAt
         )
     }
 
@@ -268,7 +270,7 @@ extension HomeViewModel {
     func optimisticallyPatchedBoardCells(
         from existingCells: [HabitBoardCell],
         marks: [HabitDayMark],
-        cadence: HabitCadenceDraft,
+        row: HomeHabitRow,
         referenceDate: Date,
         fallbackDayCount: Int
     ) -> [HabitBoardCell] {
@@ -277,9 +279,12 @@ extension HomeViewModel {
         if existingCells.isEmpty {
             resolvedCells = HabitBoardPresentationBuilder.buildCells(
                 marks: marks,
-                cadence: cadence,
+                cadence: row.cadence,
                 referenceDate: referenceDate,
                 dayCount: fallbackDayCount,
+                periodGoal: row.periodGoal,
+                scheduleAnchor: row.scheduleAnchor,
+                createdAt: row.createdAt,
                 calendar: calendar
             )
         } else {
@@ -289,12 +294,15 @@ extension HomeViewModel {
             let referenceDay = calendar.startOfDay(for: referenceDate)
             let patched = existingCells.map { cell in
                 let day = calendar.startOfDay(for: cell.date)
+                // Logging one day says nothing new about the others.
+                if day != referenceDay { return cell }
                 return HabitBoardCell(
                     date: day,
                     state: optimisticBoardCellState(
                         on: day,
                         marksByDay: marksByDay,
-                        cadence: cadence,
+                        cadence: row.cadence,
+                        scheduleAnchor: row.scheduleAnchor,
                         referenceDay: referenceDay,
                         calendar: calendar
                     ),
@@ -314,6 +322,7 @@ extension HomeViewModel {
         on day: Date,
         marksByDay: [Date: HabitDayMark],
         cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?,
         referenceDay: Date,
         calendar: Calendar
     ) -> HabitBoardCellState {
@@ -336,28 +345,11 @@ extension HomeViewModel {
             }
         }
 
-        if optimisticHabitShouldOccur(on: day, cadence: cadence, calendar: calendar) {
+        if HabitBoardPresentationBuilder.shouldOccur(on: day, cadence: cadence, anchor: scheduleAnchor, calendar: calendar) {
             return calendar.isDate(day, inSameDayAs: referenceDay) ? .todayPending : .missed
         }
 
         return .bridge(kind: .single, source: .notScheduled)
-    }
-
-    func optimisticHabitShouldOccur(
-        on date: Date,
-        cadence: HabitCadenceDraft,
-        calendar: Calendar
-    ) -> Bool {
-        switch cadence {
-        case .daily:
-            return true
-        case .weekly(let daysOfWeek, _, _):
-            return daysOfWeek.contains(calendar.component(.weekday, from: date))
-        case .interval(let days, _, _):
-            let epoch = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-            let offset = calendar.dateComponents([.day], from: epoch, to: calendar.startOfDay(for: date)).day ?? 0
-            return offset.isMultiple(of: max(1, days))
-        }
     }
 
     func classifyOptimisticBridgeKinds(in cells: [HabitBoardCell]) -> [HabitBoardCell] {

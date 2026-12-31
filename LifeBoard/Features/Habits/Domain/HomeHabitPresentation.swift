@@ -4,14 +4,14 @@ import LifeBoardDomain
 /// How Home presents and logs one habit.
 ///
 /// Home's habit cards used to treat every habit as a build check-in, so a
-/// quit habit said "Hold" and "Done" like a task. The four kinds differ in
-/// what the ring means, what a hold does, and what the status line says.
+/// quit habit said "Done" like a task. The four kinds differ in what the ring
+/// means and what the status line says.
 public enum HomeHabitKind: Equatable, Sendable {
-    /// Hold to mark done.
+    /// Done or not done.
     case buildCheckIn
-    /// Tap for a step, hold to finish, scrub to set.
+    /// Logged in steps toward a target.
     case buildAmount
-    /// A quit habit confirmed daily: hold if the day stayed clean.
+    /// A quit habit confirmed daily.
     case quitCheckIn
     /// A quit habit that stays quiet while clean; the only thing recorded is a slip.
     case quitLapseOnly
@@ -40,6 +40,12 @@ enum HomeHabitCopy {
         let isTimed: Bool
     }
 
+    struct PeriodProgress: Equatable {
+        /// "2 of 3 this week".
+        let text: String
+        let isMet: Bool
+    }
+
     static let sectionTitle = String(localized: "Habits today")
     static let allHabits = String(localized: "All habits")
     static let allHandled = String(localized: "All done today")
@@ -50,17 +56,21 @@ enum HomeHabitCopy {
         isDoneToday: Bool,
         slippedToday: Bool,
         cleanDays: Int,
-        amount: Amount?
+        amount: Amount?,
+        period: PeriodProgress? = nil
     ) -> String {
         switch kind {
         case .buildCheckIn:
-            return isDoneToday ? String(localized: "Done today") : String(localized: "Hold to mark done")
+            if let period { return period.text }
+            return isDoneToday ? String(localized: "Done today") : HabitDayMarkKind.openToday.title
         case .buildAmount:
-            guard let amount else { return isDoneToday ? String(localized: "Done today") : String(localized: "Hold to finish") }
+            guard let amount else { return isDoneToday ? String(localized: "Done today") : HabitDayMarkKind.openToday.title }
             let reading = HabitRingGeometry.accessibilityValue(value: amount.value, target: amount.target, unit: amount.unit, isTimed: amount.isTimed)
-            return amount.value >= amount.target ? String(localized: "\(reading) · done") : reading
+            if amount.value >= amount.target { return String(localized: "\(reading) · done") }
+            // The small version is a full day, and the line says so.
+            return isDoneToday ? String(localized: "\(reading) · counts") : reading
         case .quitCheckIn:
-            return isDoneToday ? String(localized: "Stayed clean today") : String(localized: "Hold if you stayed clean")
+            return isDoneToday ? String(localized: "Stayed clean today") : String(localized: "Not confirmed yet")
         case .quitLapseOnly:
             return slippedToday ? slipStatus : cleanCount(cleanDays)
         }

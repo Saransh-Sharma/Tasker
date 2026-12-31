@@ -8,9 +8,13 @@ struct PlanWeekSection: View {
     let onOpenTask: (UUID) -> Void
     let onOpenWeeklyPlanner: () -> Void
     let onOpenWeeklyReview: () -> Void
+    /// The backlog is on screen beside the week, whose board then takes two
+    /// rows: every day stays in view to drop on.
+    var isBesideBacklog = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var boardWidth: CGFloat = 0
 
     /// Seven 120-point columns and six 12-point gaps.
@@ -23,14 +27,15 @@ struct PlanWeekSection: View {
         horizontalSizeClass == .regular && dynamicTypeSize.isAccessibilitySize == false && voiceOverEnabled == false
     }
 
-    /// True only when the seven flexible columns are on screen, since only
+    /// True only when the board's flexible columns are on screen, since only
     /// they list each day's tasks. `boardWidth` is last measured while the
     /// board was mounted, so it is gated on the board being in use at all.
     private var showsTasksInColumns: Bool {
-        usesSevenDayBoard && boardWidth >= Self.minimumFlexibleBoardWidth
+        usesSevenDayBoard && (isBesideBacklog || boardWidth >= Self.minimumFlexibleBoardWidth)
     }
 
     var body: some View {
+        @Bindable var observed = store
         // The parent's `LazyVStack(spacing: 16)` no longer applies to these
         // children once they live inside a struct, so the spacing is restated
         // here or the section silently tightens.
@@ -50,25 +55,19 @@ struct PlanWeekSection: View {
                     action: { Task { await store.load() } }
                 )
             } else if let snapshot = store.weekSnapshot {
-                operatingLayerActions(snapshot)
+                WeeklyDoorCard(onReview: onOpenWeeklyReview, onPlan: onOpenWeeklyPlanner)
+                PlanReceiptRow(store: store, identifier: "plan.week.receipt")
                 if usesSevenDayBoard {
                     // Seven stable day columns that share the width they are
                     // given. A fixed 176 each needed 1300 points, so every iPad
                     // but a 13-inch in landscape scrolled the week sideways
                     // with the indicator hidden. Below 7 × 120 it still scrolls.
                     Group {
-                        if showsTasksInColumns {
+                        if isBesideBacklog {
+                            twoRowBoard(snapshot.days)
+                        } else if showsTasksInColumns {
                             HStack(alignment: .top, spacing: 12) {
-                                ForEach(snapshot.days) { day in
-                                    // Each day's work sits in its own column,
-                                    // so the week reads as a board and a task
-                                    // moves by dragging it to another day.
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        dayCard(day)
-                                        dayColumnTasks(day)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .top)
-                                }
+                                ForEach(snapshot.days) { dayColumn($0) }
                             }
                             .padding(.vertical, 4)
                         } else {
@@ -88,59 +87,110 @@ struct PlanWeekSection: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { boardWidth = $0 }
                     .accessibilityIdentifier("plan.week.sevenDayBoard")
                 } else {
-                    let columns = [GridItem(.adaptive(minimum: 220), spacing: 12)]
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(snapshot.days) { day in dayCard(day).lifeBoardScrollEntrance() }
-                    }
+                    PlanWeekDayList(
+                        store: store,
+                        snapshot: snapshot,
+                        focusedWeekTaskID: $focusedWeekTaskID,
+                        onOpenDay: open,
+                        onOpenTask: onOpenTask
+                    )
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("plan.week.compactList")
                 }
-                if !snapshot.unplannedTasks.isEmpty {
-                    let count = snapshot.unplannedTasks.count
-                    PlanEmptyCard(
-                        title: count == 1
-                            ? String(localized: "1 task without a day")
-                            : String(localized: "\(count) tasks without a day"),
-                        detail: nil,
-                        symbol: "rectangle.stack.badge.plus",
-                        actionTitle: String(localized: "Open Backlog"),
-                        actionIdentifier: "plan.week.openBacklog",
-                        action: { lens = .backlog }
-                    )
+                // The columns already list and move these tasks, and so does the
+                // day list. The scrolling board's cards carry only the load, so
+                // it keeps a list of its own.
+                if usesSevenDayBoard, showsTasksInColumns == false {
+                    ForEach(snapshot.days) { day in
+                        let tasks = PlanWeekLayout.ordered(store.plannedTasks(on: day.day), on: day.day)
+                        if tasks.isEmpty == false {
+                            PlanSectionHeader(PlanSectionCopy.shortDayTitle(day.day), systemImage: "calendar", count: tasks.count)
+                            ForEach(tasks) { task in
+                                PlanWeekTaskRow(
+                                    store: store,
+                                    task: task,
+                                    day: day.day,
+                                    focusedWeekTaskID: $focusedWeekTaskID,
+                                    onOpenTask: onOpenTask
+                                )
+                            }
+                        }
+                    }
                 }
-                // The columns already list and move these tasks; a second copy
-                // below would repeat the week. Narrower layouts keep the list,
-                // since their day cards carry only the load summary.
-                let weekTasks: [PlanningTaskSummary] = showsTasksInColumns ? [] : snapshot.days.flatMap { store.plannedTasks(on: $0.day) }
-                if !weekTasks.isEmpty {
-                    PlanSectionHeader("Planned tasks", systemImage: "arrow.left.arrow.right")
-                    ForEach(weekTasks) { task in taskRow(task).lifeBoardScrollEntrance() }
-                }
+                if snapshot.unplannedTasks.isEmpty == false { withoutADay(snapshot.unplannedTasks.count) }
             }
         }
+        .animation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion), value: store.receipt)
+        .sheet(item: $observed.weekMoveQuestion) { question in
+            PresentationScaffold(mode: .utility, readableWidth: 520) {
+                MoveSheet(taskIDs: [question.taskID], initialQuestion: question, onMoved: { result in
+                    store.adoptMove(result)
+                    Task { await store.load() }
+                }, onClose: { store.weekMoveQuestion = nil })
+            }
+            .presentationDetents([.medium, .large])
+        }
+        // Today counts from now, so the week is counted when it is shown.
+        .task { await store.load() }
     }
 
-    private func operatingLayerActions(_ snapshot: PlanWeekSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "calendar.badge.checkmark")
-                    .font(.title2)
-                    .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                    .frame(width: 34)
-                Text("Plan your week")
-                    .font(.headline)
+    private func twoRowBoard(_ days: [PlanWeekDaySummary]) -> some View {
+        VStack(spacing: 16) {
+            ForEach(PlanPaneLayout.boardRows(days), id: \.first?.id) { row in
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(row) { dayColumn($0) }
+                    // The short row keeps the full row's column width.
+                    ForEach(row.count..<PlanPaneLayout.boardColumns, id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
+                }
             }
-            HStack(spacing: 12) {
-                Button("Plan week", systemImage: "arrow.right.circle.fill", action: onOpenWeeklyPlanner)
-                    .buttonStyle(.lifeBoardPrimaryCompact)
-                    .lifeBoardTransitionSource("route.weekly.week")
-                    .accessibilityIdentifier("plan.week.openWorkspace")
-                Button("Review week", systemImage: "checklist", action: onOpenWeeklyReview)
-                    .buttonStyle(.lifeBoardChip)
-            }
-            .controlSize(.large)
         }
-        .foundationClayCard()
-        .accessibilityIdentifier("plan.week.operatingLayer")
+        .padding(.vertical, 4)
+    }
+
+    /// Each day's work sits in its own column, so the week reads as a board and
+    /// a task moves by dragging it to another day.
+    private func dayColumn(_ day: PlanWeekDaySummary) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            dayCard(day)
+            dayColumnTasks(day)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+    }
+
+    private func open(_ day: PlanningDay) {
+        lens = .day
+        Task { await store.select(day: day) }
+    }
+
+    /// The week's closing row: work with no day, waiting in the Backlog.
+    private func withoutADay(_ count: Int) -> some View {
+        Button {
+            Haptic.pick.play()
+            lens = .backlog
+        } label: {
+            HStack(spacing: 8) {
+                Text("Without a day")
+                    .lifeboardFont(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: "\(count)")
+                    .lifeboardFont(.support)
+                    .monospacedDigit()
+                Image(systemName: "chevron.right")
+                    .lifeboardFont(.caption2)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            .padding(.horizontal, 16)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .lifeBoardClaySurface(.resting, cornerRadius: Radius.card)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens Backlog")
+        .accessibilityIdentifier("plan.week.openBacklog")
     }
 
     private func dayCard(_ day: PlanWeekDaySummary) -> some View {
@@ -189,7 +239,7 @@ struct PlanWeekSection: View {
     private func moveDroppedTask(_ values: [String], to day: PlanWeekDaySummary) -> Bool {
         guard let taskID = values.lazy.compactMap(UUID.init(uuidString:)).first,
               let task = store.task(for: taskID), task.dependenciesReady else { return false }
-        Task { await store.updateTask(task, planningDay: day.day) }
+        Task { await store.move(task, to: day.day) }
         return true
     }
 
@@ -247,6 +297,7 @@ struct PlanWeekSection: View {
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
         .draggable(task.id.uuidString)
+        .contextMenu { PlanMoveButton(taskIDs: [task.id]) }
         // The hidden week list carried keyboard redistribution; the column
         // title keeps it so a hardware keyboard can still move work by a day.
         .focusable()
@@ -259,69 +310,16 @@ struct PlanWeekSection: View {
             moveTask(task, by: 1)
             return .handled
         }
+        .accessibilityAction(named: "1 day earlier") { moveTask(task, by: -1) }
+        .accessibilityAction(named: "1 day later") { moveTask(task, by: 1) }
         .accessibilityHint("Opens the task")
         .accessibilityIdentifier("plan.week.column.task.\(task.id.uuidString)")
-        .lifeBoardTransitionSource("route.task.\(task.id.uuidString)")
-    }
-
-    private func taskRow(_ task: PlanningTaskSummary) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                onOpenTask(task.id)
-            } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(task.title).font(.body.weight(.medium))
-                    Text(task.metadata.planningDay.map(PlanSectionCopy.shortDayTitle) ?? "No day")
-                        .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("plan.week.task.\(task.id.uuidString)")
-            .accessibilityHint("Opens the task")
-            Menu {
-                Button("1 day earlier", systemImage: "arrow.left") {
-                    if let day = task.metadata.planningDay, let moved = PlanSectionCopy.shifted(day, by: -1) {
-                        Task { await store.updateTask(task, planningDay: moved) }
-                    }
-                }
-                Button("1 day later", systemImage: "arrow.right") {
-                    if let day = task.metadata.planningDay, let moved = PlanSectionCopy.shifted(day, by: 1) {
-                        Task { await store.updateTask(task, planningDay: moved) }
-                    }
-                }
-                Button("Remove from week", systemImage: "tray") {
-                    Task { await store.updateTask(task, planningDay: nil) }
-                }
-            } label: {
-                Image(systemName: "arrow.left.arrow.right.circle")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Move \(task.title)")
-            .accessibilityIdentifier("plan.weekTaskMenu.\(task.id.uuidString)")
-        }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .draggable(task.id.uuidString)
-        .hoverEffect(.highlight)
-        .focusable()
-        .focused($focusedWeekTaskID, equals: task.id)
-        .onKeyPress(.leftArrow) {
-            moveTask(task, by: -1)
-            return .handled
-        }
-        .onKeyPress(.rightArrow) {
-            moveTask(task, by: 1)
-            return .handled
-        }
         .lifeBoardTransitionSource("route.task.\(task.id.uuidString)")
     }
 
     private func moveTask(_ task: PlanningTaskSummary, by offset: Int) {
         guard let day = task.metadata.planningDay,
               let moved = PlanSectionCopy.shifted(day, by: offset) else { return }
-        Task { await store.updateTask(task, planningDay: moved) }
+        Task { await store.move(task, to: moved, asShift: true) }
     }
 }

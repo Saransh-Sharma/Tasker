@@ -9,7 +9,8 @@ enum MakeItFitApplyResult: Equatable, Sendable {
 
 extension PlanStore {
     /// Applies a reviewed Make It Fit Today diff as one planning receipt.
-    /// `planningDay` changes intent; `dueDate` is deliberately untouched.
+    /// `planningDay` changes intent. A deadline still ahead stays; one that has
+    /// arrived moves along, or is cleared when the task leaves every day.
     @discardableResult
     func applyMakeItFit(
         choices: [UUID: MakeItFitDestination],
@@ -42,9 +43,7 @@ extension PlanStore {
                 after.planningDay = shiftedDay(today, by: 14, calendar: calendar)
                 after.unscheduledDisposition = .inbox
             case .someday:
-                after.planningDay = nil
-                after.pinOrder = nil
-                after.unscheduledDisposition = .someday
+                after = after.resting(as: .someday)
             case .inbox:
                 after.planningDay = nil
                 after.pinOrder = nil

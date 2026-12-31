@@ -24,6 +24,8 @@ extension TaskEditorStore {
         return false
     }
 
+    /// The steps whose parent this save changes, before and after. Steps that
+    /// stay put are left out, so neither a save nor its Undo rewrites them.
     func relatedTaskChanges(
         before: TaskDefinition,
         after: TaskDefinition
@@ -39,8 +41,10 @@ extension TaskEditorStore {
             throw TaskEditorValidationError.duplicateSubtask
         }
 
-        var afterRelated: [TaskDefinition] = []
-        for var candidate in beforeRelated {
+        var changedBefore: [TaskDefinition] = []
+        var changedAfter: [TaskDefinition] = []
+        for original in beforeRelated {
+            var candidate = original
             if after.subtasks.contains(candidate.id) {
                 if let parent = candidate.parentTaskID, parent != taskID {
                     throw TaskEditorValidationError.subtaskAlreadyHasParent
@@ -53,10 +57,12 @@ extension TaskEditorStore {
                       candidate.parentTaskID == taskID {
                 candidate.parentTaskID = nil
             }
+            guard candidate.parentTaskID != original.parentTaskID else { continue }
             candidate.updatedAt = Date()
-            afterRelated.append(candidate)
+            changedBefore.append(original)
+            changedAfter.append(candidate)
         }
-        return (beforeRelated, afterRelated)
+        return (changedBefore, changedAfter)
     }
 
     private func subtaskWouldCreateCycle(

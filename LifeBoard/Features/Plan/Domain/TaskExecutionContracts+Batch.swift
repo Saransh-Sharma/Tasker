@@ -144,12 +144,19 @@ public actor TaskBatchMutationCoordinator {
             throw TaskBatchMutationError.applyFailed(String(describing: error))
         }
 
-        let planningMutations = zip(before, after).compactMap {
+        var planningMutations = zip(before, after).compactMap {
             planningMutation(before: $0.0, after: $0.1, operation: request.mutation)
         }
         var planningReceiptID: UUID?
         if planningMutations.isEmpty == false {
             do {
+                if let moves = (planning as? any MoveTaskProviding)?.moveTasks {
+                    // Deadlines and time blocks, on the same receipt. A schedule
+                    // has already written its own times to the row.
+                    var keepsTimes = false
+                    if case .schedule = request.mutation { keepsTimes = true }
+                    planningMutations += try await moves.consequences(of: planningMutations, keepsTimes: keepsTimes)
+                }
                 let receipt = try await planning.prepare(
                     .batch(planningMutations),
                     source: request.source,

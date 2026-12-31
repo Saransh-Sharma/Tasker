@@ -11,10 +11,8 @@ import LifeBoardDomain
 struct HomeHabitCard: View {
     static let width: CGFloat = 164
 
-    let row: HabitBoardRowPresentation
-    let kind: HomeHabitKind
-    let amountTarget: HabitTarget?
-    let amount: Double
+    let model: HabitRingModel
+    var period: HomeHabitCopy.PeriodProgress?
     /// `nil` fills the offered width: the stacked layout at accessibility sizes.
     var fixedWidth: CGFloat? = HomeHabitCard.width
     let onOpen: () -> Void
@@ -27,40 +25,25 @@ struct HomeHabitCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var firstLightTrigger = 0
 
-    private var slippedToday: Bool {
-        guard kind == .quitLapseOnly, let today = row.cells.last(where: \.isToday) else { return false }
-        if case .missed = today.state { return true }
-        return false
-    }
-
-    private var amountReading: HomeHabitCopy.Amount? {
-        guard let amountTarget, let goal = HabitAmountRule.target(for: amountTarget) else { return nil }
-        let unit: String = { if case let .quantitative(_, unit) = amountTarget { return unit }; return "" }()
-        let isTimed: Bool = { if case .timed = amountTarget { return true }; return false }()
-        return .init(value: amount, target: goal, unit: unit, isTimed: isTimed)
-    }
+    private var kind: HomeHabitKind { model.kind }
 
     private var status: String {
         HomeHabitCopy.status(
             kind: kind,
-            isDoneToday: row.isDoneToday,
-            slippedToday: slippedToday,
-            cleanDays: row.currentStreak,
-            amount: amountReading
+            isDoneToday: model.isDone,
+            slippedToday: model.slippedToday,
+            cleanDays: model.streak,
+            amount: model.leadReading(),
+            period: period
         )
     }
 
-    private var depth: Int { HomeHabitCopy.shadeDepth(streak: row.currentStreak) }
-
     /// The habit's colour at its streak's depth; a slip reads neutral, never red.
     private var tint: Color {
-        if slippedToday { return Color(SemanticColorTokens.inkTertiary) }
-        return HabitEverydayPalette.depthColor(for: row.colorFamily, depth: depth, colorScheme: colorScheme)
-    }
-
-    /// Light ink on the deeper half of the ramp, as Habit Detail does.
-    private var markTint: Color {
-        depth >= 5 ? Color.lifeboard(.textInverse) : Color(SemanticColorTokens.inkPrimary)
+        if model.slippedToday { return Color(SemanticColorTokens.inkTertiary) }
+        return HabitEverydayPalette.depthColor(
+            for: model.family, depth: HomeHabitCopy.shadeDepth(streak: model.streak), colorScheme: colorScheme
+        )
     }
 
     var body: some View {
@@ -71,7 +54,7 @@ struct HomeHabitCard: View {
                 badge
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(row.title)
+                Text(model.title)
                     .lifeboardFont(.support)
                     .fontWeight(.semibold)
                     .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
@@ -99,89 +82,41 @@ struct HomeHabitCard: View {
             .contentShape(Rectangle())
             // The menu lives on the words, never on the ring: a context menu's
             // own long press would cut a hold short half-way through.
-            .contextMenu { menu }
+            .contextMenu {
+                HabitLogMenu(
+                    model: model, onOpen: onOpen, onLog: onLog, onEnterAmount: onEnterAmount,
+                    onLogSlip: onLogSlip, onUndoSlip: onUndoSlip
+                )
+            }
         }
         .padding(12)
         .frame(width: fixedWidth, alignment: .topLeading)
         .frame(maxWidth: fixedWidth == nil ? .infinity : nil, alignment: .topLeading)
         .lifeBoardWidgetGlass(.resting, cornerRadius: Radius.card, homeTile: true)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        // The whole card opens the habit; the ring keeps its own tap and hold.
+        // The whole card opens the habit; the ring logs it.
         .onTapGesture(perform: onOpen)
         .hoverableCard(cornerRadius: Radius.card)
         .onReceive(NotificationCenter.default.publisher(for: .lifeboardFirstLightFired)) { notification in
             guard FirstLightCommitment.source(of: notification) == .habit,
-                  notification.userInfo?["habitID"] as? String == row.habitID.uuidString else { return }
+                  notification.userInfo?["habitID"] as? String == model.habitID.uuidString else { return }
             firstLightTrigger &+= 1
         }
         .animation(MotionProfile.localState.animation(reduceMotion: false), value: status)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home.habitsToday.card.\(row.habitID.uuidString)")
+        .accessibilityIdentifier("home.habitsToday.card.\(model.habitID.uuidString)")
     }
 
     // MARK: Ring
 
-    @ViewBuilder
     private var ring: some View {
-        Group {
-            switch kind {
-            case .buildAmount:
-                if let amountTarget, let reading = amountReading {
-                    HabitProgressRing(
-                        title: row.title,
-                        value: reading.value,
-                        target: reading.target,
-                        step: HabitAmountRule.step(for: amountTarget),
-                        unit: reading.unit,
-                        isTimed: reading.isTimed,
-                        size: .card,
-                        tint: tint,
-                        completedMarkTint: markTint,
-                        onChange: onLog
-                    )
-                }
-            case .buildCheckIn, .quitCheckIn:
-                HabitProgressRing(
-                    title: row.title,
-                    value: row.isDoneToday ? 1 : 0,
-                    target: 1,
-                    step: 1,
-                    unit: "",
-                    isTimed: false,
-                    size: .card,
-                    tapBehavior: .perform(onOpen),
-                    showsCount: false,
-                    tint: tint,
-                    completedMarkTint: markTint,
-                    centerSymbol: kind == .quitCheckIn ? "shield.lefthalf.filled" : row.iconSymbolName,
-                    onChange: onLog
-                )
-            case .quitLapseOnly:
-                // Clean by default: the ring is full and never asks for a
-                // hold. A slip is recorded from the menu, with a confirmation.
-                HabitProgressRing(
-                    title: row.title,
-                    value: slippedToday ? 0 : 1,
-                    target: 1,
-                    step: 1,
-                    unit: "",
-                    isTimed: false,
-                    size: .card,
-                    tapBehavior: .perform(onOpen),
-                    showsCount: false,
-                    tint: tint,
-                    centerSymbol: "shield.lefthalf.filled",
-                    holdEnabled: false,
-                    showsCompletionDisc: false,
-                    onChange: { _ in true }
-                )
-            }
-        }
-        .accessibilityValue(ringAccessibilityValue)
-        .accessibilityHint(ringAccessibilityHint)
-        .accessibilityAction(named: "Open habit", onOpen)
-        .modifier(HomeHabitSlipActions(kind: kind, slippedToday: slippedToday, onLogSlip: onLogSlip, onUndoSlip: onUndoSlip))
-        .accessibilityIdentifier("home.habitsToday.ring.\(row.habitID.uuidString)")
+        HabitLogRing(model: model, size: .card, onOpen: onOpen, onLog: onLog)
+            .accessibilityValue(ringAccessibilityValue)
+            .accessibilityHint(
+                HomeHabitCopy.showsStreakBadge(kind: kind, streak: model.streak) ? HomeHabitCopy.streakAccessibility(model.streak) : ""
+            )
+            .modifier(HomeHabitSlipActions(kind: kind, slippedToday: model.slippedToday, onLogSlip: onLogSlip, onUndoSlip: onUndoSlip))
+            .accessibilityIdentifier("home.habitsToday.ring.\(model.habitID.uuidString)")
     }
 
     /// Check-ins and amounts keep the values the ring has always reported;
@@ -189,45 +124,31 @@ struct HomeHabitCard: View {
     private var ringAccessibilityValue: String {
         switch kind {
         case .buildAmount:
-            return amountReading.map {
+            model.reading.map {
                 HabitRingGeometry.accessibilityValue(value: $0.value, target: $0.target, unit: $0.unit, isTimed: $0.isTimed)
-            } ?? (row.isDoneToday ? "Done" : "Not done")
+            } ?? doneText
         case .buildCheckIn:
-            return row.isDoneToday ? "Done" : "Not done"
-        case .quitCheckIn:
-            return row.isDoneToday ? "Stayed clean today" : "Not confirmed yet"
-        case .quitLapseOnly:
-            return status
+            period.map { "\(doneText), \($0.text)" } ?? doneText
+        case .quitCheckIn, .quitLapseOnly:
+            status
         }
     }
 
-    private var ringAccessibilityHint: String {
-        var parts: [String] = []
-        if HomeHabitCopy.showsStreakBadge(kind: kind, streak: row.currentStreak) {
-            parts.append(HomeHabitCopy.streakAccessibility(row.currentStreak))
-        }
-        switch kind {
-        case .buildCheckIn where row.isDoneToday == false: parts.append("Hold to mark done")
-        case .quitCheckIn where row.isDoneToday == false: parts.append("Hold if you stayed clean")
-        case .buildAmount: parts.append("Tap to add a step, hold to finish")
-        default: break
-        }
-        return parts.joined(separator: ". ")
-    }
+    private var doneText: String { model.isDone ? String(localized: "Done") : String(localized: "Not done") }
 
-    // MARK: Badge and menu
+    // MARK: Badge
 
     @ViewBuilder
     private var badge: some View {
         HStack(spacing: 4) {
             if kind == .buildAmount {
-                Image(systemName: row.iconSymbolName)
+                Image(systemName: model.symbolName)
                     .foregroundStyle(tint)
             }
-            if HomeHabitCopy.showsStreakBadge(kind: kind, streak: row.currentStreak) {
+            if HomeHabitCopy.showsStreakBadge(kind: kind, streak: model.streak) {
                 Image(systemName: "flame.fill")
                     .foregroundStyle(tint)
-                Text("\(row.currentStreak)")
+                Text("\(model.streak)")
                     .monospacedDigit()
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                     .contentTransition(.numericText())
@@ -235,46 +156,6 @@ struct HomeHabitCard: View {
         }
         .lifeboardFont(.meta)
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var menu: some View {
-        Button("Open habit", systemImage: "arrow.up.right.square", action: onOpen)
-        switch kind {
-        case .buildAmount:
-            if let onEnterAmount {
-                Button("Enter amount…", systemImage: "number", action: onEnterAmount)
-            }
-            // Completing used to need a press-and-hold on the ring — a gesture a
-            // mouse, a trackpad click or a keyboard cannot make.
-            if let amountTarget, let goal = HabitAmountRule.target(for: amountTarget), amount < goal {
-                Button("Finish", systemImage: "checkmark.circle") {
-                    Task { _ = await onLog(.set(goal)) }
-                }
-            }
-            if let amountTarget, amount > 0 {
-                let step = HabitAmountRule.step(for: amountTarget)
-                Button("Undo last step", systemImage: "arrow.uturn.backward") {
-                    Task { _ = await onLog(.add(-step)) }
-                }
-            }
-        case .buildCheckIn, .quitCheckIn:
-            if row.isDoneToday {
-                Button(kind == .quitCheckIn ? "Clear today" : "Mark not done", systemImage: "arrow.uturn.backward") {
-                    Task { _ = await onLog(.set(0)) }
-                }
-            } else {
-                Button(kind == .quitCheckIn ? "Check in" : "Mark done", systemImage: "checkmark.circle") {
-                    Task { _ = await onLog(.set(1)) }
-                }
-            }
-        case .quitLapseOnly:
-            if slippedToday {
-                Button(HomeHabitCopy.undoSlip, systemImage: "arrow.uturn.backward", action: onUndoSlip)
-            } else {
-                Button(HomeHabitCopy.logSlip, systemImage: "arrow.uturn.backward.circle", action: onLogSlip)
-            }
-        }
     }
 }
 

@@ -25,7 +25,8 @@ struct HabitLibraryView: View {
     @Environment(\.habitViewModelFactory) private var habitViewModelFactory
     enum PresentationStyle { case modal, pushed }
 
-    @ObservedObject var viewModel: HabitLibraryViewModel
+    /// Owned: a route rebuilds this screen on every redraw above it.
+    @StateObject var viewModel: HabitLibraryViewModel
     let presentationStyle: PresentationStyle
     @State private var selectedRow: HabitLibraryRow?
     @State private var selectedFilter: HabitLibraryFilter = .active
@@ -39,8 +40,11 @@ struct HabitLibraryView: View {
     private var spacing: SemanticSpacingTokens { tokens.spacing }
     private var corner: CornerTokens { tokens.corner }
 
-    init(viewModel: HabitLibraryViewModel, presentationStyle: PresentationStyle = .modal) {
-        self.viewModel = viewModel
+    init(
+        viewModel: @autoclosure @escaping () -> HabitLibraryViewModel,
+        presentationStyle: PresentationStyle = .modal
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel())
         self.presentationStyle = presentationStyle
     }
 
@@ -205,7 +209,7 @@ struct HabitLibraryView: View {
                         PerformanceTrace.event("HabitDetailTapReceived")
                         selectedRow = row
                     } label: {
-                        HabitLibraryCard(row: row)
+                        HabitLibraryCard(row: row, pause: viewModel.pauses[row.habitID] ?? .active)
                     }
                     .buttonStyle(.plain)
                     .scaleOnPress()
@@ -350,6 +354,7 @@ private struct HabitLibraryControlRail: View {
 
 private struct HabitLibraryCard: View {
     let row: HabitLibraryRow
+    let pause: HabitPauseState
 
     @Environment(\.lifeboardLayoutClass) private var layoutClass
     @Environment(\.lifeboardTokens) private var tokens
@@ -391,6 +396,9 @@ private struct HabitLibraryCard: View {
             HabitHistoryStripView(
                 marks: row.last14Days,
                 cadence: row.cadence,
+                periodGoal: HabitPeriodGoal(row.targetConfig),
+                scheduleAnchor: row.scheduleAnchor,
+                createdAt: row.createdAt,
                 family: HabitColorFamily.family(
                     for: row.colorHex,
                     fallback: row.kind == .positive ? .green : .coral
@@ -426,13 +434,13 @@ private struct HabitLibraryCard: View {
 
     private var stateLabel: String {
         if row.isArchived { return String(localized: "Status") }
-        if row.isPaused { return String(localized: "Status") }
+        if pause != .active { return String(localized: "Status") }
         return String(localized: "Next")
     }
 
     private var stateValue: String {
         if row.isArchived { return String(localized: "Archived", defaultValue: "Archived") }
-        if row.isPaused { return String(localized: "Paused") }
+        if let title = pause.title() { return title }
         if let nextDueAt = row.nextDueAt {
             return nextDueAt.formatted(date: .abbreviated, time: .shortened)
         }

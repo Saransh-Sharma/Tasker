@@ -249,51 +249,9 @@ private struct MedicationScheduleSection: View {
         ComposerSection(String(localized: "Schedule")) {
             DateCapsuleRow(String(localized: "From"), selection: $windowStart, components: [.time])
             DateCapsuleRow(String(localized: "Until"), selection: $windowEnd, components: [.time])
-            MedicationWeekdayRail(weekdays: $weekdays)
+            TrackWeekdayRail(weekdays: $weekdays)
             Toggle("Remind me", isOn: $reminderEnabled)
                 .toggleStyle(.lifeBoardClay)
-        }
-    }
-}
-
-/// Weekdays as clay chips.
-///
-/// The previous row painted a bare `Capsule` behind selected days, so selection
-/// was carried by tint alone — invisible under Differentiate Without Colour.
-/// Clay depth carries it here instead.
-private struct MedicationWeekdayRail: View {
-    @Binding var weekdays: Set<Int>
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Days")
-                .font(.lifeboard(.meta))
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            HStack(spacing: 8) {
-                ForEach(1...7, id: \.self) { weekday in
-                    let isOn = weekdays.contains(weekday)
-                    Button {
-                        Haptic.pick.play()
-                        if isOn { weekdays.remove(weekday) } else { weekdays.insert(weekday) }
-                    } label: {
-                        Text(Calendar.current.veryShortStandaloneWeekdaySymbols[weekday - 1])
-                            .font(.lifeboard(isOn ? .bodyStrong : .body))
-                            .foregroundStyle(Color(isOn
-                                ? SemanticColorTokens.inkPrimary
-                                : SemanticColorTokens.inkSecondary))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .lifeBoardClaySurface(
-                                isOn ? .raised : .well,
-                                cornerRadius: Radius.pill
-                            )
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Calendar.current.weekdaySymbols[weekday - 1])
-                    .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
-                }
-            }
-            .lifeBoardMotion(.selection, value: weekdays)
         }
     }
 }
@@ -387,7 +345,8 @@ private struct MedicationCorrectionView: View {
         self.onSave = onSave
         _status = State(initialValue: event.status)
         _scheduledAt = State(initialValue: event.scheduledAt)
-        _resolvedAt = State(initialValue: event.resolvedAt ?? Date())
+        // A snoozed dose keeps its return time here, not a logged time.
+        _resolvedAt = State(initialValue: event.status == .snoozed ? Date() : event.resolvedAt ?? Date())
         _note = State(initialValue: event.note ?? "")
     }
 
@@ -415,7 +374,7 @@ private struct MedicationCorrectionView: View {
             }
             ComposerSection(String(localized: "Times")) {
                 DateCapsuleRow(String(localized: "Scheduled"), selection: $scheduledAt)
-                if status != .scheduled && status != .unresolved {
+                if status != .scheduled && status != .unresolved && status != .snoozed {
                     DateCapsuleRow(String(localized: "Logged"), selection: $resolvedAt)
                 }
             }

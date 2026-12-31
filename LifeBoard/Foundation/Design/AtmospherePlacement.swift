@@ -1,13 +1,14 @@
 import SwiftUI
 
 public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
-    case home, plan, track, insights, eva, onboarding, secondary, focusedPresentation
+    case home, plan, track, journal, insights, eva, onboarding, secondary, focusedPresentation
 
     public static func root(_ destination: Destination) -> Self {
         switch destination {
         case .home: .home
         case .plan: .plan
         case .track: .track
+        case .journal: .journal
         case .insights: .insights
         case .eva: .eva
         }
@@ -17,6 +18,7 @@ public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
     /// full scale — so a working or ceremonial surface keeps the eye on itself.
     var suppressesAmbientDetail: Bool {
         self == .onboarding || self == .secondary || self == .focusedPresentation
+            || self == .journal || self == .eva || self == .insights
     }
 
     var allowsIdleDrift: Bool { true }
@@ -28,7 +30,8 @@ public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
     /// share a scroll behaviour. The four navigable roots share one.
     var idleDriftScale: CGFloat {
         switch self {
-        case .home, .plan, .track, .insights, .onboarding: 1
+        case .home, .plan, .track, .onboarding: 1
+        case .journal, .insights: 0.55
         case .eva: 0.7
         case .secondary: 0.55
         case .focusedPresentation: 0.26
@@ -54,7 +57,7 @@ public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
     /// where its own header and privacy strip are the only things it meets.
     var celestialAnchorOffset: Double {
         switch self {
-        case .home, .plan, .track, .insights, .onboarding, .focusedPresentation, .eva: return 0
+        case .home, .plan, .track, .journal, .insights, .onboarding, .focusedPresentation, .eva: return 0
         case .secondary: return 0.14
         }
     }
@@ -67,7 +70,7 @@ public enum AtmospherePlacement: String, CaseIterable, Hashable, Sendable {
     /// rows of chrome — the shared root header and Eva's privacy strip.
     var celestialScaleMultiplier: Double {
         switch self {
-        case .home, .plan, .track, .insights: return 0.68
+        case .home, .plan, .track, .journal, .insights: return 0.68
         case .onboarding, .focusedPresentation: return 1
         case .eva: return 0.62
         case .secondary: return 0.78

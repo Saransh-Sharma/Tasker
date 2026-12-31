@@ -129,7 +129,7 @@ public actor SemanticMemoryIndexActor {
         chunks = []
     }
 
-    public func search(query: String, records: [IndexableEntry], limit: Int) async -> SemanticMemorySearchResult {
+    public func search(query: String, records: [IndexableEntry], limit: Int, minimumSimilarity: Double? = nil) async -> SemanticMemorySearchResult {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .ready([]) }
         guard !chunks.isEmpty else { return .unavailable("Search isn’t ready yet.") }
@@ -157,7 +157,7 @@ public actor SemanticMemoryIndexActor {
             return (chunk.id, TextSignals.slice(record.text, start: chunk.characterStart, end: chunk.characterEnd))
         })
         let lexicalHits = HybridMemorySearchService.lexicalHits(query: trimmed, chunks: chunks, textByChunkID: textByChunkID, rankedChunkIDs: lexicalIDs)
-        let results = HybridMemorySearchService.search(query: trimmed, chunks: chunks, queryVector: embedded.vector, lexicalHits: lexicalHits, limit: limit)
+        let results = HybridMemorySearchService.search(query: trimmed, chunks: chunks, queryVector: embedded.vector, lexicalHits: lexicalHits, limit: limit, minimumSimilarity: minimumSimilarity)
         journalSemanticMemoryLogger.notice(
             "Search queryLength=\(trimmed.count, privacy: .public) chunks=\(self.chunks.count, privacy: .public) lexicalIDs=\(lexicalIDs.count, privacy: .public) lexicalHits=\(lexicalHits.count, privacy: .public) results=\(results.count, privacy: .public) provider=\(embedded.metadata.modelID, privacy: .public)"
         )

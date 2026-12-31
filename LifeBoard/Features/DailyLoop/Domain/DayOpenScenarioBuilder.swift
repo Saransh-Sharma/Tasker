@@ -5,9 +5,7 @@ public struct DayOpenCandidate: Identifiable, Hashable, Sendable {
     public enum Origin: String, Codable, Hashable, Sendable {
         /// Named by last night's close as today's first thing.
         case anchor
-        /// Carried into today by last night's reconciliation.
-        case carried
-        /// Already sitting on today for some other reason.
+        /// Open today for any other reason.
         case standing
     }
 
@@ -32,7 +30,7 @@ public struct DayOpenCandidate: Identifiable, Hashable, Sendable {
 /// Mirrors `DayCloseScenarioBuilder` exactly so both ends of the loop produce
 /// the same shape of record: one day-scoped `receiptSource`, one batch, one Undo.
 public enum DayOpenScenarioBuilder {
-    /// How many commitments a morning may propose.
+    /// How many tasks a morning picks in advance.
     ///
     /// Three, not "everything that carried". A proposal long enough to need
     /// scrolling is a backlog, and agreeing to a backlog is not a commitment.
@@ -47,55 +45,30 @@ public enum DayOpenScenarioBuilder {
         )
     }
 
-    /// Ranks what today could be.
-    ///
-    /// - The anchor first, always: it is the only item chosen deliberately.
-    /// - Then already-promised work, then everything else, each by identifier so
-    ///   two runs of the same morning propose the same day.
+    /// Every task open today, in the order the morning lists them.
+    public static func candidates(
+        tasks: [PlanningTaskSummary],
+        anchorTaskID: UUID?,
+        day: PlanningDay,
+        calendar: Calendar = .current
+    ) -> [DayOpenCandidate] {
+        guard let start = day.startDate(calendar: calendar) else { return [] }
+        let ranked = DayOpenOrder.ranked(tasks, anchorTaskID: anchorTaskID, day: start, calendar: calendar)
+        return ranked.map { DayOpenCandidate(task: $0, origin: $0.id == anchorTaskID ? .anchor : .standing) }
+    }
+
+    /// The ones picked in advance: the first few that can be done today.
+    /// Waiting, paused and set-aside tasks are never picked for the person.
     public static func proposal(
         tasks: [PlanningTaskSummary],
         anchorTaskID: UUID?,
-        carriedTaskIDs: Set<UUID> = [],
         day: PlanningDay,
-        limit: Int = proposalLimit
+        limit: Int = proposalLimit,
+        calendar: Calendar = .current
     ) -> [DayOpenCandidate] {
-        // Expanded rather than a single multi-clause predicate: chained boolean
-        // filters over a collection have repeatedly blown the Swift
-        // type-checker's budget in this target, and it manifests as a hanging
-        // build rather than a clear error.
-        var eligible: [PlanningTaskSummary] = []
-        for task in tasks {
-            guard task.metadata.availability == .actionable else { continue }
-            let disposition = task.metadata.unscheduledDisposition
-            guard disposition != .deleted, disposition != .archived else { continue }
-            eligible.append(task)
-        }
-
-        var candidates: [DayOpenCandidate] = []
-        if let anchorTaskID, let anchor = eligible.first(where: { $0.id == anchorTaskID }) {
-            candidates.append(DayOpenCandidate(task: anchor, origin: .anchor))
-        }
-
-        let remaining = eligible
-            .filter { $0.id != anchorTaskID }
-            .sorted { lhs, rhs in
-                let lhsCarried = carriedTaskIDs.contains(lhs.id)
-                let rhsCarried = carriedTaskIDs.contains(rhs.id)
-                if lhsCarried != rhsCarried { return lhsCarried }
-                if lhs.metadata.commitmentLevel != rhs.metadata.commitmentLevel {
-                    return lhs.metadata.commitmentLevel == .mustDo
-                }
-                return lhs.id.uuidString < rhs.id.uuidString
-            }
-            .map { task in
-                DayOpenCandidate(
-                    task: task,
-                    origin: carriedTaskIDs.contains(task.id) ? .carried : .standing
-                )
-            }
-
-        candidates.append(contentsOf: remaining)
-        return Array(candidates.prefix(max(0, limit)))
+        let doable = candidates(tasks: tasks, anchorTaskID: anchorTaskID, day: day, calendar: calendar)
+            .filter { FromEarlier.isSetAside($0.task.metadata) == false }
+        return Array(doable.prefix(max(0, limit)))
     }
 
     /// Builds the commitment.

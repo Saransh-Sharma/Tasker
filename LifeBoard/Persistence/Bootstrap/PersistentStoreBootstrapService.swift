@@ -1070,17 +1070,17 @@ public struct PersistentRuntimeInitializer {
         }
 
         let request = NSFetchRequest<NSManagedObject>(entityName: "TaskDefinition")
-        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "dueDate != nil"),
-            NSPredicate(format: "scheduledStartAt == nil"),
-            NSPredicate(format: "scheduledEndAt == nil"),
-            NSPredicate(format: "isAllDay == NO")
-        ])
-
-        let tasks = try context.fetch(request)
-        guard tasks.isEmpty == false else {
-            return
+        let legacy = NSPredicate(format: "dueDate != nil AND scheduledStartAt == nil AND scheduledEndAt == nil AND isAllDay == NO")
+        // Someday deadlines intentionally have no start. Older models lack this column.
+        if taskEntity.attributesByName["unscheduledDispositionRaw"] != nil {
+            request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                legacy, NSPredicate(format: "unscheduledDispositionRaw == nil OR unscheduledDispositionRaw != %@", "someday")
+            ])
+        } else {
+            request.predicate = legacy
         }
+        let tasks = try context.fetch(request)
+        guard !tasks.isEmpty else { return }
 
         let calendar = Calendar.current
         for task in tasks {

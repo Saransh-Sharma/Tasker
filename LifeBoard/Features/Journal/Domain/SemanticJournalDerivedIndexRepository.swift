@@ -79,6 +79,12 @@ public final class SemanticJournalDerivedIndexRepository: JournalDerivedIndexRep
     }
 
     public func search(query: String, limit: Int) async throws -> [JournalEvidenceReference] {
+        try await search(query: query, limit: limit, minimumSimilarity: nil)
+    }
+
+    /// - Parameter minimumSimilarity: when set, drops entries that score
+    ///   below this, unless they contain the whole query.
+    public func search(query: String, limit: Int, minimumSimilarity: Double?) async throws -> [JournalEvidenceReference] {
         _ = try? await worker.load()
         let snapshots = try await snapshotProvider()
         let records = snapshots.compactMap(Self.indexableRecord)
@@ -87,7 +93,7 @@ public final class SemanticJournalDerivedIndexRepository: JournalDerivedIndexRep
             _ = try await worker.rebuildAll(records: records) { _ in }
         }
 
-        let result = await worker.search(query: query, records: records, limit: limit)
+        let result = await worker.search(query: query, records: records, limit: limit, minimumSimilarity: minimumSimilarity)
         switch result {
         case .ready(let evidence):
             return evidence.map(Self.journalReference)

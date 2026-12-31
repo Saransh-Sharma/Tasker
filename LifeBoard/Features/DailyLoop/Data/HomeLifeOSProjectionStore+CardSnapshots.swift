@@ -231,16 +231,14 @@ extension HomeLifeOSProjectionStore {
             // Lead with the goal nearest completion rather than an arbitrary
             // first row, so the ring reads as momentum.
             let ranked = goals.max { Self.goalFraction($0) < Self.goalFraction($1) }
-            let fraction = ranked.map(Self.goalFraction) ?? 0
-            let percent = Int((fraction * 100).rounded())
             return densitySnapshot(
                 title: title,
                 value: "\(goals.count)",
                 compactDetail: goals.count == 1 ? String(localized: "goal") : String(localized: "goals"),
-                storyDetail: ranked?.nextUsefulAction ?? String(localized: "Open Track for progress"),
+                storyDetail: ranked.flatMap { trackSnapshot.goalLines?[$0.goalID] } ?? "",
                 size: size,
                 date: date,
-                payload: .progress(fraction: fraction, label: "\(percent)%")
+                payload: GoalFact.homePayload(ranked)
             )
         case .fasting:
             guard let activeFast else { return emptySnapshot(title, String(localized: "No fast running"), date) }
@@ -307,20 +305,8 @@ extension HomeLifeOSProjectionStore {
         case .evaConversation:
             return emptySnapshot(title, String(localized: "Saved Eva replies show here."), date)
         case .setupChecklist:
-            let outstanding = outstandingSetupItems()
-            guard let first = outstanding.first else {
-                // Nothing left to offer: the card reports empty and the Home
-                // canvas drops it rather than leaving a permanent placeholder.
-                return emptySnapshot(title, String(localized: "All set up"), date)
-            }
-            return densitySnapshot(
-                title: title,
-                value: first,
-                compactDetail: outstanding.count == 1 ? String(localized: "1 optional step") : String(localized: "\(outstanding.count) optional steps"),
-                storyDetail: outstanding.prefix(3).joined(separator: " \u{00B7} "),
-                size: size,
-                date: date
-            )
+            // Discovery belongs to the one shared inline slot. Setup remains in Settings.
+            return emptySnapshot(title, String(localized: "Setup"), date)
         default:
             return unavailableSnapshot(title, date)
         }
@@ -341,33 +327,6 @@ extension HomeLifeOSProjectionStore {
     /// Onboarding deliberately does not ask for everything; this is where the
     /// remainder lives so the flow can stay short. Each row disappears as soon as
     /// it is satisfied, and the card removes itself when the list empties.
-    private func outstandingSetupItems() -> [String] {
-        var items: [String] = []
-
-        if PermissionPromptState.hasRequested(.notifications) == false {
-            items.append(String(localized: "Turn on reminders"))
-        }
-        if PermissionKind.appleHealth.isSupportedOnThisDevice,
-           PermissionPromptState.hasRequested(.appleHealth) == false {
-            items.append(String(localized: "Connect Apple Health"))
-        }
-        if PermissionPromptState.hasRequested(.calendar) == false {
-            items.append(String(localized: "Connect your calendar"))
-        }
-        if let trackSnapshot {
-            if trackSnapshot.hydrationTargetMilliliters == nil {
-                items.append(String(localized: "Set a water goal"))
-            }
-            if trackSnapshot.dueRoutines.isEmpty, trackSnapshot.goals.isEmpty {
-                items.append(String(localized: "Add a routine"))
-            }
-        }
-        if V2FeatureFlags.journalV1Enabled, JournalHomeConsentStore.isGranted == false {
-            items.append(String(localized: "Show journal on Home"))
-        }
-        return items
-    }
-
     private func densitySnapshot(
         title: String,
         value: String,

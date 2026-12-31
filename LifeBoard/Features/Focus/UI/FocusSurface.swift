@@ -1,3 +1,4 @@
+import LifeBoardDomain
 import SwiftUI
 import UIKit
 
@@ -25,6 +26,8 @@ struct FocusSurface: View {
     let onClose: () -> Void
     /// Opens focus history from the settled receipt; nil hides the link.
     var onOpenHistory: (() -> Void)? = nil
+    /// Leaves for the root the session was started from; nil closes to Plan.
+    var onReturn: ((Destination) -> Void)? = nil
 
     @State private var pendingOutcome: FocusCompletionOutcome?
     @State private var receipt: ActionReceiptPresentation?
@@ -36,16 +39,57 @@ struct FocusSurface: View {
     /// Done or Skip on the in-place reflection; the way back stays available
     /// throughout, this only decides whether the reflection is still shown.
     @State private var reflectionFinished = false
+    /// "Is it done?", asked once a session on a task is finished.
+    @State private var finish: FocusFinishModel?
+    /// Kept at the ending, because a completed task leaves the store.
+    @State private var settledTaskTitle: String?
+    /// The session as it was saved, because the store lets go of it.
+    @State private var settledSession: FocusSessionV2?
+    @State private var settledOrigin: Destination?
+    @State private var steps: [FocusStep] = []
+    @Environment(\.focusTasks) private var focusTasks
+    @Environment(\.lifeBoardShellBottomClearance) private var shellBottomClearance
+
+    private var origin: Destination {
+        settledOrigin ?? (onReturn == nil ? .plan : FocusOrigin.origin(of: session.id))
+    }
+
+    private var wayOut: FocusExit { FocusExit(origin: origin) }
+
+    private func leave() {
+        if let onReturn { onReturn(origin) } else { onClose() }
+    }
+
+    private var taskTitle: String? {
+        settledTaskTitle ?? liveSession.taskID.flatMap { store.task(for: $0)?.title }
+    }
 
     /// The route loads its session once, so reading `session` alone left the
     /// dial and the pause button saying "In focus" after a pause succeeded. The
     /// store's copy is the live one whenever it describes the same session.
     private var liveSession: FocusSessionV2 {
+        if let settledSession { return settledSession }
         guard let active = store.activeFocusSession, active.id == session.id else { return session }
         return active
     }
 
-    var body: some View {
+    private var isTimeUp: Bool {
+        settledAt == nil && liveSession.isTimeUp(companion: store.focusCompanion)
+    }
+
+    /// Resuming a spent session is asking for more time, so the button says
+    /// how much. It leaves while an ending is being saved.
+    private var moreTime: DecisionAlternative? {
+        guard isTimeUp, pendingOutcome == nil,
+              liveSession.canAddTime(companion: store.focusCompanion) else { return nil }
+        return DecisionAlternative(title: FocusSessionV2.moreTimeTitle) {
+            Task {
+                if await store.resumeFocus() { Haptic.lift.play() }
+            }
+        }
+    }
+
+    private var scaffold: some View {
         ScreenScaffold(mode: .focused, bottomClearance: 12) {
             ScrollView {
                 VStack(spacing: 28) {
@@ -65,12 +109,13 @@ struct FocusSurface: View {
                     DecisionSurface(
                         title: FocusSurfaceCommitmentSection.headline(
                             companion: store.focusCompanion,
-                            taskTitle: liveSession.taskID.flatMap { store.task(for: $0)?.title }
+                            taskTitle: taskTitle
                         ),
                         context: FocusSurfaceCommitmentSection.context(
                             session: liveSession,
                             companion: store.focusCompanion
                         ),
+                        alternative: moreTime,
                         accessibilityID: "focus.hero",
                         progressControl: {
                             FocusSurfaceDialSection(
@@ -82,9 +127,14 @@ struct FocusSurface: View {
                         },
                         primary: {
                             if settledAt == nil {
-                                FocusPauseResumeButton(store: store, session: liveSession)
+                                FocusRunningControls(
+                                    store: store,
+                                    session: liveSession,
+                                    isTimeUp: isTimeUp,
+                                    pendingOutcome: $pendingOutcome
+                                )
                             } else {
-                                Button("Back to Plan", systemImage: "arrow.uturn.backward", action: onClose)
+                                Button(FocusOrigin.returnTitle(origin), systemImage: "arrow.uturn.backward", action: leave)
                                     .font(.body.weight(.semibold))
                                     .frame(maxWidth: .infinity, minHeight: 52)
                                     .buttonStyle(.lifeBoardPrimary)
@@ -93,16 +143,29 @@ struct FocusSurface: View {
                         }
                     )
 
+                    if settledAt == nil, let taskID = liveSession.taskID {
+                        FocusReturnLine(taskID: taskID).id(taskID)
+                    }
+                    if settledAt == nil, steps.isEmpty == false, let focusTasks {
+                        FocusStepsSection(steps: $steps, tasks: focusTasks)
+                    }
+
+                    if let finish, finish.isAnswered == false {
+                        FocusFinishSection(model: finish) {
+                            receipt = ActionReceiptPresentation(message: String(localized: "Task completed"))
+                        }
+                    }
+
                     // The reflection happens here, right after the ending is
                     // persisted, rather than as a card waiting on Plan. The
                     // store's pending receipt is the source of truth, so a
                     // session that ended elsewhere still gets Plan's card.
-                    if settledAt != nil, reflectionFinished == false,
+                    if settledAt != nil, finish == nil, reflectionFinished == false,
                        let pending = store.pendingFocusReflection, pending.sessionID == liveSession.id {
                         FocusReflectionSection(
                             store: store,
                             receipt: pending,
-                            taskTitle: liveSession.taskID.flatMap { store.task(for: $0)?.title },
+                            taskTitle: taskTitle,
                             onFinished: { reflectionFinished = true }
                         )
                     }
@@ -130,22 +193,48 @@ struct FocusSurface: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    /// The receipt's inset, then the dock's outside it: that lifts both the
+    /// receipt and the last card clear, as the shell's own inset stops at the
+    /// navigation stack.
+    private var receiptedScaffold: some View {
+        scaffold
         .lifeBoardMotion(.contentInsertion, value: pendingOutcome)
         .lifeBoardMotion(.contentInsertion, value: settledAt)
         .lifeBoardMotion(.contentInsertion, value: reflectionFinished)
+        .lifeBoardMotion(.contentInsertion, value: finish?.isAnswered)
         .lifeBoardReceipt(
             $receipt,
-            destination: onOpenHistory.map { open in ReceiptBar.Destination(title: "History", action: open) }
+            undo: finish?.phase == .markedDone ? { shown in undoMarkedDone(shown) } : nil,
+            destination: finish == nil
+                ? onOpenHistory.map { open in ReceiptBar.Destination(title: "History", action: open) }
+                : nil
         )
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear
+                .frame(height: shellBottomClearance)
+                .allowsHitTesting(false)
+        }
+    }
+
+    var body: some View {
+        receiptedScaffold
+        .task(id: liveSession.taskID) {
+            guard let taskID = liveSession.taskID, let focusTasks else { return }
+            steps = await focusTasks.steps(of: taskID)
+        }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                // A pushed screen, so not the sheet-dismiss chevron; Esc closes
-                // it from a hardware keyboard and the Mac.
-                Button("Close", systemImage: "xmark", action: onClose)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("focus.surface.close")
+            if wayOut == .close {
+                ToolbarItem(placement: .topBarLeading) {
+                    // Esc closes it from a hardware keyboard and the Mac.
+                    Button("Close", systemImage: "xmark", action: leave)
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("focus.surface.close")
+                }
             }
         }
+        .navigationBarBackButtonHidden(wayOut == .close)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("focus.surface")
         // A running session keeps the screen awake, the way a timer on a desk
@@ -154,6 +243,13 @@ struct FocusSurface: View {
         .onChange(of: liveSession.state) { _, _ in updateIdleTimer() }
         .onChange(of: settledAt) { _, _ in updateIdleTimer() }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        // Maintenance stops the session at its planned end, and the Lock Screen
+        // can pause or resume it. This screen has its own store, so without a
+        // reload it stood at 0:00 "In focus".
+        .onReceive(NotificationCenter.default.publisher(for: .foundationDomainMaintenanceCommitted)) { _ in
+            guard settledAt == nil, pendingOutcome == nil else { return }
+            Task { await store.load() }
+        }
         // Pomodoro phases used to wait for someone to press "Next phase", so a
         // rest could silently run an hour. The phase now turns over at its end
         // while the surface is open; the store ends the session after the last.
@@ -182,6 +278,39 @@ struct FocusSurface: View {
               ) else { return }
         Haptic.threshold.play()
         await store.advancePomodoro()
+        // The last phase finishes the session, so settle as Finish does.
+        if store.activeFocusSession == nil, settledAt == nil, case .success = store.focusCommitPhase {
+            handleCommitted(.completed)
+        }
+    }
+
+    private func finishQuestion() -> FocusFinishModel? {
+        guard let focusTasks,
+              let question = FocusFinishQuestion.make(
+                  from: store.pendingFocusReflection,
+                  openTaskTitle: taskTitle
+              ) else { return nil }
+        return FocusFinishModel(question: question, tasks: focusTasks) { [store] note in
+            guard store.pendingFocusReflection != nil else { return true }
+            if let note {
+                await store.saveFocusReflection(energy: nil, note: note)
+            } else {
+                store.dismissFocusReflection()
+            }
+            return store.pendingFocusReflection == nil
+        }
+    }
+
+    private func undoMarkedDone(_ shown: ActionReceiptPresentation) {
+        Task {
+            guard let finish else { return }
+            if await finish.undo() {
+                Haptic.decline.play()
+            } else {
+                Haptic.fail.play()
+                receipt = ActionReceiptPresentation(message: shown.message)
+            }
+        }
     }
 
     /// Success motion and the receipt both begin *after* the store reports the
@@ -195,9 +324,17 @@ struct FocusSurface: View {
     /// asks for was never on screen. It now settles in place and the person
     /// leaves when they are ready.
     private func handleCommitted(_ outcome: FocusCompletionOutcome) {
+        settledOrigin = origin
+        settledTaskTitle = taskTitle
+        settledSession = store.pendingFocusReflection.flatMap { receipt in
+            receipt.sessionID == session.id ? session.settled(with: receipt) : nil
+        }
         settledAt = Date()
         completionTrigger &+= 1
         Haptic.commit.play()
+        finish = finishQuestion()
+        // The question already says the time was kept.
+        guard finish == nil else { return }
         receipt = ActionReceiptPresentation(message: Self.receiptMessage(for: outcome))
     }
 
@@ -210,6 +347,15 @@ struct FocusSurface: View {
         case .intentionallyDeferred: String(localized: "Moved to later")
         }
     }
+}
+
+/// The one way out in the bar. Focus is always pushed on Plan: started there,
+/// the back arrow returns to it. Started from another root it covers that one,
+/// and only Close goes back there.
+enum FocusExit: Equatable {
+    case back, close
+
+    init(origin: Destination) { self = origin == .plan ? .back : .close }
 }
 
 /// When a Pomodoro phase should turn over on its own.
@@ -259,6 +405,11 @@ enum FocusSurfaceCommitmentSection {
         guard let companion else { return nil }
         var parts: [String] = []
         switch companion.mode {
+        case .countdown where session.state == .running:
+            // The end moves with "+5 min", so it is said here.
+            let end = FocusStartupRepairPolicy.plannedEnd(for: session).formatted(date: .omitted, time: .shortened)
+            parts.append(LifeBoardDuration.text(seconds: session.targetDuration))
+            parts.append(String(localized: "ends \(end)"))
         case .countdown:
             parts.append("Countdown")
         case .stopwatch:
@@ -273,7 +424,7 @@ enum FocusSurfaceCommitmentSection {
                 parts.append("Pomodoro")
             }
         }
-        if session.state == .paused {
+        if session.state == .paused, session.isTimeUp(companion: companion) == false {
             parts.append("paused")
         }
         return parts.joined(separator: " · ")

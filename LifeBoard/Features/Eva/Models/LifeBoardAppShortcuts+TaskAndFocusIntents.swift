@@ -1,10 +1,12 @@
 import AppIntents
 import Foundation
+import LifeBoardContracts
+import SwiftUI
 
 @available(iOS 16.0, macOS 13.0, *)
 struct AddTaskIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Task"
-    static let description = IntentDescription("Adds a task to your LifeBoard Inbox.")
+    static let description = IntentDescription("Adds a task to LifeBoard.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Title", requestValueDialog: IntentDialog("What task do you want to add?"))
@@ -19,34 +21,27 @@ struct AddTaskIntent: AppIntent {
         }
     }
 
-    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+    /// Saves in place, read by the composer's parser. The card names the day and
+    /// time it was given and offers Undo, so a wrong reading is seen at once;
+    /// what the parser could not read waits in the Inbox instead.
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetIntent {
         let trimmedTitle = taskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedTitle.isEmpty == false else {
             throw $taskTitle.needsValueError(IntentDialog("What task do you want to add?"))
         }
+        let trimmedDetails = details?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
-        // Queued raw, not parsed and committed.
-        //
-        // This used to run `TaskCaptureParser` through `InboxTaskCaptureService`,
-        // which rewrites the title (stripping the date phrase) and assigns a due
-        // date. Invoked hands-free there is no opportunity to review that, so a
-        // spoken "add task tomorrow 3pm" silently acquired a date the user never
-        // saw — and a parser defect meant it was sometimes the wrong one. The
-        // capture now lands in the Inbox with the parser's proposal shown as
-        // review chips, and only becomes a scheduled task once confirmed.
-        let capture = PendingCapture(
-            rawText: [trimmedTitle, details?.trimmingCharacters(in: .whitespacesAndNewlines)]
-                .compactMap { $0?.isEmpty == false ? $0 : nil }
-                .joined(separator: "\n"),
-            source: "siri"
+        let receipt = try await IntentCapture.whenReady().save(
+            trimmedTitle,
+            details: trimmedDetails.isEmpty ? nil : trimmedDetails
         )
-        PendingCaptureInbox.append(capture)
-
-        // The dialog states what actually happened. Claiming the task was
-        // scheduled would be the same silent-commit problem wearing a nicer
-        // sentence.
-        let confirmation = String(localized: "Added “\(trimmedTitle)” to Inbox.")
-        return .result(value: trimmedTitle, dialog: IntentDialog(stringLiteral: confirmation))
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return .result(
+            value: trimmedTitle,
+            dialog: IntentDialog(stringLiteral: receipt.message),
+            snippetIntent: CaptureReceiptSnippetIntent(receipt)
+        )
     }
 }
 
@@ -182,5 +177,79 @@ enum IntentDonations {
             // hint must never surface to someone who just added a task.
             _ = try? await IntentDonationManager.shared.donate(intent: intent)
         }
+    }
+}
+
+/// The one line already chosen for Now. Only an authenticated card may
+/// contain a title. Shortcut output and Siri speech use the quiet version.
+struct ShortcutNext {
+    let title: String
+    let dialog: String
+    let url: URL
+
+    init(_ input: NowBriefingInput) {
+        let path: String
+        switch input.choice {
+        case .task(let task): path = "task/\(task.id.uuidString)"
+        case .focusRunning(let focus), .focusEnded(let focus): path = "focus/\(focus.sessionID.uuidString)"
+        case .routine(let routine): path = "routine/\(routine.id.uuidString)"
+        case .dose:
+            title = String(localized: "Open LifeBoard")
+            dialog = title
+            url = URL(string: "lifeboard://home")!
+            return
+        case .event, .allDone, .nothingPlanned: path = "day"
+        }
+        let briefing = BriefingBuilder.now(input)
+        title = briefing.lines.first?.text ?? String(localized: "Nothing planned")
+        dialog = SpokenText(saysNames: false).sentences(for: briefing).first?.text
+            ?? String(localized: "Nothing planned")
+        url = URL(string: "lifeboard://\(path)")!
+    }
+}
+
+@available(iOS 26.0, *)
+struct WhatsNextIntent: AppIntent {
+    static let title: LocalizedStringResource = "What’s Next"
+    static let description = IntentDescription("Shows what’s next in LifeBoard.")
+    static let openAppWhenRun = false
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+        let answer = try await ShortcutNext.read()
+        return .result(
+            dialog: IntentDialog(stringLiteral: answer.dialog),
+            snippetIntent: ShortcutNextCard(answer)
+        )
+    }
+}
+
+/// Carry a route rather than a name. If the chosen record changed between
+/// the answer and the card, do not substitute another task under Open.
+@available(iOS 26.0, *)
+struct ShortcutNextCard: SnippetIntent {
+    static let title: LocalizedStringResource = "What’s Next"
+    static let isDiscoverable = false
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+
+    @Parameter(title: "Destination")
+    var destination: String
+
+    init() {}
+    init(_ answer: ShortcutNext) { destination = answer.url.absoluteString }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ShowsSnippetView {
+        let answer = try await ShortcutNext.read()
+        let current = answer.url.absoluteString == destination
+        return .result(view: HStack(spacing: 12) {
+            Text(current ? answer.title : String(localized: "Plan changed"))
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .privacySensitive()
+            Link("Open", destination: current ? answer.url : URL(string: "lifeboard://home")!)
+                .frame(minWidth: 44, minHeight: 44)
+        }.padding(16))
     }
 }

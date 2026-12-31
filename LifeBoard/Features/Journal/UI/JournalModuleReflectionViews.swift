@@ -114,13 +114,14 @@ extension JournalModuleView {
                         .accessibilityIdentifier("journal.reflection.regenerate")
                     }
 
-                    HStack(spacing: 12) {
+                    // Each action keeps its whole name; what does not fit wraps.
+                    OptionFlow(spacing: 12) {
                         Button {
                             takeawayDraft = report.takeaway ?? ""
                             showsTakeawayEditor = true
                         } label: {
                             Label(report.takeaway == nil ? "Add takeaway" : "Edit takeaway", systemImage: "bookmark")
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .frame(minHeight: 44)
                         }
                         .buttonStyle(.lifeBoardChip)
                         .disabled(store.selectedReflection == nil)
@@ -136,7 +137,7 @@ extension JournalModuleView {
                             }
                         } label: {
                             Label("Export", systemImage: "square.and.arrow.up")
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .frame(minHeight: 44)
                         }
                         .buttonStyle(.lifeBoardChip)
                         .disabled(store.selectedReflection == nil)
@@ -181,6 +182,8 @@ extension JournalModuleView {
                 Button("Cancel") { store.cancelReflectionExport() }
             }
             .foregroundStyle(palette.color(for: .foregroundSecondary))
+            .padding(16)
+            .lifeBoardPaperCard()
             .accessibilityIdentifier("journal.export.running")
         case .success(let receipt):
             AsyncActionControl(
@@ -205,6 +208,8 @@ extension JournalModuleView {
                 )
             }
             .foregroundStyle(palette.color(for: .foregroundSecondary))
+            .padding(16)
+            .lifeBoardPaperCard()
         case .cancelled:
             HStack {
                 Text("Export cancelled").font(.caption)
@@ -212,6 +217,8 @@ extension JournalModuleView {
                 Button("Dismiss") { store.resetReflectionExport() }
             }
             .foregroundStyle(palette.color(for: .foregroundSecondary))
+            .padding(16)
+            .lifeBoardPaperCard()
         }
     }
 

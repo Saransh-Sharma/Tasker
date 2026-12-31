@@ -36,14 +36,17 @@ public struct HybridSearchResult: Sendable {
 }
 
 public enum HybridMemorySearchService {
-    public static func search(query: String, chunks: [MemoryChunk], queryVector: [Float], lexicalHits: [LexicalHit], limit: Int = 18) -> [HybridSearchResult] {
+    public static func search(query: String, chunks: [MemoryChunk], queryVector: [Float], lexicalHits: [LexicalHit], limit: Int = 18, minimumSimilarity: Double? = nil) -> [HybridSearchResult] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
 
         let semantic = semanticRanking(chunks: chunks, queryVector: queryVector)
         let fused = fuse(semantic: semantic, lexicalHits: lexicalHits, chunks: chunks)
 
-        return Array(fused.prefix(limit))
+        guard let minimumSimilarity else { return Array(fused.prefix(limit)) }
+        // A lexical rank can come from one shared word, so only a match on the
+        // whole query skips the floor.
+        return Array(fused.filter { $0.reason == .exact || $0.semanticScore >= minimumSimilarity }.prefix(limit))
     }
 
     public static func lexicalHits(query: String, chunks: [MemoryChunk], textByChunkID: [String: String], rankedChunkIDs: [String]) -> [LexicalHit] {

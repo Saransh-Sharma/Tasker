@@ -54,7 +54,7 @@ public enum AppRoute: Codable, Hashable, Sendable {
     case fasting
     case insightEvidence(UUID?)
     case healthInsight(HealthInsightDomain)
-    case settings
+    case settings, search
     case settingsDetail(SettingsDetailRoute)
     case tokenGallery
     case referenceDashboard
@@ -98,7 +98,7 @@ public enum AppRoute: Codable, Hashable, Sendable {
 
     public var screenMode: ScreenMode {
         switch self {
-        case .settings, .settingsDetail, .tokenGallery, .referenceDashboard:
+        case .settings, .settingsDetail, .search, .tokenGallery, .referenceDashboard:
             .utility
         case .weeklyReview:
             // The ritual brings its own footer actions. As a pushed detail the
@@ -131,7 +131,7 @@ public enum AppRoute: Codable, Hashable, Sendable {
     /// would all be squeezed into 680 points. `.infinity` means uncapped.
     public var readableWidthOverride: CGFloat? {
         switch self {
-        case .weeklyPlanningWorkspace, .weeklyPlanner, .settings, .settingsDetail:
+        case .weeklyPlanningWorkspace, .weeklyPlanner, .weeklyReview, .settings, .settingsDetail:
             .infinity
         case .note:
             1080
@@ -160,7 +160,7 @@ public enum RecordRouteResolver {
         case .goal:
             return .init(destination: .track, route: .goal(id), requiresProtectedJournalOpen: false)
         case .journal:
-            return .init(destination: .track, route: .journalDay(id), requiresProtectedJournalOpen: true)
+            return .init(destination: .journal, route: .journalDay(id), requiresProtectedJournalOpen: true)
         case .note:
             return .init(destination: .track, route: .note(id), requiresProtectedJournalOpen: false)
         case .knowledgeFolder:
@@ -257,12 +257,15 @@ public final class AppRouter {
     /// presents the deck and clears it.
     public var overdueRescueRequest: Date?
     public private(set) var deferredProtectedRoute: DeferredProtectedRoute?
-    public private(set) var pendingRouteRequest: PendingRouteRequest?
+    public internal(set) var pendingRouteRequest: PendingRouteRequest?
     public private(set) var isJournalAccessUnlocked: Bool
 
     public let captureRouter: CaptureRouter
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let journalDefaults: UserDefaults
+    @ObservationIgnored var journalLibraryIsRequested = false
+    var journalPrivacyRequestID = 0 // bumped by the Journal header
     @ObservationIgnored private let restorationWriter: RestorationWriter
     @ObservationIgnored private var restorationSequence: UInt64 = 0
     @ObservationIgnored private var restorationHandoff: Task<Void, Never>?
@@ -276,6 +279,7 @@ public final class AppRouter {
 
     public init(
         defaults: UserDefaults? = nil,
+        journalDefaults: UserDefaults? = nil,
         preferences: PresentationPreferences? = nil,
         captureRouter: CaptureRouter = CaptureRouter()
     ) {
@@ -283,6 +287,7 @@ public final class AppRouter {
             ?? UserDefaults(suiteName: AppGroupConstants.suiteName)
             ?? .standard
         self.defaults = resolvedDefaults
+        self.journalDefaults = journalDefaults ?? resolvedDefaults
         restorationWriter = RestorationWriter(
             defaults: .init(value: resolvedDefaults)
         )
@@ -378,7 +383,7 @@ public final class AppRouter {
     /// visible or persisted navigation path before the current app session unlocks.
     public func openProtectedJournalRoute(
         _ route: AppRoute,
-        in destination: Destination = .track
+        in destination: Destination = .journal
     ) {
         guard route.requiresJournalUnlock else {
             append(route, in: destination)
@@ -432,15 +437,6 @@ public final class AppRouter {
         guard var path = paths[target], path.isEmpty == false else { return }
         path.removeLast()
         paths[target] = path
-    }
-
-    public func restoreFallbackToHome(message: String? = nil) {
-        pendingRouteRequest = nil
-        selectedDestination = .home
-        paths = [:]
-        if let message {
-            activeAlert = AppAlertState(title: "Opened Home", message: message)
-        }
     }
 
     public func handle(url: URL) -> Bool {
@@ -521,7 +517,8 @@ public final class AppRouter {
             select(.eva)
         case "journal":
             guard let rawID = segments.first, let id = UUID(uuidString: rawID) else {
-                push(.journalSearch, in: .track)
+                popToRoot(in: .journal)
+                select(.journal)
                 return true
             }
             RecordRouteResolver.open(.init(kind: .journal, recordID: id, title: "Journal entry"), with: self)
@@ -529,7 +526,7 @@ public final class AppRouter {
             let weekStart = url.queryValue(named: "weekStart")
                 .flatMap(Self.deepLinkDateFormatter.date(from:))
                 ?? Date()
-            openProtectedJournalRoute(.weeklyReflection(weekStart), in: .track)
+            openProtectedJournalRoute(.weeklyReflection(weekStart), in: .journal)
         case "tracker":
             guard let rawID = segments.first, let id = UUID(uuidString: rawID) else {
                 push(.careLibrary, in: .track)
@@ -737,7 +734,7 @@ extension AppRouter {
     }
 
     private var journalAuthenticationIsRequired: Bool {
-        JournalPrivacyPolicyPersistence.load(from: defaults).requiresAuthentication
+        JournalPrivacyPolicyPersistence.load(from: journalDefaults).requiresAuthentication
     }
 
     private func sanitizeProtectedJournalRoutesForLockedSession() {
@@ -837,6 +834,9 @@ public final class FoundationCoordinator {
         self.captureRouter = captureRouter
         router = AppRouter(
             defaults: UserDefaults(suiteName: "lifeboard.window.\(sceneIdentifier)"),
+            // The journal lock is the person's, not the window's. Read from
+            // the window's own store it was always off here.
+            journalDefaults: JournalPrivacyPolicyPersistence.sharedDefaults,
             preferences: base.preferences,
             captureRouter: captureRouter
         )

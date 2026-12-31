@@ -24,11 +24,11 @@ struct StreakResilienceProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (StreakResilienceEntry) -> Void) {
-        completion(StreakResilienceEntry(date: Date(), snapshot: .load()))
+        completion(StreakResilienceEntry(date: Date(), snapshot: .loadWithWaitingTaps()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StreakResilienceEntry>) -> Void) {
-        let entry = StreakResilienceEntry(date: Date(), snapshot: .load())
+        let entry = StreakResilienceEntry(date: Date(), snapshot: .loadWithWaitingTaps())
         let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date())!
         completion(Timeline(entries: [entry], policy: .after(next)))
     }

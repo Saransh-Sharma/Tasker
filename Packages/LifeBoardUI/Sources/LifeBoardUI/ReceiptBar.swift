@@ -1,3 +1,4 @@
+import Accessibility
 import LifeBoardTokens
 import SwiftUI
 
@@ -21,12 +22,24 @@ public struct ActionReceiptPresentation: Identifiable, Equatable, Sendable {
         self.detail = detail
     }
 
-    /// What VoiceOver hears when a receipt is created. A receipt usually lands
+    /// What VoiceOver hears when a receipt appears. A receipt usually lands
     /// after the keyboard or a sheet has taken focus away, so nothing moves
-    /// VoiceOver to it; whoever creates it posts this once. Posting from the bar
-    /// itself would repeat it every time a lazy list rebuilt the row.
+    /// VoiceOver to it. `ReceiptBar` posts this itself, once per receipt id;
+    /// hosts must not post it again.
     public static func announcement(message: String, canUndo: Bool) -> String {
         canUndo ? "\(message). Undo available." : message
+    }
+}
+
+/// Which receipts VoiceOver has already heard. A lazy list rebuilds its rows
+/// and a restored screen shows its receipt again; neither is news.
+@MainActor
+public enum ReceiptAnnouncements {
+    private static var announced: Set<UUID> = []
+
+    /// `true` the first time an id is seen.
+    public static func claim(_ id: UUID) -> Bool {
+        announced.insert(id).inserted
     }
 }
 
@@ -76,27 +89,58 @@ public struct ReceiptBar: View {
         self.onDismiss = onDismiss
     }
 
+    /// The receipt captures the original change. The callback reports the
+    /// completed reversal before the user gets confirmation or an error.
+    public init(
+        _ presentation: ActionReceiptPresentation,
+        performUndo: @escaping @MainActor () async -> Bool,
+        destination: Destination? = nil,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.init(presentation, undo: {
+            Task { @MainActor in
+                let restored = await performUndo()
+                (restored ? Haptic.decline : Haptic.fail).play()
+            }
+        }, destination: destination, onDismiss: onDismiss)
+    }
+
     public var body: some View {
         content
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
             .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("lifeboard.receipt")
+            // Not on a changed id: some hosts build a fresh id on every render.
+            // A host that may swap in a receipt with the same words adds `.id`.
+            .onAppear(perform: announce)
+            .onChange(of: presentation.message) { announce() }
+    }
+
+    private func announce() {
+        guard ReceiptAnnouncements.claim(presentation.id) else { return }
+        AccessibilityNotification.Announcement(
+            ActionReceiptPresentation.announcement(message: presentation.message, canUndo: undo != nil)
+        ).post()
     }
 
     @ViewBuilder
     private var content: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 10) {
-                message
-                HStack(spacing: 10) { actions }
+        ViewThatFits(in: .horizontal) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                HStack(spacing: 12) {
+                    message
+                    Spacer(minLength: 8)
+                    actions
+                }
             }
-        } else {
-            HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 message
-                Spacer(minLength: 8)
-                actions
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { actions }
+                    VStack(alignment: .leading, spacing: 8) { actions }
+                }
             }
         }
     }
@@ -120,17 +164,17 @@ public struct ReceiptBar: View {
     @ViewBuilder
     private var actions: some View {
         if let undo {
-            Button("Undo") {
-                // Reversal is the action; the receipt disappearing is a
-                // consequence of it, so the haptic belongs to the undo and the
-                // dismissal follows.
-                Haptic.decline.play()
+            Button {
+                // Only the writer can confirm a reversal.
                 undo()
                 onDismiss()
+            } label: {
+                Text("Undo")
+                    .lifeboardFont(.buttonSmall)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            .frame(minHeight: 44)
             .buttonStyle(.plain)
             .lifeBoardPressResponse(.control, haptic: nil)
             .accessibilityIdentifier("lifeboard.receipt.undo")
@@ -141,9 +185,9 @@ public struct ReceiptBar: View {
                 destination.action()
                 onDismiss()
             }
-            .font(.subheadline.weight(.semibold))
-            .frame(minHeight: 44)
-            .buttonStyle(.borderedProminent)
+            // Sets its own label colour: a host's ambient ink (Home's daypart
+            // ink) drew the system style's label dark on dark.
+            .buttonStyle(.lifeBoardPrimaryCompact)
             .accessibilityIdentifier("lifeboard.receipt.destination")
         }
 

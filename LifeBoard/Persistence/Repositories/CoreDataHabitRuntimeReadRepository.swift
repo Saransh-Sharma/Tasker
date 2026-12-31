@@ -90,7 +90,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                         date: date,
                         last14Days: marks,
                         ownership: names,
-                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily()
+                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily(),
+                        scheduleAnchor: scheduleMetadata[habit.id]?.anchorAt
                     )
                 }
 
@@ -166,7 +167,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                         date: date,
                         last14Days: marks,
                         ownership: names,
-                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily()
+                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily(),
+                        scheduleAnchor: scheduleMetadata[habit.id]?.anchorAt
                     )
                 ))
             } catch {
@@ -271,7 +273,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                         date: self.occurrenceDate(occurrence),
                         last14Days: last14Days,
                         ownership: names,
-                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily()
+                        cadence: scheduleMetadata[habit.id]?.cadence ?? .daily(),
+                        scheduleAnchor: scheduleMetadata[habit.id]?.anchorAt
                     )
                 }
 
@@ -318,47 +321,15 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                 )
                 let occurrencesByHabitID = Dictionary(grouping: occurrences, by: \.sourceID)
 
+                let referenceDate = Date()
                 let rows = habits.map { habit in
-                    let history = occurrencesByHabitID[habit.id] ?? []
-                    let last14Days = HabitRuntimeSupport.dayMarks(
-                        from: history,
-                        endingOn: Date(),
-                        dayCount: 14,
+                    self.makeLibraryRow(
+                        habit: habit,
+                        ownership: names[habit.id],
+                        schedule: scheduleMetadata[habit.id],
+                        occurrences: occurrencesByHabitID[habit.id] ?? [],
+                        referenceDate: referenceDate,
                         calendar: calendar
-                    )
-                    let nextDueAt = history
-                        .filter { self.occurrenceDate($0) >= calendar.startOfDay(for: Date()) && $0.state == .pending }
-                        .map(self.occurrenceDate(_:))
-                        .min()
-                    let lastCompletedAt = history
-                        .filter { $0.state == .completed }
-                        .map(self.occurrenceDate(_:))
-                        .max()
-                    let ownership = names[habit.id]
-                    let schedule = scheduleMetadata[habit.id]
-                    return HabitLibraryRow(
-                        habitID: habit.id,
-                        title: habit.title,
-                        kind: habit.kind,
-                        trackingMode: habit.trackingMode,
-                        cadence: schedule?.cadence ?? .daily(),
-                        lifeAreaID: habit.lifeAreaID,
-                        lifeAreaName: ownership?.lifeAreaName ?? "Needs Repair",
-                        projectID: habit.projectID,
-                        projectName: ownership?.projectName,
-                        icon: habit.icon,
-                        colorHex: habit.colorHex,
-                        isPaused: habit.isPaused,
-                        isArchived: habit.isArchived,
-                        currentStreak: habit.streakCurrent,
-                        bestStreak: habit.streakBest,
-                        last14Days: last14Days,
-                        nextDueAt: nextDueAt,
-                        lastCompletedAt: lastCompletedAt,
-                        reminderWindowStart: schedule?.reminderWindowStart,
-                        reminderWindowEnd: schedule?.reminderWindowEnd,
-                        notes: habit.notes,
-                        targetConfig: habit.targetConfig
                     )
                 }
 
@@ -421,47 +392,15 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                 )
                 let occurrencesByHabitID = Dictionary(grouping: occurrences, by: \.sourceID)
 
+                let referenceDate = Date()
                 let rows = habits.map { habit in
-                    let history = occurrencesByHabitID[habit.id] ?? []
-                    let last14Days = HabitRuntimeSupport.dayMarks(
-                        from: history,
-                        endingOn: Date(),
-                        dayCount: 14,
+                    self.makeLibraryRow(
+                        habit: habit,
+                        ownership: names[habit.id],
+                        schedule: scheduleMetadata[habit.id],
+                        occurrences: occurrencesByHabitID[habit.id] ?? [],
+                        referenceDate: referenceDate,
                         calendar: calendar
-                    )
-                    let nextDueAt = history
-                        .filter { self.occurrenceDate($0) >= calendar.startOfDay(for: Date()) && $0.state == .pending }
-                        .map(self.occurrenceDate(_:))
-                        .min()
-                    let lastCompletedAt = history
-                        .filter { $0.state == .completed }
-                        .map(self.occurrenceDate(_:))
-                        .max()
-                    let ownership = names[habit.id]
-                    let schedule = scheduleMetadata[habit.id]
-                    return HabitLibraryRow(
-                        habitID: habit.id,
-                        title: habit.title,
-                        kind: habit.kind,
-                        trackingMode: habit.trackingMode,
-                        cadence: schedule?.cadence ?? .daily(),
-                        lifeAreaID: habit.lifeAreaID,
-                        lifeAreaName: ownership?.lifeAreaName ?? "Needs Repair",
-                        projectID: habit.projectID,
-                        projectName: ownership?.projectName,
-                        icon: habit.icon,
-                        colorHex: habit.colorHex,
-                        isPaused: habit.isPaused,
-                        isArchived: habit.isArchived,
-                        currentStreak: habit.streakCurrent,
-                        bestStreak: habit.streakBest,
-                        last14Days: last14Days,
-                        nextDueAt: nextDueAt,
-                        lastCompletedAt: lastCompletedAt,
-                        reminderWindowStart: schedule?.reminderWindowStart,
-                        reminderWindowEnd: schedule?.reminderWindowEnd,
-                        notes: habit.notes,
-                        targetConfig: habit.targetConfig
                     )
                 }
 
@@ -505,7 +444,7 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                     includeFuture: true
                 )
 
-                let row = self.makeDetailSummaryRow(
+                let row = self.makeLibraryRow(
                     habit: habit,
                     ownership: ownership,
                     schedule: schedule,
@@ -530,10 +469,10 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
         return try context.fetch(request).map(StateHabitDefinitionMapper.toDomain)
     }
 
-    private func makeDetailSummaryRow(
+    private func makeLibraryRow(
         habit: HabitDefinitionRecord,
         ownership: (lifeAreaName: String?, projectName: String?)?,
-        schedule: (cadence: HabitCadenceDraft, reminderWindowStart: String?, reminderWindowEnd: String?)?,
+        schedule: (cadence: HabitCadenceDraft, anchorAt: Date?, reminderWindowStart: String?, reminderWindowEnd: String?)?,
         occurrences: [OccurrenceDefinition],
         referenceDate: Date,
         calendar: Calendar
@@ -576,7 +515,9 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
             reminderWindowStart: schedule?.reminderWindowStart,
             reminderWindowEnd: schedule?.reminderWindowEnd,
             notes: habit.notes,
-            targetConfig: habit.targetConfig
+            targetConfig: habit.targetConfig,
+            scheduleAnchor: schedule?.anchorAt,
+            createdAt: habit.createdAt
         )
     }
 
@@ -686,7 +627,8 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
         date: Date,
         last14Days: [HabitDayMark],
         ownership: [UUID: (lifeAreaName: String?, projectName: String?)],
-        cadence: HabitCadenceDraft
+        cadence: HabitCadenceDraft,
+        scheduleAnchor: Date?
     ) -> HabitOccurrenceSummary {
         let names = ownership[habit.id]
         return HabitOccurrenceSummary(
@@ -713,7 +655,10 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                 referenceDate: date,
                 calendar: .current
             ),
-            last14Days: last14Days
+            last14Days: last14Days,
+            scheduleAnchor: scheduleAnchor,
+            createdAt: habit.createdAt,
+            targetConfig: habit.targetConfig
         )
     }
 
@@ -745,7 +690,7 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
 
     private func fetchHabitScheduleMetadata(
         habitIDs: Set<UUID>
-    ) throws -> [UUID: (cadence: HabitCadenceDraft, reminderWindowStart: String?, reminderWindowEnd: String?)] {
+    ) throws -> [UUID: (cadence: HabitCadenceDraft, anchorAt: Date?, reminderWindowStart: String?, reminderWindowEnd: String?)] {
         guard !habitIDs.isEmpty else { return [:] }
 
         let templateRequest = NSFetchRequest<NSManagedObject>(entityName: "ScheduleTemplate")
@@ -779,6 +724,7 @@ public final class CoreDataHabitRuntimeReadRepository: HabitRuntimeReadRepositor
                 habitID,
                 (
                     cadence: HabitRuntimeSupport.cadence(from: template, rules: rulesByTemplateID[template.id] ?? []),
+                    anchorAt: template.anchorAt,
                     reminderWindowStart: template.windowStart,
                     reminderWindowEnd: template.windowEnd
                 )

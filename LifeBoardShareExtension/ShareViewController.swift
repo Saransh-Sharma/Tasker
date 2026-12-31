@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 /// vanished, nobody knew whether anything was kept, and an image or file shared
 /// alongside text was dropped without a word. Now it shows what will be saved,
 /// lets the person fix the title, and says plainly what it can't keep yet.
-/// The save path is unchanged: raw text into the App Group `PendingCapture`
-/// queue, which the app drains into the Inbox.
+/// It goes into the App Group `PendingCapture` queue, which the Inbox reads; a
+/// link goes into the new task's notes.
 @MainActor
 final class ShareViewController: UIViewController {
     private let model = ShareCaptureModel()
@@ -138,17 +138,9 @@ final class ShareCaptureModel: ObservableObject {
     var onFinish: ((Bool) -> Void)?
     private var sourceTitle: String?
 
-    /// What the Inbox receives: the title the person settled on, then the
-    /// shared text (unless it is just the title again), then the link.
-    var rawText: String {
-        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        var lines: [String] = []
-        if trimmedTitle.isEmpty == false { lines.append(trimmedTitle) }
-        if let bodyText, bodyText != trimmedTitle { lines.append(bodyText) }
-        if let sharedURL, lines.contains(sharedURL.absoluteString) == false {
-            lines.append(sharedURL.absoluteString)
-        }
-        return lines.joined(separator: "\n")
+    /// What the Inbox receives, or nil when there is nothing to save.
+    var capture: PendingCapture? {
+        PendingCapture.shared(title: title, text: bodyText, url: sharedURL, sourceTitle: sourceTitle)
     }
 
     /// One line about attachments that won't come along, or nil.
@@ -176,32 +168,15 @@ final class ShareCaptureModel: ObservableObject {
         self.sourceTitle = sourceTitle
         self.unsupported = unsupported
 
-        let firstLine = bodyText?
-            .split(whereSeparator: \.isNewline)
-            .first
-            .map(String.init)
-        let proposedTitle = sourceTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let proposedTitle, proposedTitle.isEmpty == false {
-            title = proposedTitle
-        } else if let firstLine, firstLine.count <= 120 {
-            title = firstLine
-        } else {
-            title = sharedURL?.host() ?? ""
-        }
+        title = PendingCapture.sharedTitle(sourceTitle: sourceTitle, text: bodyText, url: sharedURL)
         phase = (bodyText == nil && sharedURL == nil) ? .nothingToSave : .ready
     }
 
     func save() {
         guard phase == .ready || phase == .failed else { return }
-        let text = rawText
-        guard text.isEmpty == false else { return }
+        guard let capture else { return }
         phase = .saving
-        let saved = PendingCaptureInbox.append(PendingCapture(
-            rawText: text,
-            source: "share-extension",
-            sharedURL: sharedURL,
-            sourceTitle: sourceTitle
-        ))
+        let saved = PendingCaptureInbox.append(capture)
         guard saved else {
             UINotificationFeedbackGenerator().notificationOccurred(.error)
             phase = .failed
@@ -252,7 +227,7 @@ struct ShareCaptureView: View {
                     if model.phase == .ready || model.phase == .failed || model.phase == .saving {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Save to Inbox") { model.save() }
-                                .disabled(model.rawText.isEmpty || model.phase == .saving)
+                                .disabled(model.capture == nil || model.phase == .saving)
                         }
                     }
                 }

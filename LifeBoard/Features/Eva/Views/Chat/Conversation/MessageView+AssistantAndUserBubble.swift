@@ -32,9 +32,7 @@ extension MessageView {
     }
 
     var activeWorkingStatuses: [String] {
-        if runtimeRunning {
-            return workingStatuses
-        }
+        // The phase says what is happening; the rotating lines only guess.
         if let pendingStatusText, pendingStatusText.isEmpty == false {
             return [pendingStatusText]
         }
@@ -53,14 +51,10 @@ extension MessageView {
 
     var messageMaxWidth: CGFloat {
         switch layoutClass {
-        case .phone:
-            return .infinity
         case .padCompact:
             return 620
-        case .padRegular:
+        case .phone, .padRegular, .padExpanded:
             return 680
-        case .padExpanded:
-            return 720
         }
     }
 
@@ -161,6 +155,7 @@ extension MessageView {
                 }
 
                 if let answer = renderModel.answerText {
+                    if isLiveOutput == false { journalGateNotice }
                     markdownText(
                         answer,
                         color: Color.lifeboard(.textPrimary)
@@ -168,14 +163,7 @@ extension MessageView {
                     if isLiveOutput == false {
                         evidenceCitationRail(for: answer)
                         spokenOutputControls(for: answer)
-                        if renderModel.contextReceipt != nil {
-                            Button("Context used", systemImage: "checkmark.shield") {
-                                showsContextReceipt = true
-                                Task { await ProductTelemetry.shared.record(.contextReceiptOpened) }
-                            }
-                            .buttonStyle(.lifeBoardChip)
-                            .accessibilityIdentifier("eva.contextReceipt.open")
-                        }
+                        if let receipt = renderModel.contextReceipt { EvaSourceLineView(receipt: receipt) }
                         inlineMemoryCandidate
                     }
                 }
@@ -323,7 +311,7 @@ extension MessageView {
 
     @ViewBuilder
     func evidenceCitationRail(for text: String) -> some View {
-        let citations = authorizedLifeEvidence.citations(in: text)
+        let citations = citableEvidence.citations(in: text)
         if citations.isEmpty == false {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text("Sources")
@@ -463,7 +451,7 @@ extension MessageView {
             Label("Go to", systemImage: "arrow.up.forward.app")
                 .font(.lifeboard(.headline))
                 .foregroundStyle(Color.lifeboard(.textPrimary))
-            Text(navigation.message)
+            Text(navigation.candidates.count > 1 ? EvaFailureCopy.ambiguous(navigation.candidates) : navigation.message)
                 .font(.lifeboard(.callout))
                 .foregroundStyle(Color.lifeboard(.textSecondary))
 

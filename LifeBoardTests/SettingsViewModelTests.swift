@@ -285,42 +285,13 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(workspaceStore.load().chiefOfStaffMascotID, .maddie)
     }
 
-    func testSettingsSetupStatusCollapsesHealthyServicesIntoOneReassuringItem() {
-        let status = SettingsSetupStatusResolver.resolve(
-            notificationPermissionGranted: true,
-            notificationPermissionDenied: false,
-            enabledNotificationCount: 3,
-            calendarConnected: true,
-            healthConnected: true,
-            recoveryHealth: .healthy
-        )
-
-        XCTAssertEqual(status.title, "All set")
-        XCTAssertEqual(status.visibleItems.count, 1)
-        XCTAssertEqual(status.visibleItems.first?.state, .healthy)
-    }
-
-    func testSettingsSetupStatusPrioritizesTheTwoItemsThatNeedAttention() {
-        let status = SettingsSetupStatusResolver.resolve(
-            notificationPermissionGranted: false,
-            notificationPermissionDenied: true,
-            enabledNotificationCount: 0,
-            calendarConnected: false,
-            healthConnected: false,
-            recoveryHealth: .unavailable
-        )
-
-        XCTAssertEqual(status.title, "Check 2 settings")
-        XCTAssertEqual(status.visibleItems.map(\.id), ["reminders", "recovery"])
-        XCTAssertTrue(status.visibleItems.allSatisfy { $0.state == .attention })
-    }
-
     func testSettingsCategoryRoutesRoundTripThroughNavigationPersistence() throws {
         let data = try JSONEncoder().encode(SettingsDetailRoute.categories)
         let decoded = try JSONDecoder().decode([SettingsDetailRoute].self, from: data)
 
         XCTAssertEqual(decoded, SettingsDetailRoute.categories)
-        XCTAssertEqual(decoded.count, 7)
+        // M32: Settings is nine rows, and Connections is no longer one of them.
+        XCTAssertEqual(decoded.count, 9)
     }
 
     private func time(hour: Int, minute: Int) -> Date {

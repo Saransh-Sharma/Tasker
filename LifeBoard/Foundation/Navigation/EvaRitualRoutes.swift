@@ -12,7 +12,7 @@ enum EvaRitualRouteFactory {
                 switch kind {
                 case .makeItFit: V2FeatureFlags.evaMakeItFitTodayV1Enabled && planDependencies != nil
                 case .frictionDetective: V2FeatureFlags.evaFrictionDetectiveV1Enabled && planDependencies != nil
-                case .weeklyReset: V2FeatureFlags.evaWeeklyResetV1Enabled
+                case .weeklyReset: V2FeatureFlags.evaWeeklyResetV1Enabled && planDependencies != nil
                 }
             },
             makeView: { request, onClose in
@@ -25,16 +25,16 @@ enum EvaRitualRouteFactory {
                     guard V2FeatureFlags.evaMakeItFitTodayV1Enabled, let planDependencies else { return nil }
                     return AnyView(EvaMakeItFitRitualRoute(dependencies: planDependencies, onOpenTask: openTask, onClose: onClose))
                 case .weeklyReset:
-                    guard V2FeatureFlags.evaWeeklyResetV1Enabled else { return nil }
-                    return AnyView(WeeklyReviewRoute(
-                        onClose: onClose,
-                        onOpenWeeklyPlanner: {
-                            onClose()
-                            router.select(.plan)
-                            router.push(.weeklyPlanningWorkspace(.week), in: .plan)
-                        },
-                        onOpenTask: openTask
-                    ))
+                    guard V2FeatureFlags.evaWeeklyResetV1Enabled, let planDependencies else { return nil }
+                    // A cover has no stack to push onto, so it brings its own.
+                    return AnyView(NavigationStack {
+                        WeeklyReviewRoute(dependencies: planDependencies, onClose: onClose, onOpenTask: openTask)
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) {
+                                    Button("Close", action: onClose).keyboardShortcut(.cancelAction)
+                                }
+                            }
+                    })
                 case .frictionDetective:
                     guard V2FeatureFlags.evaFrictionDetectiveV1Enabled, let planDependencies else { return nil }
                     return AnyView(EvaFrictionRitualRoute(

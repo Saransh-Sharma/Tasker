@@ -52,6 +52,9 @@
 #             guard in token-law-guardrails.sh passes. Keep counting all
 #             conversions here so the next new call triggers review.
 # 2026-12-28  17 -> 16. Journal PDF uses the system caption text style on fixed paper.
+# 2026-12-30  SwiftLint 0.65.1. Changes in XPBadge, AddHabitSheetView,
+#             NeedsReplanCardOverlay and HomePrimaryWidgetRail removed four
+#             shadows. HabitBoardViews dropped one UIColor construction.
 token_law_font_system	16
-token_law_shadow_usage	23
-token_law_uicolor_constructor	18
+token_law_shadow_usage	19
+token_law_uicolor_constructor	17

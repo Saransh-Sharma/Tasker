@@ -5,10 +5,18 @@
 **Audience:** Product, design, engineering, QA, privacy, and release teams
 **Capability status:** Current source-state reconciliation plus dated historical execution evidence
 **Source authority:** Current workspace and observed command results only
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-31 for the integration review below. The program ledger that follows is historical.
+
+## Waves 0–5 integration review · 31 December 2026
+
+The [2.4 review](../plans/lifeboard-2.4-review.md) records the fixes through `f5dba87b`. All ten keyboard cases passed together on one simulator with no retries. Local unit testing recorded 4,082 passes and five existing skips. See the [Wave 4 and 5 delivery record](../plans/waves-4-5-delivery.md) for the 21 journeys, five focused checks, 20 native audits and earlier failures. Follow the hosted checks on [#96](https://github.com/Saransh-Sharma/Tasker/pull/96) and [#97](https://github.com/Saransh-Sharma/Tasker/pull/97).
+
+[Design beyond Home](../plans/beyond-home.md) is planned work across all remaining screens. The older program phases below use their own numbering. “Complete” in those rows applies only to their dated scope.
+
+## Historical program ledger · August 2026
 
 **Documentation/source reconciliation:** 2026-08-13, including uncommitted workspace changes
-**Latest full automated snapshot in this ledger:** 2026-08-03 at `dd1ba7cc`
+**Automated snapshot for that program:** 2026-08-03 at `dd1ba7cc`
 
 This document is the status authority for the LifeBoard Unified Completion
 Program. `DESIGN.md` remains the sole iOS visual and interaction authority; the

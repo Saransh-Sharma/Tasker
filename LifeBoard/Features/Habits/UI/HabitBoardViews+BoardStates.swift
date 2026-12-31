@@ -1,3 +1,4 @@
+import LifeBoardUI
 import SwiftUI
 
 extension HabitBoardScreen {
@@ -58,14 +59,16 @@ extension HabitBoardScreen {
                 .background(ClayColorTokens.role(.routine).softSurface, in: Circle())
                 .overlay(Circle().stroke(ClayColorTokens.role(.routine).border, lineWidth: 1))
 
-            Text("No habits yet")
+            Text(viewModel.pausedHabits.isEmpty ? String(localized: "No habits yet") : String(localized: "All habits paused"))
                 .font(.lifeboard(.headline))
                 .foregroundStyle(Color.lifeboard.textPrimary)
 
-            Button("Manage habits") {
-                openManageHabitsFromBoard()
+            Button("New habit") {
+                Haptic.pick.play()
+                showsNewHabit = true
             }
             .buttonStyle(.lifeBoardPrimaryCompact)
+            .frame(minHeight: 44)
             .accessibilityIdentifier(HabitBoardAccessibilityID.createButton)
         }
         .frame(maxWidth: .infinity)
@@ -76,5 +79,62 @@ extension HabitBoardScreen {
 
     private func openManageHabitsFromBoard() {
         onManageHabits()
+    }
+}
+
+/// "Paused · 1", folded, under every lens. Each row opens its habit, where it
+/// can be resumed.
+struct HabitBoardPausedSection: View {
+    let habits: [PausedHabit]
+    let onOpen: (HabitLibraryRow) -> Void
+
+    var body: some View {
+        if habits.isEmpty == false {
+            CountedDisclosureRow(
+                title: String(localized: "Paused"),
+                count: habits.count,
+                storageKey: "habitBoard.paused.expanded",
+                isExpandedByDefault: false
+            ) {
+                OpenRowGroup(habits) { habit in
+                    OpenRow(title: habit.row.title, metadata: habit.state.title(), open: {
+                        Haptic.pick.play()
+                        onOpen(habit.row)
+                    })
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .background(HabitBoardFlatSurfaceBackground(cornerRadius: 16))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("habitBoard.paused")
+        }
+    }
+}
+
+/// Reads how the streak rule judged the days the board draws.
+struct HabitBoardStreaks: ViewModifier {
+    @ObservedObject var viewModel: HabitBoardViewModel
+    @Environment(\.habitRunReader) private var reader
+
+    func body(content: Content) -> some View {
+        content.task(id: viewModel.historyVersion) { await viewModel.readStreaks(with: reader) }
+    }
+}
+
+/// The habit composer over the board. It owns its draft, so opening it again
+/// starts fresh.
+struct HabitBoardNewHabitSheet: View {
+    /// True when a habit was created.
+    let onClose: (Bool) -> Void
+
+    @StateObject private var viewModel = HabitComposerViewModels.makeNew()
+
+    var body: some View {
+        AddHabitSheetView(
+            viewModel: viewModel,
+            onHabitCreated: { _ in onClose(true) },
+            onDismissWithoutHabit: { onClose(false) }
+        )
     }
 }

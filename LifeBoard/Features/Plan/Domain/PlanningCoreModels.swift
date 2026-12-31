@@ -483,8 +483,8 @@ public struct PlanningTaskSummary: Codable, Hashable, Identifiable, Sendable {
         self.priority = priority
         self.requiredEnergy = requiredEnergy
         self.locationContext = locationContext
-        self.scheduledStartAt = scheduledStartAt
-        self.scheduledEndAt = scheduledEndAt
+        self.scheduledStartAt = metadata.planningStart(scheduledStartAt, deadline: dueDate)
+        self.scheduledEndAt = self.scheduledStartAt == scheduledStartAt ? scheduledEndAt : nil
         self.alignsWithWeeklyOutcome = alignsWithWeeklyOutcome
         self.projectExecutionMode = projectExecutionMode
     }
@@ -537,12 +537,9 @@ public enum BacklogGroup: String, Codable, CaseIterable, Sendable {
     case nextWeek
     case later
     case someday
-    /// Kept for lookup, not deferred work.
-    ///
-    /// Distinct from `someday` on purpose: Someday is "not now", Reference is
-    /// "never scheduled". Folding them together would make the Inbox's Reference
-    /// destination silently mean Someday, and reference material would start
-    /// appearing in deferral reviews asking when the user plans to do it.
+    /// Kept for lookup, not deferred work. Distinct from `someday`: Someday is
+    /// "not now", Reference is "never scheduled", so reference material never
+    /// turns up in deferral reviews asking when the user plans to do it.
     case reference
     case waiting
     case paused
@@ -985,14 +982,14 @@ public enum PlanMutation: Codable, Hashable, Sendable {
     case saveTaskMetadata(before: PlanningTaskMetadata, after: PlanningTaskMetadata)
     case saveTimeBlock(before: InternalTimeBlock?, after: InternalTimeBlock)
     case deleteTimeBlock(InternalTimeBlock)
-    /// Completion is planning state, not planning *metadata*: it lives on the
-    /// canonical `TaskDefinition` rather than on `PlanningTaskMetadata`. Routing
-    /// it through `PlanMutation` anyway is what gives a completion the same
-    /// receipt and one-step Undo as every other planning change, which the
-    /// batch-mutation contract requires. Appended last so previously encoded
-    /// `forwardData`/`undoData` payloads keep decoding.
+    /// Completion lives on the canonical `TaskDefinition`, not on
+    /// `PlanningTaskMetadata`. Routing it through `PlanMutation` anyway gives it
+    /// the same receipt and one-step Undo as every other planning change.
+    /// Receipts decode cases by name; never rename one that has shipped.
     case setTaskCompletion(taskID: UUID, before: Bool, after: Bool)
     indirect case batch([PlanMutation])
+    /// The deadline, time and move count that go along when a task moves.
+    case setTaskMoveState(taskID: UUID, before: TaskMoveState, after: TaskMoveState)
 }
 
 public enum PlanningScenarioSource: String, Codable, CaseIterable, Sendable {
@@ -1192,6 +1189,7 @@ public enum FocusSessionCommandKind: Codable, Hashable, Sendable {
     case pause
     case resume
     case end(FocusCompletionOutcome)
+    case extend
 }
 
 public struct FocusSessionCommand: Codable, Hashable, Identifiable, Sendable {
@@ -1199,12 +1197,14 @@ public struct FocusSessionCommand: Codable, Hashable, Identifiable, Sendable {
     public var sessionID: UUID
     public var kind: FocusSessionCommandKind
     public var occurredAt: Date
+    public var pauseReason: FocusPauseReason?
 
-    public init(id: UUID = UUID(), sessionID: UUID, kind: FocusSessionCommandKind, occurredAt: Date = Date()) {
+    public init(id: UUID = UUID(), sessionID: UUID, kind: FocusSessionCommandKind, occurredAt: Date = Date(), pauseReason: FocusPauseReason? = nil) {
         self.id = id
         self.sessionID = sessionID
         self.kind = kind
         self.occurredAt = occurredAt
+        self.pauseReason = pauseReason
     }
 }
 

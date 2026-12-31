@@ -113,7 +113,7 @@ struct LifeMapManagementView: View {
                 systemImage: hasBuiltMap ? "arrow.triangle.2.circlepath" : "sparkles"
             )
         }
-        .buttonStyle(LifeMapPrimaryButtonStyle())
+        .buttonStyle(.lifeBoardPrimary)
         .accessibilityIdentifier("settings.lifeMap.refresh")
     }
 

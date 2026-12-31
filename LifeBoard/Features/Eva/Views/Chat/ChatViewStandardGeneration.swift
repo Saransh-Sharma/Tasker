@@ -102,7 +102,7 @@ extension ChatView {
             slashContext: slashCommandContext,
             taskContext: runtimeTaskContext
         )
-        let cloudContext = await turnRuntime.contextSections(
+        let cloudContext = await turnRuntime.turnContext(
             compactProjection: contextPayload.payload,
             executiveState: executiveContext,
             slashCommandState: slashCommandContext,
@@ -170,7 +170,7 @@ extension ChatView {
                     resolveThread: { self.thread(matching: $0) },
                     model: runtimeModelConfiguration,
                     systemPrompt: dynamicSystemPrompt,
-                    cloudContext: cloudContext,
+                    cloudContext: cloudContext.sections,
                     userInstructions: EvaUserInstructions.customized(
                         storedPrompt: appManager.systemPrompt,
                         builtInPrompts: AppManager.legacyBuiltInSystemPrompts.union([AppManager.defaultSystemPrompt])
@@ -227,7 +227,7 @@ extension ChatView {
                 }
                 return
             }
-            let receipt = EvaContextReceiptSnapshot.make(runtime: turnRuntime, sections: cloudContext)?.encodedData
+            let receipt = EvaContextReceiptSnapshot.make(runtime: turnRuntime, context: cloudContext, question: message, messageCount: promptSnapshot.messages.count)?.encodedData
             let outcome = await MainActor.run { sendMessage(
                 role: .assistant, content: deliveredText, threadID: threadID,
                 generatingTime: llm.thinkingTime, sourceModelName: turnRuntime.modelName,
@@ -392,7 +392,7 @@ extension ChatView {
                         content: salvageOutput,
                         threadID: threadID,
                         generatingTime: llm.thinkingTime,
-                        sourceModelName: prepareResult.resolvedModelName
+                        sourceModelName: prepareResult.resolvedModelName, contextReceiptData: EvaContextReceiptSnapshot.onDevice(runtime: turnRuntime, systemPrompt: dynamicSystemPrompt, evidence: authorizedLifeEvidence)?.encodedData
                     )
                 }
                 return
@@ -424,7 +424,7 @@ extension ChatView {
                 content: finalOutput,
                 threadID: threadID,
                 generatingTime: llm.thinkingTime,
-                sourceModelName: prepareResult.resolvedModelName
+                sourceModelName: prepareResult.resolvedModelName, contextReceiptData: EvaContextReceiptSnapshot.onDevice(runtime: turnRuntime, systemPrompt: dynamicSystemPrompt, evidence: authorizedLifeEvidence)?.encodedData
             )
         }
     }

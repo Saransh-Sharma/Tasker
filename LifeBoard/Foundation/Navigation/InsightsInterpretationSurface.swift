@@ -1,76 +1,164 @@
 import LifeBoardUI
 import SwiftUI
-import UIKit
 
-/// The headline claim Insights is willing to make, with the completeness of
-/// the evidence it rests on stated alongside it.
+/// Overview's hero: one claim, the days behind it, and Eva.
 ///
-/// This is the screen's hero. `DESIGN.md` asks Insights for "one interpretation
-/// and one action before charts", which is the hero budget exactly — a claim, a
-/// recommended action, and the honesty about what the claim rests on. The charts
-/// and tallies that follow stay in clay, because evidence read over a moving
-/// scene is evidence whose value depends on what is behind it.
+/// "Why?" opens in place, so the claim and its days are read together. Hide
+/// sits in the menu because a hero has one primary action and one quiet one.
 struct InsightsInterpretationSurface: View {
-    let interpretation: InsightsInterpretation
-    let completenessDescription: String
-    /// The hero's one primary action and its one quiet alternative. They used to
-    /// sit outside the surface as two loose buttons, which left the hero with a
-    /// claim and no way to act on it — `DESIGN.md` gives a hero "one primary
-    /// action and at most one quiet alternative", and these are they.
-    var exploreWithEva: (() -> Void)?
-    var dismissEverywhere: (() -> Void)?
+    let window: InsightWindow
+    /// Shown only when some records are incomplete.
+    var completenessNote: String?
+    let askEva: () -> Void
+    let hide: () -> Void
 
+    @State private var showsWhy = false
     @Environment(PresentationPreferences.self) private var preferences
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let palette = DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme)
         VStack(alignment: .leading, spacing: 12) {
-            Label("What changed", systemImage: "sparkles")
-                .lifeboardFont(.eyebrow)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-            Text(interpretation.claim)
-                .lifeboardFont(.title1)
-                .foregroundStyle(Color.lifeboard(.textPrimary))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(interpretation.recommendedAction)
-                .lifeboardFont(.body)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-                .fixedSize(horizontal: false, vertical: true)
-            // Completeness is not decoration. A claim drawn from partial
-            // evidence has to say so beside the claim, not in a disclosure the
-            // reader has to open.
-            Label(completenessDescription, systemImage: "checkmark.shield")
-                .lifeboardFont(.caption2)
-                .foregroundStyle(Color.lifeboard(.textTertiary))
-
-            if exploreWithEva != nil || dismissEverywhere != nil {
-                VStack(spacing: 8) {
-                    if let exploreWithEva {
-                        Button(action: exploreWithEva) {
-                            Label("Ask \(AssistantIdentityText.currentSnapshot().displayName)", systemImage: "sparkles")
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                        }
-                        .buttonStyle(.lifeBoardPrimaryCompact)
-                        .tint(Color(SemanticColorTokens.foundationApricotInk))
-                        .accessibilityIdentifier("insights.interpretation.askEva")
-                    }
-
-                    if let dismissEverywhere {
-                        Button("Hide insight", systemImage: "xmark.circle", action: dismissEverywhere)
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .buttonStyle(.plain)
-                            .foregroundStyle(Color.lifeboard(.textSecondary))
-                            .accessibilityIdentifier("insights.interpretation.dismiss")
-                    }
-                }
-                .padding(.top, 4)
+            HStack(alignment: .top, spacing: 8) {
+                Text(window.claim)
+                    .lifeboardFont(.title1)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("insights.interpretation.claim")
+                menu
+            }
+            if let completenessNote {
+                Label(completenessNote, systemImage: "checkmark.shield")
+                    .lifeboardFont(.caption2)
+                    .foregroundStyle(Color.lifeboard(.textTertiary))
+            }
+            AdaptiveStack(spacing: 12) {
+                whyButton
+                askEvaButton
+            }
+            if showsWhy {
+                InsightsWhyRows(window: window)
+                    .transition(.opacity)
             }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .lifeBoardHeroSurface(palette: palette)
+        .lifeBoardMotion(.localState, value: showsWhy)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("insights.interpretation")
+    }
+
+    private var whyButton: some View {
+        Button {
+            Haptic.pick.play()
+            showsWhy.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Text("Why?")
+                Image(systemName: showsWhy ? "chevron.up" : "chevron.down")
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.lifeBoardPrimaryCompact)
+        .accessibilityValue(showsWhy ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityIdentifier("insights.interpretation.why")
+    }
+
+    private var askEvaButton: some View {
+        Button(action: askEva) {
+            Label("Ask \(AssistantIdentityText.currentSnapshot().displayName)", systemImage: "sparkles")
+                .lifeboardFont(.button)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .padding(.horizontal, 20)
+                .frame(minHeight: 48)
+        }
+        .buttonStyle(.lifeBoardClay(.raised, cornerRadius: Radius.pill))
+        .accessibilityIdentifier("insights.interpretation.askEva")
+    }
+
+    private var menu: some View {
+        Menu {
+            Button("Hide insight", systemImage: "eye.slash", action: hide)
+                .accessibilityIdentifier("insights.interpretation.dismiss")
+        } label: {
+            Image(systemName: "ellipsis")
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("insights.interpretation.menu")
+    }
+}
+
+/// The claim's days over the days before them: one mark a day, each over its
+/// weekday's initial.
+struct InsightsWhyRows: View {
+    let window: InsightWindow
+
+    @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 12
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(window.whyRows()) { row in
+                AdaptiveStack(spacing: 12, stackedSpacing: 8) {
+                    Text(row.title)
+                        .lifeboardFont(.support)
+                        .foregroundStyle(Color.lifeboard(.textPrimary))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 8) {
+                        ForEach(row.marks) { day(for: $0) }
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(row.title)
+                .accessibilityValue(spoken(row))
+            }
+            Text(window.basis)
+                .lifeboardFont(.meta)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("insights.why")
+    }
+
+    /// "M" for a Monday, in the person's language.
+    static func weekdayInitial(_ day: Date, calendar: Calendar = .current) -> String {
+        calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day) - 1]
+    }
+
+    private func day(for item: InsightWindow.WhyRow.Mark) -> some View {
+        VStack(spacing: 4) {
+            mark(for: item)
+            Text(Self.weekdayInitial(item.day))
+                .lifeboardFont(.meta)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+        }
+        // One width for every letter, so the two weeks line up.
+        .frame(minWidth: markSize + 4)
+    }
+
+    /// Shape, not colour, tells a counted day from the rest.
+    @ViewBuilder
+    private func mark(for mark: InsightWindow.WhyRow.Mark) -> some View {
+        Group {
+            if mark.isCounted {
+                Circle().fill(Color.lifeboard(.textPrimary))
+            } else {
+                Capsule().fill(Color.lifeboard(.textTertiary)).frame(height: 2)
+            }
+        }
+        .frame(width: markSize, height: markSize)
+    }
+
+    private func spoken(_ row: InsightWindow.WhyRow) -> String {
+        let counted = row.marks.filter(\.isCounted)
+        let names = counted.map { $0.day.formatted(.dateTime.weekday(.wide)) }
+        let total = String(localized: "\(counted.count) of \(row.marks.count) days")
+        return names.isEmpty ? total : "\(total): \(names.formatted(.list(type: .and)))"
     }
 }

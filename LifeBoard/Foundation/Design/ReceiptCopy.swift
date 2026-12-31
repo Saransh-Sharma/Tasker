@@ -26,6 +26,9 @@ enum ReceiptCopy {
     // MARK: Journal
 
     static let moodSaved = String(localized: "Mood saved")
+    static let journalEntrySaved = String(localized: "Entry saved")
+    static let journalEntryDeleted = String(localized: "Entry deleted")
+    static let journalDayDeleted = String(localized: "Day deleted")
 
     static func journalTitle(cleared: Bool) -> String {
         cleared ? String(localized: "Title cleared") : String(localized: "Title saved")

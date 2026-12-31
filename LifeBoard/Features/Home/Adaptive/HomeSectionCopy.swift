@@ -1,4 +1,5 @@
 import SwiftUI
+import LifeBoardContracts
 import LifeBoardDomain
 
 /// Pure derivations lifted out of `AdaptiveHome`.
@@ -13,13 +14,22 @@ enum HomeSectionCopy {
 
     static func heroLabel(for priority: AdaptiveHeroPriority?) -> String {
         switch priority {
-        case .activeFocus: String(localized: "Focus in progress")
-        case .safetySensitiveCare: String(localized: "Medication due")
+        case .activeFocus: String(localized: "Focus")
+        case .safetySensitiveCare: String(localized: "Dose to log")
         case .fixedCommitment: String(localized: "Happening now")
-        case .urgentPlannedWork: String(localized: "Must do")
         case .timedRoutine: String(localized: "Routine")
         case .recovery: String(localized: "Recovery")
-        case .generalFocus, .none: String(localized: "Focus Now")
+        // The task is the news; its must-do mark is the symbol beside this.
+        case .urgentPlannedWork, .generalFocus, .none: String(localized: "Now")
+        }
+    }
+
+    /// The Now card's one label at this minute.
+    static func nowLabel(for now: HomeNow, at date: Date) -> String {
+        switch now.choice {
+        case .focusEnded: String(localized: "Focus done")
+        case .event(let event) where event.startAt > date: String(localized: "Next")
+        default: heroLabel(for: now.hero.priority)
         }
     }
 
@@ -32,14 +42,6 @@ enum HomeSectionCopy {
         case .timedRoutine: "list.bullet.clipboard"
         case .recovery: "arrow.counterclockwise"
         case .generalFocus, .none: "scope"
-        }
-    }
-
-    static func compactHeroActionTitle(_ title: String) -> String {
-        switch title {
-        case "Choose a focus": "Choose"
-        case "Open focus", "Open day": "Open"
-        default: title
         }
     }
 
@@ -193,8 +195,7 @@ enum HomeSectionCopy {
     static func taskWidgetTitle(_ lifeOSStore: HomeLifeOSProjectionStore) -> String {
         let selectedDate = lifeOSStore.taskAgenda.selectedDate
         if Calendar.current.isDate(selectedDate, inSameDayAs: lifeOSStore.presentationDate) {
-            // The section above already says "Today"; "Today’s tasks" under it
-            // read as the same heading twice.
+            // The header above already names the day.
             return String(localized: "Tasks")
         }
         let day = selectedDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
@@ -214,8 +215,7 @@ enum HomeSectionCopy {
 
     static func spineTitle(for stage: DayLoopStage) -> String {
         switch stage {
-        // The ritual row under the heading carries "Start the day" and
-        // "Close the day"; the heading names the time instead of repeating it.
+        // Home draws only `.repair`'s; the ritual row names the other stages.
         case .commit: String(localized: "This morning")
         case .act: String(localized: "Now")
         case .repair: String(localized: "Worth a look")

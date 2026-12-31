@@ -15,9 +15,16 @@ enum ChatPendingResponsePhase: String, Equatable {
 enum ChatPendingResponseStatusText {
     static func status(
         for phase: ChatPendingResponsePhase,
-        isActivationPresentation: Bool
+        isActivationPresentation: Bool,
+        readingTaskCount: Int? = nil
     ) -> String? {
         guard phase.isActive else { return nil }
+        // Shown only until the first words arrive, while those tasks are read.
+        if phase == .generating, let readingTaskCount, readingTaskCount > 0 {
+            return readingTaskCount == 1
+                ? String(localized: "Reading 1 task…")
+                : String(localized: "Reading \(readingTaskCount) tasks…")
+        }
 
         let name = AssistantIdentityText.currentSnapshot().displayName
         if isActivationPresentation {

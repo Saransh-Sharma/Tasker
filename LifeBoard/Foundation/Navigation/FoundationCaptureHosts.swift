@@ -123,13 +123,6 @@ struct CaptureSheet: View {
                     )
                 }
             } else { unavailableHost }
-        case .mood where V2FeatureFlags.journalParityV1Enabled:
-            if let phaseIIRepository, let trackFoundationRepository {
-                JournalMoodCaptureView(
-                    repository: trackFoundationRepository,
-                    phaseIIRepository: phaseIIRepository
-                )
-            } else { unavailableHost }
         case .mood, .hydration, .medicationEvent, .routineRun:
             if let phaseIIRepository, let trackFoundationRepository {
                 moduleHost {

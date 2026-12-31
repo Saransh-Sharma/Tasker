@@ -45,21 +45,8 @@ private struct FocusDialBreath: ViewModifier {
     /// Half-band, so the breath spans 0.14–0.26 around the resting glow.
     private let band: Double = 0.06
 
-    /// One `TimelineView`, one shadow, and `paused:` doing the gating.
-    ///
-    /// The two-branch version needed a second `.shadow(` for the settled case,
-    /// which the shadow law counts as new ad-hoc shadow geometry — correctly, as
-    /// far as a grep can tell. Pausing the timeline is also the mechanism the
-    /// ambient budget already names for withdrawing motion, so this is the
-    /// shape the rule was pointing at.
     func body(content: Content) -> some View {
-        TimelineView(
-            .animation(
-                minimumInterval: 1 / AmbientMotionBudget.maximumFrameRate,
-                paused: isActive == false
-            )
-        ) { timeline in
-            let phase = timeline.date.timeIntervalSinceReferenceDate
+        ScenicForegroundTimeline(active: isActive, holdsWhilePaused: false) { phase in
             let breath = isActive ? restingOpacity + band * sin(phase * 1.1) : 0
             content.shadow(
                 color: Color(SemanticColorTokens.foundationApricotAccent).opacity(breath),
@@ -110,7 +97,7 @@ public struct FocusDial<Content: View>: View {
     /// one under Reduce Motion or on an inactive scene — ambient motion is a
     /// privilege with a budget, not a property of the component.
     private var carriesAmbientMotion: Bool {
-        progress != nil
+        (progress ?? 1) < 1
             && isPaused == false
             && MotionOverride.resolve(reduceMotion) == false
             && scenePhase == .active

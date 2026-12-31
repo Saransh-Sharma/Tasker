@@ -228,19 +228,24 @@ struct LifeMapStagedCapture: Codable, Equatable, Identifiable {
     var kind: LifeMapCaptureKind
     var lifeAreaTemplateID: String?
     var isReviewed: Bool
+    /// What the preview read in the text. The commit writes this same value.
+    /// Optional so drafts stored before it still decode.
+    var parsed: ParsedCapture?
 
     init(
         id: UUID = UUID(),
         text: String,
         kind: LifeMapCaptureKind = .task,
         lifeAreaTemplateID: String? = nil,
-        isReviewed: Bool = false
+        isReviewed: Bool = false,
+        parsed: ParsedCapture? = nil
     ) {
         self.id = id
         self.text = text
         self.kind = kind
         self.lifeAreaTemplateID = lifeAreaTemplateID
         self.isReviewed = isReviewed
+        self.parsed = parsed
     }
 }
 

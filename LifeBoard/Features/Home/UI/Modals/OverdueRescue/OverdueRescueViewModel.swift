@@ -159,6 +159,9 @@ final class OverdueRescueViewModel: ObservableObject {
 
     let onTrack: (String, [String: Any]) -> Void
 
+    /// Keep and Move later. `nil` falls back to writing the row and the plan.
+    let moves: MoveTaskUseCase?
+
     init(
         plan: EvaRescuePlan?,
         tasksByID: [UUID: TaskDefinition],
@@ -177,6 +180,7 @@ final class OverdueRescueViewModel: ObservableObject {
             [PlanningTaskMetadata],
             @escaping @Sendable (Result<Void, Error>) -> Void
         ) -> Void = { _, completion in completion(.success(())) },
+        moves: MoveTaskUseCase? = nil,
         onTrack: @escaping (String, [String: Any]) -> Void
     ) {
         let resolvedLaunchContext = launchContext ?? .home(referenceDate: referenceDate)
@@ -228,6 +232,7 @@ final class OverdueRescueViewModel: ObservableObject {
         self.onUndoBulk = onUndoBulk
         self.onSavePlanningMetadata = onSavePlanningMetadata
         self.onTrack = onTrack
+        self.moves = moves
 
         if let savedSession,
            savedSession.deckState != .completed,

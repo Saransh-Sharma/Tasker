@@ -136,6 +136,10 @@ struct LifeWeaveDraft: Codable, Equatable {
     /// person made a choice, and it is why Setup Center must not nag afterwards.
     var deferredPowerUpIDs: [String]?
 
+    /// The starter habit added on Ready. Optional for older drafts, like the
+    /// fields above.
+    var addedHabit: LifeWeaveAddedHabit?
+
     /// Guards the one-shot Life Map -> EVA profile write.
     var didWriteEvaProfile = false
 

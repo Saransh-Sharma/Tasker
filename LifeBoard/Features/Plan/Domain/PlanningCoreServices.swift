@@ -88,12 +88,12 @@ public enum MinimumViableDayScenarioBuilder {
             after.updatedAt = now
             return .saveTaskMetadata(before: task.metadata, after: after)
         }
-        let eligibleRestWindows = snapshot.freeWindows
-            .filter { $0.endAt > now && $0.duration >= 15 * 60 }
-            .sorted { $0.startAt < $1.startAt }
-        let restWindow = selection.restWindowID
-            .flatMap { id in eligibleRestWindows.first { $0.id == id } }
-            ?? eligibleRestWindows.first
+        let chosenRestWindow = selection.restWindowID
+            .flatMap { id in snapshot.freeWindows.first { $0.id == id } }
+        let restWindow = chosenRestWindow?.upcoming(now: now, minimum: 15 * 60)
+            ?? snapshot.freeWindows
+                .upcoming(now: now, minimum: 15 * 60)
+                .min { $0.startAt < $1.startAt }
         let restMutation: PlanMutation? = restWindow.map { window in
                 .saveTimeBlock(
                     before: nil,
@@ -630,9 +630,10 @@ public enum FocusSessionStateMachine {
             guard updated.state == .running else { return updated }
             updated.state = .paused
             updated.pausedAt = max(command.occurredAt, updated.startedAt)
-            updated.interruptionCount += 1
+            if command.pauseReason != .plannedEnd, updated.isStoppedAtPlannedEnd == false { updated.interruptionCount += 1 }
         case .resume:
             guard updated.state == .paused, let pausedAt = updated.pausedAt else { return updated }
+            updated.addTimeIfSpent()
             updated.accumulatedPauseDuration += max(0, command.occurredAt.timeIntervalSince(pausedAt))
             updated.pausedAt = nil
             updated.state = .running
@@ -645,6 +646,8 @@ public enum FocusSessionStateMachine {
             updated.endedAt = max(command.occurredAt, updated.startedAt)
             updated.outcome = outcome
             updated.state = .ended
+        case .extend:
+            updated.addExtensionIfRunning(at: command.occurredAt)
         }
         return updated
     }
@@ -682,9 +685,7 @@ public actor FocusCompletionReceiptEventStream {
 }
 
 /// The sole command surface for new focus UX. It owns companion recovery,
-/// canonical state-machine commands, completion receipts, and system-surface
-/// synchronization. Callers can preserve legacy presentation models without
-/// preserving a legacy persistence writer.
+/// state-machine commands, completion receipts, and system-surface sync.
 public actor FocusSessionCommands {
     /// Names a session for the Dynamic Island and the notification fallback.
     /// `nil` falls back to "Focus session". The activity's title is an
@@ -692,8 +693,8 @@ public actor FocusSessionCommands {
     /// is requested, which happens here on `start`, not in the Plan store.
     public typealias TitleResolver = @Sendable (FocusSessionV2) async -> String?
 
-    private let repository: any FocusExecutionCoordinator
-    private let companionStore: FocusSessionCompanionStore
+    let repository: any FocusExecutionCoordinator
+    let companionStore: FocusSessionCompanionStore
     private let titleResolver: TitleResolver?
     public let completionEvents: FocusCompletionReceiptEventStream
 
@@ -748,6 +749,7 @@ public actor FocusSessionCommands {
             updatedAt: request.startedAt
         )
         try await companionStore.save(companion, now: request.startedAt)
+        FocusContinueLater.sessionStarted(taskID: session.taskID)
         await synchronizePresentation(session)
         return .init(session: session, companion: companion)
     }
@@ -766,11 +768,10 @@ public actor FocusSessionCommands {
                 at: date
             )
         }
+        let known = try? await companionStore.companion(sessionID: sessionID, now: date)
         let session = try await repository.handle(.init(
-            id: commandID,
-            sessionID: sessionID,
-            kind: .pause,
-            occurredAt: date
+            id: commandID, sessionID: sessionID, kind: .pause, occurredAt: date,
+            pauseReason: interruptionReason == nil ? FocusPauseReason.automatic(at: date, companion: known) : nil
         ))
         let companion = try await companionStore.companion(sessionID: sessionID, now: date)
         await synchronizePresentation(session)
@@ -783,13 +784,12 @@ public actor FocusSessionCommands {
         at date: Date = Date(),
         commandID: UUID = UUID()
     ) async throws -> FocusSessionRecovery {
+        let before = try await repository.session(id: sessionID)
         let session = try await repository.handle(.init(
-            id: commandID,
-            sessionID: sessionID,
-            kind: .resume,
-            occurredAt: date
+            id: commandID, sessionID: sessionID, kind: .resume, occurredAt: date
         ))
-        let companion = try await companionStore.companion(sessionID: sessionID, now: date)
+        // A phase ends at a date, so a pause has to move it.
+        let companion = try await companionStore.resumePhase(from: before, to: session, at: date)
         await synchronizePresentation(session)
         return .init(session: session, companion: companion)
     }
@@ -860,6 +860,7 @@ public actor FocusSessionCommands {
             kind: .end(outcome),
             occurredAt: date
         ))
+        FocusContinueLater.sessionEnded(taskID: ended.taskID, outcome: outcome)
         try await companionStore.markCompleted(sessionID: sessionID, at: date)
         let receipt = try receipt(for: ended, id: commandID)
         await synchronizePresentation(ended)
@@ -883,14 +884,10 @@ public actor FocusSessionCommands {
         )
     }
 
-    private func synchronizePresentation(_ session: FocusSessionV2) async {
+    func synchronizePresentation(_ session: FocusSessionV2) async {
         let title = await Self.presentationTitle(for: session, companion: try? await companionStore.companion(sessionID: session.id), resolver: titleResolver)
-        let liveActivitiesAvailable = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
-        await FocusNotificationFallbackCoordinator.shared.synchronize(
-            session: session,
-            title: title,
-            liveActivitiesAvailable: liveActivitiesAvailable
-        )
+        _ = await FocusLiveActivityCoordinator.shared.synchronize(session: session, title: title)
+        await FocusNotificationFallbackCoordinator.shared.synchronize(session: session, title: title)
     }
 }
 
@@ -908,6 +905,7 @@ public extension PlanMutation {
             .setTaskCompletion(taskID: taskID, before: after, after: before)
         case .batch(let mutations):
             .batch(mutations.reversed().map(\.inverse))
+        case .setTaskMoveState(let id, let before, let after): .setTaskMoveState(taskID: id, before: after, after: before)
         }
     }
 }

@@ -74,6 +74,8 @@ struct FocusSetupSheet: View {
 
                     modeControls
 
+                    FocusEndAlarmRow(isTimed: resolvedMode.initialTargetDuration > 0)
+
                     VStack(alignment: .leading, spacing: 8) {
                         TextField("Goal (optional)", text: $intention, prompt: Text("Goal (optional)").foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                             .lineLimit(2...4)

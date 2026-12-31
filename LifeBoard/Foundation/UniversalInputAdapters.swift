@@ -187,31 +187,65 @@ public enum QuickCaptureSavePolicy {
         return trimmed.split(whereSeparator: \.isWhitespace).count <= 4
     }
 
-    /// Structure without a verb is enough to call it a task.
+    /// Structure without a verb is enough to call it a task, and so is a repeat
+    /// or reminder that was asked for but not read: its chip says it is not set.
     public static func isTaskShapedWithoutMarker(_ text: String, parsed: ParsedCapture) -> Bool {
-        hasStructure(parsed)
+        (hasStructure(parsed) || CaptureGap.gaps(in: text, parsed: parsed).isEmpty == false)
             && parsed.cleanTitle.isEmpty == false
             && looksLikeQuestion(text) == false
             && looksLikeProse(text) == false
     }
 
     /// Saves on Send with a receipt and Undo instead of opening the editor.
-    /// Dictation always reviews in the editor: a misheard date is easy to miss.
+    /// Dictation lands in the field with its chips, so by the time it is sent it
+    /// has been reviewed like anything typed.
     public static func canSaveInPlace(_ seed: CaptureSeed?) -> Bool {
-        guard let seed, seed.inputSource == .typed, let parsed = seed.parsedCapture else { return false }
+        guard let seed, let parsed = seed.parsedCapture else { return false }
         let title = parsed.cleanTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.isEmpty == false, title.count <= 200 else { return false }
         guard looksLikeQuestion(seed.rawText) == false, looksLikeProse(seed.rawText) == false else { return false }
-        return hasStructure(parsed) || TaskCaptureIntentAdapter.hasExplicitMarker(seed.rawText)
+        // A dismissed date is still the reason this text read as a task.
+        return hasStructure(parsed)
+            || parsed.wantsReminder == true
+            || parsed.dismissals?.isEmpty == false
+            || TaskCaptureIntentAdapter.hasExplicitMarker(seed.rawText)
     }
 
-    /// Receipt copy: says what was added and where it landed, in the person's terms.
+    /// Receipt copy: the title, then when, the deadline, then the repeat and the reminder
+    /// when they were set.
     public static func receiptMessage(
         title: String,
         scheduledStartAt: Date?,
         dueDate: Date?,
+        deadline: Date? = nil,
+        repeats: TaskRepeatPattern? = nil,
+        reminderAt: Date? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
+    ) -> String {
+        let due = deadline.map { deadline in
+            let isDayOnly = calendar.startOfDay(for: deadline) == deadline
+            return InterpretationChip.deadlineLabel(deadline, isAllDay: isDayOnly, now: now, calendar: calendar)
+        }
+        let hasDay = scheduledStartAt != nil || dueDate != nil
+        let place = due == nil || hasDay
+            ? addedPhrase(title: title, scheduledStartAt: scheduledStartAt, dueDate: dueDate, now: now, calendar: calendar)
+            : "Added “\(title)”"
+        let added = place + (due.map { " · \($0)" } ?? "")
+            + (repeats.map { " · \($0.receiptName)" } ?? "")
+        guard let reminderAt else { return added }
+        // The day is named only when the receipt has not already said it.
+        let sameDay = calendar.isDate(reminderAt, inSameDayAs: scheduledStartAt ?? dueDate ?? now)
+        let day = sameDay ? "" : "\(dayPhrase(for: reminderAt, now: now, calendar: calendar)) "
+        return "\(added) · Reminder \(day)\(reminderAt.formatted(date: .omitted, time: .shortened))"
+    }
+
+    private static func addedPhrase(
+        title: String,
+        scheduledStartAt: Date?,
+        dueDate: Date?,
+        now: Date,
+        calendar: Calendar
     ) -> String {
         let name = "“\(title)”"
         if let start = scheduledStartAt {

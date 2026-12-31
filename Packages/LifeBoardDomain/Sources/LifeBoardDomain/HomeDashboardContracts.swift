@@ -1,17 +1,14 @@
 import Foundation
 
 public enum Destination: String, Codable, CaseIterable, Hashable, Sendable {
-    case home
-    case plan
-    case track
-    case insights
-    case eva
+    case home, plan, track, journal, insights, eva
 
     public var title: String {
         switch self {
         case .home: return "Home"
         case .plan: return "Plan"
         case .track: return "Track"
+        case .journal: return "Journal"
         case .insights: return "Insights"
         case .eva: return "Eva"
         }
@@ -22,6 +19,7 @@ public enum Destination: String, Codable, CaseIterable, Hashable, Sendable {
         case .home: return "house"
         case .plan: return "calendar"
         case .track: return "chart.bar.fill"
+        case .journal: return "book.closed"
         case .insights: return "sparkles"
         case .eva: return "bubble.left.and.bubble.right"
         }

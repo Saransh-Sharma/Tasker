@@ -12,16 +12,20 @@ struct PlanScheduleSection: View {
     @Binding var scheduleGrouping: PlanScheduleGrouping
     @Binding var showsBlockComposer: Bool
     @Binding var pendingFocusSetup: FocusSetupContext?
+    let onOpenTask: (UUID) -> Void
+    @State private var openTime: PlanOpenTimeDraft?
+    @Environment(\.homeStartFocus) private var startFocusNow
 
     var body: some View {
         // Restated from the root's `LazyVStack(spacing: 16)`, which no longer
         // reaches these children now that they live behind a struct boundary.
         LazyVStack(spacing: 16) {
-            if snapshot.freeWindows.isEmpty == false {
+            let openWindows = snapshot.freeWindows.upcoming(now: Date(), minimum: 15 * 60)
+            if openWindows.isEmpty == false {
                 PlanSectionHeader("Free time", systemImage: "clock.badge.checkmark")
                 ScrollView(.horizontal) {
                     HStack(spacing: 12) {
-                        ForEach(snapshot.freeWindows) { window in freeWindowButton(window) }
+                        ForEach(openWindows) { window in freeWindowButton(window) }
                     }
                 }
                 .scrollIndicators(.hidden)
@@ -49,16 +53,28 @@ struct PlanScheduleSection: View {
                 } else {
                     ForEach(snapshot.blocks) { blockCard($0) }
                 }
+                if pastFocus.isEmpty == false {
+                    PlanSectionHeader("Focus", systemImage: "timer")
+                    ForEach(pastFocus) { PlanAgendaFocusRow(block: $0, onOpenTask: onOpenTask) }
+                }
             }
         }
+        .sheet(item: $openTime) { draft in
+            PlanOpenTimeSheet(draft: draft, tasks: draft.tasks(from: snapshot), onAdd: store.addBlockInOpenTime)
+        }
+    }
+
+    private var pastFocus: [FocusTimelineBlock] {
+        PlanPastFocusLayout.started(on: snapshot.day, store.pastFocus.blocks(on: snapshot.day))
     }
 
     // MARK: - Daypart-grouped schedule (agenda)
 
-    /// The commitments + blocks merged and chronologically ordered.
+    /// Commitments, blocks and finished focus, in the order they start.
     private var scheduledEntries: [PlanScheduledEntry] {
-        let entries = snapshot.commitments.map(PlanScheduledEntry.commitment)
+        let entries = snapshot.commitmentsWithoutBlocks.map(PlanScheduledEntry.commitment)
             + snapshot.blocks.map(PlanScheduledEntry.block)
+            + pastFocus.map(PlanScheduledEntry.focus)
         return entries.sorted { $0.startAt < $1.startAt }
     }
 
@@ -80,7 +96,7 @@ struct PlanScheduleSection: View {
             ForEach(PlanScheduleDaypart.allCases) { daypart in
                 let items = entries.filter { PlanScheduleDaypart.daypart(for: $0.startAt) == daypart }
                 if items.isEmpty == false {
-                    daypartSubheader(daypart, count: items.count)
+                    daypartSubheader(daypart, count: items.filter(\.isScheduled).count)
                     ForEach(items) {
                         scheduledEntryCard($0)
                             .lifeBoardScrollEntrance()
@@ -95,6 +111,7 @@ struct PlanScheduleSection: View {
         switch entry {
         case .commitment(let commitment): commitmentCard(commitment)
         case .block(let block): blockCard(block)
+        case .focus(let block): PlanAgendaFocusRow(block: block, onOpenTask: onOpenTask)
         }
     }
 
@@ -104,18 +121,20 @@ struct PlanScheduleSection: View {
                 .font(.caption.weight(.semibold))
             Text(daypart.title)
                 .font(.caption.weight(.semibold))
-            Text("\(count)")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(Color(SemanticColorTokens.inkTertiary))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 1)
-                .background(Color(SemanticColorTokens.foundationApricotAccent).opacity(0.14), in: Capsule())
+            if count > 0 {
+                Text("\(count)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color(SemanticColorTokens.inkTertiary))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color(SemanticColorTokens.foundationApricotAccent).opacity(0.14), in: Capsule())
+            }
             Spacer(minLength: 0)
         }
         .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
         .padding(.top, 2)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(daypart.title), \(count) scheduled")
+        .accessibilityLabel(count > 0 ? Text("\(daypart.title), \(count) scheduled") : Text(daypart.title))
     }
 
     /// Group-by menu plus the add-block button for the schedule section header.
@@ -152,13 +171,14 @@ struct PlanScheduleSection: View {
     @ViewBuilder
     private func freeWindowButton(_ window: FreeWindow) -> some View {
         Button {
-            Task {
-                await store.createBlock(
-                    title: String(localized: "Focus"),
-                    start: window.startAt,
-                    duration: min(window.duration, 60 * 60)
-                )
+            // Clipped again: the row may have been on screen a while.
+            guard window.upcoming(now: Date(), minimum: 15 * 60) != nil,
+                  let draft = PlanOpenTimeDraft(tapped: window.startAt, in: window, now: Date()) else {
+                Task { await store.load() }
+                return
             }
+            Haptic.pick.play()
+            openTime = draft
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(PlanSectionCopy.time(window.startAt))–\(PlanSectionCopy.time(window.endAt))")
@@ -171,18 +191,13 @@ struct PlanScheduleSection: View {
             .background(Color(SemanticColorTokens.foundationSurfaceRecessed), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Adds a time block")
+        .accessibilityHint("Opens block options")
+        .accessibilityIdentifier("plan.agenda.freeWindow.\(window.id)")
         .dropDestination(for: String.self) { values, _ in
             guard let taskID = values.lazy.compactMap({ UUID(uuidString: $0) }).first,
-                  let task = store.task(for: taskID), task.dependenciesReady else { return false }
-            Task {
-                await store.createBlock(
-                    title: task.title,
-                    start: window.startAt,
-                    duration: min(window.duration, task.estimatedDuration ?? 60 * 60),
-                    taskID: task.id
-                )
-            }
+                  let task = store.task(for: taskID), task.dependenciesReady,
+                  window.upcoming(now: Date(), minimum: 15 * 60) != nil else { return false }
+            Task { await store.addAgendaBlock(taskID: task.id, in: window) }
             return true
         } isTargeted: { _ in }
     }
@@ -196,11 +211,8 @@ struct PlanScheduleSection: View {
                     ForEach(snapshot.fitsNextCandidates.prefix(12)) { candidate in
                         Button {
                             Task {
-                                await store.createBlock(
-                                    title: candidate.taskTitle,
-                                    start: candidate.window.startAt,
-                                    duration: candidate.estimate,
-                                    taskID: candidate.taskID
+                                await store.addAgendaBlock(
+                                    taskID: candidate.taskID, in: candidate.window, estimate: candidate.estimate
                                 )
                             }
                         } label: {
@@ -245,13 +257,21 @@ struct PlanScheduleSection: View {
                 .font(.title3).frame(width: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(commitment.title).font(.headline)
-                Text("\(PlanSectionCopy.time(commitment.startAt))–\(PlanSectionCopy.time(commitment.endAt)) · from Calendar")
+                Text(commitment.timeLine)
                     .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             }
             Spacer()
         }
         .foundationClayCard()
         .accessibilityIdentifier("plan.nextCommitment")
+    }
+
+    private func startFocus(_ block: InternalTimeBlock) {
+        if let taskID = block.taskID, let startFocusNow {
+            Task { _ = await startFocusNow.start(taskID, PlanQuickFocus.hint(for: block)) }
+        } else {
+            pendingFocusSetup = PlanQuickFocus.setup(for: block)
+        }
     }
 
     private func blockCard(_ block: InternalTimeBlock) -> some View {
@@ -265,13 +285,7 @@ struct PlanScheduleSection: View {
             Spacer()
             Menu {
                 Button("Start focus", systemImage: "timer") {
-                    pendingFocusSetup = .init(
-                        taskID: block.taskID,
-                        timeBlockID: block.id,
-                        title: block.title,
-                        suggestedDuration: block.duration,
-                        subtaskID: nil
-                    )
+                    startFocus(block)
                 }
                 Button("Add 15 min", systemImage: "plus") { Task { await store.resizeBlock(block, minutesDelta: 15) } }
                 Button("Remove 15 min", systemImage: "minus") { Task { await store.resizeBlock(block, minutesDelta: -15) } }

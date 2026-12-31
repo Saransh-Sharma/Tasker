@@ -78,6 +78,7 @@ public final class CompleteTaskDefinitionUseCase: @unchecked Sendable {
                         // Tasks never posted this, so "first one done" could
                         // only ever celebrate a habit or a capture.
                         if updatedTask.isComplete, previousTask.isComplete == false {
+                            FocusReturn.remember(taskID: updatedTask.id, sessionID: nil)
                             TaskNotificationDispatcher.postOnMain(
                                 name: .lifeboardDailyCommitment,
                                 userInfo: [

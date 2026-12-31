@@ -30,8 +30,8 @@ final class LifeMapCommitCoordinator {
         var updateLifeArea: (LifeArea) async throws -> LifeArea
         var fetchTask: (UUID) async throws -> TaskDefinition?
         var createTask: (CreateTaskDefinitionRequest) async throws -> TaskDefinition
-        var fetchReflection: (UUID) async throws -> ReflectionNote?
-        var saveReflection: (ReflectionNote) async throws -> ReflectionNote
+        /// Appends a text entry to today's journal day, once per capture id.
+        var appendJournalEntry: (UUID, String) async throws -> Void
         var saveWorkingHours: (WorkingHoursProfile) async throws -> Void
         var fetchHomeLayout: () async throws -> DashboardLayoutValue?
         var saveHomeLayout: (DashboardLayoutValue) async throws -> Void
@@ -129,7 +129,10 @@ final class LifeMapCommitCoordinator {
         }
 
         if committed.commitPhase < .captureWritten {
-            try await commitCapture(draft, templates: templates, resolved: committed.resolvedLifeAreaIDsByTemplate)
+            if let kept = try await commitCapture(draft, resolved: committed.resolvedLifeAreaIDsByTemplate) {
+                // The Ready receipt reads the kind that was really written.
+                committed.stagedCapture?.kind = kept
+            }
             committed.commitPhase = .captureWritten
             onProgress?(committed)
         }
@@ -173,45 +176,40 @@ final class LifeMapCommitCoordinator {
         )
     }
 
+    /// Writes the reviewed capture and returns the kind it was kept as.
+    ///
+    /// A journal write that throws does not stop the first run and does not
+    /// cost the person their words: the full text becomes an undated Inbox
+    /// task. Only when that write throws too does the commit fail, with the
+    /// draft untouched for the retry.
     private func commitCapture(
         _ draft: LifeMapDraft,
-        templates: [StarterLifeAreaTemplate],
         resolved: [String: UUID]
-    ) async throws {
-        guard let capture = draft.stagedCapture, capture.isReviewed else { return }
+    ) async throws -> LifeMapCaptureKind? {
+        guard let capture = draft.stagedCapture, capture.isReviewed else { return nil }
+        let lifeAreaID = capture.lifeAreaTemplateID.flatMap { resolved[$0] }
 
-        if capture.kind == .task {
-            guard try await dependencies.fetchTask(capture.id) == nil else { return }
-            let lifeAreaID = capture.lifeAreaTemplateID.flatMap { resolved[$0] }
-            _ = try await dependencies.createTask(
-                CreateTaskDefinitionRequest(
-                    id: capture.id,
-                    title: capture.text,
-                    projectID: ProjectConstants.inboxProjectID,
-                    projectName: ProjectConstants.inboxProjectName,
-                    lifeAreaID: lifeAreaID,
-                    priority: .low,
-                    type: .morning,
-                    energy: .medium,
-                    category: .general,
-                    context: .anywhere,
-                    planningBucket: .thisWeek
+        guard capture.kind == .task else {
+            do {
+                try await dependencies.appendJournalEntry(capture.id, capture.text)
+                return .journal
+            } catch {
+                logOnboardingError(
+                    event: "onboarding_journal_write_failed",
+                    message: "First capture kept as a task instead",
+                    fields: ["error": String(describing: type(of: error))]
                 )
-            )
-        } else {
-            guard try await dependencies.fetchReflection(capture.id) == nil else { return }
-            let areaName = capture.lifeAreaTemplateID.flatMap { id in
-                templates.first(where: { $0.id == id })?.name
+                try await createTaskOnce(OnboardingCapturePlan.plainTask(for: capture, lifeAreaID: lifeAreaID))
+                return .task
             }
-            _ = try await dependencies.saveReflection(
-                ReflectionNote(
-                    id: capture.id,
-                    kind: .freeform,
-                    prompt: [capture.kind.title, areaName].compactMap { $0 }.joined(separator: " · "),
-                    noteText: capture.text
-                )
-            )
         }
+        try await createTaskOnce(OnboardingCapturePlan.task(for: capture, lifeAreaID: lifeAreaID))
+        return .task
+    }
+
+    private func createTaskOnce(_ request: CreateTaskDefinitionRequest) async throws {
+        guard try await dependencies.fetchTask(request.id) == nil else { return }
+        _ = try await dependencies.createTask(request)
     }
 
     private func selectedModuleIDs(from draft: LifeMapDraft) -> Set<String> {

@@ -179,10 +179,11 @@ final class PremiumSettingsUITests: BaseUITest {
         }
 
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 12))
-        XCTAssertTrue(app.descendants(matching: .any)["settings.setupStatus"].exists)
+        // M32: search and nine rows with a fact each replaced the "Finish setup" card.
+        XCTAssertTrue(app.textFields["settings.search.field"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["settings.categoryGroup"].exists)
 
-        for route in ["planAndOrganize", "calendarAndHealth", "eva", "reminders", "lookAndFeel", "dataAndHelp"] {
+        for route in ["eva", "reminders", "calendar", "health", "planAndOrganize", "lookAndFeel", "privacyAndData", "help", "advanced"] {
             XCTAssertTrue(
                 app.buttons["settings.category.\(route)"].exists,
                 "Missing premium settings category: \(route)"
@@ -198,10 +199,8 @@ final class PremiumSettingsUITests: BaseUITest {
         }
         XCTAssertTrue(lookAndFeel.isHittable)
         lookAndFeel.tap()
-        XCTAssertTrue(
-            app.descendants(matching: .any)["settings.detail.heading.lookAndFeel"]
-                .waitForExistence(timeout: 8)
-        )
+        // A pushed page is named by its bar alone.
+        XCTAssertTrue(app.navigationBars["Look & feel"].waitForExistence(timeout: 8))
 
         let preview = app.descendants(matching: .any)["settings.appearance.atmosphere.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 8))
@@ -226,13 +225,13 @@ final class PremiumSettingsUITests: BaseUITest {
         XCTAssertTrue(detailNavigationBar.waitForExistence(timeout: 5))
         detailNavigationBar.buttons.element(boundBy: 0).tap()
 
-        let dataAndHelp = app.buttons["settings.category.dataAndHelp"]
-        XCTAssertTrue(dataAndHelp.waitForExistence(timeout: 5))
-        for _ in 0..<3 where dataAndHelp.isHittable == false {
+        let help = app.buttons["settings.category.help"]
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        for _ in 0..<3 where help.isHittable == false {
             settingsScrollView.swipeUp()
         }
-        XCTAssertTrue(dataAndHelp.isHittable)
-        dataAndHelp.tap()
+        XCTAssertTrue(help.isHittable)
+        help.tap()
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.acknowledgements.row"]
                 .waitForExistence(timeout: 8)
@@ -264,11 +263,11 @@ final class PremiumSettingsUITests: BaseUITest {
         XCTAssertTrue(app.navigationBars["Settings"].exists)
         attachScreenshot(named: "Settings iPad Split View")
 
-        let dataAndHelp = app.buttons["settings.category.dataAndHelp"]
-        XCTAssertTrue(dataAndHelp.isHittable)
-        dataAndHelp.tap()
+        let help = app.buttons["settings.category.help"]
+        XCTAssertTrue(help.isHittable)
+        help.tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["settings.detail.heading.dataAndHelp"]
+            app.descendants(matching: .any)["settings.detail.heading.help"]
                 .waitForExistence(timeout: 8)
         )
     }

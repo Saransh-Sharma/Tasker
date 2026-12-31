@@ -101,16 +101,17 @@ class TaskEditingTests: BaseUITest {
         homePage.tapTask(containingTitle: seededTaskTitle)
         XCTAssertTrue(homePage.taskRouteNavigationBar.waitForExistence(timeout: 8), "Task route should open")
 
+        // Priority sits under More since the chip row holds only when, how
+        // long and where.
+        let more = app.buttons["task.editor.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "The editor should offer More")
+        if more.isHittable == false { app.swipeUp() }
+        more.tap()
         let priorityChip = chip("priority")
         XCTAssertTrue(priorityChip.waitForExistence(timeout: 5), "The editor should offer a Priority chip")
         if priorityChip.label.localizedCaseInsensitiveContains("High") == false {
             priorityChip.tap()
-            // The Priority picker is a menu; its current value opens it.
-            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Priority'"))
-                .matching(NSPredicate(format: "identifier != %@", AccessibilityIdentifiers.TaskEditor.chip("priority")))
-                .firstMatch
-            XCTAssertTrue(picker.waitForExistence(timeout: 3), "The Priority picker should appear under the chips")
-            picker.tap()
+            // The choices are chips of their own now, not a menu.
             let high = app.buttons["High"]
             XCTAssertTrue(high.waitForExistence(timeout: 3), "High priority option should be visible")
             high.tap()
@@ -136,14 +137,11 @@ class TaskEditingTests: BaseUITest {
 
         let deadlineChip = chip("deadline")
         XCTAssertTrue(deadlineChip.waitForExistence(timeout: 5), "The editor should offer a Deadline chip")
-        let originalLabel = deadlineChip.label
-
-        if originalLabel.localizedCaseInsensitiveContains("Due") == false {
-            deadlineChip.tap()
-            let deadlineToggle = app.switches["Deadline"]
-            XCTAssertTrue(deadlineToggle.waitForExistence(timeout: 3), "Choosing Deadline should show its toggle")
-            deadlineToggle.tap()
-        }
+        // The chip opens its choices; a deadline is no longer a toggle.
+        deadlineChip.tap()
+        let tomorrow = app.buttons["task.editor.deadline.tomorrow"]
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 3), "Choosing Deadline should offer Tomorrow")
+        tomorrow.tap()
 
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3), "A deadline should expose its date picker")
         let duePredicate = NSPredicate(format: "label CONTAINS[c] 'Due'")
@@ -166,9 +164,8 @@ class TaskEditingTests: BaseUITest {
 
         let projectChip = chip("project")
         XCTAssertTrue(projectChip.waitForExistence(timeout: 5), "The editor should offer a Project chip")
-        if projectChip.label.localizedCaseInsensitiveContains(seededProjectTitle) == false {
-            projectChip.tap()
-        }
+        // The picker opens only on a tap, also when a project is already set.
+        projectChip.tap()
 
         let projectControl = app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH[c] 'Project' AND identifier != %@", AccessibilityIdentifiers.TaskEditor.chip("project"))

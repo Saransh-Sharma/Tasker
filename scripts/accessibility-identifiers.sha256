@@ -377,5 +377,91 @@
 # The spine container still exposes home.loopSpine.rest through its stage.
 # shortcutIdentifier keeps task, care, routine, plan and insight action IDs.
 # Tracker and medication action IDs now follow the typed area in every locale.
-count=981
-sha256=55d54225d2d75fd88f6a70bc8e4c825d54868e6215b72e11bc2b832046ed85d0
+# 2026-12-29  Four tabs, streak and journal fixes: additions only. foundation.openEva.<tab>,
+# foundation.track.insights, foundation.journal.privacy, track.history.insights,
+# journal.privacy.eva, journal.dayFacts(.write), home.welcomeBack(.setAside,
+# .next, .close), plan.inbox.review.reminder. No identifier was renamed or removed.
+# 2026-12-29  Wave 1 truth fixes: 993 -> 997. Five additions, one move.
+#   + "home.habitsToday.notDue"              the "3 not due" row under Habits today
+#   + "plan.canvas.task.\(taskID.uuidString)"  a timed task on the day canvas, now a button
+#   + "plan.repair.subject"                  the task a repair card is about
+#   + "plan.focus.moreTime"                  "+10 min" on Plan's finished focus card
+#   + "track.medication.receipt"             Taken / Skipped / Snoozed receipt
+#   ~ "home.habitsToday.row" is now passed to the row as `identifier:` so the
+#     due and not-due lists share one view; the resolved value is unchanged.
+# 2026-12-29  Wave 1, second batch: 997 -> 1010. Additions only; no runtime value removed.
+#   + "task.move.{sheet,close,day.confirm,error,retry}"      the Move sheet
+#   + "track.today.anyTime", "track.routine.start.<id>",
+#     "routine.step.answer"                                  routines in Today and check-in answers
+#   + "routines.archive.receipt", "routines.archived.open",
+#     "lifeMoments.archived.open" (passed as `identifier:`)  archived routines and moments
+#   + "notes.lock.remove", "settings.recoveryCenter.receipt" lock removal, Recovery receipt
+#   + "onboarding.lifeweave.capture.understood"              the first capture's parsed day
+#   ~ "track.routine.finishReceipt", "lifeMoments.archive.receipt", "eva.history.<runID>" and
+#     "lifeThread.interpretation.accept" moved between files; their values are unchanged.
+# 2026-12-29  Wave 2 screens: 1010 -> 1078. Home, Plan, Track, Journal, Eva and Focus rebuilt.
+# Added (by screen):
+#   Home     home.header.daySize, home.eventStrip(.more), home.hero.options, home.tile.options.<kind>,
+#            home.tile.customize, home.keepSteady, foundation.display.customizeHome
+#   Plan     plan.header.week, plan.header.makeItFit, plan.workingHours.open, plan.canvas.overlaps,
+#            plan.week.receipt, plan.week.earlier, plan.backlog.filter(.remove.*), plan.move,
+#            plan.taskLibrary.batch.move, plan.canvas.task.<id> (kept)
+#   Track    track.today.*, track.habits.empty, track.habits.new, track.water.sheet, track.water.close,
+#            track.history.filter, track.history.error, track.history.<entry id>, habit.row.ring.*
+#   Habits   habitDetail.streak, habit.streak.sheet/close/summary/days/rules/events/retry
+#   Journal  journal.today.card/prompt/write/save/mood/mood.<mood>/mood.followUp, journal.day.menu,
+#            journal.day.time.<id>, journal.dayFacts.tasks/habits/focus/folded,
+#            journal.mood.followUp(.save), journal.mood.reason.own
+#   Eva      chat.emptyState.facts, chat.generationFailure.action, eva.menu.cloudSetup,
+#            eva.sheet.newChat/more, eva.proposal.count/row/row.menu/leftovers/source/receipt
+#   Focus    focus.surface.extend, focus.surface.finish, focus.finish(.title/.markDone/.keepOpen/.note/.error),
+#            focus.steps, focus.step.<id>
+#   Capture  lifeThread.interpretation.chip.*/.gap.*/.picker, lifeThread.composer.tool.more,
+#            addTask.deadlineChip/reminderChip/lifeAreaChip/validation
+#   Insights insights.interpretation.claim/why/menu/hidden, insights.why, insights.early,
+#            insights.habitComparison
+# Removed, each replaced on its screen: home.todayStory (events strip), journal.day.newEntry and
+# journal.dayFacts.write (inline writer), insights.correlations.progress (early card),
+# chat.emptyState.scope, chat.command_suggestion.*, eva.proposal.confirm_apply,
+# chat.generationFailure.retry/useOffline/discard (one action), eva.privacy.badge (menu),
+# plan.taskLibrary.batch.plan (Move). UI tests that used them were updated in the same change.
+# 2026-12-29  Wave 3 flows: 1078 -> 1210. 211 expressions added, 79 removed.
+# Added (by flow):
+#   Rituals   dayOpen.mustDo/count/showMore/started/openPlan/earlier.*, dayClose.facts/receipt/done/
+#             deck.left/deck.allToTomorrow/reflection.add/thirdMove.*
+#   Plan      plan.fit.*, plan.thirdMove*, plan.openTime.*, plan.canvas.zoom/zoomIn/zoomOut/focus.*,
+#             plan.day.anytime.*, plan.agenda.freeWindow.*/focus.*
+#   Tasks     task.editor.{chip.reminder,more,move,focus-time,reminder,deadline*,when.*,project.new,
+#             tag.new,subtask.*,energy,context,category,type,week,weekly-goal,parent}
+#   Capture   capture.batch(.add/.cancel/.row.*), lifeThread.split, lifeThread.interpretation.gap.repeatEnd
+#   Habits    addHabit.{nameField,cancelButton,frequency,amount,small,reminder,more,type,area,project,notes}
+#             (the form's rows are spelled "\(identifierPrefix).…"), habitDetail.{today,last7,thisMonth,
+#             month*,year,status,pause}, habit.pause.*, track.habits.all.*
+#   Track     track.water.{add.N,custom,custom.add,unit,receipt}, track.mood.{close,energy.N,receipt},
+#             fasting.{repeat,editStart}, wellness.sleep.*, track.tracker.*, nutrition.meal.*/receipt,
+#             goal.{fact,addOne,setProgress,planTask}.*, goals.receipt, track.starterPacks.add.*,
+#             track.routine.{header,step,done,skip,addMinute,pause,unpause,start.full,start.short,composer,…},
+#             routine.reminder(.time), routine.step.*, routines.group.{now,later,anyTime}
+#   Journal   journal.more, journal.recentlyDeleted.*, journal.library.search/.when.*, journal.calendar.month/
+#             .newEntry, journal.monthPicker.*, journal.audio.addToEntry/.transcript
+#   Eva       eva.sources.*, eva.memory.*, eva.disclosure.journalLocked
+#   Weekly    weekly.flow.*, weekly.line.*, weekly.record.*, weekly.goal.*, weekly.more.*
+#   Settings  settings.search.*, settings.eva.*, settings.privacy.*, settings.advanced.*, onboarding.habit*
+# Removed, each with its screen: taskDetail.* (the old task detail screen is deleted; the editor's
+# task.editor.* replace it), plan.minimumViableDay(.preview) (Make it fit is plan.fit.*),
+# settings.category.*/hub/setupStatus/status.* (nine rows), dayOpen.{commitAct,anchor,carried},
+# dayClose.{ribbon,unsavedNote}, track.hydration.{add250,add500,commit,composer} and track.water.sheet
+# (one water sheet), track.mood.{choice.*,commit}, nutrition.delete.receipt, track.starterPacks.preview,
+# addHabit.{preview.rhythm,target*,iconSearchField}, habitDetail helper/metric rows, chat.unavailable.*.
+# UI tests that named a removed identifier were repointed in the same change.
+#
+# Wave 4–5. Retired the unused Home chrome, mood wheel, old weekly reset and
+# calendar banners. HomeCalendarModuleUITests now exercises the shared setup
+# suggestion and quiet denial. weekly.flow.allToNextWeek is still emitted via
+# weekly.flow.<id>. Briefings, independent stacks and Focus have named targets.
+# lifeThread.interpretation.fit identifies the optional time cost in the composer.
+#
+# Wave 5 review. Add foundation.rootTitle so a root heading can be identified
+# independently of the tab with the same name during Dynamic Type audits.
+count=1244
+sha256=82d8bc4adc1cba6b3397ca5c6140ab60b9563e67da77914bdd4e4d35ae34dd3e

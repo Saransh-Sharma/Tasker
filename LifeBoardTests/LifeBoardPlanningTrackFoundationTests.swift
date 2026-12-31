@@ -269,32 +269,31 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(session.focusedDuration(), 0)
     }
 
-    func testFocusNotificationFallbackOnlySchedulesForAuthorizedRunningSessionsWithoutLiveActivities() {
+    /// A Live Activity counts down; it does not alert. The end alert is
+    /// scheduled with or without one, so a countdown never ends in silence.
+    func testFocusEndAlertIsScheduledForEveryAuthorizedRunningSession() {
         let now = Date(timeIntervalSince1970: 1_000)
         let running = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-300))
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: running,
                 now: now,
-                liveActivitiesAvailable: false,
                 notificationsAuthorized: true
             ),
             .schedule(after: 1_500)
         )
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: running,
                 now: now,
-                liveActivitiesAvailable: true,
                 notificationsAuthorized: true
             ),
-            .cancel
+            .schedule(after: 1_500)
         )
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: running,
                 now: now,
-                liveActivitiesAvailable: false,
                 notificationsAuthorized: false
             ),
             .cancel
@@ -303,20 +302,47 @@ final class LifeBoardPlanningTrackFoundationTests: XCTestCase {
         var paused = running
         paused.state = .paused
         XCTAssertEqual(
-            FocusNotificationFallbackPolicy.decision(
+            FocusEndAlertPolicy.decision(
                 for: paused,
                 now: now,
-                liveActivitiesAvailable: false,
                 notificationsAuthorized: true
             ),
             .cancel
         )
     }
 
+    /// Resume after the countdown means "a bit more". It used to be stopped
+    /// again at once.
+    func testResumingAfterTheEndAddsTime() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .pause, occurredAt: start.addingTimeInterval(1_500)), to: session)
+        let resumedAt = start.addingTimeInterval(4_000)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .resume, occurredAt: resumedAt), to: session)
+
+        XCTAssertEqual(session.targetDuration, 1_500 + FocusSessionV2.extraTime)
+        XCTAssertEqual(session.focusedDuration(at: resumedAt), 1_500)
+        XCTAssertNil(FocusStartupRepairPolicy.commandKind(for: session, now: resumedAt.addingTimeInterval(60)))
+    }
+
+    func testResumingAnUnfinishedSessionKeepsItsLength() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .pause, occurredAt: start.addingTimeInterval(600)), to: session)
+        session = FocusSessionStateMachine.applying(.init(sessionID: session.id, kind: .resume, occurredAt: start.addingTimeInterval(900)), to: session)
+        XCTAssertEqual(session.targetDuration, 1_500)
+    }
+
     func testFocusStartupRepairPausesExpiredRunningSessionsForExplicitOutcome() {
         let now = Date(timeIntervalSince1970: 4_000)
         let expired = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-1_801))
         XCTAssertEqual(FocusStartupRepairPolicy.commandKind(for: expired, now: now), .pause)
+
+        // Five hours after a 30-minute session with a 10-minute pause, the
+        // record says 30 minutes.
+        var forgotten = FocusSessionV2(targetDuration: 1_800, startedAt: now.addingTimeInterval(-18_000), accumulatedPauseDuration: 600)
+        forgotten.pausedAt = FocusStartupRepairPolicy.plannedEnd(for: forgotten)
+        XCTAssertEqual(forgotten.focusedDuration(at: now), 1_800)
 
         var paused = expired
         paused.state = .paused

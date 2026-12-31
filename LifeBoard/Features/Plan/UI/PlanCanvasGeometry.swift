@@ -72,10 +72,66 @@ enum PlanCanvasGeometry {
         }
     }
 
-    /// Today opens with now a third of the way down; other days open at their
-    /// first item, at the top.
+    /// Today opens with now in the canvas's upper third, one past hour above
+    /// it; other days open at their first item, at the top.
     static func initialAnchor(isToday: Bool) -> UnitPoint {
-        isToday ? UnitPoint(x: 0.5, y: 0.33) : .top
+        isToday ? UnitPoint(x: 0.5, y: 0.2) : .top
+    }
+
+    /// The clock hours to draw, from two before the first start to one after the
+    /// last end, inside the day. Counted from the day's own midnight: read as an
+    /// hour of whatever day it fell on, an end at 5 AM tomorrow made the canvas
+    /// stop at 11 AM, and late at night "now" was hours past its foot.
+    static func hourRange(starts: [Date], ends: [Date], day: Date, calendar: Calendar = .current) -> ClosedRange<Int> {
+        func hours(_ date: Date) -> Double { wallClockHours(from: day, to: date, calendar: calendar) }
+        // 20, so the shortest canvas still ends at midnight.
+        let first = starts.map(hours).min().map { min(20, max(0, Int($0.rounded(.down)) - 2)) } ?? 8
+        let last = ends.map(hours).max().map { Int($0.rounded(.up)) + 1 } ?? 18
+        return first...min(24, max(first + 4, last))
+    }
+
+    /// The canvas height every phone shows, below the header and above the tray.
+    static let shortestViewport: CGFloat = 200
+
+    /// The time today opens on: now, while a block or open time is on screen
+    /// around it. Otherwise the next thing ahead, or the end of the last one, because hours
+    /// of empty night say nothing about the day.
+    static func openingTime(
+        now: Date,
+        items: [DateInterval],
+        openTime: [DateInterval] = [],
+        within drawn: DateInterval,
+        hourHeight: CGFloat
+    ) -> Date {
+        let visible = visibleSpan(openingAt: now, within: drawn, hourHeight: hourHeight)
+        let isShown = (items + openTime).contains { item in
+            guard let shared = item.intersection(with: visible) else { return false }
+            return shared.duration >= min(item.duration, 15 * 60)
+        }
+        if isShown { return now }
+        if let next = items.map(\.start).filter({ $0 > now }).min() { return next }
+        guard let last = items.max(by: { $0.end < $1.end }) else {
+            return openTime.map(\.start).filter { $0 > now }.min() ?? now
+        }
+        return max(last.start, last.end.addingTimeInterval(-visible.duration * 0.6))
+    }
+
+    /// What the shortest viewport shows once `opening` is scrolled to
+    /// `initialAnchor`. A scroll view stops at the ends of the day.
+    static func visibleSpan(openingAt opening: Date, within drawn: DateInterval, hourHeight: CGFloat) -> DateInterval {
+        let length = min(drawn.duration, Double(shortestViewport / max(1, hourHeight)) * 3_600)
+        let wanted = opening.addingTimeInterval(-length * Double(initialAnchor(isToday: true).y))
+        let latest = drawn.end.addingTimeInterval(-length)
+        return DateInterval(start: min(max(wanted, drawn.start), latest), duration: length)
+    }
+
+    /// How far an hour label steps aside for the now pill: up when its hour is
+    /// before now, down when after. The hour's line stays where it is.
+    static func hourLabelShift(labelY: CGFloat, nowY: CGFloat?, clearance: CGFloat) -> CGFloat {
+        guard let nowY else { return 0 }
+        let gap = labelY - nowY
+        guard abs(gap) < clearance else { return 0 }
+        return (gap < 0 ? -clearance : clearance) - gap
     }
 
     /// "7:25": no leading zero, no AM/PM (the ruler beside it already says).
@@ -117,10 +173,11 @@ enum PlanCanvasGeometry {
     /// fit the working window, as a band spilling past the end of the last
     /// working interval. The budget is a total, not a position, so the band
     /// says "this much would run past your day" rather than pointing at any
-    /// one block. `nil` when nothing is over or no working hours are set.
-    static func overloadBand(working: [DateInterval], overload: TimeInterval) -> DateInterval? {
-        guard overload > 0, let end = working.map(\.end).max() else { return nil }
-        return DateInterval(start: end, duration: overload)
+    /// one block. It stops at `midnight`, where the canvas does. `nil` when
+    /// nothing is over or no working hours are set.
+    static func overloadBand(working: [DateInterval], overload: TimeInterval, midnight: Date = .distantFuture) -> DateInterval? {
+        guard overload > 0, let end = working.map(\.end).max(), end < midnight else { return nil }
+        return DateInterval(start: end, end: min(end.addingTimeInterval(overload), midnight))
     }
 }
 

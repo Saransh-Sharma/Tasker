@@ -21,7 +21,7 @@ Historical phase documents, Daily Loop handoffs, completion audits, and the form
 
 ## Current implementation shape
 
-LifeBoard has one five-root shell, typed navigation, one Universal Capture router, canonical domain repositories, Adaptive Home projections, Plan/This Week/Focus, Track domains, protected Journal/Knowledge, Insights, EVA proposal/receipt boundaries, and redacted system surfaces. Retained promoted flags are data-preserving rollback boundaries; they must never create alternative stores.
+LifeBoard has one four-tab shell with Eva and Insights available on demand, typed navigation, one Universal Capture router, canonical domain repositories, Adaptive Home projections, Plan/This Week/Focus, Track domains, protected Journal/Knowledge, Insights, EVA proposal/receipt boundaries, and redacted system surfaces. Retained promoted flags are data-preserving rollback boundaries; they must never create alternative stores.
 
 The root package manifest declares nine products: Contracts, Tokens, UI, Domain, Persistence, Calendar, Transcription, KnowledgeFeature, and JournalFeature. The app target still owns substantial feature composition; extracted boundaries are only those declared by the manifest.
 

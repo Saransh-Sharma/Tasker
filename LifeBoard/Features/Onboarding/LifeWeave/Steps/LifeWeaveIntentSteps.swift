@@ -12,6 +12,8 @@ import SwiftUI
 /// person can take in at a glance.
 struct LifeWeaveIntentStep: View {
     @ObservedObject var model: LifeWeaveOnboardingModel
+    /// Choosing answers the question and opens the next screen.
+    let onChoose: (LifeWeaveIntent) -> Void
     @State private var titleLight = 0
 
     private var greeting: String {
@@ -42,7 +44,7 @@ struct LifeWeaveIntentStep: View {
                         symbol: intent.symbol,
                         isSelected: model.draft.intent == intent
                     ) {
-                        model.selectIntent(intent)
+                        onChoose(intent)
                     }
                     .accessibilityIdentifier(LifeWeaveAccessibilityID.intent(intent.id))
                     .modifier(LifeWeaveStaggeredEntrance(index: index))

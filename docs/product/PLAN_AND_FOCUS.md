@@ -5,7 +5,7 @@
 **Audience:** Users, support, product, design, engineering, and QA
 **Capability status:** Current workspace
 **Source authority:** Plan routes/views, planning repositories, calendar projection, Focus session store
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-30 for planning, deadlines and the Focus return path. Earlier coverage retains its original scope.
 
 **Root:** Plan
 **Related:** [Adaptive Home](./HOME.md), [Calendar + Timeline](../calendar/README.md), [Insights and EVA](./INSIGHTS_AND_EVA.md)
@@ -42,6 +42,12 @@ Backlog collects unplaced or deferred work. It supports search/filter, selection
 ### Focus
 
 Focus starts from an exact task or an intentional unscoped session. A deep link for a stable session ID opens only a matching active session. Ended, missing, stale, or repository-failed states are explained rather than replaced with another session.
+
+**Finishing Focus and completing a task are separate choices.** End the session, keep the task open, then reopen that record from Home. Its planned duration and recorded Focus time should be distinguishable. The example in journey E07 uses 30 minutes planned and one minute focused. A session note stays private unless the person chooses Show as next step.
+
+When previewing a repair, show exactly what would move. Recheck the source before applying, preserve fixed events and deadlines, and keep Undo near the result. An explicit selection of zero calendars removes calendar context without offering setup again.
+
+The [Beyond Home checklist](../plans/beyond-home.md) uses this route as a design test. The route exists today. The new treatment is proposed.
 
 ### Weekly Planner and Review
 

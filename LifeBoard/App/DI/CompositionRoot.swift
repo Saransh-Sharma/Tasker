@@ -37,7 +37,9 @@ private final class UserDefaultsWriteProxy: @unchecked Sendable {
 /// Enhanced dependency container supporting Clean Architecture
 public final class CompositionRoot: @unchecked Sendable {
     private enum HabitRuntimeBootstrapRepair {
-        static let repairKey = "lifeboard.habit.runtime.bootstrap_repair.v1"
+        /// v2 also restores deleted habit days and recounts every streak with
+        /// the shared rule.
+        static let repairKey = "lifeboard.habit.runtime.bootstrap_repair.v2"
     }
 
     // MARK: - Singleton
@@ -130,7 +132,10 @@ public final class CompositionRoot: @unchecked Sendable {
     
     /// Configure App composition from the Persistence-owned repository graph.
     @MainActor
-    func configure(with repositories: LifeBoardRepositoryBundle) {
+    func configure(
+        with repositories: LifeBoardRepositoryBundle,
+        habitPolicies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
+    ) {
         logDebug("🔧 CompositionRoot: Starting configuration...")
 
         self.repositoryBundle = repositories
@@ -261,7 +266,8 @@ public final class CompositionRoot: @unchecked Sendable {
             assistantActionRepository: assistantActionRepository,
             externalSyncRepository: externalSyncRepository,
             remindersProvider: remindersProvider,
-            calendarEventsProvider: calendarEventsProvider
+            calendarEventsProvider: calendarEventsProvider,
+            habitPolicies: habitPolicies
         )
 
         // Initialize UseCaseCoordinator
@@ -326,16 +332,30 @@ public final class CompositionRoot: @unchecked Sendable {
                     fields: ["error": error.localizedDescription]
                 )
             case .success:
-                self?.useCaseCoordinator.recomputeHabitStreaks.execute(referenceDate: Date()) { recomputeResult in
-                    switch recomputeResult {
-                    case .failure(let error):
+                guard let self, let coordinator = self.useCaseCoordinator, let habitRepository, let scheduleRepository,
+                      let occurrenceRepository, let gamificationRepository else { return }
+                let restoreHistory = RestoreHabitHistoryUseCase(
+                    habitRepository: habitRepository,
+                    scheduleRepository: scheduleRepository,
+                    occurrenceRepository: occurrenceRepository,
+                    checkInLog: gamificationRepository
+                )
+                Task {
+                    do {
+                        try await restoreHistory.execute()
+                        let _: [HabitDefinitionRecord] = try await withCheckedThrowingContinuation { continuation in
+                            coordinator.recomputeHabitStreaks.execute(referenceDate: Date()) { continuation.resume(with: $0) }
+                        }
+                        defaultsWriter.set(true, forKey: HabitRuntimeBootstrapRepair.repairKey)
+                        // Screens already open are showing the old numbers.
+                        TaskNotificationDispatcher.postOnMain(name: .homeHabitMutation, object: nil)
+                    } catch {
+                        // Not marked done, so the next launch tries again.
                         logWarning(
                             event: "habit_runtime_bootstrap_recompute_failed",
-                            message: "Failed one-time habit streak recompute during startup",
+                            message: "Failed one-time habit history repair during startup",
                             fields: ["error": error.localizedDescription]
                         )
-                    case .success:
-                        defaultsWriter.set(true, forKey: HabitRuntimeBootstrapRepair.repairKey)
                     }
                 }
             }
@@ -402,8 +422,14 @@ extension AppBootstrapCoordinator {
         let persistence = LifeBoardPersistenceStack(container: container)
         let repositories = persistence.makeRepositoryBundle(syncModeProvider: syncModeProvider)
         let compatibilityRoot = CompositionRoot.shared
-        compatibilityRoot.configure(with: repositories)
+        let track = CoreDataTrackFoundationRepository(container: container)
+        compatibilityRoot.configure(
+            with: repositories,
+            habitPolicies: { try await track.fetchHabitResiliencePolicies() }
+        )
         try compatibilityRoot.assertV3RuntimeReady()
+        // Eva, Rescue, Home replan and reschedule move tasks through one use case.
+        compatibilityRoot.useCaseCoordinator.routeMoves(container: container)
 
         guard let notificationService = compatibilityRoot.notificationService else {
             throw BootstrapFailure.dependencyGraph()

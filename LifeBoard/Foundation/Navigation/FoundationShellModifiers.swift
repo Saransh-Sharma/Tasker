@@ -100,22 +100,7 @@ struct ShellSheets: ViewModifier {
                 PresentationScaffold(mode: .editor, readableWidth: 720) {
                     if let store = composerAudioStore {
                         NavigationStack {
-                            JournalAudioCapture(
-                            onSave: { path, duration, transcription in
-                                if store.allDays.isEmpty { await store.load() }
-                                return await store.appendAudio(
-                                    relativePath: path,
-                                    duration: duration,
-                                    transcription: transcription
-                                )
-                            },
-                            onTranscription: { path, text in
-                                await store.updateAudioTranscription(relativePath: path, text: text)
-                            },
-                            onDiscard: { path in
-                                await store.discardAudio(relativePath: path)
-                            }
-                        )
+                            JournalRecorderSheet(store: store, dayID: nil, loadsJournal: true)
                             .navigationTitle("Voice note")
                             .navigationBarTitleDisplayMode(.inline)
                         }
@@ -258,7 +243,8 @@ struct ShellSheets: ViewModifier {
             .sheet(item: $router.evaSheetRequest) { request in
                 EvaSheetHost(
                     request: request,
-                    onClose: { router.evaSheetRequest = nil },
+                    originTitle: router.selectedDestination.title,
+                    onClose: { router.closeEva() },
                     content: { makeEvaSheet(request) }
                 )
             }

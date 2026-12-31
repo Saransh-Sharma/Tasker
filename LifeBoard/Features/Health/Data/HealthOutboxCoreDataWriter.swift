@@ -13,6 +13,9 @@ enum HealthOutboxCoreDataWriter {
             return
         }
         for payload in payloads {
+            // A write still waiting (offline, or paused for permission) would
+            // otherwise run after the delete and put the copy back.
+            if kind == .delete { try removeWaitingWrites(for: payload, in: context) }
             guard try writeEnabled(for: payload.metric.domain, in: context) else { continue }
             let version = try nextVersion(for: payload, in: context)
             let operation = HealthSyncOperation(
@@ -25,6 +28,22 @@ enum HealthOutboxCoreDataWriter {
             )
             try insert(operation, in: context)
         }
+    }
+
+    private static func removeWaitingWrites(
+        for payload: HealthWritePayload,
+        in context: NSManagedObjectContext
+    ) throws {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "HealthSyncOperation")
+        request.affectedStores = localStores(in: context)
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "localID == %@", payload.localID as CVarArg),
+            NSPredicate(format: "metricRaw == %@", payload.metric.rawValue),
+            NSPredicate(format: "kindRaw != %@", HealthSyncOperationKind.delete.rawValue),
+            // One already on its way to Health is left to finish.
+            NSPredicate(format: "stateRaw != %@", HealthSyncOperationState.processing.rawValue)
+        ])
+        try context.fetch(request).forEach(context.delete)
     }
 
     private static func writeEnabled(

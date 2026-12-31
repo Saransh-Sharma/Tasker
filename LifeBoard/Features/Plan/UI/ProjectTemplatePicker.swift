@@ -3,6 +3,8 @@ import UIKit
 
 struct ProjectTemplatePicker: View {
     let service: ProjectTemplateInstantiationService
+    /// Names already in use, so the one offered can be saved as it is.
+    var takenNames: [String] = []
     let onCreated: (ProjectTemplateCreationReceipt) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -23,7 +25,7 @@ struct ProjectTemplatePicker: View {
                     StatusSurface(
                         state: .empty,
                         title: "No project templates",
-                        message: String(localized: "Archived template projects appear here.")
+                        message: String(localized: "Save one from a project page.")
                     )
                 } else {
                     List {
@@ -127,14 +129,23 @@ struct ProjectTemplatePicker: View {
             } catch {
                 await MainActor.run {
                     isCreating = false
-                    errorMessage = error.localizedDescription
+                    errorMessage = Self.message(for: error)
                 }
             }
         }
     }
 
+    /// The service reports a store error as text, and "duplicateName" is not one to read.
+    static func message(for error: any Error) -> String {
+        if case .creationFailed(let reason)? = error as? ProjectTemplateInstantiationError,
+           reason.contains(String(describing: ProjectValidationError.duplicateName)) {
+            return String(localized: "That name is already used.")
+        }
+        return error.localizedDescription
+    }
+
     private func defaultName(for template: Project) -> String {
-        template.name.replacingOccurrences(of: " Template", with: "")
+        ProjectNames.project(from: template.name, taken: takenNames)
     }
 
     private func templateButton(_ template: Project) -> some View {

@@ -442,7 +442,7 @@ extension View {
 struct ScenicOrb: UIViewRepresentable {
     let orbit: ScenicOrbit
     let descriptor: AtmosphereDescriptor
-    let placement: AtmospherePlacement
+    let diameter: CGFloat
     let opacity: Double
     let lunar: Bool
 
@@ -458,7 +458,7 @@ struct ScenicOrb: UIViewRepresentable {
     private let glow = CAGradientLayer()
     private var name: String?
     private var lunar = false
-    private var diameterScale: CGFloat = 0
+    private var diameter: CGFloat = 0
     private var strength = 1.0
     private var lastLevel = -1
 
@@ -485,9 +485,8 @@ struct ScenicOrb: UIViewRepresentable {
         if lunar != value.lunar { lastLevel = -1 }
         lunar = value.lunar
         strength = value.opacity
-        let scale = value.descriptor.celestialScale * value.placement.celestialScaleMultiplier
-        if diameterScale != scale {
-            diameterScale = scale
+        if diameter != value.diameter {
+            diameter = value.diameter
             setNeedsLayout()
         }
         place(value.orbit.centre, value.orbit.cloud)
@@ -496,8 +495,7 @@ struct ScenicOrb: UIViewRepresentable {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let d = min(520, max(140, bounds.width * diameterScale))
-        sprite.bounds = CGRect(x: 0, y: 0, width: d, height: d)
+        sprite.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
         glow.bounds = sprite.bounds
     }
 
@@ -525,6 +523,8 @@ struct ScenicStage: UIViewRepresentable {
     let descriptor: AtmosphereDescriptor
     let placement: AtmospherePlacement
     let clock: AmbientActivityClock?
+    let rest: CGPoint
+    let diameter: CGFloat
     let scroll: ComposerScrollObserver?
     let travel: CGFloat
     let amplitude: CGFloat
@@ -548,7 +548,7 @@ struct ScenicStage: UIViewRepresentable {
     private let edgeFade = CAGradientLayer()
     private let clouds = [CALayer(), CALayer(), CALayer(), CALayer()]
     private let flock = CAShapeLayer()
-    private var stars: [(dot: CALayer, period: Double)] = []
+    private var stars: [CALayer] = []
     private var stage: ScenicStage?
     private var driver: ScenicDriver?
     private var lastLight = -1
@@ -583,16 +583,18 @@ struct ScenicStage: UIViewRepresentable {
         let previous = stage
         if previous?.clock !== next.clock { lastLight = -1 }
         stage = next
+        // A paused sky has no tick to pick up a header that changed height.
+        if previous?.rest != next.rest { setNeedsLayout() }
         if previous?.stars != next.stars || previous?.lunar != next.lunar ||
            previous?.placement != next.placement {
-            for star in stars { star.dot.removeFromSuperlayer() }
+            for star in stars { star.removeFromSuperlayer() }
             stars.removeAll(keepingCapacity: true)
             for index in 0..<next.stars {
                 let star = CALayer()
                 star.backgroundColor = UIColor(Color(lifeboardHex: index.isMultiple(of: 3)
                     ? SceneHex.starCool : SceneHex.starWarm)).cgColor
                 layer.addSublayer(star)
-                stars.append((star, 2.2 + noise(index * 13 + 2) * 3.4))
+                stars.append(star)
             }
             flock.strokeColor = UIColor(next.lunar ? SkyDetails.highlight : SkyDetails.silhouette).cgColor
             flock.opacity = next.lunar ? 0.46 : 0.76
@@ -654,10 +656,10 @@ struct ScenicStage: UIViewRepresentable {
         }
         for (index, star) in stars.enumerated() {
             let d = 0.8 + noise(index * 23 + 3) * 1.4
-            star.dot.frame = CGRect(x: noise(index * 41 + 7) * bounds.width,
+            star.frame = CGRect(x: noise(index * 41 + 7) * bounds.width,
                                     y: 18 + noise(index * 67 + 19) * bounds.height * 0.40,
                                     width: d, height: d)
-            star.dot.cornerRadius = d * 0.5
+            star.cornerRadius = d * 0.5
         }
         tick()
     }
@@ -670,12 +672,13 @@ struct ScenicStage: UIViewRepresentable {
         let travel = min(1, max(0, offset / 420)) * stage.travel * stage.placement.idleDriftScale
         let parallax = min(travel, h * 0.02)
         let translation = -parallax * 0.35
-        let x = w * stage.descriptor.celestialAnchorX + sin(time / 10.3) * stage.amplitude
-        let anchor = stage.descriptor.celestialAnchorY + stage.placement.celestialAnchorOffset
-        let y = h * anchor + sin(time / 13.7) * stage.amplitude * 0.72 + parallax
+        let drift = ScenicMotion.discOffset(time: time, amplitude: stage.amplitude, diameter: stage.diameter, travel: parallax)
+        let x = stage.rest.x + drift.x
+        let y = stage.rest.y + drift.y
+        let light = CelestialPlacement.lightSource(for: CGPoint(x: x, y: y), sceneSize: bounds.size, translation: translation)
         landscape.render(ScenicFrame(asset: stage.descriptor.backgroundAsset,
             placement: stage.placement, inset: stage.inset, time: time,
-            translation: translation, highQuality: true, disc: CGPoint(x: x/w, y: (y-translation)/h),
+            translation: translation, highQuality: true, disc: light,
             lunar: stage.lunar, dark: stage.dark, responseAge: stage.paused ? -1 : stage.clock?.responseAge(at: time) ?? -1))
         let cover = SkyLight.cover(time)
         #if DEBUG
@@ -686,9 +689,9 @@ struct ScenicStage: UIViewRepresentable {
         let centre = CGPoint(x: w/2, y: h/2 + translation)
         if landscape.center != centre {
             landscape.center = centre
-            sky.position = CGPoint(x: w/2, y: sky.bounds.height/2 + translation)
         }
-        let nearWind = SkyLight.wind(time), farWind = SkyLight.wind(time * 0.47 + 330)
+        sky.position = CGPoint(x: w/2, y: sky.bounds.height/2)
+        let nearWind = SkyLight.cloudShift(time, distant: false), farWind = SkyLight.cloudShift(time, distant: true)
         for (i, cloud) in clouds.enumerated() {
             let shift = i < 2 ? nearWind : farWind
             cloud.position = CGPoint(x: (shift + (i.isMultiple(of: 2) ? -0.5 : 0.5)) * w,
@@ -698,8 +701,8 @@ struct ScenicStage: UIViewRepresentable {
             flock.path = SkyDetails.flightPath(time: time, size: sky.bounds.size, origin: flock.frame.origin)
         }
         for (i, star) in stars.enumerated() {
-            let light = stage.paused ? 0.72 : 0.52 + 0.46 * sin((time/star.period + Double(i)) * .pi * 2)
-            star.dot.opacity = Float(stage.solid ? max(0.58, light) : light)
+            let light = ScenicMotion.starlight(time: time, index: i)
+            star.opacity = Float(stage.solid ? max(0.58, light) : light)
         }
         stage.orbit.move(to: CGPoint(x: x, y: y), cover: cover)
         CATransaction.commit()

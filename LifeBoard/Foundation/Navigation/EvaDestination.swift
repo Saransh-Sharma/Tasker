@@ -5,13 +5,6 @@ import VisionKit
 
 struct EvaDestination: View {
     @Environment(\.evaComposerBottomClearance) private var composerBottomClearance
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var isPrivacyDetailExpanded = false
-    /// The badge must say where Eva's context actually goes: when cloud Eva is
-    /// active, "on-device" is false.
-    @ObservedObject private var cloudAccess = EvaCloudAccessCoordinator.shared
 
     @StateObject private var appManager: AppManager
     @StateObject private var activationCoordinator: EvaActivationCoordinator
@@ -58,22 +51,26 @@ struct EvaDestination: View {
             AnyView(
                 EvaActivationRootView(
                     coordinator: activationCoordinator,
-                    onDismiss: { router.select(.home) },
+                    onDismiss: { router.closeEva() },
                     onComposerFocusChange: onComposerFocusChange,
-                    onOpenTaskDetail: { router.push(.taskDetail($0.id), in: .eva) },
-                    onOpenHabitDetail: { router.push(.habitDetail($0), in: .eva) },
-                    onOpenRecordFromCard: { RecordRouteResolver.open($0, with: router) },
-                    onOpenNavigationTargetFromCard: { EvaNavigationTargetResolver.open($0, with: router) }
+                    onOpenTaskDetail: { router.pushFromEva(.taskDetail($0.id)) },
+                    onOpenHabitDetail: { router.pushFromEva(.habitDetail($0)) },
+                    onOpenRecordFromCard: {
+                        router.evaSheetRequest = nil
+                        RecordRouteResolver.open($0, with: router)
+                    },
+                    onOpenNavigationTargetFromCard: {
+                        router.evaSheetRequest = nil
+                        EvaNavigationTargetResolver.open($0, with: router)
+                    }
                 )
                 .environmentObject(appManager)
                 .environment(LLMRuntimeCoordinator.shared.evaluator)
                 .environment(\.evaAuthorizedEvidenceContext, evidenceContext)
                 .environment(\.evaEvidenceOpenAction, EvaEvidenceOpenAction(open: openEvidence))
+                .environment(\.evaProposalDayNavigation, EvaProposalDayNavigation(router: router))
                 .modelContainer(container)
             )
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            evaTopStrip
         }
         .navigationTitle(AssistantIdentitySnapshot.current.displayName)
         .navigationBarTitleDisplayMode(.inline)
@@ -101,6 +98,10 @@ struct EvaDestination: View {
                     .accessibilityHidden(true)
             }
         }
+        // The switches live in the header's menu (`EvaChatMenuItems`).
+        .onReceive(NotificationCenter.default.publisher(for: .evaEvidenceSharingDidChange)) { _ in
+            sharingPolicy = EvaEvidenceSharingPolicyPersistence.load(from: evidenceDefaults)
+        }
         .onChange(of: sharingPolicy) { _, policy in
             do {
                 try EvaEvidenceSharingPolicyPersistence.save(policy, to: evidenceDefaults)
@@ -112,111 +113,6 @@ struct EvaDestination: View {
                 )
             }
         }
-    }
-
-    /// Eva's privacy disclosure — a badge, not a banner.
-    ///
-    /// It used to be a permanently pinned full-width row carrying a sentence
-    /// and a menu, which spent a whole band of a chat screen restating
-    /// something that does not change between sessions. Collapsed it is one
-    /// lock; tapping it expands the sentence and the evidence controls to the
-    /// right, in place, and tapping it again puts them away.
-    ///
-    /// The way *out* of Eva is not here — it is the chevron beside the title in
-    /// the shared root header, which is where a back control belongs and where
-    /// it stays legible while the keyboard covers everything below it.
-    ///
-    /// The badge and its disclosure share one glass background.
-    private var evaTopStrip: some View {
-        HStack(spacing: Theme.Spacing.xs) {
-            privacyBadge
-
-            if isPrivacyDetailExpanded {
-                Spacer(minLength: Theme.Spacing.xs)
-                evidenceSharingMenu
-                    .transition(.opacity)
-            }
-        }
-        .padding(.horizontal, Theme.Spacing.xs)
-        .frame(minHeight: 40)
-        .lifeBoardGlassSurface(cornerRadius: Theme.CornerRadius.lg)
-        .fixedSize(horizontal: isPrivacyDetailExpanded == false, vertical: false)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Theme.Spacing.lg)
-        .padding(.bottom, Theme.Spacing.xs)
-    }
-
-    private var privacyBadge: some View {
-        Button {
-            appManager.playHaptic()
-            withAnimation(MotionProfile.controlMorph.animation(reduceMotion: reduceMotion)) {
-                isPrivacyDetailExpanded.toggle()
-            }
-        } label: {
-            HStack(spacing: Theme.Spacing.xs) {
-                Image(systemName: usesCloudEva ? "cloud" : "lock.shield")
-                    .font(.caption)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                if isPrivacyDetailExpanded {
-                    Text(privacyBadgeTitle)
-                        .font(.lifeboard(.caption1))
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .transition(.opacity)
-                }
-            }
-            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            .padding(.horizontal, Theme.Spacing.sm)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(privacyBadgeTitle)
-        .accessibilityHint(
-            isPrivacyDetailExpanded
-                ? "Hides sharing options"
-                : "Shows sharing options"
-        )
-        .accessibilityIdentifier("eva.privacy.badge")
-        .lifeboardPressFeedback()
-    }
-
-    private var usesCloudEva: Bool {
-        cloudAccess.state == .ready && cloudAccess.automaticActivationAllowed
-    }
-
-    private var privacyBadgeTitle: String {
-        usesCloudEva ? String(localized: "Cloud · only what you allow") : String(localized: "On \(DeviceNoun.this)")
-    }
-
-    private struct SharingLabelStyle: LabelStyle {
-        let compact: Bool
-
-        func makeBody(configuration: Configuration) -> some View {
-            if compact {
-                configuration.icon.font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(minWidth: 44)
-            } else {
-                Label(configuration)
-            }
-        }
-    }
-
-    private var evidenceSharingMenu: some View {
-        Menu {
-            Toggle("Body data", isOn: $sharingPolicy.permitsBody)
-            Toggle("Mood check-ins", isOn: $sharingPolicy.permitsMood)
-            Toggle("Medication and care", isOn: $sharingPolicy.permitsCare)
-            Divider()
-            Text("Journal access is in Journal settings.")
-        } label: {
-            Label("Sharing", systemImage: "checkmark.shield")
-                .labelStyle(SharingLabelStyle(compact: typeSize.isAccessibilitySize))
-                .font(.lifeboard(.caption1))
-                .padding(.horizontal, Theme.Spacing.sm)
-                .frame(minHeight: 44)
-        }
-        .accessibilityLabel("What \(AssistantIdentityText.currentSnapshot().displayName) can use")
     }
 
     private func loadAuthorizedEvidence() async {
@@ -252,7 +148,7 @@ struct EvaDestination: View {
         var effectiveSharingPolicy = sharingPolicy
         effectiveSharingPolicy.permitsJournal = JournalPrivacyPolicyPersistence
             .load(from: evidenceDefaults)
-            .permitsJournalEvidenceForEva
+            .sharesWithEva
         let projected = SnapshotLifeEventProjectionRepository(events: rawEvents)
             .authorizedEvents(for: .eva, sharingPolicy: effectiveSharingPolicy)
         let projectedIDs = Set(projected.map(\.id))
@@ -278,6 +174,7 @@ struct EvaDestination: View {
     }
 
     private func openEvidence(_ evidence: EvidenceReference) {
+        router.evaSheetRequest = nil
         guard let reference = RecordRouteResolver.reference(for: evidence) else {
             router.select(.track)
             return

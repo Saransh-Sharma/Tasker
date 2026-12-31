@@ -197,17 +197,7 @@ enum WeeklyWorkspaceSectionCopy {
     // MARK: Formatting
 
     static func weekRangeLabel(store: PlanStore) -> String {
-        let days = allDays(store: store)
-        guard let first = days.first?.startDate(calendar: store.workspaceCalendar),
-              let last = days.last?.startDate(calendar: store.workspaceCalendar) else {
-            return WeeklyWorkspaceCopy.title
-        }
-        let formatter = DateFormatter()
-        formatter.calendar = store.workspaceCalendar
-        formatter.dateFormat = "d MMM"
-        let start = formatter.string(from: first)
-        let end = formatter.string(from: last)
-        return "\(start) – \(end)"
+        PlanWeekLayout.rangeTitle(allDays(store: store), calendar: store.workspaceCalendar) ?? WeeklyWorkspaceCopy.title
     }
 
     static func weekdayInitial(store: PlanStore, _ day: PlanningDay) -> String {

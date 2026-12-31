@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Journal's two capture surfaces.
 //
@@ -11,6 +12,7 @@ import SwiftUI
 // MARK: - Text
 
 struct JournalTextComposer: View {
+    let title: String
     let prompt: JournalPrompt
     let initialText: String
     let onDraftChanged: (String, Int?) -> Void
@@ -24,11 +26,13 @@ struct JournalTextComposer: View {
     @State private var commitPhase: LifeBoardComposerPhase = .idle
 
     init(
+        title: String = String(localized: "Write"),
         prompt: JournalPrompt,
         initialText: String,
         onDraftChanged: @escaping (String, Int?) -> Void,
         onSave: @escaping (String) async -> Bool
     ) {
+        self.title = title
         self.prompt = prompt
         self.initialText = initialText
         self.onDraftChanged = onDraftChanged
@@ -38,7 +42,7 @@ struct JournalTextComposer: View {
 
     var body: some View {
         ComposerScaffold(
-            title: String(localized: "Write"),
+            title: title,
             titleDisplayMode: .inline,
             // Journal prose is the most obviously sensitive content in the
             // product and was rendering unredacted in the app switcher.
@@ -58,7 +62,8 @@ struct JournalTextComposer: View {
         .task(id: text) {
             do {
                 try await Task.sleep(for: .milliseconds(250))
-                guard committed == false else { return }
+                // Not during a save: a late draft would outlive the entry.
+                guard committed == false, isCommitting == false else { return }
                 onDraftChanged(text, text.count)
             } catch {
                 return
@@ -70,10 +75,19 @@ struct JournalTextComposer: View {
         }
     }
 
+    private var isCommitting: Bool {
+        if case .running = commitPhase { return true }
+        return false
+    }
+
     private func commit() {
         guard case .running = commitPhase else {
             commitPhase = .running(progress: nil)
+            // Leaving the field hands over a word still being composed; the
+            // words are read after that.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             Task {
+                try? await Task.sleep(for: JournalPageWriter.inputSettle)
                 if await onSave(text) {
                     // Only now. Setting `committed` before the await would
                     // discard the draft on a failed save and lose the entry.
@@ -122,10 +136,18 @@ private struct JournalTextPromptSection: View {
 struct JournalAudioCapture: View {
     enum Purpose { case journal, search }
 
+    /// The entry "Add to entry" adds to.
+    struct JoinableEntry {
+        let startedAt: Date
+        /// Returns whether the recording reached disk.
+        let add: (String, TimeInterval) async -> Bool
+    }
+
     let purpose: Purpose
     let onSave: (String, TimeInterval, String?) async -> Bool
     let onTranscription: (String, String?) async -> Void
     let onDiscard: (String) async -> Void
+    let joinableEntry: JoinableEntry?
 
     @Environment(\.dismiss) private var dismiss
     @State private var recorder = JournalAudioRecorder()
@@ -134,7 +156,9 @@ struct JournalAudioCapture: View {
     @State private var transcribes: Bool
     @State private var isTranscribing = false
     @State private var showsConsent = false
+    /// The words as last stored, and the same words while they are corrected.
     @State private var transcription: String?
+    @State private var editedTranscription = ""
     @State private var manualTranscription = ""
     @State private var processingState: JournalMediaAttachment.ProcessingState = .ready
     @State private var didPersist = false
@@ -144,12 +168,14 @@ struct JournalAudioCapture: View {
         purpose: Purpose = .journal,
         onSave: @escaping (String, TimeInterval, String?) async -> Bool,
         onTranscription: @escaping (String, String?) async -> Void = { _, _ in },
-        onDiscard: @escaping (String) async -> Void = { _ in }
+        onDiscard: @escaping (String) async -> Void = { _ in },
+        joinableEntry: JoinableEntry? = nil
     ) {
         self.purpose = purpose
         self.onSave = onSave
         self.onTranscription = onTranscription
         self.onDiscard = onDiscard
+        self.joinableEntry = joinableEntry
         _transcribes = State(initialValue: purpose == .search)
     }
 
@@ -167,14 +193,18 @@ struct JournalAudioCapture: View {
             isDismissBlocked: recorder.isRecording,
             onCancel: { if didPersist == false { recorder.cancel() } }
         ) {
-            JournalAudioRecorderSection(
-                recorder: recorder,
-                capturedURL: capturedURL,
-                onToggle: toggleRecording
-            )
+            // Gone once saved: a second recording would be a second entry.
+            if didPersist == false {
+                JournalAudioRecorderSection(
+                    recorder: recorder,
+                    capturedURL: capturedURL,
+                    onToggle: toggleRecording
+                )
+            }
             JournalAudioTranscriptionSection(
                 isTranscribing: isTranscribing,
-                transcription: transcription
+                hasTranscription: transcription != nil,
+                text: $editedTranscription
             )
             if processingState == .transcriptionFailed {
                 JournalAudioRecoverySection(
@@ -186,7 +216,12 @@ struct JournalAudioCapture: View {
                     onDiscard: { Task { await discardRecording() } }
                 )
             }
-            if purpose == .journal {
+            if purpose == .journal, didPersist == false {
+                if let joinableEntry, capturedURL != nil {
+                    JournalAudioJoinSection(startedAt: joinableEntry.startedAt, isDisabled: isSaving) {
+                        Task { await save(to: joinableEntry) }
+                    }
+                }
                 JournalAudioOptionsSection(
                     transcribes: $transcribes,
                     isDisabled: recorder.isRecording,
@@ -195,13 +230,15 @@ struct JournalAudioCapture: View {
             }
         } commit: {
             ComposerCommitBar(
-                title: purpose == .search ? String(localized: "Search journal") : String(localized: "Save audio"),
+                title: commitTitle,
                 phase: commitPhase,
-                isEnabled: capturedURL != nil && isTranscribing == false && didPersist == false,
+                isEnabled: capturedURL != nil && isTranscribing == false && (didPersist == false || transcription != nil),
                 identifier: "journal.audio.commit",
-                action: { Task { await save() } }
+                action: commit
             )
         }
+        // Every way out keeps a corrected transcript.
+        .onDisappear(perform: keepCorrectedTranscription)
         .alert("Transcribe audio?", isPresented: $showsConsent) {
             Button("Continue") {
                 UserDefaults.standard.set(true, forKey: "lifeboard.journal.speech_consent.v1")
@@ -211,6 +248,27 @@ struct JournalAudioCapture: View {
         } message: {
             Text("Apple’s speech recognition may process this recording. You can keep audio without text.")
         }
+    }
+
+    private var commitTitle: String {
+        if purpose == .search { return String(localized: "Search journal") }
+        return didPersist ? String(localized: "Save text") : String(localized: "Save entry")
+    }
+
+    private var isSaving: Bool {
+        if case .running = commitPhase { return true }
+        return false
+    }
+
+    private func commit() {
+        if didPersist { dismiss() } else { Task { await save() } }
+    }
+
+    private func keepCorrectedTranscription() {
+        guard didPersist, let transcription, let capturedURL, editedTranscription != transcription else { return }
+        let path = JournalAudioFiles.relativePath(for: capturedURL)
+        let corrected = editedTranscription
+        Task { await onTranscription(path, corrected) }
     }
 
     private func toggleRecording() {
@@ -228,13 +286,19 @@ struct JournalAudioCapture: View {
         }
     }
 
-    private func save() async {
-        guard let capturedURL else { return }
+    private func save(to entry: JoinableEntry? = nil) async {
+        guard let capturedURL, isSaving == false else { return }
         commitPhase = .running(progress: nil)
         let path = JournalAudioFiles.relativePath(for: capturedURL)
         if purpose == .journal {
             processingState = .queued
-            guard await onSave(path, capturedDuration, nil) else {
+            let saved: Bool
+            if let entry {
+                saved = await entry.add(path, capturedDuration)
+            } else {
+                saved = await onSave(path, capturedDuration, nil)
+            }
+            guard saved else {
                 // The *save* failed, not the transcription. Reporting this as
                 // `.transcriptionFailed` sent the person to a manual-transcript
                 // recovery flow for a problem that had nothing to do with it.
@@ -263,10 +327,12 @@ struct JournalAudioCapture: View {
             processingState = .transcriptionFailed
             return
         }
+        await onTranscription(path, result)
+        // Stored already; it stays up to be read and corrected.
+        editedTranscription = result
         transcription = result
         processingState = .transcriptionComplete
-        await onTranscription(path, result)
-        dismiss()
+        commitPhase = .idle
     }
 
     private func transcribeSearchAudio(_ url: URL, path: String) async {
@@ -381,22 +447,51 @@ private struct JournalAudioRecorderSection: View {
 
 private struct JournalAudioTranscriptionSection: View {
     let isTranscribing: Bool
-    let transcription: String?
+    let hasTranscription: Bool
+    @Binding var text: String
 
     var body: some View {
-        if isTranscribing || transcription != nil {
-            ComposerSection("Transcript") {
+        if isTranscribing || hasTranscription {
+            ComposerSection(String(localized: "Transcript")) {
                 if isTranscribing {
                     ProgressView("Transcribing…")
                         .lifeboardFont(.caption1)
                 }
-                if let transcription {
-                    Text(transcription)
-                        .lifeboardFont(.body)
-                        .foregroundStyle(Color.lifeboard(.textPrimary))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                if hasTranscription {
+                    ComposerField(
+                        String(localized: "Transcript"),
+                        text: $text,
+                        shape: .prose(lineLimit: 3...12),
+                        showsLabel: false,
+                        identifier: "journal.audio.transcript"
+                    )
                 }
+            }
+        }
+    }
+}
+
+/// Puts the recording in the day's latest entry instead of a new one.
+private struct JournalAudioJoinSection: View {
+    let startedAt: Date
+    let isDisabled: Bool
+    let onAdd: () -> Void
+
+    private var time: String { startedAt.formatted(date: .omitted, time: .shortened) }
+
+    var body: some View {
+        ComposerSection {
+            HStack(spacing: 12) {
+                Text(time)
+                    .lifeboardFont(.body)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(true)
+                Button("Add to entry", action: onAdd)
+                    .buttonStyle(.lifeBoardChip)
+                    .disabled(isDisabled)
+                    .accessibilityValue(time)
+                    .accessibilityIdentifier("journal.audio.addToEntry")
             }
         }
     }

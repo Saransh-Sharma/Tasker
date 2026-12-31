@@ -13,11 +13,8 @@ import SwiftUI
 ///     together." Pause is therefore announced in the dial's own label, not
 ///     only by the arc changing tint.
 ///
-/// Deliberately *not* implemented: scrub-to-extend. `PlanStore` exposes
-/// `startFocus`/`pause`/`resume`/`advancePomodoro`/`recordInterruption`/`endFocus`
-/// and nothing that changes a running session's target duration, so a scrub
-/// gesture would either be a lie or would need new domain plumbing. A dial you
-/// can drag but that changes nothing is worse than one you cannot drag.
+/// Deliberately *not* implemented: scrub-to-extend. "+5 min" in the controls
+/// changes the running target; a drag would need a visible control anyway.
 struct FocusSurfaceDialSection: View {
     let store: PlanStore
     let session: FocusSessionV2
@@ -26,26 +23,71 @@ struct FocusSurfaceDialSection: View {
     var settledAt: Date? = nil
     @Environment(\.lifeboardLayoutClass) private var layoutClass
 
-    private var isStill: Bool { settledAt != nil || session.state == .paused }
+    /// The planned time ran out. The dial then shows what was done, not a
+    /// clock standing at zero.
+    private var isTimeUp: Bool { session.isTimeUp(companion: store.focusCompanion) }
+
+    private var stateLabel: String {
+        if isTimeUp { return String(localized: "Focus done") }
+        return session.state == .paused ? String(localized: "Paused") : String(localized: "In focus")
+    }
+
+    private var isStill: Bool { session.state == .paused }
 
     var body: some View {
+        Group {
+            if settledAt != nil {
+                savedTime
+            } else {
+                runningDial
+            }
+        }
+        .lifeboardCompletionBurst(trigger: completionTrigger)
+    }
+
+    /// Only show an elapsed value from the saved ending. Neither a ticking
+    /// timeline nor the target countdown belongs on the receipt.
+    private var savedTime: some View {
+        AdaptiveStack(spacing: 12) {
+            Label("Focus saved", systemImage: "checkmark.circle")
+                .lifeboardFont(.headline)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+            Spacer(minLength: 0)
+            if let duration = Self.savedDuration(session) {
+                Text(duration)
+                    .lifeboardFont(.title2)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lifeBoardClaySurface(.well, cornerRadius: Radius.card)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("focus.surface.savedTime")
+    }
+
+    nonisolated static func savedDuration(_ session: FocusSessionV2) -> String? {
+        guard session.state == .ended, session.endedAt != nil else { return nil }
+        return session.focusedTimeText
+    }
+
+    private var runningDial: some View {
         ActiveVisibleTimeline(every: 1) { context in
-            let date = settledAt ?? context.date
+            let date = context.date
             let display = FocusClock.display(
                 session: session,
                 companion: store.focusCompanion,
                 at: date
             )
             FocusDial(
-                // Persisted ending: the arc sweeps closed — the session is
-                // over — and the reflection below takes it from there.
-                progress: settledAt != nil ? 1 : FocusClock.progress(
+                progress: isTimeUp ? 1 : FocusClock.progress(
                     session: session,
                     companion: store.focusCompanion,
                     at: date
                 ),
                 isPaused: isStill,
-                accessibilityValue: display.label
+                accessibilityValue: isTimeUp ? session.timeUpSummary : display.label
             ) {
                 dialCentre(display)
             }
@@ -53,20 +95,28 @@ struct FocusSurfaceDialSection: View {
         // The session's hero. 300 on a 13-inch iPad or a Mac window was a small
         // ring in a large empty screen; pad widths get a dial sized for them.
         .frame(maxWidth: layoutClass.isPad ? 440 : 300)
+        // The ring's stroke is centred on this frame's edge, and the completion
+        // burst below clips to its bounds, so without room around it the ring
+        // was cut flat at the top and bottom.
+        .padding(16)
         .frame(maxWidth: .infinity)
         // A running session should read as running even between ticks. Only
         // while actually running: a paused dial that keeps breathing would be
         // saying the opposite of what the state is. DESIGN.md's Focus dial
         // contract permits exactly this, bounded by the ambient budget.
         .lifeBoardAmbientBreath(role: .activeMetric, intensity: isStill ? 0 : 1)
-        .lifeboardCompletionBurst(trigger: completionTrigger)
         .accessibilityIdentifier("focus.surface.dial")
     }
 
     @ViewBuilder
     private func dialCentre(_ display: FocusClockDisplay) -> some View {
         VStack(spacing: 8) {
-            if display.showsClock {
+            if isTimeUp {
+                Text(session.focusedTimeText)
+                    .font(Typography.hero())
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+            } else if display.showsClock {
                 // A timer reads in minutes and seconds. "25m" stood still for
                 // a whole minute, so a running session looked frozen.
                 Text(FocusClock.clockText(display.value))
@@ -88,7 +138,7 @@ struct FocusSurfaceDialSection: View {
                     .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             }
 
-            Text(settledAt != nil ? "Saved" : session.state == .paused ? "Paused" : "In focus")
+            Text(stateLabel)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
         }
@@ -139,7 +189,7 @@ enum FocusClock {
             guard duration > 0 else { return 1 }
             return FocusDialMetrics.elapsedFraction(
                 totalDuration: duration,
-                remainingDuration: phase.phaseEndsAt.timeIntervalSince(date)
+                remainingDuration: phase.remaining(in: session, at: date)
             )
         case .stopwatch, .openEnded, .none:
             // An unbounded session has no fraction. Returning nil draws the
@@ -164,8 +214,7 @@ enum FocusClock {
                 showsClock: true
             )
         case .pomodoro:
-            let endsAt = companion?.pomodoroPhase?.phaseEndsAt ?? date
-            let value = max(0, endsAt.timeIntervalSince(date))
+            let value = companion?.pomodoroPhase?.remaining(in: session, at: date) ?? 0
             return FocusClockDisplay(
                 value: value,
                 label: value == 0

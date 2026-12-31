@@ -23,8 +23,6 @@ struct MessageView: View {
 
     @State var paidSpeechRegenerationText: String?
 
-    @State var showsContextReceipt = false
-
     @State var memoryCandidateDraft = ""
 
     @State var isEditingMemoryCandidate = false
@@ -58,9 +56,9 @@ struct MessageView: View {
         nonmutating set { cardSession.selectedEvaCardIDs = newValue }
     }
 
-    var expandedEvaCardID: UUID? {
-        get { cardSession.expandedEvaCardID }
-        nonmutating set { cardSession.expandedEvaCardID = newValue }
+    var hasSeededEvaSelection: Bool {
+        get { cardSession.hasSeededEvaSelection }
+        nonmutating set { cardSession.hasSeededEvaSelection = newValue }
     }
 
     var evaCardOverrides: [UUID: EvaProposalCardOverride] {
@@ -71,11 +69,6 @@ struct MessageView: View {
     var editingEvaCardID: UUID? {
         get { cardSession.editingEvaCardID }
         nonmutating set { cardSession.editingEvaCardID = newValue }
-    }
-
-    var notNowEvaCardIDs: Set<UUID> {
-        get { cardSession.notNowEvaCardIDs }
-        nonmutating set { cardSession.notNowEvaCardIDs = newValue }
     }
 
     var dismissedEvaRunIDs: Set<UUID> {
@@ -108,9 +101,14 @@ struct MessageView: View {
         nonmutating set { cardSession.appliedEvaUndoExpiresAtByPayloadRunID = newValue }
     }
 
-    var pendingEvaApplyConfirmationIDs: Set<UUID>? {
-        get { cardSession.pendingEvaApplyConfirmationIDs }
-        nonmutating set { cardSession.pendingEvaApplyConfirmationIDs = newValue }
+    var appliedEvaCardCount: Int? {
+        get { cardSession.appliedEvaCardCount }
+        nonmutating set { cardSession.appliedEvaCardCount = newValue }
+    }
+
+    var undoneEvaRunIDs: Set<UUID> {
+        get { cardSession.undoneEvaRunIDs }
+        nonmutating set { cardSession.undoneEvaRunIDs = newValue }
     }
 
     var isUndoingEvaRun: Bool {
@@ -229,16 +227,17 @@ struct MessageView: View {
         } message: {
             Text("Uses 1 cloud credit.")
         }
-        .sheet(isPresented: $showsContextReceipt) {
-            if let receipt = renderModel.contextReceipt {
-                EvaContextReceiptSheet(receipt: receipt)
-            }
-        }
     }
 }
 
 extension MessageView {
-    func prepareEvaProposalConfirmation(proposal: EvaProposalReviewPayload) {
+    /// One tap: every row that reaches here can be undone.
+    func applyEvaProposal(payload: AssistantCardPayload, proposal: EvaProposalReviewPayload) {
+        guard isApplyingEvaProposal == false else { return }
+        guard let runID = payload.runID, let pipeline = LLMAssistantPipelineFactory.pipeline else {
+            evaApplyMessage = String(localized: "Couldn’t apply changes.")
+            return
+        }
         let selectedCards = proposal.cards.filter { selectedEvaCardIDs.contains($0.id) }
         let gate = EvaProposalApplyGate.validate(selectedCards: selectedCards)
         guard case .allowed = gate else {
@@ -247,28 +246,8 @@ extension MessageView {
             }
             return
         }
-        pendingEvaApplyConfirmationIDs = selectedEvaCardIDs
-        evaApplyMessage = String(localized: "Confirm to apply.")
-    }
-
-    func applyEvaProposal(payload: AssistantCardPayload, proposal: EvaProposalReviewPayload) {
-        guard let runID = payload.runID, let pipeline = LLMAssistantPipelineFactory.pipeline else {
-            evaApplyMessage = String(localized: "Couldn’t apply changes.")
-            return
-        }
-        guard pendingEvaApplyConfirmationIDs == selectedEvaCardIDs else {
-            prepareEvaProposalConfirmation(proposal: proposal)
-            return
-        }
-        let selectedCards = proposal.cards.filter { selectedEvaCardIDs.contains($0.id) }
-        let gate = EvaProposalApplyGate.validate(selectedCards: selectedCards)
-        guard case .allowed(let appliedCount) = gate else {
-            if case .blocked(let message) = gate {
-                evaApplyMessage = message
-            }
-            return
-        }
         isApplyingEvaProposal = true
+        editingEvaCardID = nil
         evaApplyMessage = String(localized: "Applying…")
 
         pipeline.fetchRun(id: runID) { fetchResult in
@@ -286,9 +265,24 @@ extension MessageView {
                         return
                     }
 
+                    // Someone may have changed these tasks since they were read.
+                    guard let staleIDs = await EvaProposalStaleness.staleIDs(
+                        in: selectedCards, commands: envelope.commands
+                    ) else {
+                        finishEvaApply(message: String(localized: "Couldn’t check tasks. Try again."))
+                        return
+                    }
+                    let currentCards = selectedCards.filter { staleIDs.contains($0.id) == false }
+                    selectedEvaCardIDs.subtract(staleIDs)
+                    guard currentCards.isEmpty == false else {
+                        finishEvaApply(message: EvaProposalStaleness.nothingApplied)
+                        return
+                    }
+                    let note = EvaProposalStaleness.note(skipping: selectedCards.filter { staleIDs.contains($0.id) })
+
                     let selectedEnvelope = EvaProposalCardBuilder.selectedEnvelope(
                         from: envelope,
-                        selectedCardIDs: selectedEvaCardIDs,
+                        selectedCardIDs: Set(currentCards.map(\.id)),
                         cards: proposal.cards,
                         overrides: evaCardOverrides
                     )
@@ -298,11 +292,12 @@ extension MessageView {
                         confirmAndApply(
                             pipeline: pipeline,
                             runID: runID,
-                            appliedCount: appliedCount,
+                            appliedCount: currentCards.count,
                             payload: payload,
                             proposal: proposal,
-                            selectedCards: selectedCards,
-                            payloadRunID: runID
+                            selectedCards: currentCards,
+                            payloadRunID: runID,
+                            note: note
                         )
                     } else {
                         pipeline.propose(threadID: run.threadID ?? "eva-selected-\(UUID().uuidString)", envelope: selectedEnvelope) { proposeResult in
@@ -314,11 +309,12 @@ extension MessageView {
                                     confirmAndApply(
                                         pipeline: pipeline,
                                         runID: selectedRun.id,
-                                        appliedCount: appliedCount,
+                                        appliedCount: currentCards.count,
                                         payload: payload,
                                         proposal: proposal,
-                                        selectedCards: selectedCards,
-                                        payloadRunID: runID
+                                        selectedCards: currentCards,
+                                        payloadRunID: runID,
+                                        note: note
                                     )
                                 }
                             }
@@ -336,7 +332,8 @@ extension MessageView {
         payload: AssistantCardPayload,
         proposal: EvaProposalReviewPayload,
         selectedCards: [EvaProposalCard],
-        payloadRunID: UUID
+        payloadRunID: UUID,
+        note: String?
     ) {
         pipeline.confirm(runID: runID) { confirmResult in
             Task { @MainActor in
@@ -352,7 +349,6 @@ extension MessageView {
                             case .success(let appliedRun):
                                 persistAppliedProposalReferences(
                                     appliedRun: appliedRun,
-                                    payload: payload,
                                     proposal: proposal,
                                     selectedCards: selectedCards
                                 )
@@ -363,9 +359,11 @@ extension MessageView {
                                     selectedCards: selectedCards
                                 )
                                 finishEvaApply(
-                                    message: appliedCount == 1 ? String(localized: "Updated 1 task") : String(localized: "Updated \(appliedCount) tasks"),
+                                    message: EvaProposalSelection.receipt(appliedCount),
+                                    appliedCount: appliedCount,
                                     appliedRunID: runID,
-                                    payloadRunID: payloadRunID
+                                    payloadRunID: payloadRunID,
+                                    note: note
                                 )
                             }
                         }
@@ -378,24 +376,21 @@ extension MessageView {
     @MainActor
     func persistAppliedProposalReferences(
         appliedRun: AssistantActionRunDefinition,
-        payload: AssistantCardPayload,
         proposal: EvaProposalReviewPayload,
         selectedCards: [EvaProposalCard]
     ) {
-        guard let traceData = appliedRun.executionTraceData,
-              let trace = try? JSONDecoder().decode(AssistantExecutionTrace.self, from: traceData),
-              trace.createdReferences.isEmpty == false else { return }
+        let trace = appliedRun.executionTraceData
+            .flatMap { try? JSONDecoder().decode(AssistantExecutionTrace.self, from: $0) }
+        let created = trace?.createdReferences ?? []
 
         let createCards = selectedCards.filter { $0.kind == .create }
-        for (card, reference) in zip(createCards, trace.createdReferences) where reference.kind == .task {
+        for (card, reference) in zip(createCards, created) where reference.kind == .task {
             createdTaskReferencesByCardID[card.id] = reference
         }
 
-        var updatedPayload = payload
-        updatedPayload.status = .applied
         var updatedProposal = proposal
         updatedProposal.appliedCardIDs = selectedCards.map(\.id)
-        var references = trace.createdReferences.makeIterator()
+        var references = created.makeIterator()
         updatedProposal.cards = proposal.cards.map { card in
             guard selectedCards.contains(where: { $0.id == card.id }), card.kind == .create,
                   let reference = references.next(), reference.kind == .task else { return card }
@@ -406,16 +401,9 @@ extension MessageView {
             }
             return updated
         }
-        updatedPayload.evaProposal = updatedProposal
-
-        let messageID = renderModel.id
-        var descriptor = FetchDescriptor<Message>(predicate: #Predicate<Message> { message in
-            message.id == messageID
-        })
-        descriptor.fetchLimit = 1
-        if let message = try? modelContext.fetch(descriptor).first {
-            message.content = AssistantCardCodec.encode(updatedPayload)
-            try? modelContext.save()
+        persistProposal { payload in
+            payload.status = .applied
+            payload.evaProposal = updatedProposal
         }
     }
 }

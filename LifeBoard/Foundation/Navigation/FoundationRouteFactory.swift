@@ -24,7 +24,8 @@ extension FoundationShell {
                 onOpenWeeklyReview: { runtime.router.push(.weeklyReview, in: .plan) },
                 onOpenOverdueRescue: presentPlanOverdueRescue,
                 onOpenTask: { runtime.router.push(.taskDetail($0), in: .plan) },
-                onOpenProject: { runtime.router.push(.project($0), in: .plan) }
+                onOpenProject: { runtime.router.push(.project($0), in: .plan) },
+                onNewTask: { runtime.captureRouter.request(kind: .task, source: .shell) }
             )
         } else {
             PlanRollbackRouteView(router: runtime.router)
@@ -64,17 +65,17 @@ extension FoundationShell {
         case .weeklyReview:
             // Insights pushes this into its own stack; popping `.plan`
             // unconditionally meant Close did nothing when opened from there.
-            WeeklyReviewRoute(
-                onClose: { runtime.router.pop(in: runtime.router.selectedDestination) },
-                onOpenWeeklyPlanner: {
-                    runtime.router.select(.plan)
-                    runtime.router.popToRoot(in: .plan)
-                    runtime.router.push(.weeklyPlanningWorkspace(.week), in: .plan)
-                },
-                onOpenTask: { taskID in
-                    runtime.router.push(.taskDetail(taskID), in: runtime.router.selectedDestination)
-                }
-            )
+            if let planDependencies {
+                WeeklyReviewRoute(
+                    dependencies: planDependencies,
+                    onClose: { runtime.router.pop(in: runtime.router.selectedDestination) },
+                    onOpenTask: { taskID in
+                        runtime.router.push(.taskDetail(taskID), in: runtime.router.selectedDestination)
+                    }
+                )
+            } else {
+                PlanRollbackRouteView(router: runtime.router)
+            }
         case .trackHistory:
             if V2FeatureFlags.trackBehaviorFlagshipV1Enabled {
                 TrackFoundationRootView(
@@ -113,6 +114,9 @@ extension FoundationShell {
                 healthMetrics: HealthCoordinator.shared.metricsReader,
                 initialFocus: focus
             )
+            // Replacing a wellness deep link at the same stack depth must
+            // select the requested section even when the old one is retained.
+            .id(focus)
         case .nutrition(let focus):
             NutritionView(
                 repository: nutritionRepository,
@@ -144,6 +148,8 @@ extension FoundationShell {
             )
         case .settings:
             SettingsRouteView(router: runtime.router)
+        case .search:
+            SearchRouteView(router: runtime.router)
         case .settingsDetail(let settingsRoute):
             SettingsDetailRouteView(route: settingsRoute, router: runtime.router)
         case .taskDetail(let id):
@@ -259,6 +265,7 @@ extension FoundationShell {
                 GoalRouteView(
                     id: id,
                     repository: trackFoundationRepository,
+                    phaseIIRepository: phaseIIRepository,
                     sampleProvider: goalSampleProvider,
                     sourceRepository: ComposedTypedSourcePickerRepository(
                         planningProjection: planningRepository,
@@ -279,9 +286,12 @@ extension FoundationShell {
         case .journalSearch:
             JournalModuleView(
                 repository: phaseIIRepository,
-                initialSection: .library,
+                // Today first: the journal is mostly opened to write. It
+                // used to open on the library, empty for a new person.
+                initialSection: .today,
                 router: runtime.router
             )
+            .environment(\.journalDayFacts, journalDayFactsCapability)
             .marksJournalContentVisible()
         case .weeklyReflection(let date):
             JournalModuleView(
@@ -331,6 +341,7 @@ extension FoundationShell {
                     router: runtime.router,
                     journal: phaseIIRepository
                 )
+                .environment(\.dayHabitTally, DayHabitTallyReader(repository: habitRuntimeReadRepository))
                 .lifeBoardZoomDestination(sourceID: DayLoopTransition.close)
             } else {
                 PlanRollbackRouteView(router: runtime.router)
@@ -343,9 +354,50 @@ extension FoundationShell {
                     dependencies: planDependencies,
                     router: runtime.router
                 )
+                .environment(\.dayHabitTally, DayHabitTallyReader(repository: habitRuntimeReadRepository))
                 .lifeBoardZoomDestination(sourceID: DayLoopTransition.open)
             } else {
                 PlanRollbackRouteView(router: runtime.router)
             }
         }
     }}
+
+extension FoundationShell {
+    /// Today's finished tasks, kept habits and focus time, for the journal.
+    var journalDayFactsCapability: JournalDayFactsCapability {
+        let habits = habitRuntimeReadRepository
+        let planning = planningRepository
+        return JournalDayFactsCapability {
+            let calendar = Calendar.current
+            let now = Date()
+            let start = calendar.startOfDay(for: now)
+            var facts = JournalDayFacts()
+            if CompositionRoot.shared.isConfiguredForRuntime {
+                let tasks: [TaskDefinition] = (try? await withCheckedThrowingContinuation { continuation in
+                    CompositionRoot.shared.coordinator.taskDefinitionRepository.fetchAll(
+                        query: TaskDefinitionQuery(updatedAfter: start)
+                    ) { continuation.resume(with: $0) }
+                }) ?? []
+                facts.tasksDone = tasks
+                    .filter { $0.isComplete && $0.dateCompleted.map { $0 >= start && $0 <= now } == true }
+                    .sorted { ($0.dateCompleted ?? start) < ($1.dateCompleted ?? start) }
+                    .map(\.title)
+            }
+            let rows: [HabitLibraryRow] = (try? await withCheckedThrowingContinuation { continuation in
+                habits.fetchHabitLibrary(includeArchived: false) { continuation.resume(with: $0) }
+            }) ?? []
+            facts.habitsDone = rows
+                .filter { row in
+                    row.kind == .positive
+                        && row.last14Days.contains { $0.state == .success && calendar.isDate($0.date, inSameDayAs: now) }
+                }
+                .map(\.title)
+            let sessions = (try? await planning.sessions(since: start)) ?? []
+            let focused = sessions
+                .filter { $0.state == .ended && $0.startedAt >= start }
+                .reduce(0) { $0 + $1.focusedDuration(at: now) }
+            facts.focusMinutes = Int((focused / 60).rounded(.down))
+            return facts
+        }
+    }
+}

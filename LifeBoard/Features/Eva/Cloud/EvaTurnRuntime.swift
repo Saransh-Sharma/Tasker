@@ -140,15 +140,15 @@ struct EvaTurnRuntime: Sendable {
         if let error = account.readinessError(route: route) { throw error }
     }
 
-    func contextSections(
+    func turnContext(
         compactProjection: String,
         executiveState: String?,
         slashCommandState: String?,
         personalMemory: String?,
         evidence: EvaAuthorizedEvidenceContext,
         userQuery: String
-    ) async -> [EvaCloudContextSection] {
-        guard contextRenderMode == .richCloud else { return [] }
+    ) async -> EvaAssembledContext {
+        guard contextRenderMode == .richCloud else { return EvaAssembledContext(sections: []) }
         let consent = EvaConsentPolicy(
             schemaVersion: 1,
             revision: consentRevision ?? 0,
@@ -156,7 +156,7 @@ struct EvaTurnRuntime: Sendable {
             updatedAt: .distantPast
         )
         let habitSignals = await EvaHabitContextResolver.today()
-        let sections = await EvaTurnContextAssembler.sections(
+        var context = await EvaTurnContextAssembler.turnContext(
             budget: contextBudget,
             compactProjection: compactProjection,
             executiveState: executiveState,
@@ -169,7 +169,8 @@ struct EvaTurnRuntime: Sendable {
             userQuery: userQuery
         )
         let exclusions = EvaContextExclusionStore.load()
-        return sections.map { exclusions.filtering($0.forContract(contractVersion)) }
+        context.sections = context.sections.map { exclusions.filtering($0.forContract(contractVersion)) }
+        return context
     }
 
     /// Adds the route's adaptive baseline around any caller-supplied section.
@@ -180,7 +181,7 @@ struct EvaTurnRuntime: Sendable {
         explicit: [EvaCloudContextSection],
         userQuery: String
     ) async -> [EvaCloudContextSection] {
-        let adaptive = await contextSections(
+        let adaptive = await turnContext(
             compactProjection: "",
             executiveState: nil,
             slashCommandState: nil,
@@ -188,7 +189,7 @@ struct EvaTurnRuntime: Sendable {
             evidence: .notProvided,
             userQuery: userQuery
         )
-        var byCategory = Dictionary(uniqueKeysWithValues: adaptive.map { ($0.category, $0) })
+        var byCategory = Dictionary(uniqueKeysWithValues: adaptive.sections.map { ($0.category, $0) })
         let exclusions = EvaContextExclusionStore.load()
         for section in explicit {
             byCategory[section.category] = exclusions.filtering(section.forContract(contractVersion))

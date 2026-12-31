@@ -26,7 +26,8 @@ struct InboxCaptureReviewSheet: View {
         let initialDraft = InboxCaptureReviewDraft(
             captureID: captureID,
             parsed: parsed,
-            fallbackTitle: item.title
+            fallbackTitle: item.title,
+            details: item.notes
         )
         _draft = State(initialValue: initialDraft)
         _tagText = State(initialValue: initialDraft.tagNames.joined(separator: ", "))
@@ -44,6 +45,7 @@ struct InboxCaptureReviewSheet: View {
                     TextField("Task title", text: $draft.title, prompt: Text("Task title").foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
                         .returnKeyEndsEditing(text: $draft.title)
                         .accessibilityIdentifier("plan.inbox.review.title")
+                    if item.notes != nil { notesField }
                 }
                 .lifeBoardFormRowSurface()
 
@@ -167,25 +169,46 @@ struct InboxCaptureReviewSheet: View {
         return duplicates.first { $0.existing.id == selectedDuplicateID }
     }
 
+    private var notesField: some View {
+        TextField(
+            "Notes",
+            text: Binding(get: { draft.details ?? "" }, set: { draft.details = $0 }),
+            prompt: Text("Notes").foregroundColor(Color(SemanticColorTokens.inkSecondary)),
+            axis: .vertical
+        )
+        .lineLimit(1...4)
+        .accessibilityIdentifier("plan.inbox.review.notes")
+    }
+
     @ViewBuilder
     private var metadataSection: some View {
         Section("Details") {
+            if let reminder = draft.reminderTime {
+                HStack {
+                    Label(reminder.formatted(date: .abbreviated, time: .shortened), systemImage: "bell")
+                    Spacer(minLength: 8)
+                    Button("Remove") { draft.reminderTime = nil }.buttonStyle(.lifeBoardChip)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("plan.inbox.review.reminder")
+            }
             Toggle("Include date", isOn: Binding(
-                get: { draft.dueDate != nil },
+                get: { draft.reviewedDate != nil },
                 set: { includesDate in
-                    draft.dueDate = includesDate ? (draft.dueDate ?? item.capturedAt) : nil
-                    if includesDate == false { draft.isAllDay = false }
+                    if includesDate {
+                        draft.reviewedDate = draft.reviewedDate ?? item.capturedAt
+                    } else {
+                        (draft.plannedDate, draft.dueDate, draft.isAllDay) = (nil, nil, false)
+                    }
                 }
             ))
-            if draft.dueDate != nil {
-                DatePicker(
-                    "Date",
-                    selection: Binding(
-                        get: { draft.dueDate ?? item.capturedAt },
-                        set: { draft.dueDate = $0 }
-                    ),
-                    displayedComponents: draft.isAllDay ? .date : [.date, .hourAndMinute]
-                )
+            if draft.reviewedDate != nil {
+                if let planned = draft.plannedDate {
+                    datePicker("Date", selection: planned, isDayOnly: draft.isAllDay) { draft.plannedDate = $0 }
+                }
+                if let due = draft.dueDate {
+                    datePicker("Due", selection: due, isDayOnly: isDueDayOnly(due)) { draft.dueDate = $0 }
+                }
                 Toggle("All day", isOn: $draft.isAllDay)
             }
 
@@ -232,6 +255,25 @@ struct InboxCaptureReviewSheet: View {
         }
     }
 
+    private func datePicker(
+        _ title: LocalizedStringKey,
+        selection: Date,
+        isDayOnly: Bool,
+        onChange: @escaping (Date) -> Void
+    ) -> some View {
+        DatePicker(
+            title,
+            selection: Binding(get: { selection }, set: onChange),
+            displayedComponents: isDayOnly ? .date : [.date, .hourAndMinute]
+        )
+    }
+
+    /// "All day" describes the planned day; beside one, a deadline at midnight
+    /// is a day without a time.
+    private func isDueDayOnly(_ due: Date) -> Bool {
+        draft.plannedDate == nil ? draft.isAllDay : Calendar.current.startOfDay(for: due) == due
+    }
+
     @ViewBuilder
     private var duplicateSection: some View {
         Section("Possible duplicate") {
@@ -253,8 +295,10 @@ struct InboxCaptureReviewSheet: View {
             if let destination = mergeDestination, let selectedDuplicate {
                 comparisonRow(
                     "Date",
-                    existing: Self.dateDescription(destination.dueDate, isAllDay: destination.isAllDay),
-                    reviewed: Self.dateDescription(draft.dueDate, isAllDay: draft.isAllDay)
+                    existing: InboxDateFacts(existing: destination).text ?? String(localized: "Not set"),
+                    reviewed: InboxDateFacts(
+                        planned: draft.plannedDate, due: draft.dueDate, isAllDay: draft.isAllDay
+                    ).text ?? String(localized: "Not set")
                 )
                 comparisonRow(
                     "Project",
@@ -318,21 +362,6 @@ struct InboxCaptureReviewSheet: View {
         }
     }
 
-    private func comparisonRow(_ label: String, existing: String, reviewed: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            HStack(alignment: .firstTextBaseline) {
-                Text("Existing: \(existing)")
-                Spacer(minLength: 12)
-                Text("Reviewed: \(reviewed)")
-            }
-            .font(.footnote)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     private func conflictBinding(
         _ field: DuplicateMergeResolution.Field
     ) -> Binding<DuplicateMergeResolution.Choice> {
@@ -354,11 +383,6 @@ struct InboxCaptureReviewSheet: View {
                 day: Calendar.current.component(.day, from: Date())
             )))
         ]
-    }
-
-    private static func dateDescription(_ date: Date?, isAllDay: Bool) -> String {
-        guard let date else { return "Not set" }
-        return date.formatted(date: .abbreviated, time: isAllDay ? .omitted : .shortened)
     }
 }
 

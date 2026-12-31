@@ -242,3 +242,93 @@ extension AddTaskViewModel {
         return projectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
 }
+
+extension AddTaskViewModel {
+    static func taskContext(matching token: String) -> TaskContext? {
+        let key = token.lowercased()
+        if let exact = TaskContext(rawValue: key) { return exact }
+        switch key {
+        case "work", "desk": return .office
+        case "laptop", "pc", "mac": return .computer
+        case "call", "calls", "mobile": return .phone
+        case "errand", "shopping", "out", "town": return .errands
+        case "outside": return .outdoor
+        case "commuting", "train", "car": return .commute
+        case "meetings": return .meeting
+        default: return nil
+        }
+    }
+}
+
+extension AddTaskViewModel {
+    /// Editing the words of a dismissed value lets the parser read them again.
+    func dropStaleDismissals() {
+        guard captureDismissals.isEmpty == false else { return }
+        captureDismissals = CaptureDismissal.active(captureDismissals, in: taskName, now: nowProvider())
+    }
+
+    /// A dismissed `#tag` stays in the title as words and must not be linked.
+    func isDismissedTag(_ token: String) -> Bool {
+        captureDismissals.contains { $0.covers(.tag, token) }
+    }
+}
+
+extension AddTaskViewModel {
+    /// Sets or clears the reminder, counted from the task’s time. It follows
+    /// that time when the schedule changes, or when a typed title changes it.
+    func setReminder(_ choice: CaptureReminderChoice) {
+        reminderLead = choice.lead
+        hasReminder = choice.lead != nil
+        moveReminderWithSchedule()
+    }
+
+    func moveReminderWithSchedule() {
+        guard hasReminder, let reminderLead else { return }
+        reminderTime = ParsedCapture.reminderDate(
+            for: scheduledStartAt ?? plannedDate,
+            isAllDay: scheduledStartAt == nil,
+            lead: reminderLead,
+            now: nowProvider(),
+            calendar: .current
+        )
+    }
+
+    /// Seconds before the task’s time, or nil without a reminder.
+    var selectedReminderLead: TimeInterval? {
+        guard hasReminder else { return nil }
+        return reminderLead ?? scheduledStartAt?.timeIntervalSince(reminderTime) ?? 0
+    }
+
+    func clearDeadlineAndReminder() {
+        dueDate = nil
+        setReminder(.off)
+    }
+
+    /// "Due Fri", or nil without a deadline.
+    var deadlineLabel: String? {
+        dueDate.map { day in
+            let name = InterpretationChip.whenLabel(day, isAllDay: true, now: nowProvider(), calendar: .current)
+            return String(localized: "Due \(name)")
+        }
+    }
+
+    /// "Reminder 2:45 PM"; the day is named only when it is not the task’s own.
+    var reminderLabel: String? {
+        guard hasReminder else { return nil }
+        let taskDay = scheduledStartAt ?? plannedDate ?? nowProvider()
+        let when = Calendar.current.isDate(reminderTime, inSameDayAs: taskDay)
+            ? reminderTime.formatted(date: .omitted, time: .shortened)
+            : InterpretationChip.whenLabel(reminderTime, isAllDay: false, now: nowProvider(), calendar: .current)
+        return String(localized: "Reminder \(when)")
+    }
+}
+
+extension AddTaskViewModel {
+    /// Puts "by Friday" in the deadline. A date that is only a deadline is not
+    /// also a day to do the task.
+    func applyCaptureDeadline(_ parsed: ParsedCapture) {
+        guard let deadline = parsed.deadline else { return }
+        if parsed.isDeadlineOnly == true { setAnytime(on: nil) }
+        dueDate = deadline
+    }
+}

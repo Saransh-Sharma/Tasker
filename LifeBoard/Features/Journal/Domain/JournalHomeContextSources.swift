@@ -17,7 +17,7 @@ public struct JournalHomeContextCandidateSource: HomeContextCandidateSource {
             widgetKind: .journal,
             title: String(localized: "Write about today"),
             reason: .init(message: String(localized: "No entry today"), signal: String(localized: "time of day")),
-            destination: .track,
+            destination: .journal,
             sensitivity: .privateSensitive,
             priority: 180,
             relevantFrom: context.date
@@ -50,11 +50,12 @@ public struct WeeklyReflectionHomeContextCandidateSource: HomeContextCandidateSo
                 message: String(localized: "The week ends today."),
                 signal: String(localized: "end of week")
             ),
-            destination: .track,
+            destination: .journal,
             sensitivity: .privateSensitive,
             priority: 260,
             relevantFrom: context.date,
-            relevantUntil: weekInterval.end
+            relevantUntil: weekInterval.end,
+            route: .weeklyReflection(weekInterval.start)
         )]
     }
 }
@@ -80,11 +81,12 @@ public struct JournalMemoryHomeContextCandidateSource: HomeContextCandidateSourc
                 message: String(localized: "You wrote on this day last year."),
                 signal: String(localized: "last year’s entry")
             ),
-            destination: .track,
+            destination: .journal,
             sensitivity: .privateSensitive,
             priority: 150,
             relevantFrom: context.date,
-            relevantUntil: calendar.startOfDay(for: context.date).addingTimeInterval(24 * 60 * 60)
+            relevantUntil: calendar.startOfDay(for: context.date).addingTimeInterval(24 * 60 * 60),
+            route: .journalDay(memory.id)
         )]
     }
 }

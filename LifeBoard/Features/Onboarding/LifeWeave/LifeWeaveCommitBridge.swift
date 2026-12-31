@@ -11,7 +11,7 @@ import Foundation
 /// one would be the one that loses somebody's first task.
 ///
 /// So v6 does not fork it. It hands the coordinator a `LifeMapDraft` assembled
-/// from v6 state, and takes back the two fields the commit owns.
+/// from v6 state, and takes back the fields the commit owns.
 extension LifeWeaveDraft {
 
     /// The v5-shaped draft the coordinator commits.
@@ -58,5 +58,12 @@ extension LifeWeaveDraft {
         commitPhase = committed.commitPhase
         resolvedLifeAreaIDsByTemplate = committed.resolvedLifeAreaIDsByTemplate
         didWriteEvaProfile = committed.didWriteEvaProfile
+        // A journal entry that could not be written is kept as a task, and the
+        // receipt has to say so.
+        // That task holds the words alone, so the unused day and time go too.
+        if let kind = committed.stagedCapture?.kind {
+            if stagedCapture?.kind != .task, kind == .task { stagedCapture?.parsed = nil }
+            stagedCapture?.kind = kind
+        }
     }
 }

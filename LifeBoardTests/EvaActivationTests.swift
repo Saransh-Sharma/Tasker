@@ -239,7 +239,7 @@ final class EvaActivationTests: XCTestCase {
             operation == .load ? errSecMissingEntitlement : nil
         })
         // Hydration reaches secure storage only after explicit consent.
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         let coordinator = EvaCloudAccessCoordinator(
             account: EvaCloudAccountState(),
             defaults: defaults,
@@ -757,71 +757,45 @@ final class EvaActivationTests: XCTestCase {
         XCTAssertEqual(section.title, "Reschedule open tasks")
         XCTAssertEqual(section.icon, "calendar.badge.clock")
         XCTAssertTrue(section.body.contains("review cards"))
-        XCTAssertEqual(section.prompts.map(\.style), Array(repeating: .naturalLanguage, count: 5))
+        XCTAssertEqual(section.prompts.map(\.style), Array(repeating: .naturalLanguage, count: 6))
         XCTAssertEqual(section.prompts.map(\.title), [
             "Reschedule unfinished tasks",
             "Move to Tomorrow",
             "Delay 20 min",
             "Start tomorrow morning",
-            "Earlier tasks to Today"
+            "Earlier tasks to Today",
+            "Earlier tasks to Tomorrow"
         ])
         XCTAssertEqual(section.prompts.map(\.submissionText), [
             "Reschedule my unfinished tasks",
             "Move all my unfinished tasks from today to tomorrow",
             "Move all my unfinished tasks from today forward by 20 minutes",
             "Move my open tasks to tomorrow morning",
-            "Move overdue tasks to today"
+            "Move overdue tasks to today",
+            "Move today's overdue tasks to tomorrow."
         ])
     }
 
-    func testHomePromptChipsLeadWithCuratedOrderThenRemainingGuidePrompts() {
-        let chips = EvaChiefOfStaffGuideContent.homePromptChips(for: defaultAssistantIdentity)
+    /// The empty chat's example rail is gone; everything it offered is in the guide.
+    func testGuideKeepsEveryPromptTheHomeRailOffered() {
+        let submissions = EvaChiefOfStaffGuideContent.sections(for: defaultAssistantIdentity)
+            .flatMap(\.prompts)
+            .map(\.submissionText)
 
-        XCTAssertEqual(chips.prefix(5).map(\.prompt.title), [
-            "How is my day?",
-            "Plan today",
-            "Review earlier tasks",
-            "Earlier tasks to Tomorrow",
-            "Earlier tasks first"
-        ])
-        XCTAssertEqual(chips.prefix(5).map(\.prompt.submissionText), [
+        for prompt in [
             "How is my day looking today?",
             "Help me plan today around my existing tasks and habits.",
             "Show me what is overdue and what I should recover first.",
             "Move today's overdue tasks to tomorrow.",
             "Plan today with overdue tasks first, then the rest."
-        ])
-
-        XCTAssertEqual(chips[5].prompt.title, "What’s first?")
-        XCTAssertEqual(chips[6].prompt.title, "Reschedule unfinished tasks")
+        ] {
+            XCTAssertTrue(submissions.contains(prompt), prompt)
+        }
     }
 
-    func testHomePromptChipsAppendGuidePromptsWithoutDuplicateIDsOrSubmissions() {
-        let chips = EvaChiefOfStaffGuideContent.homePromptChips(for: defaultAssistantIdentity)
-        let ids = chips.map(\.prompt.id)
-        let submissionTexts = chips.map(\.prompt.submissionText)
-        let guidePromptCount = EvaChiefOfStaffGuideContent.sections(for: defaultAssistantIdentity).flatMap(\.prompts).count
-        let skippedGuideDuplicateSubmissionCount = 4
-        let curatedPromptCount = 5
-
+    func testGuidePromptIDsAreUnique() {
+        let ids = EvaChiefOfStaffGuideContent.sections(for: defaultAssistantIdentity).flatMap(\.prompts).map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count)
-        XCTAssertEqual(Set(submissionTexts).count, submissionTexts.count)
-        XCTAssertEqual(chips.count, guidePromptCount - skippedGuideDuplicateSubmissionCount + curatedPromptCount)
-    }
-
-    func testHomePromptChipsUseCuratedAndInheritedGuideIcons() throws {
-        let chips = EvaChiefOfStaffGuideContent.homePromptChips(for: defaultAssistantIdentity)
-
-        XCTAssertEqual(chips[0].icon, "sparkles")
-        XCTAssertEqual(chips[1].icon, "arrow.triangle.2.circlepath")
-        XCTAssertEqual(chips[2].icon, "sun.max")
-        XCTAssertEqual(chips[3].icon, "calendar.badge.clock")
-        XCTAssertEqual(chips[4].icon, "calendar.badge.clock")
-
-        let guideSection = try XCTUnwrap(EvaChiefOfStaffGuideContent.sections(for: defaultAssistantIdentity).first { $0.id == "break_work_down" })
-        let guidePrompt = try XCTUnwrap(guideSection.prompts.first)
-        let homeChip = try XCTUnwrap(chips.first { $0.prompt.id == guidePrompt.id })
-        XCTAssertEqual(homeChip.icon, guideSection.icon)
     }
 
     func testChiefOfStaffGuideUsesSelectedPersonaCopy() throws {
@@ -2081,7 +2055,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         XCTAssertEqual(coordinator.state, .needsActivation)
         XCTAssertEqual(activations, 0)
         XCTAssertNil(EvaCloudActivationRecordStore.load(defaults: defaults))
-        EvaCloudActivationRecordStore.save(grants: [.journal], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [.journal], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         async let launch = coordinator.ensureActivated(source: .appLaunch)
         async let chat = coordinator.ensureActivated(source: .chatSend)
         let results = await [launch, chat]
@@ -2126,7 +2100,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.retry.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         var attempts = 0
         let coordinator = EvaCloudAccessCoordinator(
             account: EvaCloudAccountState(), defaults: defaults,
@@ -2152,7 +2126,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.apple-recovery.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         let sessions = EvaCloudSessionStore(inMemory: true)
         try await sessions.save(EvaSessionCredentials(accountId: "linked", familyId: UUID(),
             accessToken: "test", accessTokenExpiresAt: .distantPast, refreshToken: "test",
@@ -2171,7 +2145,7 @@ final class EvaAutomaticActivationTests: XCTestCase {
         let name = "eva.stop.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
-        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults)
+        EvaCloudActivationRecordStore.save(grants: [], origin: .userSelection, defaults: defaults, disclosureRevision: EvaDisclosure.revision) // Consent counts only for the current list.
         var continuation: CheckedContinuation<Void, Never>?
         let coordinator = EvaCloudAccessCoordinator(account: EvaCloudAccountState(),
             defaults: defaults, sessionStore: EvaCloudSessionStore(inMemory: true),

@@ -14,7 +14,7 @@ struct LifeMapSceneModel: Equatable {
         .init(id: "home", title: "Home", symbol: "house.fill", colorHex: nil, kind: .root, emphasis: 1),
         .init(id: "plan", title: "Plan", symbol: "calendar", colorHex: nil, kind: .root, emphasis: 1),
         .init(id: "track", title: "Track", symbol: "chart.bar.fill", colorHex: nil, kind: .root, emphasis: 1),
-        .init(id: "insights", title: "Insights", symbol: "sparkles", colorHex: nil, kind: .root, emphasis: 1),
+        .init(id: "journal", title: "Journal", symbol: "book.closed", colorHex: nil, kind: .root, emphasis: 1),
         .init(id: "eva", title: "Eva", symbol: "wand.and.stars", colorHex: nil, kind: .root, emphasis: 1)
     ]
 

@@ -30,7 +30,7 @@ public struct HomeCardPresentationStyle: Equatable, Sendable {
     }
 
     func rowLimit(lowEnergy: Bool = false) -> Int {
-        if kind == .tasks { return lowEnergy ? 2 : (preset == .expanded ? 6 : 4) }
+        if kind == .tasks { return lowEnergy ? 2 : (preset == .expanded ? 6 : 3) }
         if kind == .care || kind == .routines {
             if lowEnergy { return 1 }
             switch preset {

@@ -1,23 +1,13 @@
+import LifeBoardUI
 import SwiftUI
-import UIKit
 
+/// A name, a target and a date. Everything else is under More.
 struct GoalComposer: View {
     let existing: GoalDefinition?
     let save: (GoalDraft) async -> Bool
     @Environment(\.dismiss) private var dismiss
-    @State private var title: String
-    @State private var type: GoalType
-    @State private var target: Double
-    @State private var hasBaseline: Bool
-    @State private var baseline: Double
-    @State private var unit: String
-    @State private var targetDate: Date
-    @State private var intent: GoalIntent
-    @State private var confidence: GoalConfidence?
-    @State private var whyItMatters: String
-    @State private var checkInCadence: GoalCheckInCadence
+    @State private var form: GoalForm
     @State private var commitPhase: LifeBoardComposerPhase = .idle
-    @State private var successTrigger = 0
 
     init(
         existing: GoalDefinition? = nil,
@@ -25,20 +15,7 @@ struct GoalComposer: View {
     ) {
         self.existing = existing
         self.save = save
-        _title = State(initialValue: existing?.title ?? "")
-        _type = State(initialValue: existing?.type ?? .completion)
-        let storedTarget = existing?.targetValue ?? 1
-        _target = State(initialValue: existing?.type == .duration ? storedTarget / 60 : storedTarget)
-        _hasBaseline = State(initialValue: existing?.baselineValue != nil)
-        _baseline = State(initialValue: existing?.type == .duration
-            ? (existing?.baselineValue ?? 0) / 60
-            : existing?.baselineValue ?? 0)
-        _unit = State(initialValue: existing?.unitLabel == "seconds" ? "" : existing?.unitLabel ?? "")
-        _targetDate = State(initialValue: existing?.targetDate ?? Calendar.current.date(byAdding: .month, value: 1, to: Date()) ?? Date())
-        _intent = State(initialValue: existing?.effectiveIntent ?? .outcome)
-        _confidence = State(initialValue: existing?.confidenceRaw.flatMap(GoalConfidence.init(rawValue:)))
-        _whyItMatters = State(initialValue: existing?.whyItMatters ?? "")
-        _checkInCadence = State(initialValue: existing?.checkInCadenceRaw.flatMap(GoalCheckInCadence.init(rawValue:)) ?? .weekly)
+        _form = State(initialValue: GoalForm(existing: existing))
     }
 
     var body: some View {
@@ -46,22 +23,15 @@ struct GoalComposer: View {
             title: existing == nil ? String(localized: "New goal") : String(localized: "Edit goal"),
             identifier: "track.goal.composer"
         ) {
-            GoalIdentitySection(title: $title, type: $type, intent: $intent)
-            GoalTargetSection(
-                type: type,
-                target: $target,
-                hasBaseline: $hasBaseline,
-                baseline: $baseline,
-                unit: $unit,
-                targetDate: $targetDate
-            )
-            GoalCadenceSection(confidence: $confidence, checkInCadence: $checkInCadence)
-            GoalMeaningSection(whyItMatters: $whyItMatters)
+            GoalNameSection(title: $form.title)
+            GoalTargetSection(form: $form)
+            GoalDateSection(hasDate: $form.hasDate, date: $form.date)
+            GoalMoreSection(form: $form)
         } commit: {
             ComposerCommitBar(
                 title: existing == nil ? "Create goal" : "Save goal",
                 phase: commitPhase,
-                isEnabled: canCommit,
+                isEnabled: form.canCommit,
                 identifier: "track.goal.commit",
                 action: commit
             )
@@ -70,34 +40,12 @@ struct GoalComposer: View {
         // the burst for completions. The commit bar's success is the feedback.
     }
 
-    private var usesNumericTarget: Bool { type == .count || type == .quantity || type == .duration }
-    private var canCommit: Bool {
-        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-            && (usesNumericTarget == false || target > 0)
-    }
-
     private func commit() {
         if case .running = commitPhase { return }
-        let draft = GoalDraft(
-            areaID: existing?.areaID,
-            title: title,
-            type: type,
-            intent: intent,
-            targetValue: usesNumericTarget ? (type == .duration ? target * 60 : target) : nil,
-            baselineValue: usesNumericTarget && hasBaseline
-                ? (type == .duration ? baseline * 60 : baseline)
-                : nil,
-            unitLabel: type == .quantity ? unit : type == .duration ? "seconds" : nil,
-            targetDate: type == .targetDate ? targetDate : nil,
-            confidence: confidence,
-            whyItMatters: whyItMatters,
-            checkInCadence: checkInCadence
-        )
         commitPhase = .running(progress: nil)
         Task {
-            if await save(draft) {
+            if await save(form.draft) {
                 commitPhase = .success(receipt: .init())
-                successTrigger &+= 1
                 dismiss()
             } else {
                 commitPhase = .recoverableFailure(.init(
@@ -107,14 +55,10 @@ struct GoalComposer: View {
             }
         }
     }
-    // The type, intent and check-in names live in `GoalComposerCopy` below;
-    // three unused private copies of them used to sit here and had drifted.
 }
 
-private struct GoalIdentitySection: View {
+private struct GoalNameSection: View {
     @Binding var title: String
-    @Binding var type: GoalType
-    @Binding var intent: GoalIntent
 
     var body: some View {
         ComposerSection("Goal") {
@@ -125,87 +69,127 @@ private struct GoalIdentitySection: View {
                 showsLabel: false,
                 identifier: "track.goal.title"
             )
-            OptionRail(
-                "Goal type",
-                selection: $type,
-                values: GoalType.allCases,
-                identifierPrefix: "track.goal.type",
-                title: GoalComposerCopy.typeTitle,
-                pressBloomTint: Color(SemanticColorTokens.foundationSunAccent)
-            )
-            OptionRail(
-                "Intent",
-                selection: $intent,
-                values: GoalIntent.allCases,
-                identifierPrefix: "track.goal.intent",
-                title: GoalComposerCopy.intentTitle
-            )
         }
     }
 }
 
 private struct GoalTargetSection: View {
-    let type: GoalType
-    @Binding var target: Double
-    @Binding var hasBaseline: Bool
-    @Binding var baseline: Double
-    @Binding var unit: String
-    @Binding var targetDate: Date
-
-    private var usesNumericTarget: Bool { type == .count || type == .quantity || type == .duration }
+    @Binding var form: GoalForm
 
     var body: some View {
-        if usesNumericTarget || type == .targetDate {
-            ComposerSection("Target") {
-                if usesNumericTarget {
-                    ValueDrum(
-                        "Target",
-                        value: $target,
-                        in: 0...1_000,
-                        step: 1,
-                        coarseStep: 10,
-                        unit: type == .duration
-                            ? String(localized: "min")
-                            : (unit.isEmpty ? String(localized: "units") : unit),
-                        fractionDigits: 0,
-                        identifier: "track.goal.target"
-                    )
-                    Toggle("Use a baseline", isOn: $hasBaseline)
-                        .toggleStyle(.lifeBoardClay)
-                    if hasBaseline {
-                        ComposerNumberField(
-                            type == .duration ? String(localized: "Baseline (min)") : String(localized: "Baseline"),
-                            value: $baseline
-                        )
-                    }
-                    if type == .quantity {
-                        ComposerField("Unit", prompt: "km, pages…", text: $unit)
-                    }
-                }
-                if type == .targetDate {
-                    DateCapsuleRow("Target date", selection: $targetDate, components: [.date])
+        ComposerSection("Target") {
+            AdaptiveStack(alignment: .top, spacing: 12) {
+                ComposerField(
+                    "Amount", prompt: "12", text: $form.target,
+                    keyboard: .decimalPad, identifier: "track.goal.target"
+                )
+                if form.measure == .duration {
+                    Text("minutes")
+                        .font(.lifeboard(.body))
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .frame(minHeight: 44)
+                } else {
+                    ComposerField("Unit", prompt: "books", text: $form.unit, identifier: "track.goal.unit")
                 }
             }
         }
     }
 }
 
-private struct GoalCadenceSection: View {
-    @Binding var confidence: GoalConfidence?
-    @Binding var checkInCadence: GoalCheckInCadence
+private struct GoalDateSection: View {
+    @Binding var hasDate: Bool
+    @Binding var date: Date
+
+    var body: some View {
+        ComposerSection("Date") {
+            Toggle("Due by a date", isOn: $hasDate)
+                .toggleStyle(.lifeBoardClay)
+                .accessibilityIdentifier("track.goal.hasDate")
+            if hasDate {
+                DateCapsuleRow("Due", selection: $date, components: [.date], identifier: "track.goal.date")
+            }
+        }
+        .lifeBoardMotion(.localState, value: hasDate)
+    }
+}
+
+private struct GoalMoreSection: View {
+    @Binding var form: GoalForm
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Button {
+                Haptic.pick.play()
+                isOpen.toggle()
+            } label: {
+                HStack(spacing: 8) {
+                    Text("More").font(.lifeboard(.bodyStrong))
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.down")
+                        .font(.lifeboard(.caption1))
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? String(localized: "expanded") : String(localized: "collapsed"))
+            .accessibilityIdentifier("track.goal.more")
+            if isOpen {
+                if form.hasTarget { GoalMeasureSection(form: $form) }
+                GoalCheckInSection(form: $form)
+                GoalMeaningSection(whyItMatters: $form.whyItMatters)
+            }
+        }
+        .lifeBoardMotion(.localState, value: isOpen)
+    }
+}
+
+private struct GoalMeasureSection: View {
+    @Binding var form: GoalForm
+
+    var body: some View {
+        ComposerSection("Measure") {
+            OptionRail(
+                "Measured by",
+                selection: $form.measure,
+                values: GoalForm.measures,
+                identifierPrefix: "track.goal.type",
+                title: { $0.displayName }
+            )
+            ComposerField(
+                "Starting value", prompt: "0", text: $form.start,
+                keyboard: .decimalPad, identifier: "track.goal.start"
+            )
+        }
+    }
+}
+
+private struct GoalCheckInSection: View {
+    @Binding var form: GoalForm
 
     var body: some View {
         ComposerSection("Check-ins") {
             OptionRail(
+                "Intent",
+                selection: $form.intent,
+                values: GoalIntent.allCases,
+                identifierPrefix: "track.goal.intent",
+                title: { $0.displayName }
+            )
+            OptionRail(
                 "Confidence",
-                selection: $confidence,
+                selection: $form.confidence,
                 values: [GoalConfidence?.none] + GoalConfidence.allCases.map(Optional.some),
                 identifierPrefix: "track.goal.confidence",
                 title: { $0.map(\.displayName) ?? String(localized: "Not set") }
             )
             MenuRow(
                 "How often",
-                selection: $checkInCadence,
+                selection: $form.checkInCadence,
                 values: GoalCheckInCadence.allCases,
                 title: GoalComposerCopy.checkInTitle,
                 identifier: "track.goal.checkIn"
@@ -218,10 +202,7 @@ private struct GoalMeaningSection: View {
     @Binding var whyItMatters: String
 
     var body: some View {
-        ComposerSection(
-            "Why it matters",
-            footer: "Link progress after saving."
-        ) {
+        ComposerSection("Why it matters") {
             ComposerField(
                 "Why it matters",
                 prompt: "Add a reason",
@@ -233,18 +214,7 @@ private struct GoalMeaningSection: View {
     }
 }
 
-/// Shared display copy so the sections and the parent agree on one spelling.
-/// Type and intent defer to the model's `displayName`, which the goal rows
-/// already show, so the composer and the list name a goal the same way.
 private enum GoalComposerCopy {
-    static func typeTitle(_ type: GoalType) -> String {
-        type.displayName
-    }
-
-    static func intentTitle(_ intent: GoalIntent) -> String {
-        intent.displayName
-    }
-
     static func checkInTitle(_ cadence: GoalCheckInCadence) -> String {
         switch cadence {
         case .weekly: String(localized: "Weekly")

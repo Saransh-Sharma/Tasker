@@ -396,20 +396,20 @@ public enum V2FeatureFlags {
         "feature.onboarding.power_ups": true
     ]
 
-    /// Prototype: tints recognized capture tokens inside the composer field.
+    /// Tints and underlines recognized words inside the composer field.
     ///
-    /// Off everywhere — including Debug, unlike the staged flags — until the
-    /// UITextView path has proven it keeps every keystroke under fast typing
-    /// and Return still saves. The UI suite types into `textFields`, and a text
-    /// view is not one, so a Debug default of "on" would break that contract.
-    /// Opt in with `-LIFEBOARD_ENABLE_CAPTURE_HIGHLIGHTING_V1` or the stored key.
+    /// On everywhere. The field is still SwiftUI's `TextField`: the highlight
+    /// adds attributes to the text view that draws it, so the identifier, value
+    /// and element type the UI suite queries are the same either way. It was off
+    /// while a separate text view stood in for the field.
+    /// Opt out with `-LIFEBOARD_DISABLE_CAPTURE_HIGHLIGHTING_V1` or the stored key.
     public static var captureHighlightingV1Enabled: Bool {
         #if DEBUG
         if launchArguments.contains("-LIFEBOARD_ENABLE_CAPTURE_HIGHLIGHTING_V1") { return true }
         if launchArguments.contains("-LIFEBOARD_DISABLE_CAPTURE_HIGHLIGHTING_V1") { return false }
         #endif
         let key = "feature.capture.highlighting_v1"
-        return (sharedDefaults?.object(forKey: key) as? Bool ?? defaults.object(forKey: key) as? Bool) ?? false
+        return (sharedDefaults?.object(forKey: key) as? Bool ?? defaults.object(forKey: key) as? Bool) ?? true
     }
 
     private static func stagedFeatureEnabled(key: String, argument: String) -> Bool {

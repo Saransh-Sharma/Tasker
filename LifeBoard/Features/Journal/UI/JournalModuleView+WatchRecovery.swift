@@ -1,4 +1,5 @@
 import LifeBoardContracts
+import SwiftUI
 
 extension JournalModuleView {
     func watchRecoveryTitle(_ reason: WatchCaptureRecoveryReason) -> String {
@@ -29,5 +30,61 @@ extension JournalModuleView {
         case .unsupportedSchema: "applewatch.and.arrow.forward"
         case .malformedPayload: "exclamationmark.triangle"
         }
+    }
+}
+
+extension JournalModuleView {
+    func openPrivacy() {
+        Task { if await privacy.canOpenSettings() { showsPrivacy = true } }
+    }
+
+    var journalPrivacyGate: some View {
+        ZStack {
+            Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea()
+            VStack(spacing: 16) {
+                Image(systemName: "lock.shield.fill")
+                    .lifeboardFont(.heroDisplay)
+                    .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
+                Text("Journal locked")
+                    .font(.title2.weight(.semibold))
+                Group {
+                    switch privacy.state {
+                    case .authenticating:
+                        ProgressView("Unlocking…")
+                    case .recoveryRequired(let message):
+                        Text(message)
+                    case .locked:
+                        EmptyView()
+                    case .unlocked:
+                        EmptyView()
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                .multilineTextAlignment(.center)
+                if privacy.state != .authenticating {
+                    Button("Unlock", systemImage: "faceid") {
+                        Task {
+                            await privacy.authenticateIfNeeded()
+                            if privacy.state == .unlocked {
+                                router?.journalDidUnlock()
+                                await store.load()
+                            }
+                        }
+                    }
+                    .buttonStyle(.lifeBoardPrimaryCompact)
+                    .controlSize(.large)
+                }
+                if case .recoveryRequired = privacy.state, privacy.canAuthenticate == false {
+                    Button("Privacy settings", systemImage: "gearshape") { showsPrivacy = true }
+                        .buttonStyle(.lifeBoardChip)
+                        .accessibilityHint("Opens Journal privacy")
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 420)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("journal.privacy.lock")
     }
 }

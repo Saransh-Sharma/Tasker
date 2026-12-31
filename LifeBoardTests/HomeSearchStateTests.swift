@@ -200,6 +200,56 @@ final class HomeSearchStateTests: XCTestCase {
         XCTAssertEqual(result.taskSections.flatMap(\.tasks).map(\.title), ["Fits"])
         XCTAssertEqual(result.subtitle, "35 min before Design Review")
     }
+
+    func testRecentSearchesKeepTheLastFiveWithoutRepeats() {
+        let state = HomeSearchState(debounceDelay: 0)
+        for text in ["one", "two", "three", "four", "five", "six", " TWO ", "  "] {
+            state.recordRecentSearch(text)
+        }
+        XCTAssertEqual(state.recentSearches, ["TWO", "six", "five", "four", "three"])
+    }
+
+    // MARK: One answer per question (the search screen)
+
+    func testAnswersReturnTheEnginesTasksAndDropItsCache() async throws {
+        let engine = MockHomeSearchEngine()
+        engine.answers = ["bank": [makeTask(title: "Call bank")]]
+        let answers = HomeSearchAnswers(engine: engine)
+
+        let first = try await answers.tasks(matching: "bank")
+        _ = try await answers.tasks(matching: "bank")
+
+        XCTAssertEqual(first.map(\.title), ["Call bank"])
+        XCTAssertEqual(engine.searchInvocations.map(\.revision), [1, 2])
+        XCTAssertEqual(engine.invalidatedRevisions, [1, 2], "A task may have changed since the last answer")
+    }
+
+    func testAFailedReadIsAnErrorAndNotAnEmptyAnswer() async {
+        let engine = MockHomeSearchEngine()
+        engine.failure = CocoaError(.fileReadUnknown)
+        let answers = HomeSearchAnswers(engine: engine)
+
+        do {
+            _ = try await answers.tasks(matching: "bank")
+            XCTFail("Expected the engine’s error")
+        } catch {
+            XCTAssertEqual((error as? CocoaError)?.code, .fileReadUnknown)
+        }
+    }
+
+    func testANewerQuestionEndsTheEarlierWait() async throws {
+        let engine = MockHomeSearchEngine()
+        engine.autoEmitResults = false
+        let answers = HomeSearchAnswers(engine: engine)
+        let earlier = _Concurrency.Task { try await answers.tasks(matching: "ba") }
+        while engine.searchInvocations.isEmpty { await _Concurrency.Task.yield() }
+
+        engine.autoEmitResults = true
+        _ = try await answers.tasks(matching: "bank")
+
+        let result = await earlier.result
+        XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError) }
+    }
 }
 
 @MainActor
@@ -209,11 +259,17 @@ private final class MockHomeSearchEngine: HomeSearchService {
     var searchInvocations: [(query: String, revision: Int)] = []
     var invalidatedRevisions: [Int] = []
     var autoEmitResults = true
+    var onSearchFailed: ((Int, any Error) -> Void)?
+    var answers: [String: [TaskDefinition]] = [:]
+    var failure: (any Error)?
 
     func search(query: String, revision: Int) {
         searchInvocations.append((query, revision))
-        if autoEmitResults {
-            onResultsUpdated?(revision, [])
+        guard autoEmitResults else { return }
+        if let failure {
+            onSearchFailed?(revision, failure)
+        } else {
+            onResultsUpdated?(revision, answers[query] ?? [])
         }
     }
 

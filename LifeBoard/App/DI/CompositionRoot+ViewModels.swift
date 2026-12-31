@@ -212,7 +212,8 @@ extension CompositionRoot {
             manageSectionsUseCase: useCaseCoordinator.manageSections,
             manageTagsUseCase: useCaseCoordinator.manageTags,
             gamificationEngine: useCaseCoordinator.gamificationEngine,
-            aiSuggestionService: AISuggestionService.shared
+            aiSuggestionService: AISuggestionService.shared,
+            onReminderSaved: { NotificationCenter.default.post(name: .lifeboardReminderSaved, object: nil) }
         )
         _addTaskViewModel = viewModel
         return viewModel
@@ -349,7 +350,8 @@ extension CompositionRoot {
             manageSectionsUseCase: useCaseCoordinator.manageSections,
             manageTagsUseCase: useCaseCoordinator.manageTags,
             gamificationEngine: useCaseCoordinator.gamificationEngine,
-            aiSuggestionService: AISuggestionService.shared
+            aiSuggestionService: AISuggestionService.shared,
+            onReminderSaved: { NotificationCenter.default.post(name: .lifeboardReminderSaved, object: nil) }
         )
     }
 
@@ -400,7 +402,8 @@ extension CompositionRoot {
             resetHabitOccurrenceUseCase: useCaseCoordinator.resetHabitOccurrence,
             manageLifeAreasUseCase: useCaseCoordinator.manageLifeAreas,
             manageProjectsUseCase: useCaseCoordinator.manageProjects,
-            iconCatalog: HabitIconCatalog.shared
+            iconCatalog: HabitIconCatalog.shared,
+            logHabitAmountUseCase: useCaseCoordinator.logHabitAmount
         )
     }
 

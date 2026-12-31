@@ -1350,7 +1350,8 @@ public struct LifeThreadAttachmentDraft: Hashable, Identifiable, Sendable {
 public final class LifeThreadComposerCoordinator {
     public private(set) var state: LifeThreadComposerState = .resting
     public private(set) var destination: Destination
-    public var draftText = ""
+    public var draftText = "" { didSet { dropStaleEdits(since: oldValue) } }
+    var captureEdits = CaptureEdits()
     public private(set) var attachments: [LifeThreadAttachmentDraft] = []
     public private(set) var workingLabel: String?
     public private(set) var preview: TransactionPreview?
@@ -1362,8 +1363,7 @@ public final class LifeThreadComposerCoordinator {
     /// Disambiguation when the intent is ambiguous. The original draft text
     /// stays editable while the user picks one of the concrete options.
     public private(set) var clarification: ClarificationRequest?
-    /// Tracks whether the last input came from typing or dictation so the
-    /// intent resolver can use input source as a classification signal.
+    /// Whether the last input was typed or dictated, a signal for the resolver.
     public private(set) var lastInputSource: LifeThreadIntentInput.InputSource = .typed
     /// A focus request waiting for the composer's field to be on screen. See
     /// `requestFocus()`.
@@ -1629,8 +1629,8 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let label: String
     public let systemImage: String?
-    /// The words in the draft this chip came from. Removing the chip removes
-    /// them, so the person can take back anything the parser claimed.
+    /// The words in the draft this chip came from. Removing the chip clears
+    /// the value and leaves these words in the draft.
     public let sourceTexts: [String]
 
     public init(id: UUID = UUID(), label: String, systemImage: String? = nil, sourceTexts: [String] = []) {
@@ -1639,8 +1639,6 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
         self.systemImage = systemImage
         self.sourceTexts = sourceTexts
     }
-
-    public var isRemovable: Bool { sourceTexts.isEmpty == false }
 
     /// Chips for a parsed task, in the person's terms: "Fri 3:00 PM", "30m",
     /// "Weekdays", "High", "+Personal", "#health", "@office".
@@ -1655,13 +1653,14 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
             pieces.filter { kinds.contains($0.kind) }.map(\.text)
         }
         var chips: [InterpretationChip] = []
-        if let date = parsed.dueDate {
+        if let date = parsed.plannedDay {
             chips.append(.init(
                 label: whenLabel(date, isAllDay: parsed.isAllDay, now: now, calendar: calendar),
                 systemImage: "calendar",
                 sourceTexts: texts(.date, .time)
             ))
         }
+        chips += deadlineAndReminder(parsed, deadline: texts(.deadline), reminder: texts(.reminder), now, calendar)
         if let duration = parsed.duration {
             let minutes = max(1, Int((duration / 60).rounded()))
             let label = minutes < 60
@@ -1672,7 +1671,7 @@ public struct InterpretationChip: Identifiable, Hashable, Sendable {
             chips.append(.init(label: label, systemImage: "timer", sourceTexts: texts(.duration)))
         }
         if let repeatPattern = parsed.repeatPattern {
-            chips.append(.init(label: repeatPattern.displayName, systemImage: "repeat", sourceTexts: texts(.repeatPattern)))
+            chips.append(.init(label: repeatPattern.captureName, systemImage: "repeat", sourceTexts: texts(.repeatPattern)))
         }
         if let priority = parsed.priority {
             chips.append(.init(label: priority.displayName, systemImage: "flag", sourceTexts: texts(.priority)))

@@ -169,30 +169,15 @@ extension AdaptiveHome {
         } message: {
             Text(lifeOSStore.fastingMutationError ?? String(localized: "Try again."))
         }
-        .alert("Couldn’t save check-in", isPresented: Binding(
-            get: { moodSaveError != nil }, set: { if !$0 { moodSaveError = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(moodSaveError ?? String(localized: "Try again."))
-        }
         .sheet(isPresented: $store.showsGallery) {
             AdaptiveWidgetGallery(store: store, preferences: preferences)
         }
-        // Full screen on iPhone; a page sheet on iPad and Mac, where one dial
-        // covering the whole display lost the Home it was opened from.
-        .lifeboardCover(isPresented: $showsMoodDial) {
-            JournalMoodDialSheet(selectedMood: $selectedMood, offersReasons: false) { energy, _ in
-                moodEnergy = energy
-                Task {
-                    // The dial no longer buzzes before the save; the
-                    // outcome decides which haptic plays.
-                    if case .failed(let message) = await lifeOSStore.saveMood(selectedMood, energy: energy) {
-                        Haptic.fail.play()
-                        moodSaveError = message
-                    } else {
-                        Haptic.commit.play()
-                    }
+        .sheet(isPresented: $showsMoodDial) {
+            if let phaseIIRepository {
+                MoodLogSheet(repository: phaseIIRepository) { latest in
+                    selectedMood = latest?.mood ?? .none
+                    moodEnergy = latest?.energy
+                    Task { _ = await lifeOSStore.refreshCommittedMood() }
                 }
             }
         }
@@ -224,6 +209,7 @@ extension AdaptiveHome {
                 return
             }
             lifeOSStore.setContinuousUpdatesEnabled(false)
+            refreshCalendarScope()
             // Coming back to Home on a new day starts from that day.
             lifeOSStore.rollAgendaToToday()
             await store.load()
@@ -241,6 +227,17 @@ extension AdaptiveHome {
                 return
             }
             await lifeOSStore.observeCommittedHydrationChanges()
+        }
+        .task(id: rootActivity) {
+            guard rootActivity.performsContinuousWork else { return }
+            showsWelcomeBack = WelcomeBackPolicy.recordVisit()
+        }
+        .task(id: rootActivity) {
+            guard rootActivity.performsContinuousWork else { return }
+            await followNow()
+        }
+        .onChange(of: HomeCustomizationRequest.shared.count) { _, _ in
+            withAnimation(motionAnimation) { store.beginCustomization() }
         }
         .task(id: rootActivity) {
             guard rootActivity.performsContinuousWork else { return }
@@ -283,6 +280,8 @@ extension AdaptiveHome {
         }
         .onChange(of: lifeOSStore.mutationRevision) { _, _ in
             refreshContextSelection(boundary: .trackerCommit, immediate: true)
+            // Home completes and reopens tasks locally without a shell notification.
+            if (dayMarks.startedCount ?? 0) > 0 { Task { await refreshDayLoopStage() } }
         }
         .onChange(of: projectionAdapter.snapshot) { _, _ in refreshContextSelection(boundary: .taskMutation) }
         .onChange(of: permitsSensitiveHomeContent) { _, _ in

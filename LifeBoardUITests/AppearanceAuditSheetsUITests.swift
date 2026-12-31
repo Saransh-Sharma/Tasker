@@ -108,7 +108,7 @@ final class AppearanceAuditSheetsUITests: XCTestCase {
     func testEvaChatsList() {
         for appearance in appearances {
             let app = launch(appearance: appearance, seeds: [.testSeedEstablishedWorkspace])
-            app.buttons["foundation.destination.eva"].firstMatch.tap()
+            app.foundationDestinationControl("eva").tap()
             let more = app.buttons["foundation.more.eva"].firstMatch
             XCTAssertTrue(more.waitForExistence(timeout: 12), "Eva more should exist in \(appearance).")
             more.tap()
@@ -121,7 +121,7 @@ final class AppearanceAuditSheetsUITests: XCTestCase {
     }
 
     func testSettingsCategories() {
-        let categories = ["planAndOrganize", "calendarAndHealth", "eva", "reminders", "lookAndFeel", "dataAndHelp"]
+        let categories = ["eva", "reminders", "calendar", "health", "planAndOrganize", "lookAndFeel", "privacyAndData", "help", "advanced"]
         for appearance in appearances {
             let app = launch(appearance: appearance, seeds: [.testSeedEstablishedWorkspace])
             app.launchArguments.append("-LIFEBOARD_TEST_OPEN_SETTINGS")

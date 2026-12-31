@@ -5,12 +5,13 @@ import LifeBoardTokens
 /// a one-line caption that folds away, and tells the surface that was
 /// completed to run its `firstLight` sweep (`.lifeboardFirstLightFired`).
 ///
-/// Every boundary — a habit, a task, a composer capture — posts
+/// Every completion boundary posts
 /// `.lifeboardDailyCommitment` and this is the only place the gate is claimed,
 /// so the caption and the Calm, Reduce Motion and energy rules apply to all of
 /// them. The composer used to claim the gate itself and skipped both.
 struct FirstLightShellModifier: ViewModifier {
     @Environment(\.lifeBoardMotionContext) private var motion
+    @Environment(\.scenePhase) private var phase
     @State private var captionIsShowing = false
     @State private var captionTask: Task<Void, Never>?
 
@@ -21,14 +22,22 @@ struct FirstLightShellModifier: ViewModifier {
             .overlay(alignment: .bottom) {
                 if captionIsShowing {
                     caption
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(.opacity)
                 }
             }
-            .animation(MotionProfile.contentInsertion.animation(reduceMotion: motion.effectiveReduceMotion), value: captionIsShowing)
+            .animation(motion.allowsSpatialMotion ? MotionProfile.contentInsertion.animation(reduceMotion: false) : nil, value: captionIsShowing)
             .onReceive(NotificationCenter.default.publisher(for: .lifeboardDailyCommitment)) { notification in
+                guard phase == .active, FirstLightCommitment.source(of: notification) != nil else { return }
                 fire(forwarding: notification.userInfo)
             }
+            .onDisappear {
+                captionTask?.cancel()
+                captionIsShowing = false
+            }
     }
+
+    /// Clears the composer, the dock and a receipt, so the caption never covers an Undo.
+    private static let captionLift: CGFloat = 248
 
     private var caption: some View {
         Text("First one done.")
@@ -37,8 +46,8 @@ struct FirstLightShellModifier: ViewModifier {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .lifeBoardClaySurface(.raised, cornerRadius: Radius.pill)
-            // Above the floating composer and the dock, not on top of them.
-            .padding(.bottom, 168)
+            // Above the floating composer, the dock and one receipt.
+            .padding(.bottom, Self.captionLift)
             .allowsHitTesting(false)
             .accessibilityIdentifier("lifeboard.firstLight.fired")
     }

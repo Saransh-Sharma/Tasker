@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import LifeBoard
 
@@ -86,8 +87,8 @@ final class HabitBoardViewModelTests: XCTestCase {
         XCTAssertEqual(remapped[4].state, .missed)
         XCTAssertEqual(remapped[5].state, .done(depth: 1))
         XCTAssertEqual(
-            HabitBoardPresentationBuilder.metrics(for: cells),
-            HabitBoardPresentationBuilder.metrics(for: remapped)
+            HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: 1, bestStreak: 1),
+            HabitBoardPresentationBuilder.metrics(for: remapped, currentStreak: 1, bestStreak: 1)
         )
     }
 
@@ -160,6 +161,33 @@ final class HabitBoardViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.endingOn, Self.date("2026-04-14"))
         XCTAssertEqual(viewModel.boardRows.count, 1)
         XCTAssertNil(viewModel.errorMessage)
+    }
+
+    /// The route builds the screen inline, so every redraw of the stack above it
+    /// offers a new view model. Taking one leaves a board that never loads.
+    func testBoardKeepsItsHabitsWhenItsParentRedraws() {
+        let repository = HabitBoardReadRepositoryStub()
+        repository.libraryRows = [makeLibraryRow(habitID: UUID(), title: "Hydrate", isPaused: false)]
+        let parent = RedrawingParentState()
+        parent.make = {
+            HabitBoardViewModel(
+                getHabitLibraryUseCase: GetHabitLibraryUseCase(readRepository: repository),
+                getHabitHistoryUseCase: GetHabitHistoryUseCase(readRepository: repository)
+            )
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = UIHostingController(rootView: RedrawingParent(state: parent))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        waitUntil(timeout: 5) { parent.made.last?.boardRows.isEmpty == false }
+
+        for tick in 1...3 {
+            parent.tick = tick
+            waitUntil(timeout: 5) { parent.drawnTick == tick }
+        }
+
+        XCTAssertEqual(parent.made.count, 1, "A redraw replaced the loaded board")
+        XCTAssertEqual(parent.made.last?.boardRows.map(\.title), ["Hydrate"])
     }
 
     private func makeViewModel(endingOn: Date = Date()) -> HabitBoardViewModel {
@@ -237,6 +265,36 @@ final class HabitBoardViewModelTests: XCTestCase {
             expectation.fulfill()
         }
         wait(for: [expectation], timeout: timeout)
+    }
+}
+
+@MainActor
+private final class RedrawingParentState: ObservableObject {
+    @Published var tick = 0
+    var drawnTick = 0
+    var made: [HabitBoardViewModel] = []
+    var make: () -> HabitBoardViewModel = { fatalError("Set before drawing") }
+
+    func next() -> HabitBoardViewModel {
+        let viewModel = make()
+        made.append(viewModel)
+        return viewModel
+    }
+
+    func draw() -> Int {
+        drawnTick = tick
+        return tick
+    }
+}
+
+private struct RedrawingParent: View {
+    @ObservedObject var state: RedrawingParentState
+
+    var body: some View {
+        VStack {
+            Text(verbatim: "\(state.draw())")
+            HabitBoardScreen(viewModel: state.next(), presentationStyle: .pushed, onManageHabits: {})
+        }
     }
 }
 
@@ -366,16 +424,10 @@ final class FirstLightGateTests: XCTestCase {
         XCTAssertEqual(FirstLightGate.dayKey(for: date(2026, 9, 18), calendar: calendar), "2026-9-18")
     }
 
-    /// Only the surface that recorded the commitment sweeps: the source and
-    /// token survive the shell's forwarding.
-    func testCommitmentSourceAndTokenReadBackFromTheNotification() {
-        let composer = Notification(name: .lifeboardFirstLightFired, object: nil, userInfo: [
-            FirstLightCommitment.sourceKey: FirstLightCommitment.Source.composer.rawValue,
-            FirstLightCommitment.tokenKey: "abc"
-        ])
-        XCTAssertEqual(FirstLightCommitment.source(of: composer), .composer)
-        XCTAssertEqual(FirstLightCommitment.token(of: composer), "abc")
-
+    /// Only the surface that recorded the commitment sweeps: the source
+    /// survives the shell's forwarding. Composers no longer post, so they have
+    /// no source or token of their own (see `FirstCompletionPostersTests`).
+    func testCommitmentSourceReadsBackFromTheNotification() {
         let habit = Notification(name: .lifeboardFirstLightFired, object: nil, userInfo: ["source": "habit"])
         XCTAssertEqual(FirstLightCommitment.source(of: habit), .habit)
         XCTAssertNil(FirstLightCommitment.source(of: Notification(name: .lifeboardFirstLightFired)))

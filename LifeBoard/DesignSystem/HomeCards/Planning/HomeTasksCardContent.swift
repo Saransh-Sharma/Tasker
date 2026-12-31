@@ -4,7 +4,8 @@ import SwiftUI
 struct HomeTasksCardContent<DateControls: View>: View {
     let tasks: [PlanningTaskSummary]
     let title: String
-    let emptyMessage: String
+    /// `nil` when the day could not be read, so nothing claims it is empty.
+    let emptyMessage: String?
     let isLoading: Bool
     let hasPlanningRepository: Bool
     let collapsedLimit: Int
@@ -14,11 +15,14 @@ struct HomeTasksCardContent<DateControls: View>: View {
     let refreshFailure: String?
     let palette: DaypartPalette
     let dateControls: DateControls
+    /// What the row facts are measured from; samples pass their own date.
+    var now: Date = Date()
     var taskWidgetAnimation: Animation? = nil
+    var agendaDate: Date? = nil
+    @State private var run = HomeCompletionRun()
     /// A failed mutation from the adapter; shown under the rows.
     var mutationError: String? = nil
-    /// Returns whether the completion was saved. The mark moves on tap and
-    /// settles back if this returns `false`, so a failed write never reads as done.
+    /// The mark settles only after the completion was saved. A write returns `false`, so a failed write never reads as done.
     var onComplete: (PlanningTaskSummary) async -> Bool = { _ in false }
     var onOpen: (PlanningTaskSummary) -> Void = { _ in }
     var onAdd: () -> Void = {}
@@ -27,7 +31,7 @@ struct HomeTasksCardContent<DateControls: View>: View {
     var onToggleExpansion: () -> Void = {}
 
     var body: some View {
-        let visibleTasks = isExpanded ? tasks : Array(tasks.prefix(collapsedLimit))
+        let visibleTasks = run.rows ?? displayedTasks
         let hasHiddenTasks = tasks.count > collapsedLimit
         VStack(alignment: .leading, spacing: 12) {
             header(isExpanded: isExpanded)
@@ -35,8 +39,10 @@ struct HomeTasksCardContent<DateControls: View>: View {
                 HomeEmptyStateRow(String(localized: "Couldn’t load tasks."), symbol: "exclamationmark.triangle", palette: palette)
             } else if isLoading {
                 HomeEmptyStateRow(String(localized: "Loading…"), symbol: "hourglass", palette: palette)
-            } else if tasks.isEmpty {
-                HomeEmptyStateRow(emptyMessage, symbol: "checkmark.circle", palette: palette)
+            } else if visibleTasks.isEmpty {
+                if let emptyMessage {
+                    HomeEmptyStateRow(emptyMessage, symbol: "checkmark.circle", palette: palette)
+                }
             } else {
                 ForEach(visibleTasks) { task in
                     row(task)
@@ -63,17 +69,18 @@ struct HomeTasksCardContent<DateControls: View>: View {
             // than relying on Plan's Undo, which reads a different PlanStore
             // instance and can never see a completion made from Home.
             if let completed = completedTask {
-                HStack(spacing: 8) {
+                AdaptiveStack(spacing: 8) {
                     Text("Completed “\(completed.title)”")
                         .font(.caption)
                         .foregroundStyle(palette.color(for: .foregroundSecondary))
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Button("Undo") {
-                        onUndo()
+                    Button(action: onUndo) {
+                        Text("Undo")
+                            .lifeboardFont(.button)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
                     .accessibilityHint("Reopens \(completed.title)")
                     .accessibilityIdentifier("home.tasks.undoCompletion")
                 }
@@ -99,6 +106,21 @@ struct HomeTasksCardContent<DateControls: View>: View {
         .padding(16)
         .animation(taskWidgetAnimation, value: isExpanded)
         .animation(taskWidgetAnimation, value: visibleTasks.map(\.id))
+        .task(id: run.revision) {
+            guard run.canSettle else { return }
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            run.reset()
+        }
+        .onChange(of: agendaDate) { run.reset() }
+        .onChange(of: isExpanded) { run.reset() }
+        .onChange(of: tasks.map(\.id)) { old, new in
+            run.restored(Set(new).subtracting(old))
+        }
+    }
+
+    private var displayedTasks: [PlanningTaskSummary] {
+        isExpanded ? tasks : Array(tasks.prefix(collapsedLimit))
     }
 
     @ViewBuilder
@@ -108,6 +130,9 @@ struct HomeTasksCardContent<DateControls: View>: View {
                 titleLabel
                 if isExpanded {
                     dateControls
+                        // Its 44 pt target reaches past the row, so opening
+                        // the list does not push the title below the "…".
+                        .padding(.vertical, -12)
                 }
             }
 
@@ -118,6 +143,9 @@ struct HomeTasksCardContent<DateControls: View>: View {
                 }
             }
         }
+        // The tile's "…" is an overlay in this corner: 44 pt wide and 4 pt from
+        // the card's edge, over a header that starts 16 pt in.
+        .padding(.trailing, 40)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.widget.tasks")
     }
@@ -142,11 +170,16 @@ struct HomeTasksCardContent<DateControls: View>: View {
         HStack(spacing: 11) {
             if allowsCompletion {
                 CompletionControl(
-                    isComplete: false,
-                    title: task.title
-                ) { _ in
-                    await onComplete(task)
-                }
+                    isComplete: run.saved.contains(task.id),
+                    title: task.title,
+                    onCommit: { _ in
+                        guard run.begin(task.id, visible: displayedTasks) else { return false }
+                        let persisted = await onComplete(task)
+                        run.finish(task.id, persisted: persisted)
+                        return persisted
+                    }
+                )
+                .disabled(run.saved.contains(task.id))
                 .accessibilityIdentifier("home.taskCheckbox.\(task.id.uuidString)")
                 .homeCardEvidence("tasks.complete.\(task.id.uuidString)", role: "control")
                 .padding(.leading, -11)
@@ -164,11 +197,21 @@ struct HomeTasksCardContent<DateControls: View>: View {
                             .foregroundStyle(palette.color(for: .foregroundSecondary))
                             .accessibilityLabel("Must do")
                     }
-                    Text(task.title)
-                        .font(.subheadline.weight(.medium))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .homeCardEvidence("tasks.text.\(task.id.uuidString)", role: "text", copy: task.title, typography: .init(role: "subheadline", points: 15, weight: "medium"))
+                    // The button reads its texts in order, so the fact is
+                    // part of the row's VoiceOver label.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(task.title)
+                            .font(.subheadline.weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .homeCardEvidence("tasks.text.\(task.id.uuidString)", role: "text", copy: task.title, typography: .init(role: "subheadline", points: 15, weight: "medium"))
+                        if let fact = RowFact.text(for: task, now: now) {
+                            Text(fact)
+                                .lifeboardFont(.meta)
+                                .foregroundStyle(palette.color(for: .foregroundSecondary))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.color(for: .foregroundSecondary))
@@ -189,27 +232,70 @@ struct HomeTasksCardContent<DateControls: View>: View {
         Button {
             onAdd()
         } label: {
-            Label("Add a task", systemImage: "plus")
+            Label("Add task", systemImage: "plus")
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.tasks.add")
-        .homeCardEvidence("tasks.add", role: "control", copy: "Add a task", typography: .init(role: "subheadline", points: 15, weight: "semibold"))
+        .homeCardEvidence("tasks.add", role: "control", copy: "Add task", typography: .init(role: "subheadline", points: 15, weight: "semibold"))
+    }
+
+    /// "Show 8 more": how many the card is holding back.
+    static func expansionTitle(isExpanded: Bool, hiddenCount: Int) -> String {
+        isExpanded ? String(localized: "Show less") : String(localized: "Show \(hiddenCount) more")
     }
 
     private func expansionButton(isExpanded: Bool) -> some View {
-        Button {
+        let title = Self.expansionTitle(isExpanded: isExpanded, hiddenCount: tasks.count - collapsedLimit)
+        return Button {
             onToggleExpansion()
         } label: {
-            Label(isExpanded ? "Show less" : "Show more", systemImage: isExpanded ? "chevron.up" : "chevron.down")
+            Label(title, systemImage: isExpanded ? "chevron.up" : "chevron.down")
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isExpanded ? "home.tasks.showLess" : "home.tasks.showMore")
-        .homeCardEvidence("tasks.expansion", role: "control", copy: isExpanded ? "Show less" : "Show more", typography: .init(role: "subheadline", points: 15, weight: "semibold"))
+        .homeCardEvidence("tasks.expansion", role: "control", copy: title, typography: .init(role: "subheadline", points: 15, weight: "semibold"))
         .accessibilityHint(isExpanded ? "Shows fewer tasks" : "Shows all tasks for today")
     }
 
+}
+
+/// Hold the current row positions during rapid check-offs. The backing
+/// agenda refreshes immediately. Each tick waits for its own write.
+struct HomeCompletionRun {
+    private(set) var rows: [PlanningTaskSummary]?
+    private(set) var saved: Set<UUID> = []
+    private var pending: Set<UUID> = []
+    private(set) var revision = 0
+
+    var canSettle: Bool { rows != nil && pending.isEmpty }
+
+    mutating func begin(_ id: UUID, visible: [PlanningTaskSummary]) -> Bool {
+        guard !saved.contains(id), pending.insert(id).inserted else { return false }
+        if rows == nil { rows = visible }
+        revision &+= 1
+        return true
+    }
+
+    mutating func finish(_ id: UUID, persisted: Bool) {
+        guard pending.remove(id) != nil else { return }
+        if persisted { saved.insert(id) }
+        revision &+= 1
+    }
+
+    mutating func restored(_ ids: Set<UUID>) {
+        saved.subtract(ids)
+    }
+
+    mutating func reset() {
+        rows = nil
+        saved = []
+        pending = []
+        revision &+= 1
+    }
 }

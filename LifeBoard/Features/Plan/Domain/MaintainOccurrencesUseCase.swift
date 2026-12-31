@@ -47,6 +47,10 @@ public final class MaintainOccurrencesUseCase: @unchecked Sendable {
                 }
 
                 let resolvedForPurge = occurrences.filter {
+                    // Habit check-ins are the only record of a person's
+                    // history. Purging them shortened every streak longer than
+                    // the window and synced the loss to their other devices.
+                    guard $0.sourceType != .habit else { return false }
                     guard $0.state == .completed || $0.state == .skipped || $0.state == .missed else { return false }
                     guard let age = Calendar.current.dateComponents([.day], from: $0.scheduledAt, to: now).day else { return false }
                     return age > 90

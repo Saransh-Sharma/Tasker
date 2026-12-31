@@ -130,17 +130,6 @@ public enum PressResponse: Sendable {
         }
     }
 
-    /// A touch of tonal recession, so the response survives grayscale and
-    /// does not depend on the scale alone being perceptible.
-    var pressedOpacity: Double {
-        switch self {
-        case .row: 0.72
-        case .card: 0.86
-        case .control: 0.7
-        case .hero: 0.9
-        }
-    }
-
     var anchor: UnitPoint {
         // A row compressing toward its centre reads as the whole list shifting;
         // anchoring to the leading edge keeps the title still under the finger.
@@ -148,10 +137,23 @@ public enum PressResponse: Sendable {
     }
 }
 
+/// Rows already have a button recognizer. Its press ends even when scrolling
+/// or a context menu cancels the touch.
+struct OpenRowButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(PressResponseModifier(
+            response: .row, haptic: nil, isEnabled: isEnabled, buttonPress: configuration.isPressed
+        ))
+    }
+}
+
 private struct PressResponseModifier: ViewModifier {
     let response: PressResponse
     let haptic: Haptic?
     let isEnabled: Bool
+    var buttonPress: Bool? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -172,33 +174,41 @@ private struct PressResponseModifier: ViewModifier {
         let resolved = policy
         // Reduce Motion keeps the tonal response and drops the geometry: the
         // control must still confirm the touch, it just must not move.
-        let active = isPressed && isEnabled
+        let active = (buttonPress ?? isPressed) && isEnabled
         // Calm is "crossfades only": the tonal response stays, the give does not.
         let allowsScale = resolved.allowsSpatialMotion && resolved.comfortProfile != .calm
 
-        content
+        let surface = content
             .scaleEffect(
                 active && allowsScale ? response.pressedScale : 1,
                 anchor: response.anchor
             )
-            .opacity(active ? response.pressedOpacity : 1)
-            .animation(InteractionMotion.cardLift(reduceMotion: reduceMotion), value: isPressed)
-            // A 0-distance drag reports press and release without ever claiming
-            // the gesture, so this composes with the row's own Button, with a
-            // NavigationLink, and with an enclosing ScrollView. A ButtonStyle
-            // would have forced every adopting call site to become a Button.
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard isEnabled, isPressed == false else { return }
-                        isPressed = true
-                        haptic?.play(policy: resolved)
-                    }
-                    .onEnded { _ in isPressed = false }
-            )
-            .onChange(of: isEnabled) { _, enabled in
-                if enabled == false { isPressed = false }
+            .overlay {
+                if active && !allowsScale {
+                    RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+                        .strokeBorder(Color(SemanticColorTokens.inkSecondary), lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
+            .animation(allowsScale ? InteractionMotion.cardLift(reduceMotion: false) : nil, value: active)
+        if buttonPress != nil {
+            surface
+        } else {
+            surface
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            guard isEnabled, isPressed == false else { return }
+                            isPressed = true
+                            haptic?.play(policy: resolved)
+                        }
+                        .onEnded { _ in isPressed = false }
+                )
+                .onChange(of: isEnabled) { _, enabled in
+                    if enabled == false { isPressed = false }
+                }
+        }
     }
 }
 

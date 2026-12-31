@@ -19,7 +19,7 @@ expected.update(tokens=('eva','tokenGallery'), reference=('eva','referenceDashbo
     missingJournalDay=('home','journalDay'), missingNote=('home','note'), missingFolder=('home','knowledgeFolder'),
     missingHabit=('track','habitDetail'), missingTracker=('track','trackerDetail'), missingGoal=('track','goal'),
     missingRoutine=('track','routine'))
-for key in 'setupCenter planAndOrganize calendarAndHealth eva reminders lookAndFeel dataAndHelp lifeManagement llm chats models recovery notices'.split():
+for key in 'setupCenter planAndOrganize calendarAndHealth eva reminders lookAndFeel dataAndHelp lifeManagement llm chats models recovery notices calendar health privacyAndData help advanced evaCloud evaMemory evaChatData instructions'.split():
     expected['settings-'+key]=('eva','settingsDetail')
 
 sustained = {"home", "eva"}

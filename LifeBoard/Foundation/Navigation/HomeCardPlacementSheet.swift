@@ -255,28 +255,6 @@ struct ComposerPreviewCard: View {
     }
 }
 
-struct ComposerReceiptView: View {
-    let receipt: ActionReceipt
-    let onUndo: () -> Void
-    let onDismiss: () -> Void
-    var onOpen: (() -> Void)? = nil
-
-    /// The shared `ReceiptBar`, not a composer-only capsule: one receipt
-    /// language across the app (Open, Undo, dismiss; stacked at accessibility
-    /// sizes; never auto-dismissed, because Undo must stay reachable).
-    var body: some View {
-        ReceiptBar(
-            ActionReceiptPresentation(id: receipt.id, message: receipt.message),
-            undo: receipt.canUndo ? onUndo : nil,
-            destination: onOpen.flatMap { open in
-                receipt.taskID == nil ? nil : ReceiptBar.Destination(title: "Open", action: open)
-            },
-            onDismiss: onDismiss
-        )
-        .accessibilityIdentifier("lifeThread.receipt")
-    }
-}
-
 struct HomeCardPlacementReceipt: Identifiable {
     let id = UUID()
     let title: String

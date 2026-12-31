@@ -37,15 +37,24 @@ enum JournalInsightService {
     }
 }
 
+/// Spotlight only needs cleanup instructions. Keep entry contents in the app.
+protocol JournalSpotlightCleaning: Sendable {
+    func clearLegacyDomain() async
+    func remove(dayID: UUID) async
+}
+
 struct JournalIndexingService: Sendable {
+    private let spotlight: any JournalSpotlightCleaning
     private let derivedIndex: (any JournalDerivedIndexRepository)?
     private let derivedPipeline: JournalDerivedPipelineCoordinator?
 
     init(
         repository: any PhaseIIRepository,
         derivedIndex: (any JournalDerivedIndexRepository)? = nil,
-        derivedPipeline: JournalDerivedPipelineCoordinator? = nil
+        derivedPipeline: JournalDerivedPipelineCoordinator? = nil,
+        spotlight: any JournalSpotlightCleaning = JournalSpotlightIndexer()
     ) {
+        self.spotlight = spotlight
         if let derivedIndex {
             self.derivedIndex = derivedIndex
             self.derivedPipeline = derivedPipeline
@@ -70,7 +79,7 @@ struct JournalIndexingService: Sendable {
         } else if let derivedIndex {
             try await derivedIndex.upsert(entry: snapshot)
         }
-        await JournalSpotlightIndexer.index(day)
+        await spotlight.clearLegacyDomain()
     }
 
     func remove(dayID: UUID) async throws {
@@ -79,7 +88,7 @@ struct JournalIndexingService: Sendable {
         } else if let derivedIndex {
             try await derivedIndex.remove(entryID: dayID)
         }
-        await JournalSpotlightIndexer.remove(dayID: dayID)
+        await spotlight.remove(dayID: dayID)
     }
 }
 
@@ -90,36 +99,51 @@ struct JournalIndexingService: Sendable {
 /// private journal exists, and one that showed on the lock-screen search of
 /// anyone holding the phone. Saving a day now clears whatever an earlier
 /// build indexed instead of adding to it.
-enum JournalSpotlightIndexer {
+struct JournalSpotlightIndexer: JournalSpotlightCleaning {
     static let legacyDomainIdentifier = "com.lifeboard.private-journal"
 
-    static func index(_ day: JournalDayValue) async {
-        try? await CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [legacyDomainIdentifier])
+    func clearLegacyDomain() async {
+        try? await CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.legacyDomainIdentifier])
     }
 
-    static func remove(dayID: UUID) async {
+    func remove(dayID: UUID) async {
         try? await CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: ["lifeboard-journal-\(dayID.uuidString)"])
     }
 }
 
 /// Rules for correcting a saved journal text block.
 enum JournalBlockTextEdit {
+    /// Written words and transcripts. A mood's text holds its reasons, and a
+    /// day's close belongs to its note.
+    static func isEditable(_ block: JournalBlockValue) -> Bool {
+        switch block.kind {
+        case .text: true
+        case .audio, .voice: block.text?.isEmpty == false
+        case .mood, .photo, .prompt, .dayClose: false
+        }
+    }
+
     /// The block with new text, or nil when there is nothing to save (empty, or
     /// unchanged apart from surrounding whitespace).
     static func apply(_ text: String, to block: JournalBlockValue, now: Date = Date()) -> JournalBlockValue? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard block.kind == .text, trimmed.isEmpty == false, trimmed != block.text else { return nil }
+        guard isEditable(block), trimmed.isEmpty == false, trimmed != block.text else { return nil }
         var updated = block
         updated.text = trimmed
         updated.updatedAt = now
         return updated
     }
 
+    /// A new entry reads the clock twice, so its two dates differ by a hair.
+    static func isEdited(_ block: JournalBlockValue) -> Bool {
+        block.kind == .text && block.updatedAt.timeIntervalSince(block.createdAt) > 0.5
+    }
+
     /// "9:41 AM", or "9:41 AM · edited" once the words changed after writing —
     /// a journal should not quietly rewrite its own history.
     static func timestampLabel(for block: JournalBlockValue) -> String {
         let time = block.createdAt.formatted(date: .omitted, time: .shortened)
-        return block.updatedAt > block.createdAt && block.kind == .text
+        return isEdited(block)
             ? "\(time) · edited"
             : time
     }

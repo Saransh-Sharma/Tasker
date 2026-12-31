@@ -1,16 +1,35 @@
 import SwiftUI
 
 extension PlanDayTimeCanvas {
-    /// Every scheduled thing on the spine, as intervals the lane resolver can
-    /// pack. Commitments and blocks share one lane space because they overlap
-    /// each other, not just their own kind.
-    private var lanePlacements: [String: PlanTimelineLaneResolver.Placement] {
-        let items = displayCommitments.map {
-            PlanTimelineLaneResolver.Item(id: "commitment:\($0.id)", start: $0.startAt, end: $0.endAt)
+    /// Every scheduled thing on the spine. Commitments and blocks share one set
+    /// of columns because they overlap each other, not just their own kind.
+    var columnItems: [PlanCanvasColumns.Item] {
+        displayCommitments.map {
+            PlanCanvasColumns.Item(id: "commitment:\($0.id)", title: $0.title, start: $0.startAt, end: $0.endAt)
         } + snapshot.blocks.map {
-            PlanTimelineLaneResolver.Item(id: "block:\($0.id.uuidString)", start: $0.startAt, end: $0.endAt)
+            PlanCanvasColumns.Item(id: "block:\($0.id.uuidString)", title: $0.title, start: $0.startAt, end: $0.endAt)
         }
-        return PlanTimelineLaneResolver.placements(for: items)
+    }
+
+    private var lanePlacements: [String: PlanTimelineLaneResolver.Placement] {
+        // The shortest card plus the gap under it, in time.
+        let shortest = TimeInterval((shortestCardHeight + cardGap) / hourHeight * 3_600)
+        return PlanCanvasColumns.placements(for: columnItems, shortestDrawn: shortest)
+    }
+
+    /// The vertical span each card covers on screen.
+    var drawnCards: [ClosedRange<CGFloat>] {
+        columnItems.map { item in
+            let top = yPosition(item.start)
+            return top...(top + blockHeight(from: item.start, to: item.end))
+        }
+    }
+
+    /// Open time is drawn as long as it is. The cards' minimum height would
+    /// push a short gap under the next block.
+    func windowHeight(_ window: FreeWindow) -> CGFloat {
+        let hours = PlanCanvasGeometry.wallClockHours(from: window.startAt, to: window.endAt)
+        return max(12, CGFloat(max(0, hours)) * hourHeight - cardGap)
     }
 
     /// One horizontally scrollable strip per overlapping cluster.
@@ -22,9 +41,13 @@ extension PlanDayTimeCanvas {
     /// still tells the truth about when things happen.
     func clusterLayer(width: CGFloat) -> some View {
         let placements = lanePlacements
-        let contentWidth = max(1, width - rulerWidth - 18)
+        let fullWidth = max(1, width - rulerWidth - 18)
         let clusters = timelineClusters(placements: placements)
+        let focused = pastFocusFrames
         return ForEach(clusters) { cluster in
+            // Finished focus over the same time gets a strip at the edge.
+            let isShared = PlanPastFocusLayout.overlaps(cluster.top...(cluster.top + cluster.height), focused)
+            let contentWidth = isShared ? PlanPastFocusLayout.cardWidth(beside: fullWidth) : fullWidth
             let metrics = PlanTimelineLaneResolver.laneMetrics(
                 laneCount: cluster.laneCount,
                 availableWidth: contentWidth,
@@ -53,46 +76,52 @@ extension PlanDayTimeCanvas {
                 spacing: laneSpacing,
                 height: cluster.height
             ) {
-                clusterLanes(cluster, laneWidth: metrics.laneWidth)
+                clusterLanes(cluster, contentWidth: contentWidth)
             }
             .accessibilityLabel("\(cluster.laneCount) overlapping blocks")
         } else {
-            clusterLanes(cluster, laneWidth: metrics.laneWidth)
+            clusterLanes(cluster, contentWidth: contentWidth)
                 .frame(width: contentWidth, height: cluster.height, alignment: .topLeading)
         }
     }
 
-    private func clusterLanes(_ cluster: TimelineCluster, laneWidth: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+    private func clusterLanes(_ cluster: TimelineCluster, contentWidth: CGFloat) -> some View {
+        func column(_ lane: Int) -> PlanCanvasColumns.Frame {
+            PlanCanvasColumns.frame(
+                lane: lane, laneCount: cluster.laneCount, availableWidth: contentWidth, spacing: laneSpacing
+            )
+        }
+        let last = column(cluster.laneCount - 1)
+        return ZStack(alignment: .topLeading) {
             ForEach(cluster.commitments) { entry in
                 PlanCanvasCommitmentCard(
                     commitment: entry.commitment,
-                    width: laneWidth,
+                    width: column(entry.lane).width,
                     height: blockHeight(from: entry.commitment.startAt, to: entry.commitment.endAt),
                     conflict: conflicts(
                         start: entry.commitment.startAt,
                         end: entry.commitment.endAt,
                         excludingCommitmentID: entry.commitment.id,
                         excludingBlockID: UUID(uuidString: entry.commitment.id)
-                    )
+                    ),
+                    onOpenTask: onOpenTask
                 )
+                    .planProposalOrigin(id: entry.commitment.id)
                     .offset(
-                        x: CGFloat(entry.lane) * (laneWidth + laneSpacing),
+                        x: column(entry.lane).x,
                         y: yPosition(entry.commitment.startAt) - cluster.top
                     )
             }
             ForEach(cluster.blocks) { entry in
-                blockCard(entry.block, width: laneWidth)
+                blockCard(entry.block, width: column(entry.lane).width)
+                    .planProposalOrigin(id: entry.block.id.uuidString)
                     .offset(
-                        x: CGFloat(entry.lane) * (laneWidth + laneSpacing),
+                        x: column(entry.lane).x,
                         y: yPosition(entry.block.startAt) - cluster.top
                     )
             }
         }
-        .frame(
-            width: CGFloat(cluster.laneCount) * laneWidth + CGFloat(max(0, cluster.laneCount - 1)) * laneSpacing,
-            alignment: .topLeading
-        )
+        .frame(width: last.x + last.width, alignment: .topLeading)
     }
 
     private func blockCard(_ block: InternalTimeBlock, width: CGFloat) -> some View {
@@ -120,12 +149,13 @@ extension PlanDayTimeCanvas {
                 },
                 minuteBounds: minuteBounds(for: block),
                 boundaryDates: boundaryDates(excluding: block.id),
-                move: { moveBlock(block, $0) },
+                move: { await moveBlock(block, $0) },
                 resize: { resizeBlock(block, $0) },
-                resizeEdges: { resizeBlockEdges(block, $0, $1) },
+                resizeEdges: { await resizeBlockEdges(block, $0, $1) },
                 split: { splitBlock(block) },
                 delete: { deleteBlock(block) },
-                focus: { startFocus(block) }
+                focus: { startFocus(block) },
+                openTask: block.openTaskAction(onOpenTask)
         )
     }
 
@@ -213,37 +243,49 @@ extension PlanDayTimeCanvas {
         TimelineView(.everyMinute) { context in
             let y = yPosition(context.date)
             if y > 0, y < timelineHeight {
-                HStack(spacing: 0) {
-                    // Hour and minute only: "7:19 PM" wraps inside the ruler, and
-                        // the ruler beside it already says which half of the day.
-                        // A filled pill, not bare text: within ten minutes of
-                        // the hour the ruler's own label sat behind "9:05" and
-                        // read as a doubled "9". The pill occludes it.
-                        Text(PlanCanvasGeometry.nowLabel(context.date))
-                        .lifeboardFont(.caption2)
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                        .foregroundStyle(Color.lifeboard(.textInverse))
-                        .padding(.horizontal, 4)
-                        .background(Color(SemanticColorTokens.foundationApricotInk), in: Capsule())
-                        .frame(width: rulerWidth - 4, alignment: .trailing)
-                        .padding(.trailing, 4)
-                    Circle()
-                        .fill(Color(SemanticColorTokens.foundationApricotInk))
-                        .frame(width: 8, height: 8)
-                        // The one live element on the canvas breathes, inside the
-                        // ambient budget, so "now" reads as happening.
-                        .lifeBoardAmbientBreath(role: .liveIndicator)
-                    Rectangle()
-                        .fill(Color(SemanticColorTokens.foundationApricotInk))
-                        .frame(width: max(0, width - rulerWidth - 7), height: 1.5)
-                }
-                .offset(y: y - 6)
-                .allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Now, \(context.date.formatted(date: .omitted, time: .shortened))")
-                .accessibilityIdentifier("plan.canvas.nowLine")
+                PlanCurrentMinute(date: context.date, width: width, rulerWidth: rulerWidth)
+                    .frame(height: max(44, rulerRowHeight))
+                    .contentShape(Rectangle())
+                    .offset(y: y - max(44, rulerRowHeight) / 2)
+                    .allowsHitTesting(false)
             }
+        }
+    }
+}
+
+/// Keep the timeline's output a small value so each tick updates the time
+/// without copying the modified SwiftUI hierarchy for the entire ruler.
+private struct PlanCurrentMinute: View {
+    let date: Date
+    let width: CGFloat
+    let rulerWidth: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Keep the spoken time on its label so VoiceOver points
+            // to the clock instead of framing a full row of events.
+            Text(PlanCanvasGeometry.nowLabel(date))
+                .lifeboardFont(.caption1)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(Color.lifeboard(.textInverse))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
+                .background(Color.lifeboard(.textPrimary), in: Capsule())
+                .fixedSize()
+                .accessibilityLabel("Now, \(date.formatted(date: .omitted, time: .shortened))")
+                .accessibilityIdentifier("plan.canvas.nowLine")
+                .frame(width: rulerWidth - 4, alignment: .trailing)
+                .padding(.trailing, 4)
+            Circle()
+                .fill(Color(SemanticColorTokens.foundationApricotInk))
+                .frame(width: 8, height: 8)
+                // The one live element on the canvas breathes, inside the
+                // ambient budget, so "now" reads as happening.
+                .lifeBoardAmbientBreath(role: .liveIndicator)
+            Rectangle()
+                .fill(Color.lifeboard(.textPrimary))
+                .frame(width: max(0, width - rulerWidth - 7), height: 1.5)
         }
     }
 }

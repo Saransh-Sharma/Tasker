@@ -14,7 +14,9 @@ final class InboxStore {
     private(set) var loadFailed = false
     /// Set after a triage applies; drives the Undo affordance.
     private(set) var lastReceipt: PlanMutationReceipt?
-    private(set) var lastSummary: String?
+    private(set) var lastSummary: String? { didSet { lastSummaryID = UUID() } }
+    /// One per decision, so filing twice to the same day is two receipts.
+    private(set) var lastSummaryID = UUID()
 
     func clearLastSummary() { lastSummary = nil }
     private(set) var isMutating = false
@@ -23,10 +25,20 @@ final class InboxStore {
     private struct CommitUndoState {
         let mutation: InboxTriageMutation
         let capture: PendingCapture
+        /// Set when the receipt was read back from disk.
+        var keptSince: Date?
     }
 
-    private var commitUndoState: CommitUndoState?
+    private var commitUndoState: CommitUndoState? {
+        didSet { if commitUndoState == nil { filedReceipts?.forget() } }
+    }
+    /// Keeps the last filing's Undo past this screen. Set by the view.
+    @ObservationIgnored var filedReceipts: InboxFiledReceipts?
     private var mergeUndoState: InboxMergeReceipt?
+    private var moveUndoState: MoveResult?
+    /// The merged task's planning before the merge: `TaskDefinition` does not
+    /// carry the planned day, so the merge receipt cannot restore it.
+    private var mergePlanningUndo: PlanningTaskMetadata?
 
     var scope: InboxQuery.Scope = .untriaged {
         didSet { guard oldValue != scope else { return }; Task { await load() } }
@@ -36,6 +48,7 @@ final class InboxStore {
     private let planningRepository: any PlanningRepository
     private let mutationRepository: any PlanningMutationRepository
     private let commitCoordinator: InboxCommitCoordinator?
+    private let moveTasks: MoveTaskUseCase?
     private let captureQueue: InboxCaptureQueueAccess
 
     init(
@@ -48,6 +61,7 @@ final class InboxStore {
         self.reader = reader
         self.planningRepository = planningRepository
         self.mutationRepository = mutationRepository
+        moveTasks = (mutationRepository as? any MoveTaskProviding)?.moveTasks
         self.commitCoordinator = commitCoordinator
         self.captureQueue = captureQueue
     }
@@ -78,13 +92,18 @@ final class InboxStore {
         switch mutation.planMutation(resolve: { byID[$0] }) {
         case .success(let planMutation):
             do {
+                // The deadline and time blocks go along, on the same receipt.
+                let consequences = try await moveTasks?.consequences(of: [planMutation]) ?? []
                 let receipt = try await mutationRepository.prepare(
-                    planMutation,
+                    consequences.isEmpty ? planMutation : .batch([planMutation] + consequences),
                     source: "inbox.triage",
                     summary: mutation.summary
                 )
                 try await mutationRepository.apply(receiptID: receipt.id)
                 lastReceipt = receipt
+                commitUndoState = nil
+                mergeUndoState = nil
+                moveUndoState = nil
                 lastSummary = mutation.summary
                 await load()
             } catch {
@@ -101,13 +120,40 @@ final class InboxStore {
         }
     }
 
+    /// The Move sheet already saved this; the Inbox shows it and owns its Undo.
+    func adoptMove(_ result: MoveResult) async {
+        guard result.receiptID != nil, let text = result.receiptText else { return }
+        moveUndoState = result
+        commitUndoState = nil
+        mergeUndoState = nil
+        lastReceipt = nil
+        mutationError = nil
+        lastSummary = text
+        await load()
+    }
+
     func undoLast() async {
+        if let moveUndoState, let moveTasks {
+            isMutating = true
+            mutationError = nil
+            defer { isMutating = false }
+            do {
+                try await moveTasks.undo(moveUndoState)
+                self.moveUndoState = nil
+                lastSummary = nil
+                await load()
+            } catch {
+                mutationError = String(localized: "Couldn’t undo. Try again.")
+            }
+            return
+        }
         if let mergeUndoState, let commitCoordinator {
             isMutating = true
             mutationError = nil
             defer { isMutating = false }
             do {
                 try await commitCoordinator.undoMerge(mergeUndoState)
+                await restorePlannedDay(mergePlanningUndo)
                 self.mergeUndoState = nil
                 lastSummary = nil
                 await load()
@@ -120,6 +166,12 @@ final class InboxStore {
             isMutating = true
             mutationError = nil
             defer { isMutating = false }
+            if await isStale(commitUndoState) {
+                self.commitUndoState = nil
+                lastSummary = nil
+                mutationError = String(localized: "Changed since")
+                return
+            }
             do {
                 try await commitCoordinator.undoCommit(
                     commitUndoState.mutation,
@@ -173,14 +225,67 @@ final class InboxStore {
 
         do {
             let mutation = try await commitCoordinator.commit(editedRequest)
-            commitUndoState = CommitUndoState(mutation: mutation, capture: capture)
-            lastReceipt = nil
-            lastSummary = mutation.summary
+            recordFiling(mutation, of: capture, summary: InboxFilingReceipt.message(
+                planned: editedRequest.plannedDate, due: editedRequest.dueDate))
+            if editedRequest.reminderTime != nil {
+                NotificationCenter.default.post(name: .lifeboardReminderSaved, object: nil)
+            }
             await load()
             return true
         } catch {
             mutationError = String(localized: "Couldn’t file task. It’s still in Inbox.")
             return false
+        }
+    }
+
+    /// Finishes an Edit: the editor saved `taskID` from this capture, so the
+    /// capture leaves the Inbox. Undo removes the task and restores it.
+    @discardableResult
+    func consumeCapture(_ item: InboxItem, intoTask taskID: UUID, summary: String) async -> Bool {
+        // Gone already: "Add another" saved a second task from the same sheet.
+        guard let commitCoordinator,
+              case let .pendingCapture(captureID) = item.origin,
+              let capture = captureQueue.read().first(where: { $0.id == captureID })
+        else { return false }
+        do {
+            let mutation = try commitCoordinator.consume(captureID: captureID, intoTask: taskID)
+            mutationError = nil
+            recordFiling(mutation, of: capture, summary: summary)
+            await load()
+            return true
+        } catch {
+            mutationError = String(localized: "Couldn’t clear capture. Discard it here.")
+            return false
+        }
+    }
+
+    /// The newest decision owns Undo; an older one must not answer for it.
+    private func recordFiling(_ mutation: InboxTriageMutation, of capture: PendingCapture, summary: String) {
+        commitUndoState = CommitUndoState(mutation: mutation, capture: capture)
+        mergeUndoState = nil
+        moveUndoState = nil
+        lastReceipt = nil
+        lastSummary = summary
+        filedReceipts?.keep(mutation, of: capture, message: summary)
+    }
+
+    private func planning(of item: InboxItem) async -> PlanningTaskMetadata? {
+        guard case let .task(id) = item.origin else { return nil }
+        return (try? await planningRepository.fetchTaskMetadata(taskIDs: [id]))?.first
+    }
+
+    /// Puts back only the day; anything else changed since stays.
+    private func restorePlannedDay(_ before: PlanningTaskMetadata?) async {
+        guard let before,
+              var current = (try? await planningRepository.fetchTaskMetadata(taskIDs: [before.taskID]))?.first,
+              current.planningDay != before.planningDay else { return }
+        current.planningDay = before.planningDay
+        current.unscheduledDisposition = before.unscheduledDisposition
+        current.updatedAt = Date()
+        do {
+            try await planningRepository.saveTaskMetadata(current)
+        } catch {
+            mutationError = String(localized: "Couldn’t restore planned day.")
         }
     }
 
@@ -206,14 +311,18 @@ final class InboxStore {
         isMutating = true
         mutationError = nil
         defer { isMutating = false }
+        let planningBefore = await planning(of: duplicate)
         do {
             mergeUndoState = try await commitCoordinator.merge(request, with: duplicate.origin)
+            mergePlanningUndo = planningBefore
             commitUndoState = nil
+            moveUndoState = nil
             lastReceipt = nil
             lastSummary = String(localized: "Merged")
             await load()
             return true
         } catch {
+            await restorePlannedDay(planningBefore)
             mutationError = String(localized: "Couldn’t merge tasks.")
             return false
         }
@@ -224,14 +333,21 @@ final class InboxStore {
         return InboxCaptureReviewDraft(
             captureID: captureID,
             parsed: TaskCaptureParser.parse(item.title, now: item.capturedAt),
-            fallbackTitle: item.title
+            fallbackTitle: item.title,
+            details: item.notes
         )
     }
 
     func mergeDestination(for item: InboxItem) async -> InboxMergeDestinationSnapshot? {
         guard let commitCoordinator else { return nil }
         do {
-            return try await commitCoordinator.mergeDestination(for: item.origin)
+            var destination = try await commitCoordinator.mergeDestination(for: item.origin)
+            if destination.plannedDate == nil,
+               let day = await planning(of: item)?.planningDay?.startDate() {
+                destination.plannedDate = day
+                if destination.dueDate == nil { destination.isAllDay = true }
+            }
+            return destination
         } catch {
             mutationError = String(localized: "Couldn’t load the other task.")
             return nil
@@ -264,12 +380,9 @@ final class InboxStore {
 
     /// Captures that already have a canonical twin.
     ///
-    /// The capture router cannot report whether an editor was saved or
-    /// abandoned — `completeActiveRequest` and `cancelActiveRequest` do the same
-    /// thing — so filing a capture cannot remove it from the queue directly.
-    /// Rather than drop it optimistically (which loses the capture if the user
-    /// cancelled) or leave it forever (which shows a duplicate), this detects
-    /// that a matching task now exists and offers to clear it.
+    /// Filing and Edit both clear their capture, but the same thought can still
+    /// be typed twice from two places. This detects that a matching task already
+    /// exists.
     ///
     /// Surfaced, never automatic: the roadmap's rule is Keep Both / Merge /
     /// Cancel, so a match is a prompt, not a decision.
@@ -285,15 +398,32 @@ final class InboxStore {
             .candidates(for: candidateTitle, among: canonical)
             .isEmpty == false
     }
+}
 
-    func duplicateCandidates(for item: InboxItem) -> [InboxDuplicateCandidate] {
-        guard item.requiresCommitBeforeScheduling else { return [] }
-        let parsed = TaskCaptureParser.parse(item.title, now: item.capturedAt)
-        let candidateTitle = parsed.cleanTitle.isEmpty ? item.title : parsed.cleanTitle
-        return InboxDuplicatePolicy.candidates(
-            for: candidateTitle,
-            among: items.filter { $0.id != item.id }
-        )
+extension InboxStore {
+    /// Shows the last filing again after the screen or the app was left.
+    func restoreFiledReceipt() {
+        guard lastSummary == nil, let filed = filedReceipts?.latest() else { return }
+        commitUndoState = CommitUndoState(mutation: filed.mutation, capture: filed.capture, keptSince: filed.filedAt)
+        lastSummary = filed.message
+    }
+
+    /// Closes the receipt for good. Undo goes with it.
+    func dismissReceipt() {
+        clearLastSummary()
+        commitUndoState = nil
+    }
+
+    /// The project named here exists, so filing will not drop its name.
+    func knowsProject(named name: String) async -> Bool {
+        await commitCoordinator?.knowsProject(named: name) ?? false
+    }
+
+    /// Undo deletes the task, so a receipt from earlier must not take work done
+    /// on it since.
+    private func isStale(_ state: CommitUndoState) async -> Bool {
+        guard let keptSince = state.keptSince, case let .commitCapture(_, taskID) = state.mutation else { return false }
+        return await commitCoordinator?.hasChanged(taskID: taskID, since: keptSince) ?? false
     }
 
     /// Removes an unreviewed capture from the App Group queue.

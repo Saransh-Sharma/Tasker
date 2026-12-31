@@ -11,14 +11,14 @@ struct AdaptiveHome: View {
     let captureRouter: CaptureRouter
     let phaseIIRepository: (any PhaseIIRepository)?
     let hasPlanningRepository: Bool
-    /// Retained so the day-loop stage can ask whether today already has an
-    /// applied close receipt. Already passed in for the context providers; this
-    /// keeps a reference rather than adding a new dependency.
+    @Environment(\.finishedTaskReader) private var finishedTaskReader
+    @State private var ritualRevision = 0
     let planningRepository: CoreDataPlanningRepository?
     let hasTrackFoundationRepository: Bool
     let onCustomizationChanged: (Bool) -> Void
     let contextProviderRegistry: HomeContextCandidateProviderRegistry
     @AppStorage(OnboardingFirstAction.key) private var firstActionReceipt = Data()
+    var firstAction: OnboardingFirstAction? { .read(firstActionReceipt) }
     let gettingStarted: HomeGettingStartedCard?
     /// Resolves what each Home mode actually changes. Modes were persisted and
     /// restored but had no reachable control and no effect beyond Low Energy.
@@ -30,7 +30,6 @@ struct AdaptiveHome: View {
     @State var healthStore = HealthCoordinator.shared.connectionStore
     @State var selectedMood: JournalMood = .none
     @State var moodEnergy: Int?
-    @State var moodSaveError: String?
     @State var showsMoodDial = false
     @State var captureOrbState = CaptureOrbPresentationState()
     @State var contextReasonCandidate: HomeContextCandidate?
@@ -51,18 +50,20 @@ struct AdaptiveHome: View {
     /// Bumped when the evening ritual is snoozed, so the entry row re-evaluates
     /// without waiting for the next Home reload.
     @State var dayRitualSnoozeGeneration = 0
+    @State var stacks = HomeCardStacks()
+    @State var homeScroll = ScrollPosition()
+    /// Bumped when the clock alone changes what "Now" is.
+    @State var nowRevision = 0
     /// True while the repair body is showing its applied receipt. The stage
     /// resolver would otherwise drop to `.act` the moment the drift is gone and
     /// unmount the body — taking the receipt and its Undo with it.
     @State var repairReceiptIsShowing = false
-    /// Whether today already has an applied day-close receipt. Drives `.rest`,
-    /// which is what stops the ritual re-offering itself all evening.
-    @State var dayLoopClosedToday = false
+    /// Whether today is started and closed, from its applied receipts. `isClosed`
+    /// drives `.rest`; `isOpened` stops the morning re-offering a commitment.
+    @State private var loadedDayMarks: HomeDayMarks?
+    var dayMarks: HomeDayMarks { loadedDayMarks ?? HomeDayMarks() }
     /// The loop's own continuity, read from applied receipts.
     @State var dayLoopSummary: DayLoopSummary?
-    /// Whether today already has an applied day-open receipt. Stops the morning
-    /// re-offering a commitment that has already been made.
-    @State var dayLoopCommittedToday = false
     /// In-app Home is already behind the device unlock, so a glanceable card
     /// shows its real value here by default. Redaction is for surfaces that
     /// render outside the unlocked app — widgets, Spotlight, notification
@@ -70,6 +71,7 @@ struct AdaptiveHome: View {
     @AppStorage("lifeOS.home.sensitive_cards.enabled") var permitsSensitiveHomeContent = true
     @AppStorage("lifeOS.home.dashboardDensity.v1") var dashboardDensity: DashboardDensity = .balanced
     @Environment(\.homeHabitsToday) var homeHabitsToday
+    @State var showsWelcomeBack = false
     @Environment(\.homeFocusCapture) var homeFocusCapture
     @Environment(\.homeOpenOverdueRescue) var homeOpenOverdueRescue
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
@@ -144,7 +146,18 @@ struct AdaptiveHome: View {
             : palette
         let renderPlan = presentedRenderPlan.displaying(tileDisplay)
         let stage = dayLoopStage
-        let builders = cardBuilders(daypart: daypart, palette: palette)
+        let now = currentNow
+        let presentation = nowPresentation(for: now)
+        let nowIsShown = presentation.isShown(at: stage)
+        let nowCard = HomeNowCardContext(now: now, presentation: presentation, isShown: nowIsShown)
+        let firstTaskIsShown = nowCard.taskID != nil && nowCard.taskID == firstAction?.taskID
+        let leadsWithGettingStarted = !store.isCustomizing && !firstActionReceipt.isEmpty && !firstTaskIsShown
+        let slots = HomeSlotContext(
+            renderPlan: renderPlan, daypart: daypart, palette: palette, ambientPalette: ambientPalette,
+            stage: stage, now: now, nowPresentation: presentation, nowCard: nowCard,
+            nowEventID: nowIsShown ? now?.eventID : nil,
+            builders: cardBuilders(daypart: daypart, palette: palette, now: now, nowCard: nowCard)
+        )
 
         ZStack(alignment: .bottom) {
             if atmosphereIsHosted == false {
@@ -164,10 +177,6 @@ struct AdaptiveHome: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    if let gettingStarted, !store.isCustomizing, !firstActionReceipt.isEmpty {
-                        gettingStarted
-                    }
-
                     if let errorMessage = store.errorMessage {
                         StatusSurface(
                             state: .stale,
@@ -178,193 +187,27 @@ struct AdaptiveHome: View {
                         )
                     }
 
-                    let budget = renderPlan.budget
-
                     // The minute clock and habit loader must stay mounted when empty.
-                    // Only visible rows contribute spacing below the lead section.
+                    // Only visible sections add space below the lead.
                     VStack(alignment: .leading, spacing: 0) {
-                        if V2FeatureFlags.homeLoopSpineV1Enabled {
-                            AdaptiveHomeLoopSpine(
-                                stage: stage,
-                                nowState: nowSectionState,
-                                dayLoopSummary: dayLoopSummary,
-                                now: nowSection(palette: palette, showsHeading: false),
-                                ritual: dayRitualEntry(palette: palette),
-                                repair: HomeSpineRepairBody(
-                                    lifeOSStore: lifeOSStore,
-                                    router: router,
-                                    repairStore: repairStore,
-                                    receiptIsShowing: $repairReceiptIsShowing
-                                )
-                            )
-                        } else {
-                            nowSection(palette: palette, showsHeading: true)
-                        }
-
-                        if budget.showsDayAhead {
-                            HomeTodayStorySection(
-                                lifeOSStore: lifeOSStore,
-                                router: router,
-                                palette: palette
-                            )
-                        }
-
-                        // Keep habit logging beside today's work.
-                        if let habitsToday = homeHabitsToday, habitsToday.isAvailable() {
-                            HomeHabitsTodaySection(
-                                router: router,
-                                palette: ambientPalette,
-                                viewModel: habitsToday.makeViewModel()
-                            )
+                        overrunSlot(slots)
+                        leadSlot(slots, leadsWithGettingStarted: leadsWithGettingStarted)
+                        eventsSlot(slots)
+                        tasksSlot(slots)
+                        fromEarlierSlot(slots)
+                        habitsSlot(slots)
+                        // The active suggestion owns a session ticket. Keep its
+                        // identity with the day as larger text reflows the list.
+                        if canShowFeatureHint(slots) {
+                            FeatureHintRow(location: .home)
                         }
                     }
 
-                    if budget.showsToday {
-                        AdaptiveHomePlacementSection(
-                            title: "Today",
-                            placements: renderPlan.today,
-                            renderPlan: renderPlan,
-                            daypart: daypart,
-                            palette: palette,
-                            ambientPalette: ambientPalette,
-                            store: store,
-                            builders: builders
-                        )
-                    }
-
-                    if lifeOSStore.taskAgenda.overdueTasks.isEmpty == false {
-                        HomeSectionHeading("Needs you", palette: palette)
-                        HomeUpNextRescueRow(count: lifeOSStore.taskAgenda.overdueTasks.count, palette: palette) {
-                            // The same deck Plan's Rescue card opens, so "Rescue"
-                            // means one thing wherever it is tapped.
-                            if let homeOpenOverdueRescue {
-                                Haptic.pick.play()
-                                homeOpenOverdueRescue.open()
-                            } else {
-                                router.navigate(.weeklyPlanningWorkspace(.overdue), in: .plan)
-                            }
-                        }
-                    }
-                    if budget.showsNeedsAttention, store.contextSelection.candidates.count > 1 {
-                        HomeNeedsAttentionSection(
-                            store: store,
-                            router: router,
-                            palette: palette,
-                            onPinAfterAction: pinContextAfterAction
-                        )
-                    }
-
-                    if let gettingStarted, !store.isCustomizing, firstActionReceipt.isEmpty {
-                        gettingStarted
-                    }
-
-                    HomeSectionHeading("Keep steady", palette: ambientPalette)
-                    HomeSignalRow(
-                        lifeOSStore: lifeOSStore,
-                        healthStore: healthStore,
-                        router: router,
-                        captureRouter: captureRouter,
-                        hasTrackFoundationRepository: hasTrackFoundationRepository,
-                        hasPhaseIIRepository: phaseIIRepository != nil,
-                        palette: ambientPalette,
-                        reduceMotion: reduceMotion,
-                        showsFastEndReceipt: $showsFastEndReceipt,
-                        fastStartReceiptAt: $fastStartReceiptAt,
-                        showsFastingError: $showsFastingError,
-                        fastingStateChangeTrigger: $fastingStateChangeTrigger
-                    )
-                    if let fastStartReceiptAt {
-                        HomeFastingStartReceipt(
-                            startedAt: fastStartReceiptAt,
-                            router: router,
-                            reduceMotion: reduceMotion,
-                            fastStartReceiptAt: $fastStartReceiptAt
-                        )
-                        .transition(.opacity)
-                    }
-                    if showsFastEndReceipt {
-                        HomeFastingEndReceipt(
-                            lifeOSStore: lifeOSStore,
-                            palette: ambientPalette,
-                            reduceMotion: reduceMotion,
-                            showsFastEndReceipt: $showsFastEndReceipt,
-                            showsFastingError: $showsFastingError,
-                            fastingStateChangeTrigger: $fastingStateChangeTrigger
-                        )
-                            .transition(.asymmetric(
-                                insertion: .scale(scale: 0.96, anchor: .top).combined(with: .opacity),
-                                removal: .opacity
-                            ))
-                    }
-
-                    // Same group as the signal row above, which already carries
-                    // the "Keep steady" heading; a second one read as a stutter.
-                    AdaptiveHomePlacementSection(
-                        title: "Keep steady",
-                        placements: renderPlan.keepSteady,
-                        renderPlan: renderPlan,
-                        daypart: daypart,
-                        palette: palette,
-                        ambientPalette: ambientPalette,
-                        showsHeading: false,
-                        store: store,
-                        builders: builders
-                    )
-
-                    // Outside the budget on purpose. `showsCloseLoop` is false
-                    // for both Low Energy and Minimal density, which hid the
-                    // ritual on exactly the days that most need a gentle close.
-                    // The *placement section* stays budgeted; the door does not.
-                    //
-                    // Under the spine the ritual is already the `.close` stage
-                    // body, so repeating it here would restate the same
-                    // projection twice on one screen.
-                    if V2FeatureFlags.homeLoopSpineV1Enabled == false {
-                        dayRitualEntry(palette: palette)
-                    }
-
-                    // Retired as a rendered section under the spine: "Close the
-                    // loop" is what the spine now *is*, and two things by that
-                    // name on one screen is the restatement DESIGN.md forbids.
-                    // Its placements are not lost — `effectiveSectionRole`
-                    // coalesces them into the pinned dashboard.
-                    if budget.showsCloseLoop, V2FeatureFlags.homeLoopSpineV1Enabled == false {
-                        AdaptiveHomePlacementSection(
-                            title: "Close the loop",
-                            placements: renderPlan.closeLoop,
-                            renderPlan: renderPlan,
-                            daypart: daypart,
-                            palette: palette,
-                            ambientPalette: ambientPalette,
-                            store: store,
-                            builders: builders
-                        )
-                    }
-
-                    if budget.showsUserSpace {
-                        AdaptiveHomeUserSpaceSection(
-                            title: dashboardSectionTitle,
-                            placements: renderPlan.supporting,
-                            renderPlan: renderPlan,
-                            daypart: daypart,
-                            palette: palette,
-                            ambientPalette: ambientPalette,
-                            store: store,
-                            builders: builders
-                        )
-                    }
-
-                    if store.isCustomizing {
-                        Button {
-                            store.showsGallery = true
-                        } label: {
-                            Label("Add a card", systemImage: "plus.circle.fill")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 52)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(palette.color(for: .foreground))
-                    }
+                    suggestionsSlot(slots)
+                    if !store.isCustomizing, firstActionReceipt.isEmpty { gettingStarted }
+                    keepSteadySlot(slots)
+                    legacyCloseLoopSlot(slots)
+                    dashboardSlot(slots)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
@@ -374,6 +217,7 @@ struct AdaptiveHome: View {
                 .padding(.bottom, store.isCustomizing ? 16 : 150)
             }
             .scrollIndicators(.hidden)
+            .scrollPosition($homeScroll)
             .onScrollPhaseChange { _, phase in
                 isScrolling = phase != .idle
                 store.setContextFrozen(isScrolling, reason: "home-scroll")
@@ -400,9 +244,13 @@ struct AdaptiveHome: View {
             }
         }
         .foregroundStyle(palette.color(for: .foreground))
+        .environment(\.homeDayProjection, projectionAdapter)
+        .modifier(HomeHeaderFactsPublisher(lifeOSStore: lifeOSStore))
+        .modifier(HomeTaskChangeFollower { rereadTasks() })
         .toolbar(.hidden, for: .navigationBar)
         .modifier(presentations(palette: palette))
         .modifier(lifecycle(daypart: daypart))
+        .modifier(stackLifecycle(now: now))
     }
 }
 
@@ -424,33 +272,45 @@ extension AdaptiveHome {
 
     /// The "Now" region as a concrete struct so its `body` runs in its own
     /// frame rather than inline here.
-    func nowSection(palette: DaypartPalette, showsHeading: Bool) -> AdaptiveHomeNowSection {
+    func nowSection(_ context: HomeSlotContext, showsHeading: Bool) -> AdaptiveHomeNowSection {
         AdaptiveHomeNowSection(
+            lead: context.nowPresentation.lead,
+            now: context.now,
             store: store,
             lifeOSStore: lifeOSStore,
-            projectionAdapter: projectionAdapter,
             router: router,
             captureRouter: captureRouter,
-            palette: palette,
+            palette: context.palette,
             showsHeading: showsHeading,
-            state: nowSectionState,
+            state: nowSectionState(context.nowPresentation),
+            pager: nowPager(for: context.now),
+            stacks: stacks,
+            canAct: { id in currentNow?.pageID == id },
             contextReasonCandidate: $contextReasonCandidate,
             contextSuppressionReceipt: $contextSuppressionReceipt,
-            suppressedContext: $suppressedContext,
-            onPinAfterAction: { pinContextAfterAction($0) }
+            suppressedContext: $suppressedContext
         )
     }
 
     /// Everything a placement section needs to build one card, captured once
     /// per `body` so the sections stay free of Home's own state.
-    func cardBuilders(daypart: ResolvedDaypart, palette: DaypartPalette) -> HomeDashboardCardBuilders {
+    func cardBuilders(
+        daypart: ResolvedDaypart, palette: DaypartPalette, now: HomeNow?, nowCard: HomeNowCardContext
+    ) -> HomeDashboardCardBuilders {
         HomeDashboardCardBuilders(
             resolvedKind: { placement in renderPlanner.resolvedWidgetKind(for: placement, daypart: daypart) },
             effectivePreset: { renderPlanner.effectivePreset(for: $0) },
-            layoutRevision: { placement, kind, preset in layoutRevision(for: placement, kind: kind, preset: preset) },
+            layoutRevision: { placement, kind, preset in
+                var revision = layoutRevision(for: placement, kind: kind, preset: preset)
+                if kind == .tasks { revision.nowTaskID = nowCard.taskID }
+                return revision
+            },
             scrollEntranceIntensity: { placement in scrollEntranceIntensity(for: placement, daypart: daypart) },
             makeWidget: { placement, kind, preset in
-                dashboardWidget(for: placement, kind: kind, preset: preset, daypart: daypart, palette: palette)
+                var widget = dashboardWidget(for: placement, kind: kind, preset: preset, daypart: daypart, palette: palette)
+                widget.now = now
+                widget.nowCard = nowCard
+                return widget
             }
         )
     }
@@ -478,17 +338,28 @@ extension AdaptiveHome {
         _ request: AdaptiveHomeRefreshCoordinator.Request,
         generation: Int
     ) async {
-        await lifeOSStore.load(isCurrent: { refreshCoordinator.isCurrent(generation) })
+        await lifeOSStore.loadForHome(isCurrent: { refreshCoordinator.isCurrent(generation) })
         guard refreshCoordinator.isCurrent(generation) else { return }
-        let permitsSensitive = permitsSensitiveHomeContent
+        stacks.finishedRead()
+        recommendIfVisible()
+        let permitsSensitive = permitsSensitiveHomeContent && router.dashboardMode != .work
         let mode = router.dashboardMode
         // Always retain the newest candidate inputs. The context service owns
         // automatic structural deferral; idle applies these without another read.
         do {
-            let local = HomeContextCandidateDerivation.homeContextCandidates(lifeOSStore: lifeOSStore, now: request.now)
+            let current = currentNow
+            // "Nothing planned" and "All done" are not steps to suggest.
+            let local = current?.isNextStep == false ? [] : HomeContextCandidateDerivation.homeContextCandidates(
+                lifeOSStore: lifeOSStore,
+                hero: current?.hero,
+                lowEnergy: mode == .lowEnergy,
+                now: request.now
+            )
             let domainCandidates = await contextProviderRegistry.candidates(
                 context: .init(date: request.now, refreshBoundary: request.boundary)
             )
+            // Work from earlier has one place on Home, its own counted row.
+            .filter { $0.id.hasPrefix(PlanningHomeContextCandidateSource.earlierTasksIDPrefix) == false }
             guard refreshCoordinator.isCurrent(generation) else { return }
             let candidates = mode == .lowEnergy
                 ? HomeContextCandidateDerivation.lowEnergyCandidates(from: local + domainCandidates, now: request.now)
@@ -531,21 +402,10 @@ extension AdaptiveHome {
 
     /// Says how many things are actually asking for attention, which the user
     /// cannot count at a glance once the list is longer than one.
-    var nowSectionState: String? {
-        let count = store.contextSelection.candidates.count
+    func nowSectionState(_ nowPresentation: HomeNowPresentation) -> String? {
+        let count = nowPresentation.suggestions.count
         guard count > 1 else { return nil }
         return String(localized: "\(count) suggestions")
-    }
-
-    func pinContextAfterAction(_ candidate: HomeContextCandidate) {
-        let section: HomeSectionRole = switch candidate.resolvedSemanticRole {
-        case .primaryNow, .dayAheadStory: .today
-        case .care: .keepSteady
-        case .reflection: .closeLoop
-        case .attention: .userSpace
-        }
-        store.pinContext(candidate, section: section)
-        Task { await store.saveCustomization() }
     }
 
     var dashboardRenderPlanInput: HomeDashboardRenderPlanSignature {
@@ -669,8 +529,8 @@ extension AdaptiveHome {
         if HomeProductionEvidenceProfile.enabled, HomeProductionEvidenceProfile.arrangement == "closed" { return .rest }
         #endif
         return HomeDayLoopResolution.stage(
-            closedToday: dayLoopClosedToday,
-            openedToday: dayLoopCommittedToday,
+            closedToday: dayMarks.isClosed,
+            openedToday: dayMarks.isOpened,
             // Already filtered by `PlanDriftPolicy`: one slipped block is a
             // normal day and stays at 0.
             driftCount: lifeOSStore.driftCount,
@@ -682,30 +542,57 @@ extension AdaptiveHome {
     }
 
     var activeDayRitual: HomeDayRitual? {
-        HomeDayLoopResolution.ritual(for: dayLoopStage, now: HomeReferenceClock.now)
+        // The first task card and the saved close can both move this row.
+        // Offer it once the initial read settles, then keep it during refresh.
+        guard lifeOSStore.loadState != .loading,
+              planningRepository == nil || loadedDayMarks != nil else { return nil }
+        let now = HomeReferenceClock.now
+        let counts = lifeOSStore.hasLoadedCore ? HomeRitualCounts(
+            today: lifeOSStore.openTasks(on: now), closing: lifeOSStore.openTasks(on: RitualWindow.day(for: now))
+        ) : HomeRitualCounts()
+        return HomeDayLoopResolution.ritual(
+            for: dayLoopStage,
+            marks: dayMarks,
+            pickedCount: counts.picked,
+            openCount: counts.open,
+            leftCount: counts.left,
+            closeIsSnoozed: DayCompassSnoozeStore().load(now: now, calendar: .current).isSnoozed(.eveningReview, at: now),
+            now: now
+        )
+    }
+
+    /// Tasks changed outside Home's own store: a ritual saved or undone, a move.
+    func rereadTasks() {
+        refreshContextSelection(boundary: .taskMutation, immediate: rootActivity.performsContinuousWork)
+        Task { await refreshDayLoopStage() }
     }
 
     /// Refreshes `.rest` from the ledger. The receipt's applied/undone state is
     /// the record, so an undone close correctly reopens the ritual.
     func refreshDayLoopStage() async {
         guard let planningRepository else { return }
+        ritualRevision &+= 1
+        let revision = ritualRevision
         let now = HomeReferenceClock.now
-        let today = PlanningDay(date: now)
-        let closeSource = DayCloseScenarioBuilder.receiptSource(for: today)
-        let openSource = DayOpenScenarioBuilder.receiptSource(for: today)
-        dayLoopClosedToday = (try? await planningRepository.hasAppliedReceipt(source: closeSource)) ?? false
-        dayLoopCommittedToday = (try? await planningRepository.hasAppliedReceipt(source: openSource)) ?? false
+        // Until 3 AM the day to close is the one before the day to start.
+        let closeSource = DayCloseScenarioBuilder.receiptSource(for: PlanningDay(date: RitualWindow.day(for: now)))
+        let openSource = DayOpenScenarioBuilder.receiptSource(for: PlanningDay(date: now))
+        var marks = HomeDayMarks()
+        marks.isClosed = (try? await planningRepository.hasAppliedReceipt(source: closeSource)) ?? false
+        marks.isOpened = (try? await planningRepository.hasAppliedReceipt(source: openSource)) ?? false
 
-        // One fetch covers both the stage and the rhythm. Bounded to the window
-        // plus a day so this never walks the whole receipt history.
-        let horizon = Calendar.current.date(
-            byAdding: .day,
-            value: -(DayLoopLedger.defaultWindow + 1),
-            to: now
-        )
+        let horizon = Calendar.current.date(byAdding: .day, value: -(DayLoopLedger.defaultWindow + 1), to: now)
         if let records = try? await planningRepository.fetchMutationReceipts(since: horizon) {
+            marks.mustDoFact = await HomeDayMarks.mustDoFact(
+                source: openSource, in: records, on: now, reader: finishedTaskReader
+            )
+            guard revision == ritualRevision, !Task.isCancelled else { return }
             dayLoopSummary = DayLoopLedger.summarize(records: records, now: now)
+            marks.openedAt = HomeDayMarks.appliedAt(source: openSource, in: records)
+            marks.startedCount = HomeDayMarks.startedCount(source: openSource, in: records)
+            marks.closedAt = HomeDayMarks.appliedAt(source: closeSource, in: records)
         }
+        if revision == ritualRevision, !Task.isCancelled { loadedDayMarks = marks }
     }
 
 }

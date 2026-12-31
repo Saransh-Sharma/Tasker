@@ -126,7 +126,9 @@ final class DayCloseStoreTests: XCTestCase {
 
     // MARK: - Loading
 
-    func testOnlyTodaysActionableCommitmentsEnterTheDeck() async {
+    /// Close the day counts what Home counts, so a task that is waiting but still
+    /// planned for today is in both.
+    func testOnlyTodaysOpenTasksEnterTheDeck() async {
         var elsewhere = task("Tomorrow's problem")
         elsewhere.metadata.planningDay = PlanningDay(
             year: 2026, month: 8, day: 1, timeZoneIdentifier: "Asia/Kolkata"
@@ -139,7 +141,7 @@ final class DayCloseStoreTests: XCTestCase {
         let (store, _, _) = await makeStore(tasks: [task("Real"), elsewhere, waiting, removed])
         await store.load()
 
-        XCTAssertEqual(store.unfinished.map(\.title), ["Real"])
+        XCTAssertEqual(Set(store.unfinished.map(\.title)), ["Real", "Blocked on someone else"])
     }
 
     func testMustDoCommitmentsComeFirst() async {

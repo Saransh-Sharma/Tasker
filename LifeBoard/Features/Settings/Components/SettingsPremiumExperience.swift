@@ -1,167 +1,35 @@
 import SwiftUI
 
-struct SettingsSetupStatus: Equatable {
-    struct Item: Identifiable, Equatable {
-        enum State: Int, Equatable {
-            case healthy
-            case neutral
-            case attention
-        }
-
-        let id: String
-        let title: String
-        let detail: String
-        let systemImage: String
-        let state: State
-        let route: SettingsDetailRoute
-    }
-
-    let items: [Item]
-
-    var visibleItems: [Item] {
-        let actionable = items
-            .filter { $0.state != .healthy }
-            .sorted { $0.state.rawValue > $1.state.rawValue }
-        return actionable.isEmpty ? Array(items.prefix(1)) : Array(actionable.prefix(2))
-    }
-
-    var title: String {
-        let attentionCount = items.filter { $0.state == .attention }.count
-        if attentionCount > 0 {
-            return attentionCount == 1 ? String(localized: "Check 1 setting") : String(localized: "Check \(attentionCount) settings")
-        }
-        if items.contains(where: { $0.state == .neutral }) { return String(localized: "Finish setup") }
-        return String(localized: "All set")
-    }
-
-    var subtitle: String {
-        ""
-    }
-}
-
-enum SettingsSetupStatusResolver {
-    static func resolve(
-        notificationPermissionGranted: Bool,
-        notificationPermissionDenied: Bool,
-        enabledNotificationCount: Int,
-        calendarConnected: Bool,
-        healthConnected: Bool,
-        recoveryHealth: RecoveryStatus.Health
-    ) -> SettingsSetupStatus {
-        let reminders: SettingsSetupStatus.Item
-        if notificationPermissionDenied {
-            reminders = .init(
-                id: "reminders",
-                title: String(localized: "Notifications are off"),
-                detail: String(localized: "Turn them on in Settings."),
-                systemImage: "bell.slash.fill",
-                state: .attention,
-                route: .reminders
-            )
-        } else if notificationPermissionGranted {
-            reminders = .init(
-                id: "reminders",
-                title: String(localized: "Reminders"),
-                detail: enabledNotificationCount == 1 ? String(localized: "1 on") : String(localized: "\(enabledNotificationCount) on"),
-                systemImage: "bell.badge.fill",
-                state: .healthy,
-                route: .reminders
-            )
-        } else {
-            reminders = .init(
-                id: "reminders",
-                title: String(localized: "Reminders"),
-                detail: String(localized: "Reminder times"),
-                systemImage: "bell.fill",
-                state: .neutral,
-                route: .reminders
-            )
-        }
-
-        let connectionCount = [calendarConnected, healthConnected].filter { $0 }.count
-        let connections = SettingsSetupStatus.Item(
-            id: "connections",
-            title: String(localized: "Calendar & Health"),
-            detail: connectionCount == 2
-                ? String(localized: "Connected")
-                : connectionCount == 1 ? String(localized: "1 of 2 connected") : String(localized: "Optional"),
-            systemImage: connectionCount == 2 ? "link.badge.plus" : "link",
-            state: connectionCount == 2 ? .healthy : .neutral,
-            route: .calendarAndHealth
-        )
-
-        let recovery: SettingsSetupStatus.Item
-        switch recoveryHealth {
-        case .healthy:
-            recovery = .init(
-                id: "recovery",
-                title: String(localized: "Data"),
-                detail: String(localized: "Up to date"),
-                systemImage: "checkmark.shield.fill",
-                state: .healthy,
-                route: .dataAndHelp
-            )
-        case .working:
-            recovery = .init(
-                id: "recovery",
-                title: String(localized: "Data"),
-                detail: String(localized: "Syncing…"),
-                systemImage: "arrow.triangle.2.circlepath",
-                state: .neutral,
-                route: .dataAndHelp
-            )
-        case .attention, .unavailable:
-            recovery = .init(
-                id: "recovery",
-                title: String(localized: "Check Recovery"),
-                detail: String(localized: "Nothing was lost."),
-                systemImage: "exclamationmark.shield.fill",
-                state: .attention,
-                route: .dataAndHelp
-            )
-        }
-
-        return SettingsSetupStatus(items: [reminders, connections, recovery])
-    }
-}
-
 extension SettingsDetailRoute {
-    var summary: String {
-        switch self {
-        case .setupCenter: return String(localized: "Calendar, Health and Eva")
-        case .planAndOrganize: return String(localized: "Week and timeline")
-        case .calendarAndHealth: return String(localized: "Calendars and sync")
-        case .eva: return String(localized: "Companion, memory and chat")
-        case .reminders: return String(localized: "Reminders and summaries")
-        case .lookAndFeel: return String(localized: "Atmosphere and motion")
-        case .dataAndHelp: return String(localized: "Recovery and support")
-        default: return title
-        }
-    }
-
     var systemImage: String {
         switch self {
         case .setupCenter: return "slider.horizontal.3"
         case .planAndOrganize: return "calendar.badge.clock"
-        case .calendarAndHealth: return "heart.text.square.fill"
+        case .calendar: return "calendar"
+        case .health, .calendarAndHealth: return "heart.text.square.fill"
         case .eva: return "sparkles"
         case .reminders: return "bell.badge.fill"
         case .lookAndFeel: return "sun.max.fill"
-        case .dataAndHelp: return "lifepreserver.fill"
+        case .privacyAndData: return "hand.raised.fill"
+        case .help, .dataAndHelp: return "lifepreserver.fill"
+        case .advanced: return "gearshape.fill"
         case .lifeManagement: return "square.grid.2x2.fill"
         case .llm: return "brain.head.profile.fill"
-        case .chats: return "bubble.left.and.bubble.right.fill"
+        case .chats, .evaChatData: return "bubble.left.and.bubble.right.fill"
         case .models: return "cpu.fill"
         case .recovery: return "checkmark.shield.fill"
         case .notices: return "doc.text.fill"
+        case .evaCloud: return "cloud.fill"
+        case .evaMemory: return "person.text.rectangle.fill"
+        case .instructions: return "doc.plaintext.fill"
         }
     }
 
     var tint: Color {
         switch self {
-        case .setupCenter, .eva, .llm, .chats, .models:
+        case .setupCenter, .eva, .llm, .chats, .models, .evaCloud, .evaMemory, .evaChatData, .instructions:
             Color.lifeboard(.accentSecondary)
-        case .calendarAndHealth:
+        case .calendarAndHealth, .health:
             Color.lifeboard(.statusSuccess)
         case .reminders:
             Color.lifeboard(.statusWarning)
@@ -171,115 +39,124 @@ extension SettingsDetailRoute {
     }
 }
 
-struct SettingsHubHeading: View {
+/// The single column every settings page is built on.
+///
+/// It draws no title: the navigation bar already names the page, and a second
+/// copy of the same word under it is what this layout removed.
+struct SettingsPageStack<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.lifeboardTokens) private var tokens
+
     var body: some View {
-        VStack(alignment: .leading, spacing: SwiftUITokens.spacing.s8) {
-            Text("Settings")
-                .lifeboardFont(.screenTitle)
-                .foregroundStyle(Color.lifeboard(.textPrimary))
+        VStack(alignment: .leading, spacing: tokens.spacing.cardStackVertical) {
+            content
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("settings.hub.heading")
+        .padding(.horizontal, tokens.spacing.screenHorizontal)
+        .padding(.top, tokens.spacing.s16)
     }
 }
 
-struct SettingsSetupStatusCard: View {
-    let status: SettingsSetupStatus
-    let onNavigate: (SettingsDetailRoute) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: SwiftUITokens.spacing.s12) {
-            HStack(alignment: .top, spacing: SwiftUITokens.spacing.s12) {
-                Image(systemName: status.items.allSatisfy { $0.state == .healthy } ? "checkmark.circle.fill" : "heart.fill")
-                    .lifeboardFont(.title2)
-                    .foregroundStyle(Color.lifeboard(.accentPrimary))
-                    .frame(width: 36, height: 36)
-                    .background(Color.lifeboard(.accentWash), in: Circle())
-
-                VStack(alignment: .leading, spacing: SwiftUITokens.spacing.s4) {
-                    Text(status.title)
-                        .lifeboardFont(.headline)
-                        .foregroundStyle(Color.lifeboard(.textPrimary))
-                    if status.subtitle.isEmpty == false {
-                        Text(status.subtitle)
-                            .lifeboardFont(.caption1)
-                            .foregroundStyle(Color.lifeboard(.textSecondary))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-
-            ForEach(status.visibleItems) { item in
-                Button {
-                    Haptic.pick.play()
-                    onNavigate(item.route)
-                } label: {
-                    HStack(spacing: SwiftUITokens.spacing.s12) {
-                        Image(systemName: item.systemImage)
-                            .lifeboardFont(.buttonSmall)
-                            .foregroundStyle(foreground(for: item.state))
-                            .frame(width: 28, height: 28)
-                            .background(background(for: item.state), in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
-                                .lifeboardFont(.bodyStrong)
-                                .foregroundStyle(Color.lifeboard(.textPrimary))
-                            Text(item.detail)
-                                .lifeboardFont(.caption2)
-                                .foregroundStyle(Color.lifeboard(.textSecondary))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right")
-                            .font(.lifeboard(.meta))
-                            .foregroundStyle(Color.lifeboard(.textQuaternary))
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settings.status.\(item.id)")
-            }
-        }
-        .padding(SwiftUITokens.spacing.s16)
-        .background(Color.lifeboard(.surfacePrimary), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .stroke(Color.lifeboard(.borderSubtle), lineWidth: 1)
-        }
-        .lifeboardElevation(.e1, cornerRadius: Radius.card, includesBorder: false)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("settings.setupStatus")
-    }
-
-    private func foreground(for state: SettingsSetupStatus.Item.State) -> Color {
-        switch state {
-        case .healthy: Color.lifeboard(.statusSuccess)
-        case .neutral: Color.lifeboard(.textSecondary)
-        case .attention: Color.lifeboard(.statusWarning)
-        }
-    }
-
-    private func background(for state: SettingsSetupStatus.Item.State) -> Color {
-        foreground(for: state).opacity(0.12)
-    }
-}
-
-struct SettingsCategoryGroup: View {
+/// The first level of Settings: search, then nine rows with one fact each.
+struct SettingsHubList: View {
+    /// Facts by row id, for the nine rows and for the rows search can find.
+    let facts: [String: String]
+    /// The page open beside the list on iPad.
     let selectedRoute: SettingsDetailRoute?
     let onNavigate: (SettingsDetailRoute) -> Void
 
+    @State private var query = ""
+    @FocusState private var isSearching: Bool
+
+    private var isFiltering: Bool {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: SwiftUITokens.spacing.s16) {
+            searchField
+            if isFiltering {
+                if String(localized: "Voice").localizedCaseInsensitiveContains(query) { voiceLink }
+                results
+            } else {
+                categories
+                voiceLink
+            }
+        }
+    }
+
+    private var voiceLink: some View {
+        NavigationLink {
+            BriefingVoiceSettings()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "waveform")
+                Text("Voice")
+                Spacer()
+                Image(systemName: "chevron.forward").accessibilityHidden(true)
+            }
+            .lifeboardFont(.body)
+            .foregroundStyle(Color.lifeboard(.textPrimary))
+            .frame(minHeight: 44)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .background(Color.lifeboard(.bgElevated), in: RoundedRectangle(cornerRadius: Radius.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.briefing.voice")
+    }
+
+    private var searchField: some View {
+        HStack(spacing: SwiftUITokens.spacing.s8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+                .accessibilityHidden(true)
+            TextField(
+                "Search settings",
+                text: $query,
+                prompt: Text("Search").foregroundColor(Color(SemanticColorTokens.inkSecondary))
+            )
+            .foregroundStyle(Color.lifeboard(.textPrimary))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .focused($isSearching)
+            .onSubmit { isSearching = false }
+            .accessibilityIdentifier("settings.search.field")
+            if query.isEmpty == false {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+                .accessibilityIdentifier("settings.search.clear")
+            }
+        }
+        .lifeboardFont(.body)
+        .padding(.leading, SwiftUITokens.spacing.s16)
+        .padding(.trailing, query.isEmpty ? SwiftUITokens.spacing.s16 : SwiftUITokens.spacing.s4)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+        .onTapGesture { isSearching = true }
+        .lifeBoardClaySurface(.well, cornerRadius: Radius.field)
+    }
+
+    private var categories: some View {
         VStack(spacing: 0) {
-            ForEach(Array(SettingsDetailRoute.categories.enumerated()), id: \.element) { index, route in
-                SettingsCategoryButton(
-                    route: route,
-                    isSelected: route == selectedRoute,
-                    onNavigate: onNavigate
+            ForEach(Array(SettingsRowCatalog.pages.enumerated()), id: \.element.id) { index, row in
+                SettingsHubRow(
+                    row: row,
+                    fact: facts[row.id],
+                    isSelected: row.page == selectedRoute,
+                    onOpen: { onNavigate(row.page) }
                 )
-                if index < SettingsDetailRoute.categories.count - 1 {
-                    Divider()
-                        .padding(.leading, 64)
+                .lifeBoardTransitionSource(row.page.transitionID)
+                if index < SettingsRowCatalog.pages.count - 1 {
+                    Divider().padding(.leading, 64)
                 }
             }
         }
@@ -292,67 +169,157 @@ struct SettingsCategoryGroup: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.categoryGroup")
     }
+
+    @ViewBuilder
+    private var results: some View {
+        let rows = SettingsRowCatalog.search(query, facts: facts)
+        if rows.isEmpty {
+            Text("No settings found")
+                .lifeboardFont(.body)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .accessibilityIdentifier("settings.search.empty")
+        } else {
+            VStack(spacing: 0) {
+                ForEach(rows) { row in
+                    SettingsHubRow(
+                        row: row,
+                        fact: resultFact(row),
+                        isSelected: false,
+                        onOpen: {
+                            isSearching = false
+                            SettingsRowReveal.shared.request(row)
+                            onNavigate(row.destination)
+                        }
+                    )
+                    if row.id != rows.last?.id {
+                        Divider().padding(.leading, 64)
+                    }
+                }
+            }
+            .padding(.horizontal, SwiftUITokens.spacing.s12)
+            .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("settings.search.results")
+        }
+    }
+
+    /// "Off · Notifications": the value, then the page it sits on. A page
+    /// found by name needs only its own fact.
+    private func resultFact(_ row: SettingsRowEntry) -> String {
+        guard row.title != row.page.title else { return facts[row.id] ?? "" }
+        return [facts[row.id], row.page.title].compactMap { $0 }.joined(separator: " · ")
+    }
 }
 
-private struct SettingsCategoryButton: View {
-    let route: SettingsDetailRoute
+/// Icon, name, one fact.
+private struct SettingsHubRow: View {
+    let row: SettingsRowEntry
+    let fact: String?
     let isSelected: Bool
-    let onNavigate: (SettingsDetailRoute) -> Void
+    let onOpen: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bloomTrigger = 0
 
+    @Environment(\.dynamicTypeSize) private var rowSize
+    private var symbol: SettingsDetailRoute { row.destination }
+
     var body: some View {
-        Button {
-            Haptic.pick.play()
-            bloomTrigger &+= 1
-            if LifeBoardAnimation.animationsDisabled(reduceMotion: reduceMotion) {
-                onNavigate(route)
-            } else {
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(65))
-                    onNavigate(route)
-                }
-            }
-        } label: {
-            HStack(spacing: SwiftUITokens.spacing.s12) {
-                Image(systemName: route.systemImage)
-                    .lifeboardFont(.headline)
-                    .foregroundStyle(route.tint)
-                    .frame(width: 38, height: 38)
-                    .background(route.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(route.title)
-                        .lifeboardFont(.bodyStrong)
-                        .foregroundStyle(Color.lifeboard(.textPrimary))
-                    Text(route.summary)
-                        .lifeboardFont(.caption2)
-                        .foregroundStyle(Color.lifeboard(.textSecondary))
-                        .lineLimit(2)
-                }
-
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.lifeboard(.meta))
-                    .foregroundStyle(Color.lifeboard(.textQuaternary))
-            }
-            .padding(.horizontal, SwiftUITokens.spacing.s8)
-            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
-            .contentShape(Rectangle())
-            .background(
-                isSelected ? route.tint.opacity(0.09) : Color.clear,
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-            .lifeboardClayPressBloom(center: UnitPoint(x: 0.08, y: 0.5), trigger: bloomTrigger, tint: route.tint)
+        Button(action: open) {
+            label
+                .background(
+                    isSelected ? symbol.tint.opacity(0.09) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                )
+                .lifeboardClayPressBloom(center: UnitPoint(x: 0.08, y: 0.5), trigger: bloomTrigger, tint: symbol.tint)
         }
-        .buttonStyle(SettingsCategoryPressStyle())
-        .lifeBoardTransitionSource(route.transitionID)
-        .accessibilityIdentifier("settings.category.\(route.rawValue)")
+        .buttonStyle(SettingsHubPressStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(row.id)
+    }
+
+    @ViewBuilder private var label: some View {
+        if rowSize >= .accessibility3 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(row.title)
+                    .lifeboardFont(.bodyStrong)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    Image(systemName: symbol.systemImage)
+                        .foregroundStyle(symbol.tint)
+                        .accessibilityHidden(true)
+                    if let fact, !fact.isEmpty {
+                        Text(fact).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").accessibilityHidden(true)
+                }
+                .lifeboardFont(.support)
+                .foregroundStyle(Color.lifeboard(.textSecondary))
+            }
+            .multilineTextAlignment(.leading)
+            .padding(8)
+            .contentShape(Rectangle())
+        } else {
+            inlineLabel
+        }
+    }
+
+    private var inlineLabel: some View {
+        HStack(spacing: SwiftUITokens.spacing.s12) {
+            Image(systemName: symbol.systemImage)
+                .lifeboardFont(.headline)
+                .foregroundStyle(symbol.tint)
+                .frame(width: 38, height: 38)
+                .background(symbol.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+                .accessibilityHidden(true)
+
+            // Side by side while both fit; the fact drops under the name at
+            // large text rather than squeezing it.
+            AdaptiveStack(spacing: SwiftUITokens.spacing.s12, stackedSpacing: SwiftUITokens.spacing.s4) {
+                Text(row.title)
+                    .lifeboardFont(.bodyStrong)
+                    .foregroundStyle(Color.lifeboard(.textPrimary))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let fact, fact.isEmpty == false {
+                    Text(fact)
+                        .lifeboardFont(.support)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.right")
+                .font(.lifeboard(.meta))
+                .foregroundStyle(Color.lifeboard(.textQuaternary))
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, SwiftUITokens.spacing.s8)
+        .padding(.vertical, SwiftUITokens.spacing.s8)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func open() {
+        Haptic.pick.play()
+        bloomTrigger &+= 1
+        guard LifeBoardAnimation.animationsDisabled(reduceMotion: reduceMotion) == false else {
+            onOpen()
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(65))
+            onOpen()
+        }
     }
 }
 
-private struct SettingsCategoryPressStyle: ButtonStyle {
+private struct SettingsHubPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -363,6 +330,8 @@ private struct SettingsCategoryPressStyle: ButtonStyle {
     }
 }
 
+/// Names the page in the iPad detail column, where the navigation bar still
+/// says "Settings". Pushed pages have their own bar title and skip it.
 struct SettingsCategoryHeading: View {
     let route: SettingsDetailRoute
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -371,12 +340,12 @@ struct SettingsCategoryHeading: View {
 
     private var motif: DashboardWidgetKind {
         switch route {
-        case .eva, .llm, .chats, .models: .evaConversation
-        case .calendarAndHealth: .bodyMetric
-        case .planAndOrganize, .reminders: .tasks
-        case .dataAndHelp, .recovery, .notices: .journal
+        case .eva, .llm, .chats, .models, .evaCloud, .evaMemory, .evaChatData, .instructions: .evaConversation
+        case .calendarAndHealth, .health: .bodyMetric
+        case .planAndOrganize, .reminders, .calendar: .tasks
+        case .dataAndHelp, .privacyAndData, .help, .recovery, .notices: .journal
         case .lookAndFeel: .lifeMoment
-        case .setupCenter, .lifeManagement: .setupChecklist
+        case .setupCenter, .lifeManagement, .advanced: .setupChecklist
         }
     }
 
@@ -387,14 +356,10 @@ struct SettingsCategoryHeading: View {
                 .foregroundStyle(route.tint)
                 .frame(width: 44, height: 44)
                 .background(route.tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(route.title)
-                    .lifeboardFont(.sectionTitle)
-                    .foregroundStyle(Color.lifeboard(.textPrimary))
-                Text(route.summary)
-                    .lifeboardFont(.caption1)
-                    .foregroundStyle(Color.lifeboard(.textSecondary))
-            }
+            Text(route.title)
+                .lifeboardFont(.sectionTitle)
+                .foregroundStyle(Color.lifeboard(.textPrimary))
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             if typeSize < .xxLarge && !opaque && contrast == .standard {
                 ViewThatFits(in: .horizontal) {
@@ -410,25 +375,78 @@ struct SettingsCategoryHeading: View {
     }
 }
 
-struct SettingsPadWelcome: View {
-    let status: SettingsSetupStatus
+/// Cloud or this device, with what is missing for the one chosen.
+///
+/// The choice itself belongs to `EvaCloudAccessCoordinator`; the cloud is only
+/// chosen once the consent sheet has been confirmed.
+struct SettingsEvaRunsOnCard: View {
+    @ObservedObject var appManager: AppManager
+    let onNavigate: (SettingsDetailRoute) -> Void
+    @Environment(\.lifeboardTokens) private var tokens
+    @StateObject private var access = EvaCloudAccessCoordinator.shared
+    @AppStorage("eva.provider.preference.v1") private var storedPreference = EvaProviderRouter.Preference.cloud.rawValue
+    @State private var showsConsent = false
+
+    /// The two choices offered. `automatic` is decode-only and runs as cloud.
+    private var choice: Binding<EvaProviderRouter.Preference> {
+        Binding(
+            get: { storedPreference == EvaProviderRouter.Preference.offline.rawValue ? .offline : .cloud },
+            set: { choose($0) }
+        )
+    }
+
+    private var hasModel: Bool {
+        guard let current = appManager.currentModelName else { return false }
+        return appManager.installedModels.contains(current)
+    }
 
     var body: some View {
-        VStack(spacing: SwiftUITokens.spacing.s12) {
-            Image(systemName: "slider.horizontal.3")
-                .lifeboardFont(.display)
-                .foregroundStyle(Color.lifeboard(.accentPrimary))
-                .frame(width: 64, height: 64)
-                .background(Color.lifeboard(.accentWash), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            Text(status.title)
-                .lifeboardFont(.sectionTitle)
-                .foregroundStyle(Color.lifeboard(.textPrimary))
-            Text("Choose a category.")
-                .lifeboardFont(.callout)
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-                .multilineTextAlignment(.center)
+        let device = String(localized: "This \(DeviceNoun.current)")
+        SettingsFieldCard(title: String(localized: "Where Eva runs"), subtitle: "") {
+            VStack(alignment: .leading, spacing: tokens.spacing.s12) {
+                OptionRail(
+                    String(localized: "Where Eva runs"),
+                    selection: choice,
+                    values: [EvaProviderRouter.Preference.cloud, .offline],
+                    identifierPrefix: "settings.eva.runsOn.option",
+                    title: { $0 == .offline ? device : String(localized: "Cloud") },
+                    showsLabel: false
+                )
+                missingStep
+            }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.eva.runsOn")
+        .sheet(isPresented: $showsConsent) {
+            EvaCloudConsentSheet(access: access, source: .setupCenter, identifierPrefix: "settings.eva.consent")
+        }
+    }
+
+    @ViewBuilder
+    private var missingStep: some View {
+        if choice.wrappedValue == .offline {
+            if hasModel == false {
+                Button("Choose a model") { onNavigate(.models) }
+                    .buttonStyle(.lifeBoardPrimaryCompact)
+                    .accessibilityIdentifier("settings.eva.chooseModel")
+            }
+        } else if access.hasConfirmedCloudConsent == false {
+            Button("Turn on Eva") { showsConsent = true }
+                .buttonStyle(.lifeBoardPrimaryCompact)
+                .accessibilityIdentifier("settings.eva.turnOn")
+        }
+    }
+
+    private func choose(_ preference: EvaProviderRouter.Preference) {
+        guard preference != .offline else {
+            access.selectOffline()
+            return
+        }
+        guard access.hasConfirmedCloudConsent else {
+            showsConsent = true
+            return
+        }
+        access.selectCloud()
+        Task { _ = await access.ensureActivated(source: .setupCenter) }
     }
 }
 
@@ -511,6 +529,7 @@ struct SettingsLookAndFeelView: View {
             }
             .padding(SwiftUITokens.spacing.s16)
             .lifeBoardClaySurface(.raised, cornerRadius: Radius.card)
+            .settingsRowTarget("settings.appearance.atmosphere.preview")
 
             SettingsCard {
                 SettingsToggleRow(
@@ -521,6 +540,7 @@ struct SettingsLookAndFeelView: View {
                     accessibilityIdentifier: "settings.appearance.fullMotion.toggle"
                 )
             }
+            .settingsRowTarget("settings.appearance.fullMotion.toggle")
 
             settingsPickerCard(
                 title: "Motion",
@@ -547,6 +567,7 @@ struct SettingsLookAndFeelView: View {
                 )
                 .sensoryFeedback(.selection, trigger: preferences.comfortProfile)
             }
+            .settingsRowTarget("settings.lookAndFeel.comfort")
 
             settingsPickerCard(
                 title: "Visual detail",
@@ -573,6 +594,7 @@ struct SettingsLookAndFeelView: View {
                 )
                 .sensoryFeedback(.selection, trigger: preferences.renderingTier)
             }
+            .settingsRowTarget("settings.lookAndFeel.rendering")
 
             SettingsCard {
                 SettingsToggleRow(
@@ -583,6 +605,7 @@ struct SettingsLookAndFeelView: View {
                     accessibilityIdentifier: "settings.appearance.decorativeButtonEffects.toggle"
                 )
             }
+            .settingsRowTarget("settings.appearance.decorativeButtonEffects.toggle")
         }
     }
 

@@ -86,7 +86,7 @@ extension LLMEvaluator {
             return ""
         } catch {
             runtimePhase = .failed
-            lastTerminationReason = "cloud_failed"
+            lastTerminationReason = EvaCloudFailureReason(error: error).rawValue
             output = "Failed: \(error.localizedDescription)"
             return output
         }

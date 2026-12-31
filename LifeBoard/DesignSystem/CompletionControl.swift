@@ -22,11 +22,8 @@ import SwiftUI
 /// widgets, notifications, Eva and routine steps. This is the 44 pt control the
 /// task-row contract calls for.
 ///
-/// Callers own the write. With the `onCommit` initializer the reward waits for
-/// the caller to report that the write persisted — `DESIGN.md`: "`completionBurst`
-/// … only after persisted completion". The synchronous `onToggle` initializer is
-/// kept for callers whose write has no result to await yet; it still rewards on
-/// tap, and is the one to migrate away from.
+/// A completion earns its tick after the caller confirms a persisted write.
+/// Synchronous callers own their feedback and drive the mark from the model.
 public struct CompletionControl: View {
     /// How large the *mark* is drawn. The touch target never changes: it is
     /// 44 pt in every density, because the control this replaced shipped a 30 pt
@@ -94,9 +91,7 @@ public struct CompletionControl: View {
         self.onCommit = nil
     }
 
-    /// Rewards only after `onCommit` returns `true`. The mark still moves on tap
-    /// so the control feels direct, returns if the write fails, and ignores
-    /// further taps while the write is in flight.
+    /// The same row cannot issue another write while the first is in flight.
     public init(
         isComplete: Bool,
         title: String,
@@ -162,18 +157,16 @@ public struct CompletionControl: View {
         guard tapIsKeyboardDismissal == false else { return }
         let target = isComplete == false
         guard let onCommit else {
-            settle(to: target ? 1 : 0)
-            reward(target)
             onToggle?(target)
             return
         }
         guard isCommitting == false else { return }
         isCommitting = true
-        settle(to: target ? 1 : 0)
         Task { @MainActor in
             let persisted = await onCommit(target)
             isCommitting = false
             if persisted {
+                settle(to: target ? 1 : 0)
                 reward(target)
             } else {
                 settle(to: isComplete ? 1 : 0)
@@ -184,7 +177,9 @@ public struct CompletionControl: View {
 
     private func reward(_ target: Bool) {
         if target {
-            burstTrigger &+= 1
+            if motionPolicy.allowsSpatialMotion, motionContext.comfortProfile != .calm {
+                burstTrigger &+= 1
+            }
             Haptic.commit.play(policy: motionPolicy)
         } else {
             Haptic.decline.play(policy: motionPolicy)
@@ -204,6 +199,7 @@ public struct CompletionControl: View {
     /// stops part-drawn, which would leave an ambiguous glyph on screen.
     private func settle(to target: Double) {
         let suppressed = LifeBoardAnimation.animationsDisabled(reduceMotion: reduceMotion)
+            || !motionPolicy.allowsSpatialMotion || motionContext.comfortProfile == .calm
             || VisualAppearanceFixture.active?.usesReducedMotion == true
         guard suppressed == false else {
             progress = target
@@ -221,9 +217,9 @@ public struct CompletionControl: View {
 private struct CompletionButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
-    /// Resolved, not raw — the press scale is motion and "Full motion" owns it.
+    @Environment(\.lifeBoardMotionContext) private var motion
     private var reduceMotion: Bool {
-        MotionOverride.resolve(systemReduceMotion)
+        MotionOverride.resolve(systemReduceMotion) || !motion.allowsSpatialMotion || motion.comfortProfile == .calm
     }
 
     func makeBody(configuration: Configuration) -> some View {

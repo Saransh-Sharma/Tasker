@@ -2,13 +2,9 @@
 LifeBoard/DesignSystem/LifeBoardSignatureEffects.swift	silent-catch	2
 LifeBoard/Features/DailyLoop/Data/HomeLifeOSProjectionStore+Reader.swift	silent-catch	2
 LifeBoard/Features/DailyLoop/Data/HomeLifeOSProjectionStore.swift	silent-catch	5
-LifeBoard/Features/Eva/Views/Chat/Conversation/TypingIndicator.swift	raw-animation	1
-LifeBoard/Features/Eva/Views/Onboarding/OnboardingView.swift	untyped-link	1
 LifeBoard/Features/Home/Adaptive/AdaptiveHomeRefresh.swift	silent-catch	1
-LifeBoard/Features/Home/UI/HomeMiniMomentumProgressBar.swift	raw-animation	1
 LifeBoard/Features/Home/UI/Timeline/Surface/TimelineNowAndMarkers.swift	raw-animation	4
 LifeBoard/Features/Journal/UI/JournalMoodDialSheet.swift	raw-enum-copy	1
-LifeBoard/Features/Journal/UI/MoodDial/MoodDialHeader.swift	raw-animation	1
 LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift	silent-catch	1
 LifeBoard/Features/Onboarding/LifeWeave/LifeWeaveEvaActivation.swift	silent-catch	1
 LifeBoard/Features/Plan/Domain/TaskExecutionContracts.swift	silent-catch	1

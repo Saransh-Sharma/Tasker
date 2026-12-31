@@ -30,8 +30,9 @@ struct NotificationPermissionBanner: View {
                     .foregroundColor(.lifeboard(.accentOnPrimary))
                     .padding(.horizontal, SwiftUITokens.spacing.s16)
                     .padding(.vertical, SwiftUITokens.spacing.s8)
-                    .background(buttonBackground)
-                    .clipShape(Capsule())
+                    .background(buttonBackground, in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

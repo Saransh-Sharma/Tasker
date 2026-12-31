@@ -52,7 +52,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
         XCTAssertEqual(cells[1].date, date("2026-04-07"))
     }
 
-    func testMetricsTreatSkipAndScheduledOffAsFrozenNotBroken() {
+    func testMetricsCountVisibleDaysAndKeepStoredStreaks() {
         let cells = [
             makeCell("2026-04-01", .done(depth: 1)),
             makeCell("2026-04-02", .done(depth: 2)),
@@ -65,14 +65,33 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
             makeCell("2026-04-09", .done(depth: 2), isToday: true),
         ]
 
-        let metrics = HabitBoardPresentationBuilder.metrics(for: cells)
+        let metrics = HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: 120, bestStreak: 140)
 
-        XCTAssertEqual(metrics.currentStreak, 2)
-        XCTAssertEqual(metrics.bestStreak, 4)
+        XCTAssertEqual(metrics.currentStreak, 120, "Never recounted from the days on screen")
+        XCTAssertEqual(metrics.bestStreak, 140)
         XCTAssertEqual(metrics.totalCount, 6)
         XCTAssertEqual(metrics.weekCount, 4)
         XCTAssertEqual(metrics.monthCount, 6)
         XCTAssertEqual(metrics.yearCount, 6)
+    }
+
+    /// One miss inside a live run is covered; a miss before the run is a miss.
+    func testMissedDayInsideTheCurrentRunShowsAsCovered() {
+        let marks: [HabitDayMark] = [
+            .init(date: date("2026-04-01"), state: .failure),
+            .init(date: date("2026-04-02"), state: .success),
+            .init(date: date("2026-04-03"), state: .failure),
+            .init(date: date("2026-04-04"), state: .success),
+        ]
+        func states(streak: Int) -> [HabitBoardCellState] {
+            HabitBoardPresentationBuilder.buildCells(
+                marks: marks, cadence: .daily(hour: nil, minute: nil), referenceDate: date("2026-04-04"),
+                dayCount: 4, currentStreak: streak, calendar: Self.calendar
+            ).map(\.state)
+        }
+
+        XCTAssertEqual(states(streak: 2), [.missed, .done(depth: 1), .bridge(kind: .single, source: .covered), .done(depth: 2)])
+        XCTAssertEqual(states(streak: 1), [.missed, .done(depth: 1), .missed, .done(depth: 1)])
     }
 
     func testAggregateDaysSummarizesVisibleCompletionsByColumn() {
@@ -98,7 +117,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
                     currentStreak: 2,
                     bestStreak: 2,
                     cells: firstRowCells,
-                    metrics: HabitBoardPresentationBuilder.metrics(for: firstRowCells)
+                    metrics: HabitBoardPresentationBuilder.metrics(for: firstRowCells, currentStreak: 1, bestStreak: 1)
                 ),
                 HabitBoardRowPresentation(
                     habitID: UUID(),
@@ -109,7 +128,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
                     currentStreak: 1,
                     bestStreak: 1,
                     cells: secondRowCells,
-                    metrics: HabitBoardPresentationBuilder.metrics(for: secondRowCells)
+                    metrics: HabitBoardPresentationBuilder.metrics(for: secondRowCells, currentStreak: 1, bestStreak: 1)
                 ),
             ],
             dayCount: 3
@@ -202,126 +221,6 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
         XCTAssertTrue(tuesdayCell.isInteractive)
     }
 
-    func testHabitDetailCalendarMutationCycleMatchesPositiveDailyCheckIn() {
-        let row = HabitLibraryRow(
-            habitID: UUID(),
-            title: "Read",
-            kind: .positive,
-            trackingMode: .dailyCheckIn,
-            lifeAreaID: UUID(),
-            lifeAreaName: "Mind",
-            isPaused: false,
-            isArchived: false,
-            currentStreak: 0,
-            bestStreak: 0
-        )
-
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: row, state: .empty), .resolve(.complete))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: row, state: .notScheduled), .resolve(.complete))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: row, state: .success), .resolve(.skip))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: row, state: .skipped), .reset)
-    }
-
-    func testHabitDetailCalendarMutationCycleMatchesNegativeModes() {
-        let dailyRow = HabitLibraryRow(
-            habitID: UUID(),
-            title: "No sugar",
-            kind: .negative,
-            trackingMode: .dailyCheckIn,
-            lifeAreaID: UUID(),
-            lifeAreaName: "Health",
-            isPaused: false,
-            isArchived: false,
-            currentStreak: 0,
-            bestStreak: 0
-        )
-        let lapseOnlyRow = HabitLibraryRow(
-            habitID: UUID(),
-            title: "No smoking",
-            kind: .negative,
-            trackingMode: .lapseOnly,
-            lifeAreaID: UUID(),
-            lifeAreaName: "Health",
-            isPaused: false,
-            isArchived: false,
-            currentStreak: 0,
-            bestStreak: 0
-        )
-
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: dailyRow, state: .empty), .resolve(.abstained))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: dailyRow, state: .notScheduled), .resolve(.abstained))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: dailyRow, state: .success), .resolve(.lapsed))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: dailyRow, state: .lapsed), .reset)
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: lapseOnlyRow, state: .empty), .resolve(.lapsed))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: lapseOnlyRow, state: .notScheduled), .resolve(.lapsed))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: lapseOnlyRow, state: .success), .resolve(.lapsed))
-        XCTAssertEqual(HabitDetailCalendarBuilder.nextMutation(for: lapseOnlyRow, state: .lapsed), .resolve(.abstained))
-    }
-
-    func testHabitDetailCalendarMutationFeedbackLabelsTargetStateAndHaptic() {
-        let positiveRow = HabitLibraryRow(
-            habitID: UUID(),
-            title: "Read",
-            kind: .positive,
-            trackingMode: .dailyCheckIn,
-            lifeAreaID: UUID(),
-            lifeAreaName: "Mind",
-            isPaused: false,
-            isArchived: false,
-            currentStreak: 0,
-            bestStreak: 0
-        )
-        let negativeRow = HabitLibraryRow(
-            habitID: UUID(),
-            title: "No sugar",
-            kind: .negative,
-            trackingMode: .dailyCheckIn,
-            lifeAreaID: UUID(),
-            lifeAreaName: "Health",
-            isPaused: false,
-            isArchived: false,
-            currentStreak: 0,
-            bestStreak: 0
-        )
-        let day = date("2026-04-20")
-
-        let completeFeedback = HabitDetailCalendarBuilder.mutationFeedback(
-            for: .resolve(.complete),
-            row: positiveRow,
-            date: day,
-            calendar: Self.calendar
-        )
-        XCTAssertTrue(completeFeedback.message.contains("Marked complete"))
-        XCTAssertEqual(completeFeedback.haptic, .success)
-
-        let cleanFeedback = HabitDetailCalendarBuilder.mutationFeedback(
-            for: .resolve(.abstained),
-            row: negativeRow,
-            date: day,
-            calendar: Self.calendar
-        )
-        XCTAssertTrue(cleanFeedback.message.contains("Marked clean"))
-        XCTAssertEqual(cleanFeedback.haptic, .success)
-
-        let lapsedFeedback = HabitDetailCalendarBuilder.mutationFeedback(
-            for: .resolve(.lapsed),
-            row: negativeRow,
-            date: day,
-            calendar: Self.calendar
-        )
-        XCTAssertTrue(lapsedFeedback.message.contains("Slip logged"))
-        XCTAssertEqual(lapsedFeedback.haptic, .warning)
-
-        let resetFeedback = HabitDetailCalendarBuilder.mutationFeedback(
-            for: .reset,
-            row: positiveRow,
-            date: day,
-            calendar: Self.calendar
-        )
-        XCTAssertTrue(resetFeedback.message.contains("Cleared"))
-        XCTAssertEqual(resetFeedback.haptic, .selection)
-    }
-
     func testHabitDetailCalendarViewStatePrecomputesAccessibilityStrings() {
         let row = HabitLibraryRow(
             habitID: UUID(),
@@ -346,10 +245,10 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
         )
 
         let todayCell = try! XCTUnwrap(viewState.weeks.last?.cells.last(where: { $0.cell.isToday }))
-        XCTAssertEqual(viewState.helperText, "Tap a day to mark it done or skipped.")
         XCTAssertEqual(todayCell.dayNumber, "10")
         XCTAssertEqual(todayCell.accessibilityValue, "Done")
-        XCTAssertEqual(todayCell.accessibilityHint, "Marks skipped.")
+        // A tap offers the day's answers; it no longer steps through them.
+        XCTAssertEqual(todayCell.accessibilityHint, "Opens day choices")
         XCTAssertEqual(todayCell.accessibilityIdentifier, "habitDetail.cell.2026-04-10")
         XCTAssertTrue(todayCell.accessibilityLabel.contains("Friday"))
     }
@@ -640,7 +539,7 @@ final class HabitBoardPresentationBuilderTests: XCTestCase {
             currentStreak: 1,
             bestStreak: 1,
             cells: cells,
-            metrics: HabitBoardPresentationBuilder.metrics(for: cells)
+            metrics: HabitBoardPresentationBuilder.metrics(for: cells, currentStreak: 1, bestStreak: 1)
         )
     }
 

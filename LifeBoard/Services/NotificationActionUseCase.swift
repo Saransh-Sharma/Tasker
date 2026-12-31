@@ -60,6 +60,12 @@ public final class NotificationActionUseCase: @unchecked Sendable {
             return
         }
 
+        if identifier == NotificationReply.tomorrowMorning.identifier {
+            snooze(request: request, until: tomorrowMorning())
+            finish()
+            return
+        }
+
         guard let action = NotificationActionID(rawValue: identifier) else {
             finish()
             return
@@ -121,7 +127,7 @@ public final class NotificationActionUseCase: @unchecked Sendable {
         )
     }
 
-    private func cancelTaskBoundNotifications(taskID: UUID, completion: (@Sendable () -> Void)? = nil) {
+    func cancelTaskBoundNotifications(taskID: UUID, completion: (@Sendable () -> Void)? = nil) {
         notificationService.pendingRequests { pending in
             let taskIDString = taskID.uuidString
             let ids = pending
@@ -132,7 +138,17 @@ public final class NotificationActionUseCase: @unchecked Sendable {
         }
     }
 
+    private func tomorrowMorning() -> Date {
+        let today = calendar.startOfDay(for: now())
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today.addingTimeInterval(86_400)
+        return calendar.date(bySettingHour: NotificationReply.morningHour, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+    }
+
     private func snooze(request: UNNotificationRequest, minutes: Int) {
+        snooze(request: request, until: now().addingTimeInterval(TimeInterval(minutes * 60)))
+    }
+
+    private func snooze(request: UNNotificationRequest, until provisionalFireDate: Date) {
         let currentKind = kind(from: request)
         let kind: LocalNotificationKind
         switch currentKind {
@@ -145,7 +161,6 @@ public final class NotificationActionUseCase: @unchecked Sendable {
         }
 
         let route = routeFrom(request: request)
-        let provisionalFireDate = now().addingTimeInterval(TimeInterval(minutes * 60))
         let fireDate = adjustedSnoozeFireDate(provisionalFireDate, for: kind)
         let taskID = taskID(from: request)
         let requestID = "task.snooze.\(request.identifier).\(Int(fireDate.timeIntervalSince1970))"
@@ -159,7 +174,8 @@ public final class NotificationActionUseCase: @unchecked Sendable {
                 fireDate: fireDate,
                 route: route,
                 taskID: taskID,
-                categoryIdentifier: request.content.categoryIdentifier.isEmpty ? nil : request.content.categoryIdentifier
+                categoryIdentifier: request.content.categoryIdentifier.isEmpty ? nil : request.content.categoryIdentifier,
+                userInfo: EveningReminder.carriedInfo(from: request.content.userInfo)
             )
         )
 
@@ -168,7 +184,7 @@ public final class NotificationActionUseCase: @unchecked Sendable {
             message: "Notification snoozed",
             fields: [
                 "notification_id": request.identifier,
-                "snooze_minutes": String(minutes)
+                "snooze_minutes": String(Int(fireDate.timeIntervalSince(now()) / 60))
             ]
         )
     }

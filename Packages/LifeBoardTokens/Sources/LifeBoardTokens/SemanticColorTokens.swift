@@ -104,34 +104,32 @@ public struct SemanticColorTokens: TokenGroup, @unchecked Sendable {
         on surface: SurfaceContext,
         imageLuminance: CGFloat? = nil
     ) -> UIColor {
-        if surface == .image || surface == .modalScrim {
-            let usesDarkImageInk = surface == .image
+        // The sampled illustration stays at the same luminance when the
+        // interface changes appearance. Never invert its ink with the theme.
+        if surface == .image || surface == .modalScrim || role == .onImage {
+            let useDark = surface != .modalScrim
                 && ImageReadabilityPolicy.foregroundStyle(forLuminance: imageLuminance ?? 0.5) == .darkContent
-            switch role {
-            case .primary, .secondary, .metadata, .inverse, .tertiary, .onImage:
-                return usesDarkImageInk ? textPrimary : textInverse
-            default:
-                break
-            }
+            return useDark ? Self.foundationOnCelestialAccent : Self.onDarkImage
         }
+        if surface == .accent { return accentOnPrimary }
 
         switch role {
         case .primary:
-            return surface == .accent ? accentOnPrimary : textPrimary
+            return textPrimary
         case .secondary:
-            return surface == .accent ? accentOnPrimary : textSecondary
+            return textSecondary
         case .metadata:
-            return surface == .accent ? accentOnPrimary : textSecondary
+            return textSecondary
         case .action:
-            return surface == .accent ? accentOnPrimary : accentPrimary
+            return accentPrimary
         case .inverse:
             return textInverse
         case .tertiary:
-            return surface == .accent ? accentOnPrimary : textTertiary
+            return textTertiary
         case .disabled:
             return textDisabled
         case .link:
-            return surface == .accent ? accentOnPrimary : accentPrimary
+            return accentPrimary
         case .success:
             return statusSuccess
         case .warning:
@@ -141,10 +139,7 @@ public struct SemanticColorTokens: TokenGroup, @unchecked Sendable {
         case .onAccent:
             return accentOnPrimary
         case .onImage:
-            let luminance = imageLuminance ?? 0.5
-            return ImageReadabilityPolicy.foregroundStyle(forLuminance: luminance) == .darkContent
-                ? textPrimary
-                : textInverse
+            return Self.onDarkImage
         case .focusRing:
             return actionFocus
         }
@@ -275,13 +270,13 @@ extension SemanticColorTokens {
         // Keep legacy SwiftUI and UIKit roles on the same contrast contract.
         let inkSecondary = Self.inkSecondary
         let inkTertiary = Self.inkTertiary
-        let inkQuaternary = adaptive(light: "#B3A791", dark: "#7C7466")
+        let inkQuaternary = Self.inkTertiary
         let sun = adaptive(light: "#F0CD87", dark: "#E7BB7E")
         let apricot = adaptive(light: "#E7BB7E", dark: "#D9A85C")
-        let sage = adaptive(light: "#5D6A4D", dark: "#9BAA82")
-        let clayWarning = adaptive(light: "#8A6A2F", dark: "#D9A85C")
-        let clayDanger = adaptive(light: "#A14E41", dark: "#D98873")
-        let slate = adaptive(light: "#68727E", dark: "#A8B4C0")
+        let sage = adaptive(light: "#536348", dark: "#B4C998")
+        let clayWarning = adaptive(light: "#76561E", dark: "#E7BB7E")
+        let clayDanger = Self.foundationDanger
+        let slate = adaptive(light: "#52616F", dark: "#C8D2DE")
         let assistantViolet = adaptive(light: "#6842FF", dark: "#A890FF")
 
         let bgCanvas = adaptive(light: "#FFF7D8", dark: "#151B2D")
@@ -319,7 +314,7 @@ extension SemanticColorTokens {
             lightHighContrast: "#A89572",
             darkHighContrast: "#777C9B"
         )
-        let strokeStrong = adaptive(light: "#CBBFA4", dark: "#667390")
+        let strokeStrong = adaptive(light: "#82735F", dark: "#A8B4C0")
 
         // Primary action is cocoa ink on paper; in the dark treatment the
         // action surface flips to warm sun so labels keep 4.5:1 contrast.
@@ -384,11 +379,11 @@ extension SemanticColorTokens {
             taskCheckboxFill: actionPrimary,
             taskOverdue: adaptive(light: "#F6E4DC", dark: "#3A241E"),
             chartPrimary: sage,
-            chartSecondary: apricot,
+            chartSecondary: adaptive(light: "#975237", dark: "#E7BB7E"),
             chipSelectedBackground: adaptive(light: "#F2E7C2", dark: "#2E3652"),
             chipUnselectedBackground: surfaceSecondary,
             priorityMax: clayDanger,
-            priorityHigh: adaptive(light: "#B5654F", dark: "#E09A82"),
+            priorityHigh: adaptive(light: "#975237", dark: "#EBAD99"),
             priorityLow: sage,
             priorityNone: inkTertiary
         )

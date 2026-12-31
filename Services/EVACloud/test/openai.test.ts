@@ -2,7 +2,7 @@ import type OpenAI from 'openai'
 import { describe, expect, it } from 'vitest'
 import type { EvaInferenceRequestV1 } from '@lifeboard/eva-contracts'
 import { actualLunaCostMicroUsd, estimatedLunaCostMicroUsd } from '../src/openai/accounting.js'
-import { modelInput, structuredTextFormat } from '../src/openai/prompts.js'
+import { modelInput, promptCacheKey, promptPolicyVersion, structuredTextFormat } from '../src/openai/prompts.js'
 import { moderateText, moderationChunks } from '../src/safety/moderation.js'
 
 function moderationClient(flagged: boolean, categories: Record<string, boolean> = {}): OpenAI {
@@ -91,6 +91,30 @@ describe('OpenAI policy adapter', () => {
     // The cached half must be byte-identical across people, or caching never hits.
     expect(cached?.text).not.toContain('Call me Sam.')
     expect(developer.content.some((part) => part.text.includes('Call me Sam.'))).toBe(true)
+  })
+
+  it('states length and opening rules', () => {
+    const developer = modelInput(request)[0] as { content: { text: string; prompt_cache_breakpoint?: unknown }[] }
+    const cached = developer.content.find((part) => part.prompt_cache_breakpoint)?.text ?? ''
+    for (const line of [
+      '- State the fact first. Use at most two sentences unless asked for more',
+      '- Take every number from the supplied context. Never invent or estimate one.',
+      '- Name the thing ("Send the lease"), not "your task".',
+      '- State no feeling, motive, or cause the person did not state. Give a count instead of "it seems".',
+      '- End when finished. No summary line. No offer of more help.',
+      '- Never write "I". No praise. No "try to". No advice on medication, fasting, or health.',
+      '- Asked "am I doing well?", give the counts, not a verdict.',
+      'by its id in square brackets, exactly as supplied, e.g. [LB-1A2B3C4D].',
+      '- Never claim a change was made.',
+    ]) expect(cached).toContain(line)
+    // The rules join the safety text; they do not replace it.
+    expect(cached).toContain('Do not provide medical diagnosis, legal conclusions, or emergency-service claims.')
+    expect(cached).toContain('Do not output hidden reasoning.')
+  })
+
+  it('names one prompt policy version in the text and the cache key', () => {
+    expect(JSON.stringify(modelInput(request))).toContain(`Prompt policy version: ${promptPolicyVersion}.`)
+    expect(promptCacheKey(request)).toBe(`eva:${promptPolicyVersion}:plan:v1`)
   })
 
   it('splits oversized moderation input instead of failing the safety check', async () => {

@@ -89,6 +89,8 @@ enum InsightsLifeEventMappers {
             ("resumed", String(localized: "Focus resumed"))
         case .end(let outcome):
             ("ended_\(outcome.rawValue)", "Focus \(outcome.rawValue)")
+        case .extend:
+            ("extended", String(localized: "Focus +5 min"))
         }
         let values: (kind: String, summary: String)
         if receipt.wasApplied {

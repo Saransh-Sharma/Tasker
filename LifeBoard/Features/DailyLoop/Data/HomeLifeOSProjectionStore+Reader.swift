@@ -52,7 +52,6 @@ actor HomeProjectionReader {
     let phaseII: (any PhaseIIRepository)?
     let goalSamples: (any GoalSampleRepository)?
     private let calendarRepository: any PlanningCalendarContextRepository
-    private var cachedCalendar: (start: Date, end: Date, context: PlanningCalendarContext)?
 
     init(planning: CoreDataPlanningRepository?, track: CoreDataTrackFoundationRepository?,
          phaseII: (any PhaseIIRepository)?, goalSamples: (any GoalSampleRepository)?,
@@ -130,7 +129,6 @@ actor HomeProjectionReader {
     private func readCalendar(from start: Date, to end: Date) async -> (PlanningCalendarContext, PlanningCalendarState) {
         let authorization = await calendarRepository.authorization()
         guard authorization == .authorized else {
-            cachedCalendar = nil
             let state: PlanningCalendarState = switch authorization {
             case .notDetermined: .notRequested
             case .denied, .restricted: .denied
@@ -140,13 +138,13 @@ actor HomeProjectionReader {
         }
         do {
             let context = try await calendarRepository.fetchCommitments(from: start, to: end)
-            cachedCalendar = (start, end, context)
+            guard context.authorization == .authorized else {
+                return (.init(authorization: context.authorization), .denied)
+            }
             return (context, .fresh(fetchedAt: context.fetchedAt))
         } catch {
-            if let cached = cachedCalendar, cached.start == start, cached.end == end {
-                return (cached.context, .staleCached(fetchedAt: cached.context.fetchedAt,
-                    message: error.localizedDescription))
-            }
+            // A matching date says nothing about selection or account. Never
+            // redisplay titles or time estimates from the previous scope.
             return (.init(authorization: authorization), .failed(message: error.localizedDescription))
         }
     }
@@ -197,13 +195,19 @@ actor HomeProjectionReader {
             let samples = try await goalSamples?.samples(for: links, asOf: now) ?? []
             let linksByGoal = Dictionary(grouping: links, by: \.goalID)
             let progress = goals.map { DefaultGoalProgressService().progress(for: $0, links: linksByGoal[$0.id] ?? [], samples: samples) }
-            let due = TrackFoundationStore.dueRoutines(routines: routines, schedules: schedules, at: now, calendar: calendar)
+            var due = TrackFoundationStore.dueRoutines(routines: routines, schedules: schedules, at: now, calendar: calendar)
+            var dueRuns: [RoutineRun] = []
+            for routine in due { dueRuns += try await track.fetchRoutineRuns(routineID: routine.id) }
+            due = TrackFoundationStore.dueRoutines(routines: due, schedules: schedules, at: now, calendar: calendar, runs: dueRuns)
             let amount = hydration.reduce(0) { $0 + HydrationMeasurementService.convert($1.amount, from: $1.unit, to: .milliliters) }
             let snapshot = TrackTodaySnapshot(unresolvedMedicationEvents: events.filter { $0.status == .unresolved || $0.status == .scheduled },
                 habitGrades: [], dueRoutines: due, goals: progress,
                 hydrationAmountMilliliters: hydration.isEmpty && target == nil ? nil : amount,
                 hydrationTargetMilliliters: target.map { HydrationMeasurementService.convert($0.amount, from: $0.unit, to: .milliliters) },
-                completeness: .complete, generatedAt: now)
+                completeness: .complete, generatedAt: now,
+                goalLines: Dictionary(zip(goals, progress).map { goal, value in
+                    (goal.id, GoalFact.homeLine(goal, links: linksByGoal[goal.id] ?? [], progress: value))
+                }, uniquingKeysWith: { first, _ in first }))
             // Names only label the care card; a failed read leaves them out
             // rather than failing the whole track projection.
             let medications = (try? await phaseII.fetchMedications()) ?? []

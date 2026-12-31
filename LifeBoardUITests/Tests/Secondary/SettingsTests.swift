@@ -17,8 +17,13 @@ class SettingsTests: BaseUITest {
 
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
         XCTAssertTrue(settingsPage.navigationBar.exists, "Settings navigation bar should exist")
-        XCTAssertTrue(settingsPage.doneButton.exists, "Done button should exist")
-        XCTAssertTrue(settingsPage.heroCard.waitForExistence(timeout: 3), "Hero card should exist")
+        // Settings is pushed, so the way out is the bar's back button.
+        XCTAssertTrue(settingsPage.navigationBar.buttons.element(boundBy: 0).exists, "Back button should exist")
+        XCTAssertTrue(settingsPage.searchField.waitForExistence(timeout: 3), "Settings search should exist")
+        XCTAssertTrue(
+            app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.categoryGroup].exists,
+            "The Settings rows should exist"
+        )
 
         takeScreenshot(named: "navigate_to_settings")
     }
@@ -39,20 +44,41 @@ class SettingsTests: BaseUITest {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
 
-        XCTAssertTrue(settingsPage.verifyLifeManagementRowExists(), "Life Management row should exist")
-        XCTAssertFalse(settingsPage.verifyProjectManagementRowExists(), "Separate Projects row should not exist")
-        XCTAssertTrue(settingsPage.verifyAIAssistantRowExists(), "AI Assistant row should exist")
-        XCTAssertTrue(app.staticTexts["Notifications"].waitForExistence(timeout: 3), "Notifications section should exist")
-        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.onboardingRestartButton].waitForExistence(timeout: 3), "Guided Setup row should exist")
-
+        XCTAssertTrue(
+            app.buttons[AccessibilityIdentifiers.Settings.category("reminders")].waitForExistence(timeout: 3),
+            "Notifications row should exist"
+        )
         takeScreenshot(named: "settings_primary_rows_visible")
+
+        // The other rows sit one level down, each on its own page.
+        XCTAssertTrue(settingsPage.openCategory("planAndOrganize"), "Plan & areas should open")
+        XCTAssertTrue(settingsPage.lifeManagementRow.waitForExistence(timeout: 5), "Life Management row should exist")
+        XCTAssertFalse(settingsPage.verifyProjectManagementRowExists(), "Separate Projects row should not exist")
+        XCTAssertTrue(settingsPage.returnToHub(), "Should return to Settings")
+
+        XCTAssertTrue(settingsPage.openCategory("advanced"), "Advanced should open")
+        XCTAssertTrue(settingsPage.aiAssistantRow.waitForExistence(timeout: 5), "AI Assistant row should exist")
+        XCTAssertTrue(settingsPage.returnToHub(), "Should return to Settings")
+
+        XCTAssertTrue(settingsPage.openCategory("help"), "Help should open")
+        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Settings.onboardingRestartButton].waitForExistence(timeout: 5), "Replay setup row should exist")
     }
 
     func testChiefOfStaffPersonaCanBeChangedFromSettings() throws {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
 
-        let personaButton = app.buttons[AccessibilityIdentifiers.Settings.chiefOfStaffPersona("sato")]
+        XCTAssertTrue(settingsPage.openCategory("eva"), "Eva settings should open")
+        // The personas are behind a closed disclosure.
+        let disclosure = app.buttons["Change companion"]
+        XCTAssertTrue(scrollUntilExists(disclosure, direction: .up, maxSwipes: 8), "Eva settings should offer Change companion")
+        disclosure.tap()
+
+        // The disclosure's own identifier can replace the ones inside it.
+        let personaButton = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@",
+            AccessibilityIdentifiers.Settings.chiefOfStaffPersona("sato"), "Sato"
+        )).firstMatch
         XCTAssertTrue(scrollUntilExists(personaButton, direction: .up, maxSwipes: 8), "Sato persona should be available in Settings")
         personaButton.tap()
 
@@ -103,7 +129,8 @@ class SettingsTests: BaseUITest {
     func testNavigateToAIAssistantSettings() throws {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
-        XCTAssertTrue(settingsPage.verifyAIAssistantRowExists(), "AI Assistant row should exist")
+        XCTAssertTrue(settingsPage.openCategory("advanced"), "Advanced should open")
+        XCTAssertTrue(settingsPage.aiAssistantRow.waitForExistence(timeout: 5), "AI Assistant row should exist")
 
         settingsPage.navigateToAIAssistant()
 
@@ -132,7 +159,8 @@ class SettingsTests: BaseUITest {
     func testRecommendedModelIsPreselectedInInstallPicker() throws {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
-        XCTAssertTrue(settingsPage.verifyAIAssistantRowExists(), "AI Assistant row should exist")
+        XCTAssertTrue(settingsPage.openCategory("advanced"), "Advanced should open")
+        XCTAssertTrue(settingsPage.aiAssistantRow.waitForExistence(timeout: 5), "AI Assistant row should exist")
 
         settingsPage.navigateToAIAssistant()
 
@@ -165,35 +193,33 @@ class SettingsTests: BaseUITest {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
 
-        let decorativeCard = app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.decorativeButtonEffectsCard]
+        XCTAssertTrue(settingsPage.openCategory("lookAndFeel"), "Look & feel should open")
 
-        for _ in 0..<4 where decorativeCard.exists == false {
+        let decorativeToggle = app.switches[AccessibilityIdentifiers.Settings.decorativeButtonEffectsToggle].firstMatch
+        for _ in 0..<4 where decorativeToggle.exists == false || decorativeToggle.isHittable == false {
             app.swipeUp()
         }
 
-        XCTAssertTrue(decorativeCard.waitForExistence(timeout: 8), "Decorative button effects card should exist")
-
-        let decorativeToggle = decorativeCard.switches.firstMatch
         XCTAssertTrue(decorativeToggle.waitForExistence(timeout: 8), "Decorative button effects toggle should exist")
         XCTAssertEqual(decorativeToggle.value as? String, "0", "Decorative button effects should default off")
 
         decorativeToggle.tap()
         XCTAssertEqual(decorativeToggle.value as? String, "1", "Decorative button effects should toggle on")
 
+        XCTAssertTrue(settingsPage.returnToHub(), "Should return to Settings")
         settingsPage.tapDone()
-        XCTAssertTrue(settingsPage.waitForDismissal(timeout: 5), "Settings should dismiss after tapping Done")
+        XCTAssertTrue(settingsPage.waitForDismissal(timeout: 5), "Settings should dismiss after going back")
 
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed after reopening")
 
-        let reopenedCard = app.descendants(matching: .any)[AccessibilityIdentifiers.Settings.decorativeButtonEffectsCard]
-        for _ in 0..<4 where reopenedCard.exists == false {
+        XCTAssertTrue(settingsPage.openCategory("lookAndFeel"), "Look & feel should open again")
+
+        let reopenedToggle = app.switches[AccessibilityIdentifiers.Settings.decorativeButtonEffectsToggle].firstMatch
+        for _ in 0..<4 where reopenedToggle.exists == false {
             app.swipeUp()
         }
 
-        XCTAssertTrue(reopenedCard.waitForExistence(timeout: 8), "Decorative button effects card should exist after reopening")
-
-        let reopenedToggle = reopenedCard.switches.firstMatch
         XCTAssertTrue(reopenedToggle.waitForExistence(timeout: 8), "Decorative button effects toggle should exist after reopening")
         XCTAssertEqual(reopenedToggle.value as? String, "1", "Decorative button effects should persist after reopening settings")
     }
@@ -202,7 +228,9 @@ class SettingsTests: BaseUITest {
         settingsPage = homePage.tapSettings()
         XCTAssertTrue(settingsPage.verifyIsDisplayed(), "Settings should be displayed")
 
-        for _ in 0..<5 where settingsPage.verifyAppVersionDisplayed() == false {
+        XCTAssertTrue(settingsPage.openCategory("help"), "Help should open")
+        XCTAssertTrue(settingsPage.appVersionRow.waitForExistence(timeout: 5), "App version row should exist")
+        for _ in 0..<5 where settingsPage.appVersionRow.isHittable == false {
             app.swipeUp()
         }
 

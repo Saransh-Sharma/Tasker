@@ -252,6 +252,13 @@ struct LifeWeaveCaptureStep: View {
 private struct LifeWeaveCaptureProposalRow: View {
     @ObservedObject var model: LifeWeaveOnboardingModel
 
+    /// "Fri 3:00 PM": what the task will be saved with, and nothing for a
+    /// journal entry, which keeps the words only.
+    private var understood: String {
+        guard let capture = model.draft.stagedCapture, capture.kind == .task else { return "" }
+        return OnboardingCapturePlan.facts(for: capture).joined(separator: " · ")
+    }
+
     private var areaName: String? {
         model.draft.stagedCapture?.lifeAreaTemplateID.flatMap { id in
             StarterWorkspaceCatalog.allLifeAreas.first { $0.id == id }?.name
@@ -280,6 +287,13 @@ private struct LifeWeaveCaptureProposalRow: View {
                             .foregroundStyle(Color.lifeboard(.textTertiary))
                             .lineLimit(1)
                     }
+                }
+                if understood.isEmpty == false {
+                    Text(understood)
+                        .lifeboardFont(.caption1)
+                        .foregroundStyle(Color.lifeboard(.textSecondary))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("onboarding.lifeweave.capture.understood")
                 }
                 LensPicker(
                     LifeWeaveCopy.Capture.saveAs,

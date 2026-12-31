@@ -165,7 +165,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
     }
 
     let sourceRevisions: ProjectionRevisionLedger
-    private let container: NSPersistentContainer
+    let container: NSPersistentContainer
 
     public init(container: NSPersistentContainer) {
         self.container = container
@@ -266,7 +266,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
         try await fetchPlanningTasks(includeCompleted: false)
     }
 
-    public func fetchPlanningTasks(includeCompleted: Bool) async throws -> [PlanningTaskSummary] {
+    func fetchPlanningTasks(includeCompleted: Bool, inTemplate templateID: UUID?) async throws -> [PlanningTaskSummary] {
         try await read { context in
             let taskRequest = NSFetchRequest<NSManagedObject>(entityName: "TaskDefinition")
             var predicates: [NSPredicate] = [
@@ -282,7 +282,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
             if includeCompleted == false {
                 predicates.insert(NSPredicate(format: "isComplete == NO"), at: 0)
             }
-            taskRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+            taskRequest.predicate = try ProjectTemplateTasks.scoping(NSCompoundPredicate(andPredicateWithSubpredicates: predicates), toTemplate: templateID, in: context)
             taskRequest.sortDescriptors = [
                 NSSortDescriptor(key: "dueDate", ascending: true),
                 NSSortDescriptor(key: "sortOrder", ascending: true),
@@ -653,7 +653,7 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
                 ))
             }
             try Self.write(updated, to: object, commandReceipts: receipts)
-            if context.hasChanges { try context.save() }
+            try FocusTimeRollup.save(updated, in: context)
             return updated
         }
     }
@@ -812,13 +812,13 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
             }
             let now = Date()
             task.setValue(after, forKey: "isComplete")
-            // Undoing a completion has to clear the timestamp too, otherwise a
-            // reopened task keeps a completion date and every "completed on"
-            // projection still counts it.
+            // Undo clears the timestamp too, or "completed on" still counts it.
             task.setValue(after ? now : nil, forKey: "dateCompleted")
             task.setValue(now, forKey: "updatedAt")
         case .batch(let mutations):
             for mutation in mutations { try apply(mutation, in: context) }
+        case .setTaskMoveState(let taskID, _, let after):
+            try after.write(taskID: taskID, in: context)
         }
     }
 
@@ -863,8 +863,8 @@ public final class CoreDataPlanningRepository: PlanningRepository, PlanningProje
         guard command.sessionID == session.id,
               session.appliedCommandIDs.contains(command.id) == false else { return false }
         return switch command.kind {
-        case .pause:
-            session.state == .running
+        case .pause: session.state == .running
+        case .extend: session.canExtend(at: command.occurredAt)
         case .resume:
             session.state == .paused && session.pausedAt != nil
         case .end(_):
@@ -937,16 +937,10 @@ public actor SystemPlanningCalendarContextRepository: PlanningCalendarContextRep
         self.selectedCalendarIDs = selectedCalendarIDs
     }
 
-    /// The calendars the person chose in Settings. An empty choice means none
-    /// was made yet, so every calendar counts — which is also what Plan did
-    /// before it read the choice at all. A choice that matches no calendar on
-    /// this device (e.g. an account removed) falls back the same way rather than
-    /// silently emptying the day.
-    static func calendarsToQuery(selectedIDs: [String], available: [EKCalendar]) -> [EKCalendar]? {
-        guard selectedIDs.isEmpty == false else { return nil }
+    // EventKit interprets nil as every calendar. Never widen an empty or stale choice.
+    static func calendarsToQuery(selectedIDs: [String], available: [EKCalendar]) -> [EKCalendar] {
         let selected = Set(selectedIDs)
-        let matches = available.filter { selected.contains($0.calendarIdentifier) }
-        return matches.isEmpty ? nil : matches
+        return available.filter { selected.contains($0.calendarIdentifier) }
     }
 
     public func authorization() -> PlanningCalendarAuthorization {
@@ -967,10 +961,13 @@ public actor SystemPlanningCalendarContextRepository: PlanningCalendarContextRep
         guard status == .authorized, to > from else {
             return PlanningCalendarContext(authorization: status)
         }
+        let selection = selectedCalendarIDs()
+        guard !selection.isEmpty else { return PlanningCalendarContext(authorization: status) }
         let calendars = Self.calendarsToQuery(
-            selectedIDs: selectedCalendarIDs(),
+            selectedIDs: selection,
             available: eventStore.calendars(for: .event)
         )
+        guard !calendars.isEmpty else { return PlanningCalendarContext(authorization: status) }
         let predicate = eventStore.predicateForEvents(withStart: from, end: to, calendars: calendars)
         let events = eventStore.events(matching: predicate).filter { $0.status != .canceled }
         var commitments: [CalendarCommitment] = []

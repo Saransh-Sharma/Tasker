@@ -6,6 +6,7 @@ struct HealthHubView: View {
     @State private var store: HealthConnectionStore
     @State private var educationDomain: HealthDomain?
     @State private var showsWaterLog = false
+    @State private var water: WaterLogStore
     @State private var showsWeightLog = false
     @State private var latestLocalMealAt: Date?
     @State private var healthSyncPulseTrigger = 0
@@ -33,6 +34,7 @@ struct HealthHubView: View {
         nutritionRepository: any NutritionRepository
     ) {
         _store = State(initialValue: store)
+        _water = State(initialValue: WaterLogStore(repository: trackRepository))
         self.trackRepository = trackRepository
         self.wellnessRepository = wellnessRepository
         self.nutritionRepository = nutritionRepository
@@ -42,8 +44,7 @@ struct HealthHubView: View {
         ScrollView {
             LazyVStack(spacing: 16) {
                 HealthHubHeroSection(
-                    isConnected: isConnected,
-                    statusLine: connectionSubtitle,
+                    state: HealthConnectionState(store),
                     palette: DaypartTokens.appearancePalette(for: preferences.resolvedDaypart(), colorScheme: colorScheme),
                     onConnect: { educationDomain = .hydration },
                     onLogWater: { showsWaterLog = true },
@@ -116,9 +117,11 @@ struct HealthHubView: View {
         }
         .sheet(isPresented: $showsWaterLog, onDismiss: {
             celebrationArmed = true
+            // The sheet can change the target too.
+            if let target = water.targetMilliliters { hydrationTargetMilliliters = target }
             Task { await store.syncNow() }
         }) {
-            HealthWaterLogSheet(repository: trackRepository)
+            WaterSheet(store: water)
         }
         .sheet(isPresented: $showsWeightLog) {
             HealthWeightLogSheet(repository: wellnessRepository)
@@ -140,7 +143,7 @@ struct HealthHubView: View {
     /// the two layouts cannot drift apart in order or content.
     @ViewBuilder
     private var sectionCards: some View {
-        HealthHubMovementSection(store: store, warpTrigger: 0)
+        HealthHubMovementSection(store: store)
         HealthHubHydrationSection(
             store: store,
             targetMilliliters: hydrationTargetMilliliters,
@@ -149,7 +152,7 @@ struct HealthHubView: View {
         )
         HealthHubNutritionSection(store: store)
         HealthHubFastingSection(suggestion: fastingSuggestionDate, source: fastingSuggestionSource)
-        HealthHubValuesSection(store: store)
+        if store.aggregates.isEmpty == false { HealthHubValuesSection(store: store) }
         HealthHubConnectionsSection(
             store: store,
             onEducate: { educationDomain = $0 },
@@ -165,16 +168,6 @@ struct HealthHubView: View {
         await store.syncNow()
         guard let after = store.lastSuccessfulSync, after != before else { return }
         Haptic.commit.play()
-    }
-
-    /// Connected once any domain has actually been asked for. Apple never
-    /// reveals a read denial, so "requested" is the strongest honest claim.
-    private var isConnected: Bool {
-        !store.aggregates.isEmpty
-    }
-
-    private var connectionSubtitle: String {
-        store.presentation.summary
     }
 
     private var fastingSuggestionDate: Date? {

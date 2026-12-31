@@ -270,13 +270,12 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
 
     public func deleteGoal(id: UUID) async throws {
         try await write { context in
-            let linkRequest = NSFetchRequest<NSManagedObject>(entityName: "GoalLink")
-            linkRequest.predicate = NSPredicate(format: "goalID == %@", id as CVarArg)
-            try context.fetch(linkRequest).forEach(context.delete)
-
-            let goalRequest = NSFetchRequest<NSManagedObject>(entityName: "GoalDefinition")
-            goalRequest.predicate = NSPredicate(format: "id == %@", id as CVarArg)
-            try context.fetch(goalRequest).forEach(context.delete)
+            // Its links, and the progress typed on it, go with it.
+            for (entity, key) in [("GoalLink", "goalID"), ("TrackerEntry", "trackerID"), ("GoalDefinition", "id")] {
+                let request = NSFetchRequest<NSManagedObject>(entityName: entity)
+                request.predicate = NSPredicate(format: "%K == %@", key, id as CVarArg)
+                try context.fetch(request).forEach(context.delete)
+            }
         }
     }
 
@@ -365,10 +364,10 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
         }
     }
 
-    public func fetchRoutines() async throws -> [RoutineDefinition] {
+    func fetchRoutines(archived: Bool) async throws -> [RoutineDefinition] {
         try await read { context in
             let request = NSFetchRequest<NSManagedObject>(entityName: "RoutineDefinition")
-            request.predicate = NSPredicate(format: "isArchived == NO")
+            request.predicate = NSPredicate(format: "isArchived == %@", NSNumber(value: archived))
             request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: true)]
             let definitions = try context.fetch(request)
             return try definitions.compactMap { object in

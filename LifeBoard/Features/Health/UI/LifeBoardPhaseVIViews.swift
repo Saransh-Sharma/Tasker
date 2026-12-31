@@ -25,20 +25,19 @@ struct NutritionInitialFocusPresentationState: Equatable {
 /// exists the energy figure stands alone rather than inventing a denominator.
 struct NutritionView: View {
     @State private var store: NutritionTimelineStore
-    @State private var showsComposer = false
     @State private var initialFocusPresentation = NutritionInitialFocusPresentationState()
-    @State private var scannedFood: FoodItem?
-    @State private var scannedProvenance: NutritionLogProvenance = .manual
-    @State private var scannedSourceReference: String?
-    @State private var barcodeReview: NutritionBarcodeReview?
+    /// The meal the composer is open on.
+    @State private var draft: NutritionMealDraft?
+    /// Opens once the voice sheet has closed.
+    @State private var nextDraft: NutritionMealDraft?
+    /// Looked up once the scanner has closed.
+    @State private var scannedBarcode: String?
     @State private var showsBarcodeScanner = false
     @State private var scanMessage: String?
     @State private var showsVoiceCapture = false
-    @State private var voiceFoodName: String?
     @State private var showsGoalComposer = false
     @State private var healthEducationDomain: HealthDomain?
     private let initialFocus: NutritionHomeCardFocus
-    private let scanDeduplicator = NutritionScanDeduplicator()
 
     init(
         repository: any NutritionRepository,
@@ -61,22 +60,14 @@ struct NutritionView: View {
         // Paper grain, like every sibling feature root. Nutrition was the only
         // one of the three still on a flat canvas fill.
         .background { FeatureScenicCanvas(.nutritionSummary) }
-        .navigationTitle("Nutrition")
-        // Inline only. The large title was drawn over the screen's own hero
-        // heading, so "Nutrition" and "Today's nourishment" overprinted each
-        // other in every appearance.
-        .navigationBarTitleDisplayMode(.inline)
+        .titleShownInContent(String(localized: "Nutrition"))
         .toolbar { nutritionToolbar }
         .task {
             async let localLoad: Void = store.load()
             async let healthLoad: Void = store.prepareHealth()
             _ = await (localLoad, healthLoad)
             if initialFocusPresentation.consume(initialFocus) {
-                scannedFood = nil
-                scannedProvenance = .manual
-                scannedSourceReference = nil
-                voiceFoodName = nil
-                showsComposer = true
+                logByHand()
             }
         }
         .task {
@@ -91,31 +82,8 @@ struct NutritionView: View {
             async let healthLoad: Void = store.loadHealth()
             _ = await (localLoad, healthLoad)
         }
-        .sheet(isPresented: $showsComposer) {
-            NutritionLogComposer(
-                prefilledFood: scannedFood,
-                prefilledName: voiceFoodName,
-                provenance: scannedProvenance,
-                sourceReference: scannedSourceReference,
-                onSave: logMeal
-            )
-        }
-        .sheet(item: $barcodeReview) { review in
-            NutritionBarcodeReviewSheet(review: review) { resolution in
-                guard let selection = store.selection(from: review, resolution: resolution) else {
-                    barcodeReview = nil
-                    return
-                }
-                scannedFood = selection.food
-                scannedProvenance = selection.provenance
-                scannedSourceReference = selection.sourceReference
-                barcodeReview = nil
-                showsComposer = true
-            }
-        }
-        .sheet(isPresented: $showsVoiceCapture) {
-            voiceCaptureSheet
-        }
+        .sheet(item: $draft) { NutritionMealComposer(draft: $0, onSave: save) }
+        .sheet(isPresented: $showsVoiceCapture, onDismiss: openNextDraft) { voiceCaptureSheet }
         .sheet(isPresented: $showsGoalComposer) {
             NutritionGoalComposer(existing: store.goals.first) { macros in
                 Task { await store.saveGoal(macros) }
@@ -124,8 +92,9 @@ struct NutritionView: View {
         .sheet(item: $healthEducationDomain) { domain in
             HealthConnectionSheet(context: .init(.health, from: .nutrition))
         }
-        .fullScreenCover(isPresented: $showsBarcodeScanner) {
-            barcodeScannerCover
+        .fullScreenCover(isPresented: $showsBarcodeScanner, onDismiss: openScan) { barcodeScannerCover }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            UndoReceiptInset(receipts: store.receipts, identifier: "nutrition.receipt")
         }
         .alert(store.errorMessage ?? String(localized: "Couldn’t update nutrition"), isPresented: Binding(
             get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } }
@@ -142,13 +111,7 @@ struct NutritionView: View {
                 .accessibilityIdentifier("nutrition.goal.open")
             Button("Scan barcode", systemImage: "barcode.viewfinder", action: beginBarcodeScan)
             Button("Log by voice", systemImage: "waveform") { showsVoiceCapture = true }
-            Button("Log meal", systemImage: "plus") {
-                scannedFood = nil
-                scannedProvenance = .manual
-                scannedSourceReference = nil
-                voiceFoodName = nil
-                showsComposer = true
-            }
+            Button("Log meal", systemImage: "plus", action: logByHand)
         }
     }
 
@@ -160,28 +123,38 @@ struct NutritionView: View {
         showsBarcodeScanner = true
     }
 
-    private func logMeal(
-        food: FoodItem,
-        serving: FoodServingDefinition,
-        quantity: Double,
-        slot: NutritionMealSlot,
-        provenance: NutritionLogProvenance,
-        sourceReference: String?
-    ) {
+    private func logByHand() { draft = NutritionMealDraft() }
+
+    private func save(_ draft: NutritionMealDraft) {
         Task {
-            await store.log(
-                food: food,
-                serving: serving,
-                quantity: quantity,
-                slot: slot,
-                provenance: provenance,
-                sourceReference: sourceReference
-            )
-            await HealthCoordinator.shared.jitCoordinator.offerConnectAfterReward(
-                leadDomain: .nutrition,
-                trigger: "nutrition_log_meal"
-            )
+            guard await store.save(draft), draft.entry == nil else { return }
+            await offerHealth()
         }
+    }
+
+    private func logAgain(_ meal: NutritionLogEntry) {
+        Task {
+            guard await store.logAgain(meal) else { return }
+            await offerHealth()
+        }
+    }
+
+    private func offerHealth() async {
+        await HealthCoordinator.shared.jitCoordinator.offerConnectAfterReward(
+            leadDomain: .nutrition,
+            trigger: "nutrition_log_meal"
+        )
+    }
+
+    private func openNextDraft() {
+        draft = nextDraft
+        nextDraft = nil
+    }
+
+    private func openScan() {
+        guard let barcode = scannedBarcode else { return }
+        scannedBarcode = nil
+        Task { draft = await store.draft(scanned: barcode) }
     }
 
     private var barcodeScannerCover: some View {
@@ -190,64 +163,37 @@ struct NutritionView: View {
     }
 
     private func handleBarcodeResult(_ result: Result<String, Error>) {
-        showsBarcodeScanner = false
         switch result {
-        case .success(let barcode):
-            Task {
-                guard await scanDeduplicator.shouldAccept(barcode: barcode) else { return }
-                guard let review = await store.review(barcode: barcode) else { return }
-                switch review.kind {
-                case .noMatchRemoteDisabled:
-                    // Remote lookup stays an explicit future opt-in; today the
-                    // library is local-first only, and we say so plainly.
-                    scanMessage = String(localized: "No match in your food library. Enter it by hand.")
-                case .local, .remote, .duplicate:
-                    barcodeReview = review
-                }
-            }
-        case .failure(let error):
-            scanMessage = error.localizedDescription
+        case .success(let barcode): scannedBarcode = barcode
+        case .failure(let error): scanMessage = error.localizedDescription
         }
-    }
-
-    private var timelineHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Today").font(Typography.screenTitle())
-        }
+        showsBarcodeScanner = false
     }
 
     @ViewBuilder
     private var timelineContent: some View {
         LazyVStack(alignment: .leading, spacing: 18) {
-            timelineHeader
+            SceneryTitle(String(localized: "Nutrition"))
             NutritionTodayHero(
                 calories: store.summary.calories,
-                targetCalories: store.goals.first?.targetMacros.calories,
+                targetCalories: store.summary.partialFields.contains(.calories)
+                    ? nil : store.goals.first?.targetMacros.value(.calories),
                 isPartial: store.summary.isPartial,
                 source: store.summary.source,
-                onLogMeal: {
-                    scannedFood = nil
-                    scannedProvenance = .manual
-                    scannedSourceReference = nil
-                    voiceFoodName = nil
-                    showsComposer = true
-                }
+                onLogMeal: logByHand
             )
-            if store.recentFoods.isEmpty == false {
-                recentFoodsRail
+            if store.recentMeals.isEmpty == false {
+                NutritionRecentMeals(meals: store.recentMeals, onRepeat: logAgain)
             }
             nutritionHealthStatus
-            if let deleted = store.recentlyDeleted {
-                undoBanner(deleted)
-            }
             macroSummary
             ForEach(NutritionMealSlot.allCases, id: \.self) { (slot: NutritionMealSlot) in
-                NutritionMealSectionView(
+                NutritionMealSection(
                     slot: slot,
                     entries: store.entries(for: slot),
-                    // Removing a meal is reversible — the receipt above offers
-                    // Undo — so it runs at once (DESIGN.md launch contract 1).
-                    onDelete: { (entry: NutritionLogEntry) in Task { await store.delete(entry) } }
+                    onEdit: { draft = NutritionMealDraft(editing: $0) },
+                    // Reversible, so it runs at once and the receipt offers Undo.
+                    onRemove: { (entry: NutritionLogEntry) in Task { await store.delete(entry) } }
                 )
             }
             weeklyReportSection
@@ -263,12 +209,8 @@ struct NutritionView: View {
             defer { try? JournalAudioFiles.delete(relativePath: path) }
             let trimmed = transcription?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard trimmed.isEmpty == false else { return false }
-            voiceFoodName = trimmed
-            scannedFood = nil
-            scannedProvenance = .manual
-            scannedSourceReference = nil
+            nextDraft = NutritionMealDraft(name: trimmed)
             showsVoiceCapture = false
-            showsComposer = true
             return true
         }
         return NavigationStack {
@@ -277,50 +219,6 @@ struct NutritionView: View {
                 .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium])
-    }
-
-    /// What people eat repeats. The most recent foods come first so a usual
-    /// breakfast is one tap to a prefilled composer rather than a search.
-    private var recentFoodsRail: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Log again")
-                .lifeboardFont(.headline)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                .accessibilityAddTraits(.isHeader)
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(store.recentFoods) { food in
-                        Button {
-                            Haptic.pick.play()
-                            scannedFood = food
-                            scannedProvenance = .foodLibrary
-                            scannedSourceReference = nil
-                            voiceFoodName = nil
-                            showsComposer = true
-                        } label: {
-                            Text(food.name)
-                                .lineLimit(1)
-                                .padding(.horizontal, 16)
-                                .frame(minHeight: 44)
-                        }
-                        .buttonStyle(.lifeBoardChip)
-                        .accessibilityHint("Opens a prefilled meal")
-                        .accessibilityIdentifier("nutrition.recent.\(food.id.uuidString)")
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private func undoBanner(_ deleted: NutritionLogEntry) -> some View {
-        ReceiptBar(
-            ActionReceiptPresentation(id: deleted.id, message: "Removed \u{201C}\(deleted.foodNameSnapshot)\u{201D}"),
-            undo: { Task { await store.undoDelete() } },
-            onDismiss: { store.dismissUndo() }
-        )
-        .accessibilityIdentifier("nutrition.delete.receipt")
     }
 
     /// The macros supporting the hero's energy figure.
@@ -346,9 +244,9 @@ struct NutritionView: View {
 
     @ViewBuilder
     private var macroCells: some View {
-        macro("Protein", value: store.summary.proteinGrams, unit: "g")
-        macro("Carbs", value: store.summary.carbohydrateGrams, unit: "g")
-        macro("Fat", value: store.summary.fatGrams, unit: "g")
+        macro("Protein", value: store.summary.proteinGrams, unit: "g", field: .protein)
+        macro("Carbs", value: store.summary.carbohydrateGrams, unit: "g", field: .carbohydrate)
+        macro("Fat", value: store.summary.fatGrams, unit: "g", field: .fat)
     }
 
     /// An absent macro is `noRecord`, not an em dash and not zero. The dash read
@@ -381,7 +279,7 @@ struct NutritionView: View {
                 )
             case .writeDenied:
                 healthStatusCard(
-                    title: String(localized: "Saving to Health is off"),
+                    title: String(localized: "Sharing off in Settings"),
                     detail: String(localized: "Meals still save in LifeBoard."),
                     symbol: "hand.raised"
                 )
@@ -421,10 +319,11 @@ struct NutritionView: View {
         }
     }
 
-    private func macro(_ title: String, value: Double?, unit: String) -> some View {
+    private func macro(_ title: String, value: Double?, unit: String, field: NutritionField) -> some View {
         MetricHero(
             label: title,
             reading: macroReading(value, unit: unit),
+            timeframe: store.summary.partialFields.contains(field) ? String(localized: "partial") : nil,
             accessibilityID: "nutrition.macro.\(title.lowercased())"
         )
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
@@ -482,387 +381,6 @@ struct NutritionView: View {
 
 }
 
-private struct NutritionBarcodeReviewSheet: View {
-    let review: NutritionBarcodeReview
-    let onResolve: (NutritionBarcodeResolution) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            // composer-kit:allow-list read-only review of a scanned barcode;
-            // LabeledContent rows are a table, not a capture form.
-            List {
-                Section {
-                    LabeledContent("Barcode", value: review.barcode)
-                    LabeledContent(
-                        "Online lookup",
-                        value: review.remoteLookupWasExplicit ? String(localized: "On") : String(localized: "Off")
-                    )
-                }
-                switch review.kind {
-                case .local(let food):
-                    Section("Local match") {
-                        foodRow(food, provenance: String(localized: "In your food library"))
-                        Button("Use local match") {
-                            onResolve(.useLocal)
-                            dismiss()
-                        }
-                        .frame(minHeight: 44)
-                    }
-                case .remote(let food):
-                    Section("Online match") {
-                        foodRow(food, provenance: String(localized: "From an online source"))
-                        Button("Use online match") {
-                            onResolve(.useRemote)
-                            dismiss()
-                        }
-                        .frame(minHeight: 44)
-                    }
-                case .duplicate(let local, let remote):
-                    Section("Your library") {
-                        foodRow(local, provenance: String(localized: "In your food library"))
-                        Button("Use saved value") {
-                            onResolve(.useLocal)
-                            dismiss()
-                        }
-                        .frame(minHeight: 44)
-                    }
-                    Section("Online match") {
-                        foodRow(remote, provenance: remote.externalReference ?? String(localized: "Online source"))
-                        Button("Use online match") {
-                            onResolve(.useRemote)
-                            dismiss()
-                        }
-                        .frame(minHeight: 44)
-                    }
-                    Section {
-                        Text("Compare the values, then pick one.")
-                            .font(.caption)
-                            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                    }
-                case .noMatchRemoteDisabled:
-                    StatusSurface(
-                        state: .noRecord,
-                        title: String(localized: "No match found"),
-                        message: String(localized: "Enter it by hand.")
-                    )
-                }
-            }
-            .navigationTitle("Barcode match")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        onResolve(.cancel)
-                        dismiss()
-                    }
-                    .keyboardShortcut(.cancelAction)
-                }
-            }
-        }
-    }
-
-    private func foodRow(_ food: FoodItem, provenance: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(food.name).font(.headline)
-            if let brand = food.brand { Text(brand).font(.subheadline) }
-            Text(provenance)
-                .font(.caption)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            Text(
-                "\(food.macrosPer100Grams.calories.formatted()) kcal · "
-                    + "\(food.macrosPer100Grams.proteinGrams.formatted()) g protein per 100 g"
-            )
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-        }
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-    }
-}
-
-private struct NutritionMealSectionView: View {
-    let slot: NutritionMealSlot
-    let entries: [NutritionLogEntry]
-    let onDelete: (NutritionLogEntry) -> Void
-
-    /// One clay card per meal slot, with its entries as rows inside.
-    ///
-    /// Previously the slot name was a bare heading on the page and each entry
-    /// carried its own card, so an empty day rendered as four headings and four
-    /// identical sentences floating on a flat background with no structure at
-    /// all. Grouping gives the day a shape and lets the header carry the slot's
-    /// running total.
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(slot.displayName)
-                    .font(Typography.sectionTitle())
-                Spacer(minLength: 0)
-                if entries.isEmpty == false {
-                    Text("\(loggedCalories) kcal")
-                        .font(.footnote.weight(.medium))
-                        .monospacedDigit()
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                }
-            }
-            if entries.isEmpty {
-                // The reassurance that nothing is required is made once, in the
-                // screen's subtitle. Repeating it under all four slots turned a
-                // kind sentence into wallpaper.
-                Text("Nothing logged")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 {
-                            Divider().overlay(Color(SemanticColorTokens.foundationHairline))
-                        }
-                        row(entry)
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .homeAmbientArtwork(.recentMeal)
-        .lifeBoardWidgetGlass()
-    }
-
-    private var loggedCalories: Int {
-        Int(entries.reduce(0) { $0 + $1.resolvedMacrosSnapshot.calories }.rounded())
-    }
-
-    private func row(_ entry: NutritionLogEntry) -> some View {
-        let quantityText = entry.quantity.formatted()
-        let calorieCount = Int(entry.resolvedMacrosSnapshot.calories.rounded())
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(entry.foodNameSnapshot).font(.headline)
-                Text("\(quantityText) × \(entry.servingNameSnapshot) · \(calorieCount) kcal")
-                    .font(.caption).foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            }
-            Spacer()
-            Menu {
-                Button("Remove", systemImage: "trash", role: .destructive) { onDelete(entry) }
-            } label: {
-                Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
-            }
-        }
-        .padding(.vertical, 8)
-    }
-}
-
-private struct NutritionLogComposer: View {
-    let onSave: (
-        FoodItem,
-        FoodServingDefinition,
-        Double,
-        NutritionMealSlot,
-        NutritionLogProvenance,
-        String?
-    ) -> Void
-    private let prefilledFood: FoodItem?
-    private let provenance: NutritionLogProvenance
-    private let sourceReference: String?
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var calories = ""
-    @State private var protein = ""
-    @State private var carbohydrates = ""
-    @State private var fat = ""
-    @State private var servingGrams = "100"
-    @State private var quantity = 1.0
-    // By the clock rather than always Snack: breakfast before 10:30, lunch
-    // until 15:00, dinner from 17:00 to 21:30, a snack in between.
-    @State private var slot: NutritionMealSlot = NutritionMealSlot.likely(at: Date())
-    @State private var errorMessage: String?
-
-    init(
-        prefilledFood: FoodItem? = nil,
-        prefilledName: String? = nil,
-        provenance: NutritionLogProvenance = .manual,
-        sourceReference: String? = nil,
-        onSave: @escaping (
-            FoodItem,
-            FoodServingDefinition,
-            Double,
-            NutritionMealSlot,
-            NutritionLogProvenance,
-            String?
-        ) -> Void
-    ) {
-        self.prefilledFood = prefilledFood
-        self.provenance = provenance
-        self.sourceReference = sourceReference
-        self.onSave = onSave
-        _name = State(initialValue: prefilledFood?.name ?? prefilledName ?? "")
-        _calories = State(initialValue: prefilledFood.map { String($0.macrosPer100Grams.calories) } ?? "")
-        _protein = State(initialValue: prefilledFood.map { String($0.macrosPer100Grams.proteinGrams) } ?? "")
-        _carbohydrates = State(initialValue: prefilledFood.map { String($0.macrosPer100Grams.carbohydrateGrams) } ?? "")
-        _fat = State(initialValue: prefilledFood.map { String($0.macrosPer100Grams.fatGrams) } ?? "")
-        _servingGrams = State(initialValue: prefilledFood?.servings.first.map { String($0.grams) } ?? "100")
-    }
-
-    var body: some View {
-        ComposerScaffold(
-            title: String(localized: "Log meal"),
-            confirmTitle: String(localized: "Log"),
-            isConfirmEnabled: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
-            identifier: "nutrition.log.composer",
-            onConfirm: save
-        ) {
-            NutritionFoodSection(name: $name, slot: $slot)
-            NutritionProvenanceSection(provenance: provenance, sourceReference: sourceReference)
-            NutritionMacroSection(
-                calories: $calories,
-                protein: $protein,
-                carbohydrates: $carbohydrates,
-                fat: $fat
-            )
-            NutritionServingSection(servingGrams: $servingGrams, quantity: $quantity)
-            NutritionErrorSection(message: errorMessage)
-        }
-        // No `contextLens` here — same reason as `WellnessMetricCapture`. The
-        // mode handoff is real, but the lens distorts `content`, and `content`
-        // is a sheet root wrapping a NavigationStack and text fields. The
-        // handoff belongs on the presenting plane. This composer keeps
-        // ComposerScaffold's CTA bezel and first light, which is what carried
-        // the arrival anyway.
-        .lifeBoardMotion(.contentInsertion, value: errorMessage)
-    }
-
-    private func save() {
-        do {
-            let macros = try NutritionMacros(
-                calories: try number(calories), proteinGrams: try number(protein),
-                carbohydrateGrams: try number(carbohydrates), fatGrams: try number(fat)
-            )
-            let serving = try FoodServingDefinition(name: "serving", grams: try number(servingGrams))
-            let food = try FoodItem(
-                id: prefilledFood?.id ?? UUID(),
-                name: name,
-                brand: prefilledFood?.brand,
-                barcode: prefilledFood?.barcode,
-                macrosPer100Grams: macros,
-                servings: [serving],
-                source: prefilledFood?.source ?? .userCreated,
-                externalReference: prefilledFood?.externalReference,
-                isFavorite: prefilledFood?.isFavorite ?? false,
-                createdAt: prefilledFood?.createdAt ?? Date(),
-                updatedAt: Date()
-            )
-            onSave(food, serving, quantity, slot, provenance, sourceReference)
-            dismiss()
-        } catch { errorMessage = String(localized: "Couldn’t save meal. Check the numbers.") }
-    }
-
-    private func number(_ text: String) throws -> Double {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Blank means "not counted": the section tells people to leave what
-        // they don't know empty, so an empty field must never block logging.
-        if trimmed.isEmpty { return 0 }
-        guard let value = Double(trimmed.replacingOccurrences(of: ",", with: ".")), value >= 0 else { throw NutritionError.invalidMacros }
-        return value
-    }
-}
-
-private struct NutritionFoodSection: View {
-    @Binding var name: String
-    @Binding var slot: NutritionMealSlot
-
-    var body: some View {
-        ComposerSection("Food", ambientKind: .logMeal) {
-            ComposerField(
-                "Name",
-                prompt: "Food name",
-                text: $name,
-                showsLabel: false,
-                identifier: "nutrition.log.name"
-            )
-            OptionRail(
-                "Meal",
-                selection: $slot,
-                values: NutritionMealSlot.allCases,
-                identifierPrefix: "nutrition.log.slot",
-                title: { $0.displayName }
-            )
-        }
-    }
-}
-
-private struct NutritionProvenanceSection: View {
-    let provenance: NutritionLogProvenance
-    let sourceReference: String?
-
-    var body: some View {
-        if provenance == .barcodeLocal || provenance == .barcodeRemote {
-            ComposerSection("Source", detail: sourceReference) {
-                Label(
-                    provenance == .barcodeLocal ? String(localized: "From your food library") : String(localized: "From online lookup"),
-                    systemImage: provenance == .barcodeLocal ? "internaldrive" : "network"
-                )
-                .font(.lifeboard(.body))
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-            }
-        }
-    }
-}
-
-private struct NutritionMacroSection: View {
-    @Binding var calories: String
-    @Binding var protein: String
-    @Binding var carbohydrates: String
-    @Binding var fat: String
-
-    var body: some View {
-        ComposerSection(
-            "Per 100 grams",
-            detail: String(localized: "Blank fields count as 0.")
-        ) {
-            ComposerField("Calories", prompt: "kcal", text: $calories, keyboard: .decimalPad)
-            ComposerField("Protein", prompt: "grams", text: $protein, keyboard: .decimalPad)
-            ComposerField("Carbohydrates", prompt: "grams", text: $carbohydrates, keyboard: .decimalPad)
-            ComposerField("Fat", prompt: "grams", text: $fat, keyboard: .decimalPad)
-        }
-    }
-}
-
-private struct NutritionServingSection: View {
-    @Binding var servingGrams: String
-    @Binding var quantity: Double
-
-    var body: some View {
-        ComposerSection("Serving") {
-            ComposerField("Serving grams", prompt: "100", text: $servingGrams, keyboard: .decimalPad)
-            ValueDrum(
-                "Quantity",
-                value: $quantity,
-                in: 0.25...20,
-                step: 0.25,
-                coarseStep: 1,
-                unit: "servings",
-                fractionDigits: 2,
-                identifier: "nutrition.log.quantity"
-            )
-        }
-    }
-}
-
-private struct NutritionErrorSection: View {
-    let message: String?
-
-    var body: some View {
-        if let message {
-            ComposerSection {
-                Label(message, systemImage: "exclamationmark.circle")
-                    .font(.lifeboard(.support))
-                    .foregroundStyle(Color.lifeboard(.statusWarning))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
 @MainActor @Observable
 final class WellnessHistoryStore {
     private(set) var samples: [BodyMetricSample] = []
@@ -872,8 +390,8 @@ final class WellnessHistoryStore {
     private(set) var state: WellnessDataState = .notRequested
     private(set) var conflicts: [WellnessSourceConflict] = []
     private(set) var preferences: WellnessDisplayPreferences
-    /// The record just deleted, kept so the receipt can put it back.
-    private(set) var recentlyDeleted: WellnessDeletedRecord?
+    /// The record just deleted, with its Undo.
+    let receipts = UndoReceipts()
     private var hasLoadedOnce = false
     var errorMessage: String?
     let repository: any WellnessRepository
@@ -916,7 +434,7 @@ final class WellnessHistoryStore {
     func delete(_ sample: BodyMetricSample, kind: BodyMetricKind) async {
         do {
             try await repository.delete(kind: .bodyMetric, id: sample.id)
-            noteDeleted(.bodyMetric(sample))
+            noteDeleted(.bodyMetric(sample), selectedKind: kind)
             await load(kind: kind)
             SystemSurfaceRefresher.requestRefreshSoon()
         } catch {
@@ -934,7 +452,7 @@ final class WellnessHistoryStore {
     func delete(_ record: WellnessDeletedRecord, selectedKind: BodyMetricKind) async {
         do {
             try await repository.delete(kind: record.kind, id: record.id)
-            noteDeleted(record)
+            noteDeleted(record, selectedKind: selectedKind)
             await load(kind: selectedKind)
             SystemSurfaceRefresher.requestRefreshSoon()
         } catch {
@@ -943,14 +461,13 @@ final class WellnessHistoryStore {
         }
     }
 
-    private func noteDeleted(_ record: WellnessDeletedRecord) {
+    private func noteDeleted(_ record: WellnessDeletedRecord, selectedKind: BodyMetricKind) {
         Haptic.commit.play()
-        recentlyDeleted = record
+        receipts.offer(record.receiptMessage) { [self] in await restore(record, selectedKind: selectedKind) }
     }
 
     /// Re-saves the exact removed record under its original identity.
-    func undoDelete(selectedKind: BodyMetricKind) async {
-        guard let record = recentlyDeleted else { return }
+    private func restore(_ record: WellnessDeletedRecord, selectedKind: BodyMetricKind) async -> Bool {
         do {
             switch record {
             case .bodyMetric(let value): try await repository.save(value)
@@ -958,17 +475,15 @@ final class WellnessHistoryStore {
             case .sleep(let value): try await repository.save(value)
             case .movement(let value): try await repository.save(value)
             }
-            recentlyDeleted = nil
-            Haptic.pick.play()
-            await load(kind: selectedKind)
-            SystemSurfaceRefresher.requestRefreshSoon()
         } catch {
             Haptic.fail.play()
             errorMessage = String(localized: "Couldn’t restore record")
+            return false
         }
+        await load(kind: selectedKind)
+        SystemSurfaceRefresher.requestRefreshSoon()
+        return true
     }
-
-    func dismissUndo() { recentlyDeleted = nil }
 
     func savePreferences(_ value: WellnessDisplayPreferences) {
         var normalized = value
@@ -1086,6 +601,7 @@ struct WellnessView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                SceneryTitle(section.title)
                 LensPicker(
                     "Wellness area",
                     selection: $section,
@@ -1101,7 +617,7 @@ struct WellnessView: View {
         .background {
             FeatureScenicCanvas(section.artwork)
         }
-        .navigationTitle(section.title)
+        .titleShownInContent(section.title)
         .searchable(text: $searchText, prompt: "Search \(section.title.lowercased())")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -1140,10 +656,11 @@ struct WellnessView: View {
         .sheet(isPresented: $showsCapture, onDismiss: clearEditingState) {
             switch section {
             case .body:
-                WellnessMetricCapture(
+                BodyMetricCapture(
                     kind: kind,
                     existing: editingBodyMetric,
-                    lastValue: store.samples.first.map(displayValue)
+                    last: store.samples.first,
+                    unit: store.preferences.preferredUnit(for: kind)
                 ) { value in
                     Task {
                         await store.save(value, kind: kind)
@@ -1185,14 +702,7 @@ struct WellnessView: View {
                 .frame(maxWidth: .infinity, minHeight: 160)
         } else {
             VStack(alignment: .leading, spacing: 16) {
-                if let deleted = store.recentlyDeleted {
-                    ReceiptBar(
-                        ActionReceiptPresentation(id: deleted.id, message: deleted.receiptMessage),
-                        undo: { Task { await store.undoDelete(selectedKind: kind) } },
-                        onDismiss: { store.dismissUndo() }
-                    )
-                    .accessibilityIdentifier("wellness.delete.receipt")
-                }
+                UndoReceiptBar(receipts: store.receipts, identifier: "wellness.delete.receipt")
                 healthStatusNotice
                 switch section {
                 case .body: bodyMetricsSection
@@ -1219,7 +729,7 @@ struct WellnessView: View {
                 )
             case .writeDenied:
                 healthStatusCard(
-                    title: String(localized: "Saving to Health is off"),
+                    title: String(localized: "Sharing off in Settings"),
                     detail: String(localized: "You can still log here."),
                     symbol: "hand.raised"
                 )
@@ -1334,11 +844,6 @@ struct WellnessView: View {
 
     private func sleepNightSources(_ night: HealthSleepPresentation.NightSummary) -> String {
         Set(night.samples.map { sourceLabel($0.source) }).sorted().joined(separator: ", ")
-    }
-
-    private func sleepNightDetail(_ night: HealthSleepPresentation.NightSummary) -> String {
-        let quality = night.samples.compactMap(\.quality).first.map { "Quality \($0)/5" }
-        return [quality, sleepNightSources(night)].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func sleepNightNote(_ night: HealthSleepPresentation.NightSummary) -> String? {
@@ -1555,185 +1060,6 @@ extension WellnessView {
 /// health history, and DESIGN.md requires value, timeframe and source to travel
 /// together. Manual entries get no chip — the absence is the signal, and a chip
 /// reading "Manual" on every hand-typed row is noise.
-
-private struct WellnessMetricCapture: View {
-    let kind: BodyMetricKind
-    let existing: BodyMetricSample?
-    let onSave: (BodyMetricSample) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var value: Double
-    @State private var unit: WellnessDisplayUnit
-    @State private var pending: BodyMetricSample?
-    @State private var reviewMessage: String?
-    @State private var successTrigger = 0
-
-    init(
-        kind: BodyMetricKind,
-        existing: BodyMetricSample? = nil,
-        lastValue: Double? = nil,
-        onSave: @escaping (BodyMetricSample) -> Void
-    ) {
-        self.kind = kind
-        self.existing = existing
-        self.onSave = onSave
-        let initialUnit = existing?.displayUnit ?? kind.canonicalUnit
-        _unit = State(initialValue: initialUnit)
-        _value = State(initialValue: existing.flatMap { try? $0.value(in: initialUnit) }
-            ?? lastValue
-            ?? Self.tape(for: kind, unit: initialUnit).start)
-    }
-
-    var body: some View {
-        ComposerScaffold(
-            title: kind.title,
-            subtitle: String(localized: "Drag to adjust, or tap to type."),
-            confirmTitle: String(localized: "Save"),
-            isConfirmEnabled: value > 0,
-            identifier: "wellness.capture",
-            onConfirm: prepare
-        ) {
-            WellnessCaptureValueSection(
-                kind: kind,
-                unit: $unit,
-                value: $value,
-                units: units
-            )
-            WellnessCaptureReviewSection(message: reviewMessage) {
-                guard let pending else { return }
-                onSave(pending)
-                successTrigger &+= 1
-                dismiss()
-            }
-        }
-        // `completionBurst` and `healthSyncPulse` are overlays over a recorded
-        // state change, which is what SIGNATURE_EFFECT_DEPLOYMENT.md sanctions
-        // here. `vitalOrbWarp` and `contextLens` used to sit alongside them and
-        // are gone. Both distort `content` via `distortionEffect`, which asks
-        // for an offscreen rasterisation of whatever they wrap — and here that
-        // was the whole sheet root: PresentationScaffold, a NavigationStack, the
-        // value TextField and its keyboard toolbar, plus `.presentationDetents`.
-        // On device this composer was reported opening as a blank yellow panel
-        // with a red circle-slash, the system's unrenderable-content
-        // placeholder; nothing else on the sheet can draw that. It does not
-        // reproduce in the simulator, where the same subtree rasterises fine, so
-        // the mechanism is inferred rather than caught in a debugger.
-        //
-        // Neither effect was in contract anyway: the doc puts the composer
-        // handoff on the *presenting* plane, driven by `onChange` of "is a
-        // composer up" rather than `onAppear`, and Track already fires it that
-        // way (`LifeBoardTrackFoundationViews`). `vitalOrbWarp` is documented
-        // for the hydration target crossing, not for a wellness save.
-        .lifeboardCompletionBurst(trigger: successTrigger)
-        .lifeboardHealthSyncPulse(trigger: successTrigger)
-        .lifeBoardMotion(.contentInsertion, value: reviewMessage)
-    }
-
-    private var units: [WellnessDisplayUnit] {
-        switch kind {
-        case .bodyMass: [.kilograms, .pounds]
-        case .waistCircumference: [.centimeters, .inches]
-        default: [kind.canonicalUnit]
-        }
-    }
-
-    /// Sensible tape geometry per metric and unit. A weight tape stepping by 1 kg
-    /// and a body-fat tape stepping by 1% are the same control with completely
-    /// different physics; getting this wrong makes the scrub either useless or
-    /// impossible to land.
-    static func tape(
-        for kind: BodyMetricKind,
-        unit: WellnessDisplayUnit
-    ) -> (range: ClosedRange<Double>, step: Double, coarse: Double, digits: Int, start: Double) {
-        switch kind {
-        case .bodyMass:
-            unit == .pounds
-                ? (40...660, 0.2, 10, 1, 165)
-                : (20...300, 0.1, 5, 1, 75)
-        case .bodyFatPercentage:
-            (3...70, 0.1, 5, 1, 25)
-        case .waistCircumference:
-            unit == .inches
-                ? (16...80, 0.25, 5, 1, 34)
-                : (40...200, 0.5, 10, 1, 86)
-        case .restingHeartRate:
-            (30...200, 1, 10, 0, 60)
-        }
-    }
-
-    private func prepare() {
-        guard let sample = try? BodyMetricSample(
-            id: existing?.id ?? UUID(),
-            kind: kind,
-            value: value,
-            unit: unit,
-            observedAt: existing?.observedAt ?? Date(),
-            capturedTimeZone: existing?.capturedTimeZone ?? .autoupdatingCurrent,
-            source: existing?.source ?? .manual,
-            sourceIdentifier: existing?.sourceIdentifier,
-            note: existing?.note,
-            createdAt: existing?.createdAt ?? Date(),
-            updatedAt: Date()
-        ) else { return }
-        switch WellnessOutlierPolicy().review(kind: kind, normalizedValue: sample.normalizedValue) {
-        case .accepted:
-            onSave(sample)
-            successTrigger &+= 1
-            dismiss()
-        case .requiresConfirmation(let message):
-            // Unchanged behaviour: an implausible reading is never silently
-            // rejected or silently accepted, it is handed back with the reason.
-            pending = sample
-            reviewMessage = message
-        }
-    }
-}
-
-private struct WellnessCaptureValueSection: View {
-    let kind: BodyMetricKind
-    @Binding var unit: WellnessDisplayUnit
-    @Binding var value: Double
-    let units: [WellnessDisplayUnit]
-
-    var body: some View {
-        let tape = WellnessMetricCapture.tape(for: kind, unit: unit)
-        ComposerSection(kind.title) {
-            ValueDrum(
-                kind.title,
-                value: $value,
-                in: tape.range,
-                step: tape.step,
-                coarseStep: tape.coarse,
-                unit: unit.symbol,
-                fractionDigits: tape.digits,
-                identifier: "wellness.capture.value"
-            )
-            if units.count > 1 {
-                OptionRail(
-                    "Unit",
-                    selection: $unit,
-                    values: units,
-                    identifierPrefix: "wellness.capture.unit",
-                    title: \.symbol
-                )
-            }
-        }
-    }
-}
-
-private struct WellnessCaptureReviewSection: View {
-    let message: String?
-    let confirm: () -> Void
-
-    var body: some View {
-        if let message {
-            ComposerSection(String(localized: "Check this value"), detail: message) {
-                Button("Save anyway", action: confirm)
-                    .buttonStyle(.lifeBoardPrimary)
-                    .accessibilityIdentifier("wellness.capture.confirmOutlier")
-            }
-        }
-    }
-}
 
 private struct WorkoutCaptureView: View {
     let existing: WorkoutRecord?
@@ -1989,13 +1315,14 @@ extension WellnessView {
     private var bodyMetricsSection: some View {
         let samples = filteredSamples
         return VStack(alignment: .leading, spacing: 18) {
-            LensPicker(
+            // Wraps: a scrolling row cut "Resting heart rate" mid-word.
+            OptionRail(
                 "Body metric",
                 selection: $kind,
                 values: enabledMetrics,
                 identifierPrefix: "wellness.metric",
                 title: \.title,
-                identifier: \.rawValue
+                showsLabel: false
             )
             todayCard
             if !store.samples.isEmpty { wellnessChart }
@@ -2033,7 +1360,7 @@ extension WellnessView {
                     provenance: sourceLabel(latest.source),
                     timeframe: latest.startedAt.formatted(date: .abbreviated, time: .shortened),
                     actionTitle: section.addTitle,
-                    action: beginAdd, sceneKind: .workout
+                    action: beginAdd
                 )
             } else if searching {
                 noMatches
@@ -2089,18 +1416,15 @@ extension WellnessView {
     private var sleepSection: some View {
         let nights = filteredSleepNights
         return VStack(alignment: .leading, spacing: 16) {
-            if let latest = nights.first {
-                WellnessHero(
-                    label: "Last night",
-                    reading: .recorded(value: Self.durationLabel(latest.totalDuration), unit: nil),
-                    provenance: sleepNightDetail(latest),
-                    timeframe: nil,
-                    actionTitle: section.addTitle,
-                    action: beginAdd, sceneKind: .sleep
+            if !searching, !nights.isEmpty {
+                SleepLastNightCard(
+                    night: SleepNights.lastNight(in: store.sleepNotes),
+                    addTitle: section.addTitle, onAdd: beginAdd,
+                    onRate: { note in Haptic.pick.play(); Task { await store.save(note, kind: kind) } }
                 )
-            } else if searching {
+            } else if nights.isEmpty, searching {
                 noMatches
-            } else {
+            } else if nights.isEmpty {
                 emptyState(title: String(localized: "No sleep logged yet"))
             }
             if nights.isEmpty == false {
@@ -2111,7 +1435,7 @@ extension WellnessView {
                     MetricHeroWell(MetricHero(
                         label: "Recent average",
                         reading: .recorded(value: Self.durationLabel(average), unit: nil),
-                        timeframe: recent.count == 1 ? String(localized: "Last night") : String(localized: "Last \(recent.count) nights"),
+                        timeframe: recent.count == 1 ? String(localized: "1 night") : String(localized: "Last \(recent.count) nights"),
                         accessibilityID: "wellness.sleep.average"
                     ))
                     // Quality is genuinely absent on most nights. Reporting the
@@ -2169,7 +1493,7 @@ extension WellnessView {
                     provenance: movementSummaryDetail(summary),
                     timeframe: nil,
                     actionTitle: section.addTitle,
-                    action: beginAdd, sceneKind: .movement
+                    action: beginAdd
                 )
             } else if !searching {
                 emptyState(title: String(localized: "No movement yet"))

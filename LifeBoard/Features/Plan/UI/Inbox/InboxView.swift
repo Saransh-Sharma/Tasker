@@ -46,17 +46,15 @@ private enum InboxSkipLedger {
 
 struct InboxView: View {
     @Bindable var store: InboxStore
-    /// Opens the normal task editor seeded with the capture's raw text.
-    ///
-    /// Reuses the app's real capture flow rather than committing from here, so
-    /// filing an unreviewed capture goes through the same editor — and the same
-    /// chance to disagree with the parser — as anything typed by hand.
-    var onReviewCapture: ((InboxItem) -> Void)?
+    /// Makes the task editor behind Edit. The Inbox presents it itself, so it
+    /// knows which capture a save files; the shell's capture sheet could not
+    /// say, and every edit left a second copy.
+    var makeTaskEditor: (@MainActor () -> AddTaskViewModel)?
     @State private var selection: Set<UUID> = []
-    @State private var pickingDayTaskIDs: [UUID] = []
-    @State private var pickedDay = Date()
-    @State private var showsDayPicker = false
+    @State private var movingTaskIDs: [UUID] = []
+    @State private var showsMove = false
     @State private var filingItem: InboxItem?
+    @State private var editingItem: InboxItem?
     /// How many times each capture has been passed over.
     ///
     /// Presentation only — skipping is explicitly not a mutation, so a capture is
@@ -67,24 +65,29 @@ struct InboxView: View {
     /// The capture a Discard removed, kept only long enough for Undo.
     @State private var discardedCapture: PendingCapture?
     @State private var discardReceipt: ActionReceiptPresentation?
+    @State private var undoingSummaryID: UUID?
     @State private var triageSettleTrigger = 0
     @State private var triageSettleDirection = 1.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Which way a flick can send the front capture.
     ///
-    /// Only two, because only two honest decisions exist here. A capture is not a
+    /// Only two at a time, because only two honest decisions exist here. A capture is not a
     /// task yet, so there is no disposition to set: `InboxStore` offers
     /// `fileCapture`, `mergeCapture` and `discardCapture` and nothing else.
     /// Someday and Reference would have to commit the capture first, which is
     /// exactly the silent commit this screen exists to prevent.
     private enum CaptureFlick {
+        /// Files as the chips say.
         case file
+        /// Opens review: something about the capture is not settled.
+        case review
         case skip
 
         var label: String {
             switch self {
-            case .file: String(localized: "File it")
+            case .file: String(localized: "File")
+            case .review: String(localized: "Review")
             case .skip: String(localized: "Skip")
             }
         }
@@ -92,6 +95,7 @@ struct InboxView: View {
         var symbol: String {
             switch self {
             case .file: "tray.and.arrow.down"
+            case .review: "doc.text.magnifyingglass"
             case .skip: "arrow.uturn.forward"
             }
         }
@@ -142,38 +146,29 @@ struct InboxView: View {
             if let mutationError = store.mutationError {
                 Label(mutationError, systemImage: "exclamationmark.circle")
                     .font(.footnote)
-                    .foregroundStyle(Color.lifeboard.statusWarning)
+                    .nightSkyAwareForeground(Color.lifeboard.statusWarning)
                     .accessibilityIdentifier("plan.inbox.mutation-error")
             }
         }
         .task {
+            if store.filedReceipts == nil { store.filedReceipts = InboxFiledReceipts.live }
+            store.restoreFiledReceipt()
             await store.load()
             pruneSkipLedger()
         }
         .onChange(of: store.items.map(\.id)) { _, _ in pruneSkipLedger() }
-        .sheet(isPresented: $showsDayPicker) {
-            NavigationStack {
-                DatePicker("Plan for", selection: $pickedDay, displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .padding(16)
-                    .navigationTitle("Pick a day")
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showsDayPicker = false }.keyboardShortcut(.cancelAction) }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Plan it") {
-                                let day = PlanningDay(date: pickedDay)
-                                let mutations = pickingDayTaskIDs.map { InboxTriageMutation.schedule(taskID: $0, before: nil, after: day) }
-                                showsDayPicker = false
-                                Task { await store.apply(.batch(mutations)) }
-                            }
-                        }
-                    }
-            }
-            .presentationDetents([.medium, .large])
+        .moveSheet(taskIDs: movingTaskIDs, isPresented: $showsMove) { result in
+            selection.subtract(movingTaskIDs)
+            Task { await store.adoptMove(result) }
         }
         .sheet(item: $filingItem) { item in
             InboxCaptureReviewSheet(item: item, store: store) {
                 filingItem = nil
+            }
+        }
+        .sheet(item: $editingItem) { item in
+            if let makeTaskEditor {
+                InboxCaptureEditorSheet(item: item, store: store, makeTaskEditor: makeTaskEditor)
             }
         }
         .accessibilityIdentifier("plan.inbox")
@@ -245,15 +240,15 @@ struct InboxView: View {
     /// invites skimming past things that were captured in a hurry.
     private var captureDeckSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            // The artwork holds the trailing side, so the count has its own line.
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Needs review")
                     .font(.headline)
-                    .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                Spacer(minLength: 8)
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 Text(deckPositionLabel)
                     .font(.caption)
                     .monospacedDigit()
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                     .accessibilityIdentifier("plan.inbox.deck.position")
             }
             .padding(.horizontal, 12)
@@ -275,7 +270,7 @@ struct InboxView: View {
 
                 DirectionalDeck(
                     items: orderedCaptures,
-                    candidates: { _ in [CaptureFlick.file, CaptureFlick.skip] },
+                    candidates: { flicks(for: $0) },
                     actionLabel: \.label,
                     onCommit: { item, action in resolveFlick(action, for: item) },
                     card: { item, armed in captureCard(item, armed: armed) }
@@ -298,7 +293,7 @@ struct InboxView: View {
     /// and on Plan's scenic backdrop the title and its actions landed on top of
     /// the bright sun with no readable field behind them.
     private func captureCard(_ item: InboxItem, armed: DeckDirection?) -> some View {
-        let flick = armedFlick(for: armed)
+        let flick = armedFlick(for: armed, on: item)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 Text(proposalTitle(for: item))
@@ -319,6 +314,15 @@ struct InboxView: View {
                 Text("From \(InboxCaptureSourceCopy.label(for: source))")
                     .font(.caption)
                     .foregroundStyle(Color.lifeboard.textTertiary)
+            }
+
+            if let notes = item.notes {
+                Label(notes, systemImage: "note.text")
+                    .font(.caption)
+                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .accessibilityIdentifier("plan.inbox.notes.\(item.id.uuidString)")
             }
 
             if let parsed = store.proposal(for: item) {
@@ -374,12 +378,13 @@ struct InboxView: View {
         }
     }
 
-    private func armedFlick(for direction: DeckDirection?) -> CaptureFlick? {
+    private func flicks(for item: InboxItem) -> [CaptureFlick] {
+        [store.canFileInOneTap(item) ? .file : .review, .skip]
+    }
+
+    private func armedFlick(for direction: DeckDirection?, on item: InboxItem) -> CaptureFlick? {
         guard let direction else { return nil }
-        return DeckPhysics.action(
-            for: direction,
-            candidates: [CaptureFlick.file, CaptureFlick.skip]
-        )
+        return DeckPhysics.action(for: direction, candidates: flicks(for: item))
     }
 }
 
@@ -391,15 +396,17 @@ extension InboxView {
     /// trailing edge — none of which reached the 44-point minimum, and which gave
     /// Discard exactly as much visual weight as File It.
     private func captureActions(for item: InboxItem) -> some View {
-        HStack(spacing: 12) {
-            Button("File it") { beginFiling(item) }
+        let files = store.canFileInOneTap(item)
+        let title: LocalizedStringKey = files ? "File" : "Review"
+        return HStack(spacing: 12) {
+            Button(title) { files ? file(item) : review(item) }
                 .buttonStyle(.lifeBoardPrimary)
                 .disabled(store.isMutating)
                 .accessibilityIdentifier("plan.inbox.file.\(item.id.uuidString)")
 
-            if let onReviewCapture {
+            if makeTaskEditor != nil {
                 Button {
-                    onReviewCapture(item)
+                    editingItem = item
                 } label: {
                     Image(systemName: "square.and.pencil")
                         .frame(width: 44, height: 44)
@@ -420,6 +427,9 @@ extension InboxView {
             .accessibilityIdentifier("plan.inbox.skip.\(item.id.uuidString)")
 
             Menu {
+                if files {
+                    Button("Review", systemImage: "doc.text.magnifyingglass") { review(item) }
+                }
                 Button("Discard", systemImage: "trash", role: .destructive) {
                     forgetSkips(for: item)
                     Task {
@@ -442,12 +452,31 @@ extension InboxView {
 
     private func resolveFlick(_ action: CaptureFlick, for item: InboxItem) {
         switch action {
-        case .file: beginFiling(item)
+        case .file: file(item)
+        case .review: review(item)
         case .skip: skip(item)
         }
     }
 
-    private func beginFiling(_ item: InboxItem) {
+    /// One tap. The task is saved before the deck moves or the receipt shows.
+    private func file(_ item: InboxItem) {
+        Task {
+            switch await store.fileInOneTap(item) {
+            case .filed:
+                Haptic.commit.play()
+                triageSettleDirection = 1
+                triageSettleTrigger &+= 1
+            case .needsReview:
+                review(item)
+            case .failed:
+                Haptic.fail.play()
+            case .ignored:
+                break
+            }
+        }
+    }
+
+    private func review(_ item: InboxItem) {
         Haptic.pick.play()
         triageSettleDirection = 1
         triageSettleTrigger &+= 1
@@ -483,7 +512,7 @@ extension InboxView {
         VStack(alignment: .leading, spacing: 8) {
             Text("Already filed")
                 .font(.headline)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
             if selection.isEmpty == false { batchBar }
             ForEach(settledItems) { item in
                 settledRow(item)
@@ -501,7 +530,7 @@ extension InboxView {
                 else { selection.insert(item.id) }
             } label: {
                 Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                    .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                     .frame(width: 44, height: 44, alignment: .leading)
             }
             .buttonStyle(.plain)
@@ -509,7 +538,7 @@ extension InboxView {
 
             Text(item.title)
                 .font(.body)
-                .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 .frame(minHeight: 44, alignment: .leading)
 
             Spacer(minLength: 0)
@@ -568,22 +597,12 @@ extension InboxView {
     /// reachable by pointer, keyboard and VoiceOver.
     private func triageMenu(for item: InboxItem) -> some View {
         Menu {
-            // Scheduling was the one triage decision the row could not make,
-            // though `InboxTriageMutation.schedule` existed and is receipt-backed.
-            Section("Schedule") {
-                Button("Today", systemImage: "sun.max") { schedule(item, daysFromToday: 0) }
-                Button("Tomorrow", systemImage: "sunrise") { schedule(item, daysFromToday: 1) }
-                Button("Pick a day…", systemImage: "calendar") {
-                    if case let .task(id) = item.origin { pickingDayTaskIDs = [id]; showsDayPicker = true }
-                }
-                Button("Next week", systemImage: "calendar") { schedule(item, daysFromToday: InboxScheduleShortcut.daysUntilNextWeek()) }
-            }
-            Button("Move to Someday") { triage(item, to: .someday) }
+            Button("Move…", systemImage: "arrow.right.circle") { move([item]) }
             Button("Move to Reference") { triage(item, to: .reference) }
             Button("Move to Inbox") { triage(item, to: .inbox) }
         } label: {
             Image(systemName: "ellipsis.circle")
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
         }
         .accessibilityLabel("Actions for \(item.title)")
         .accessibilityIdentifier("plan.inbox.triage.\(item.id.uuidString)")
@@ -592,22 +611,13 @@ extension InboxView {
     private var batchBar: some View {
         HStack(spacing: 12) {
             Text("\(selection.count) selected")
-                .font(.subheadline)
-                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
             Spacer()
-            Button("Today") { scheduleSelection(daysFromToday: 0) }
-            Button("Tomorrow") { scheduleSelection(daysFromToday: 1) }
-            Button("Pick a day…") {
-                pickingDayTaskIDs = store.items.filter { selection.contains($0.id) }.compactMap {
-                    if case let .task(id) = $0.origin { return id }; return nil
-                }
-                showsDayPicker = !pickingDayTaskIDs.isEmpty
-            }
-            Button("Someday") { triageSelection(to: .someday) }
+            Button("Move…") { move(store.items.filter { selection.contains($0.id) }) }
             Button("Reference") { triageSelection(to: .reference) }
             Button("Clear") { selection.removeAll() }
         }
         .font(.subheadline)
+        .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
         .padding(.vertical, 8)
         .accessibilityIdentifier("plan.inbox.batchBar")
     }
@@ -619,13 +629,25 @@ extension InboxView {
     /// reachable rather than on a timer.
     private func undoRow(_ summary: String) -> some View {
         ReceiptBar(
-            ActionReceiptPresentation(message: summary),
-            undo: { Task { await store.undoLast() } },
-            onDismiss: { store.clearLastSummary() }
+            ActionReceiptPresentation(id: store.lastSummaryID, message: summary),
+            undo: {
+                undoingSummaryID = store.lastSummaryID
+                Task { await store.undoLast() }
+            },
+            onDismiss: {
+                // The bar also dismisses itself after Undo, which still needs
+                // what the receipt holds.
+                if undoingSummaryID == store.lastSummaryID {
+                    store.clearLastSummary()
+                } else {
+                    store.dismissReceipt()
+                }
+            }
         )
+        .id(store.lastSummaryID)
         .accessibilityIdentifier("plan.inbox.undo")
         .transition(.opacity)
-        .lifeBoardMotion(.contentInsertion, value: summary)
+        .lifeBoardMotion(.contentInsertion, value: store.lastSummaryID)
     }
 
     private func triage(_ item: InboxItem, to disposition: UnscheduledDisposition) {
@@ -637,23 +659,14 @@ extension InboxView {
         }
     }
 
-    private func schedule(_ item: InboxItem, daysFromToday: Int) {
-        guard case let .task(taskID) = item.origin else { return }
-        let day = InboxScheduleShortcut.day(daysFromToday: daysFromToday)
-        Task { await store.apply(.schedule(taskID: taskID, before: nil, after: day)) }
-    }
-
-    private func scheduleSelection(daysFromToday: Int) {
-        let day = InboxScheduleShortcut.day(daysFromToday: daysFromToday)
-        let mutations = store.items
-            .filter { selection.contains($0.id) }
-            .compactMap { item -> InboxTriageMutation? in
-                guard case let .task(taskID) = item.origin else { return nil }
-                return .schedule(taskID: taskID, before: nil, after: day)
-            }
-        guard mutations.isEmpty == false else { return }
-        selection.removeAll()
-        Task { await store.apply(.batch(mutations)) }
+    private func move(_ items: [InboxItem]) {
+        movingTaskIDs = items.compactMap { item in
+            guard case let .task(taskID) = item.origin else { return nil }
+            return taskID
+        }
+        guard movingTaskIDs.isEmpty == false else { return }
+        Haptic.pick.play()
+        showsMove = true
     }
 
     private func triageSelection(to disposition: UnscheduledDisposition) {
@@ -669,21 +682,6 @@ extension InboxView {
         }
         selection.removeAll()
         Task { await store.apply(.batch(mutations)) }
-    }
-}
-
-/// The day behind Inbox's "Today / Tomorrow / Next week" shortcuts.
-enum InboxScheduleShortcut {
-    static func day(daysFromToday: Int, now: Date = Date(), calendar: Calendar = .current) -> PlanningDay {
-        let date = calendar.date(byAdding: .day, value: daysFromToday, to: calendar.startOfDay(for: now)) ?? now
-        return PlanningDay(date: date, calendar: calendar)
-    }
-
-    /// Days until the next Monday (never 0: "next week" from a Monday is a week out).
-    static func daysUntilNextWeek(now: Date = Date(), calendar: Calendar = .current) -> Int {
-        let weekday = calendar.component(.weekday, from: now) // 1 = Sunday
-        let untilMonday = (9 - weekday) % 7
-        return untilMonday == 0 ? 7 : untilMonday
     }
 }
 

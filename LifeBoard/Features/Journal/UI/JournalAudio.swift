@@ -73,15 +73,18 @@ enum JournalAudioFiles {
 
     static func delete(relativePath: String) throws { try FileManager.default.removeItem(at: url(relativePath: relativePath)) }
 
-    static func deleteOrphans(retaining relativePaths: Set<String>) throws {
+    /// Removes recordings no day or draft refers to. A file made after the
+    /// days were read is in no day yet, so it is left for the next sweep.
+    static func deleteOrphans(retaining relativePaths: Set<String>, readAt: Date = .distantFuture) throws {
         let root = try directory()
         let contents = try FileManager.default.contentsOfDirectory(
             at: root,
-            includingPropertiesForKeys: [.isRegularFileKey],
+            includingPropertiesForKeys: [.isRegularFileKey, .creationDateKey],
             options: [.skipsHiddenFiles]
         )
         for file in contents where file.pathExtension.lowercased() == "m4a" {
             guard relativePaths.contains(file.lastPathComponent) == false else { continue }
+            if let created = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate, created >= readAt { continue }
             try? FileManager.default.removeItem(at: file)
         }
     }

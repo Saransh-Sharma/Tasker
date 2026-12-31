@@ -105,6 +105,7 @@ public actor SystemSurfaceProjectionCoordinator {
 
     private func refreshJournal(now: Date) async {
         let latest = try? await phaseII.fetchJournalDays(search: nil, starredOnly: false, mood: nil).first
+        JournalWidgetSnapshot.publish(lastEntryDay: latest?.day)
         let snapshot = SystemSurfaceSnapshot(id: latest?.id ?? UUID(), title: "Journal", primaryValue: latest == nil ? String(localized: "Write about today") : String(localized: "Recent entry"), secondaryValue: nil, systemImage: "book.closed", sensitivity: .privateSensitive, isExplicitlyAuthorized: permitted(.journal), deepLinkPath: "journal", updatedAt: latest?.updatedAt ?? now)
         await write(.journal, [snapshot], now: now)
     }
@@ -127,15 +128,16 @@ public actor SystemSurfaceProjectionCoordinator {
     private func refreshNutrition(now: Date) async {
         var calendar = Calendar(identifier: .gregorian); calendar.timeZone = .autoupdatingCurrent
         let values = (try? await nutrition.logs(from: calendar.startOfDay(for: now), to: nil)) ?? []
-        let total = values.reduce(NutritionMacros.zero) { $0.adding($1.resolvedMacrosSnapshot) }
-        let snapshot = SystemSurfaceSnapshot(id: UUID(), title: "Nutrition", primaryValue: values.isEmpty ? String(localized: "Nothing logged") : "\(Int(total.calories.rounded())) kcal", secondaryValue: values.isEmpty ? nil : (values.count == 1 ? String(localized: "1 meal") : String(localized: "\(values.count) meals")), systemImage: "fork.knife", sensitivity: .privateSensitive, isExplicitlyAuthorized: permitted(.nutrition), deepLinkPath: "nutrition", updatedAt: values.map(\.updatedAt).max() ?? now)
+        let mealCount = values.count == 1 ? String(localized: "1 meal") : String(localized: "\(values.count) meals")
+        let energy = NutritionTotal(values).energyText
+        let snapshot = SystemSurfaceSnapshot(id: UUID(), title: "Nutrition", primaryValue: values.isEmpty ? String(localized: "Nothing logged") : energy ?? mealCount, secondaryValue: energy == nil ? nil : mealCount, systemImage: "fork.knife", sensitivity: .privateSensitive, isExplicitlyAuthorized: permitted(.nutrition), deepLinkPath: "nutrition", updatedAt: values.map(\.updatedAt).max() ?? now)
         await write(.nutrition, [snapshot], now: now)
     }
 
     private func refreshMoments(now: Date) async {
         let candidates = ((try? await moments.moments(includeArchived: false)) ?? []).filter(\.permitsHomeDisplay).compactMap { moment in moment.calendarDaysUntilNextOccurrence(from: now).map { (moment, $0) } }.sorted { $0.1 < $1.1 }
         let next = candidates.first
-        let snapshot = SystemSurfaceSnapshot(id: next?.0.id ?? UUID(), title: next?.0.title ?? String(localized: "Life moments"), primaryValue: next.map { $0.1 == 0 ? String(localized: "Today") : $0.1 == 1 ? String(localized: "Tomorrow") : String(localized: "\($0.1) days") } ?? String(localized: "No upcoming dates"), secondaryValue: nil, systemImage: "calendar.badge.heart", sensitivity: .privateStandard, isExplicitlyAuthorized: permitted(.lifeMoments) && next?.0.permitsHomeDisplay == true, deepLinkPath: next.map { "moment/\($0.0.id.uuidString)" } ?? "moments", updatedAt: next?.0.updatedAt ?? now)
+        let snapshot = SystemSurfaceSnapshot(id: next?.0.id ?? UUID(), title: next?.0.title ?? String(localized: "Life moments"), primaryValue: next.map { $0.1 == 0 ? String(localized: "Today") : $0.1 == 1 ? String(localized: "Tomorrow") : String(localized: "\($0.1) days") } ?? String(localized: "No upcoming dates"), secondaryValue: nil, systemImage: "calendar.badge.clock", sensitivity: .privateStandard, isExplicitlyAuthorized: permitted(.lifeMoments) && next?.0.permitsHomeDisplay == true, deepLinkPath: next.map { "moment/\($0.0.id.uuidString)" } ?? "moments", updatedAt: next?.0.updatedAt ?? now)
         await write(.lifeMoments, [snapshot], now: now)
     }
 

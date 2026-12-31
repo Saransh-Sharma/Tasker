@@ -3,7 +3,7 @@ import LifeBoardDomain
 
 /// One starting point for a habit: name, icon, colour seed, cadence, and —
 /// the part the old two-entry starter list never carried — a real target.
-/// Picking one fills the composer; nothing is created until "Add habit".
+/// Picking one fills the composer; nothing is created until Done.
 struct HabitTemplate: Identifiable, Equatable, Sendable {
     let id: String
     let title: String
@@ -13,29 +13,31 @@ struct HabitTemplate: Identifiable, Equatable, Sendable {
     let cadence: HabitCadenceDraft
     let target: HabitTarget
     let notes: String?
+    /// So many days a week, beside the day's own target.
+    var timesAWeek: Int?
 
-    /// "8 glasses a day", "20 min", "Check in", "Stay clear".
+    /// The one fact on its chip: "3 a week", "8 glasses a day", "10 min".
     var targetSummary: String {
-        HabitTemplateCatalog.summary(for: target)
+        timesAWeek.map { HabitFrequency.timesAWeek($0).text } ?? HabitTemplateCatalog.summary(for: target)
     }
 }
 
 enum HabitTemplateCatalog {
     static let all: [HabitTemplate] = [
         HabitTemplate(
-            id: "water", title: String(localized: "Water"), systemImage: "drop.fill", colorHex: "#3B82F6",
+            id: "walk", title: String(localized: "Walk"), systemImage: "figure.walk", colorHex: "#10B981",
             kind: .positive, cadence: .daily(),
-            target: .quantitative(value: 8, unit: "glasses"), notes: nil
+            target: .timed(seconds: 20 * 60), notes: nil, timesAWeek: 3
         ),
         HabitTemplate(
             id: "read", title: String(localized: "Read"), systemImage: "book.fill", colorHex: "#F59E0B",
             kind: .positive, cadence: .daily(),
-            target: .timed(seconds: 20 * 60), notes: String(localized: "Any book or article.")
+            target: .timed(seconds: 10 * 60), notes: String(localized: "Any book or article.")
         ),
         HabitTemplate(
-            id: "walk", title: String(localized: "Walk"), systemImage: "figure.walk", colorHex: "#10B981",
+            id: "water", title: String(localized: "Water"), systemImage: "drop.fill", colorHex: "#3B82F6",
             kind: .positive, cadence: .daily(),
-            target: .timed(seconds: 30 * 60), notes: nil
+            target: .quantitative(value: 8, unit: "glasses"), notes: nil
         ),
         HabitTemplate(
             id: "meditate", title: String(localized: "Meditate"), systemImage: "leaf.fill", colorHex: "#8B5CF6",
@@ -94,7 +96,8 @@ enum HabitTemplateCatalog {
             cadence: template.cadence,
             iconSymbolName: template.systemImage,
             colorHex: template.colorHex,
-            target: template.target
+            target: template.target,
+            timesAWeek: template.timesAWeek
         )
     }
 }

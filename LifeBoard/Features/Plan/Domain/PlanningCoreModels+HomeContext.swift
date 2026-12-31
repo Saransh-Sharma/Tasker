@@ -23,21 +23,7 @@ public struct PlanningHomeContextCandidateSource: HomeContextCandidateSource {
         if let next = calendar?.commitments
             .filter({ $0.endAt > now && !$0.isAllDay })
             .sorted(by: { $0.startAt < $1.startAt }).first {
-            result.append(.init(
-                id: "planning-commitment:\(next.id)",
-                widgetKind: .compactTimeline,
-                title: next.startAt <= now ? next.title : String(localized: "Next: \(next.title)"),
-                reason: .init(
-                    message: next.startAt <= now
-                        ? String(localized: "Happening now")
-                        : String(localized: "Next on your calendar"),
-                    signal: String(localized: "your calendar")
-                ),
-                destination: .plan,
-                priority: next.startAt <= now ? 520 : 420,
-                relevantFrom: now,
-                relevantUntil: next.endAt
-            ))
+            result.append(Self.commitmentCandidate(next, now: now))
         }
 
         // What last night's close chose as today's first thing.
@@ -47,57 +33,74 @@ public struct PlanningHomeContextCandidateSource: HomeContextCandidateSource {
         // Resolved from the close receipt rather than from `pinOrder`, which an
         // ordinary manual reorder in Plan also writes.
         if let anchor = await carriedAnchor(tasks: tasks, now: now) {
-            result.append(.init(
-                id: "planning-carry:\(anchor.id.uuidString)",
-                widgetKind: .focusNow,
-                title: anchor.title,
-                reason: .init(
-                    message: String(localized: "Picked when you closed yesterday."),
-                    signal: String(localized: "Close the day")
-                ),
-                destination: .plan,
-                priority: 560,
-                relevantFrom: now,
-                relevantUntil: Calendar.current.startOfDay(for: horizon)
-            ))
+            result.append(Self.carryCandidate(anchor, now: now))
         }
 
-        // Overdue counts a task whose *planned day* has passed as well as one
-        // past its deadline. A task put on Monday and never touched is exactly
-        // what the weekly workspace exists to rescue, and counting only
-        // `dueDate` made the commonest kind of backlog invisible on Home.
-        let startOfToday = Calendar.current.startOfDay(for: now)
-        let overdue = tasks.filter { task in
-            guard task.metadata.unscheduledDisposition != .deleted,
-                  task.metadata.availability == .actionable,
-                  task.scheduledEndAt == nil else { return false }
-            if let planned = task.metadata.planningDay?.startDate() {
-                return planned < startOfToday
-            }
-            guard let due = task.dueDate else { return false }
-            return due < now
-        }.count
-        if overdue > 0 {
-            result.append(.init(
-                id: "planning-overdue:\(startOfToday.timeIntervalSince1970)",
-                widgetKind: .tasks,
-                title: overdue == 1
-                    ? String(localized: "1 task from earlier")
-                    : String(localized: "\(overdue) tasks from earlier"),
-                reason: .init(
-                    message: String(localized: "Pick a new day for each."),
-                    signal: String(localized: "tasks from earlier")
-                ),
-                destination: .plan,
-                priority: 310,
-                relevantFrom: now,
-                // Lands on the workspace's overdue briefing rather than on
-                // Plan's Day lens: the card is about a backlog, so the first
-                // thing it opens should be the decision about that backlog.
-                route: .weeklyPlanningWorkspace(.overdue)
-            ))
+        let fromEarlier = FromEarlier.count(tasks, now: now)
+        if fromEarlier > 0 {
+            result.append(Self.earlierTasksCandidate(count: fromEarlier, now: now))
         }
         return result
+    }
+
+    static func commitmentCandidate(_ next: CalendarCommitment, now: Date) -> HomeContextCandidate {
+        .init(
+            id: "planning-commitment:\(next.id)",
+            widgetKind: .compactTimeline,
+            title: next.startAt <= now ? next.title : String(localized: "Next: \(next.title)"),
+            reason: .init(
+                message: next.startAt <= now
+                    ? String(localized: "Happening now")
+                    : String(localized: "Next on your calendar"),
+                signal: String(localized: "your calendar")
+            ),
+            destination: .plan,
+            priority: next.startAt <= now ? 520 : 420,
+            relevantFrom: now,
+            relevantUntil: next.endAt,
+            route: .planDay
+        )
+    }
+
+    static func carryCandidate(_ anchor: PlanningTaskSummary, now: Date) -> HomeContextCandidate {
+        .init(
+            id: "planning-carry:\(anchor.id.uuidString)",
+            widgetKind: .focusNow,
+            title: anchor.title,
+            reason: .init(
+                message: String(localized: "Picked when you closed yesterday."),
+                signal: String(localized: "Close the day")
+            ),
+            destination: .plan,
+            priority: 560,
+            relevantFrom: now,
+            relevantUntil: Calendar.current.startOfDay(for: now.addingTimeInterval(24 * 60 * 60)),
+            route: .taskDetail(anchor.id)
+        )
+    }
+
+    /// Home drops these: it has a "From earlier" row of its own.
+    static let earlierTasksIDPrefix = "planning-overdue:"
+
+    static func earlierTasksCandidate(count: Int, now: Date) -> HomeContextCandidate {
+        .init(
+            id: "\(earlierTasksIDPrefix)\(Calendar.current.startOfDay(for: now).timeIntervalSince1970)",
+            widgetKind: .tasks,
+            title: count == 1
+                ? String(localized: "1 task from earlier")
+                : String(localized: "\(count) tasks from earlier"),
+            reason: .init(
+                message: String(localized: "Pick a new day for each."),
+                signal: String(localized: "tasks from earlier")
+            ),
+            destination: .plan,
+            priority: 310,
+            relevantFrom: now,
+            // Lands on the workspace's overdue briefing rather than on
+            // Plan's Day lens: the card is about a backlog, so the first
+            // thing it opens should be the decision about that backlog.
+            route: .weeklyPlanningWorkspace(.overdue)
+        )
     }
 
     /// Yesterday's chosen first thing, if it is still open today.

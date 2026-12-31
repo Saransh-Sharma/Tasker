@@ -242,7 +242,7 @@ public final class PermissionPrimingCoordinator {
 
     public private(set) var pendingPrompt: PermissionPrompt?
     public private(set) var healthInvitation: PermissionPrompt?
-    private var offeredThisSession: Set<PermissionKind> = []
+    private var invitation: FeatureHintPolicy.Ticket?
 
     private var connectHealth: (@MainActor (Set<HealthDomain>) async -> Void)?
     private var requestNotifications: (@MainActor () async -> Void)?
@@ -272,9 +272,9 @@ public final class PermissionPrimingCoordinator {
         leadHealthDomain: HealthDomain? = nil
     ) {
         guard pendingPrompt == nil, healthInvitation == nil,
-              !offeredThisSession.contains(kind),
-              PermissionPromptState.shouldOffer(kind) else { return }
-        offeredThisSession.insert(kind)
+              PermissionPromptState.shouldOffer(kind),
+              let ticket = FeatureHintPolicy.shared.show(kind.rawValue) else { return }
+        invitation = ticket
         Task { await ProductTelemetry.shared.record(.connectionInvitationShown, outcome: "\(kind.rawValue)_\(trigger)") }
         let prompt = PermissionPrompt(
             kind: kind,
@@ -288,6 +288,7 @@ public final class PermissionPrimingCoordinator {
         guard healthInvitation != nil else { return }
         healthInvitation = nil
         if declined {
+            if let invitation { FeatureHintPolicy.shared.dismiss(invitation) }
             PermissionPromptState.recordDecline(.appleHealth)
             Task { await ProductTelemetry.shared.record(.connectionInvitationDeclined, outcome: "appleHealth") }
         }
@@ -343,6 +344,7 @@ public final class PermissionPrimingCoordinator {
     public func decline() {
         guard let prompt = pendingPrompt else { return }
         pendingPrompt = nil
+        if let invitation { FeatureHintPolicy.shared.dismiss(invitation) }
         PermissionPromptState.recordDecline(prompt.kind)
     }
 }

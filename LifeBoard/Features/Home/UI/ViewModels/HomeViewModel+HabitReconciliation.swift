@@ -173,9 +173,9 @@ extension HomeViewModel {
         let mode: RescueTailMode = rows.count <= 3 ? .compact : .expanded
         let subtitle: String
         if rows.count == 1 {
-            subtitle = String(localized: "1 task, 2+ weeks old")
+            subtitle = String(localized: "1 task from earlier")
         } else {
-            subtitle = String(localized: "\(rows.count) tasks, 2+ weeks old")
+            subtitle = String(localized: "\(rows.count) tasks from earlier")
         }
 
         return [

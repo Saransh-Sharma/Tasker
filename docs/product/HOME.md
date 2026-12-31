@@ -5,7 +5,7 @@
 **Audience:** Users, support, product, design, engineering, and QA
 **Capability status:** Current workspace
 **Source authority:** Home routes, projections, card registry, canonical domain repositories
-**Last verified:** 2026-08-13
+**Last verified:** 2026-12-30 for Home choices, briefings and calendar setup. Earlier coverage retains its original scope.
 
 **Root:** Home
 **Related:** [Calendar + Timeline](../calendar/README.md), [Plan and Focus](./PLAN_AND_FOCUS.md), [Product UI/UX Guide](../design/LIFEBOARD_PRODUCT_UI_UX_GUIDE.md)
@@ -27,18 +27,19 @@ Users come to Home to:
 
 Home is the default root. Widgets, notifications, deep links, Spotlight, EVA proposals, and typed feature routes may return to it with context.
 
-The default reading order is:
+Read the date and day context first. The next task and the next deadline are independent choices. Daily rituals and useful signals follow. Remaining cards depend on the selected modules and available records. The same local day can have a bright sky in dark appearance or a night sky in light appearance.
 
-1. Mode and customization controls.
-2. Greeting, date, and day context.
-3. Focus Now.
-4. Honest daily signals.
-5. Care or medication context.
-6. Tasks and routines.
-7. Calendar capacity and timeline.
-8. Journal/reflection and progress summaries.
+### Two independent stacks
 
-The layout may adapt or omit unavailable modules, but orientation, Focus Now, and authoritative signal state must not be displaced by decorative or low-priority cards.
+- A compact row names the task. Tap to reveal details and available actions. Cycling one stack leaves the other selection alone. A return can advance the choice. It stays still while someone is reading.
+- Today’s remaining timed deadlines take priority. A due Someday task stays separate from planned work. An unfinished deadline remains visible the next morning.
+- Planning a deadline today keeps it under Deadlines. A planned indicator distinguishes placement from completion. Undo restores the previous placement. Expand a long list inline.
+
+### Briefings
+
+Morning starts with an overview, then the most urgent conflict or the next commitment. Keep deadlines, relevant activity and earlier work in order. Hide empty sections and allow scrolling. Automatic choices can be overridden. Show habit history only on eligible days, Journal writing activity without the text, and calorie context only from an authorized source. Night adapts to what happened today, unfinished work and tomorrow. Now, Week and Catch-up cover other review windows.
+
+At three or more timed events marked busy, the timeline runs along the left edge of Morning. Scrub to preview a title or open the list. An intentionally empty calendar selection stays quiet across Home, Plan and Morning. A person who has never set up Calendar can receive a dismissible prompt. Calendar and Focus share a limit of one feature suggestion per session and at least 72 hours between suggestions. Three dismissals retire that feature’s suggestion.
 
 ## Screen and component behavior
 

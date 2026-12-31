@@ -713,8 +713,9 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                         from: coordinator.calendarIntegrationService.snapshot,
                         weekStartsOn: coordinator.calendarIntegrationService.weekStartsOn
                     )
-                    let workspacePreferences = WorkspacePreferencesStore.shared.load()
-                    let now = Date()
+                    let (workspacePreferences, now) = (WorkspacePreferencesStore.shared.load(), Date())
+                    let plans = await FromEarlier.openPlans() ?? []
+                    let tasks = SetAsideTasks.removing(from: tasks, plans: plans, now: now)
                     self.loadHabitRows(coordinator: coordinator, on: now) { [weak self] habitRows, habitAmounts in
                         guard let self else { return }
                         self.loadBehaviorOccurrenceSnapshots(on: now) { [weak self] behaviorOccurrences in
@@ -723,6 +724,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                                 guard let self else { return }
                                 let snapshot = self.buildSnapshot(
                                     tasks: tasks,
+                                    plans: plans,
                                     now: now,
                                     habitRows: habitRows,
                                     habitAmounts: habitAmounts,
@@ -731,7 +733,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                                     calendarSnapshot: calendarSnapshot,
                                     workspacePreferences: workspacePreferences
                                 )
-                                self.persistIfChanged(snapshot: snapshot, reason: reason)
+                                self.persistIfChanged(snapshot: self.publishingDayPlan(snapshot, plans: plans, now: now), reason: reason)
                                 self.finishRefresh()
                             }
                         }
@@ -759,6 +761,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
 
     func buildSnapshot(
         tasks: [TaskDefinition],
+        plans: [PlanningTaskSummary] = [],
         now: Date = Date(),
         habitRows: [HomeHabitRow] = [],
         habitAmounts: [UUID: HomeHabitWidgetAmount] = [:],
@@ -768,24 +771,13 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
         workspacePreferences: WorkspacePreferences = WorkspacePreferences()
     ) -> TaskListWidgetSnapshot {
         let calendar = Calendar.current
-        let startOfToday = calendar.startOfDay(for: now)
-        let endOfToday = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? now
         let fortyEightHours = now.addingTimeInterval(48 * 60 * 60)
 
         let openTasks = tasks.filter { !$0.isComplete }
         let sortedOpen = openTasks.sorted(by: sortByPriorityThenDue)
-        let overdueOpen = openTasks
-            .filter { task in
-                guard let dueDate = task.dueDate else { return false }
-                return dueDate < startOfToday
-            }
-            .sorted(by: sortByPriorityThenDue)
-        let todayOpen = openTasks
-            .filter { task in
-                guard let dueDate = task.dueDate else { return false }
-                return dueDate >= startOfToday && dueDate < endOfToday
-            }
-            .sorted(by: sortByPriorityThenDue)
+        let day = WidgetDayLists(openTasks: openTasks, plans: plans, now: now, calendar: calendar)
+        let overdueOpen = day.earlier.sorted(by: sortByPriorityThenDue)
+        let todayOpen = day.today.sorted(by: sortByPriorityThenDue)
         let dueSoon = openTasks
             .filter { task in
                 guard let dueDate = task.dueDate else { return false }
@@ -811,8 +803,11 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
             }
             .sorted(by: sortCompletedDescending)
 
-        let focusNow = Array((todayOpen.isEmpty ? sortedOpen : todayOpen).prefix(3))
-        let topTasks = Array((todayOpen + overdueOpen).isEmpty ? sortedOpen.prefix(3) : (todayOpen + overdueOpen).prefix(3))
+        // The first task is the one Home's Now card offers.
+        let focusNow = Array(day.leading(todayOpen.isEmpty ? sortedOpen : todayOpen).prefix(3))
+        let dayTasks = todayOpen + overdueOpen
+        let topTasks = Array(day.leading(dayTasks.isEmpty ? sortedOpen : dayTasks).prefix(3))
+        let earlierIDs = Set(overdueOpen.map(\.id))
 
         let projectSlices: [TaskListWidgetProjectSlice] = Dictionary(
             grouping: openTasks,
@@ -824,7 +819,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                 projectID: projectID,
                 projectName: (projectName?.isEmpty == false ? projectName : nil) ?? "Inbox",
                 openCount: projectTasks.count,
-                overdueCount: projectTasks.filter(\.isOverdue).count
+                overdueCount: projectTasks.filter { earlierIDs.contains($0.id) }.count
             )
         }
         .sorted { lhs, rhs in
@@ -1126,14 +1121,14 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                 marks: marks,
                 cadence: row.cadence,
                 referenceDate: date,
-                dayCount: 7,
+                dayCount: 7, currentStreak: row.currentStreak, scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
             let expandedCells = HabitBoardPresentationBuilder.buildCells(
                 marks: marks,
                 cadence: row.cadence,
                 referenceDate: date,
-                dayCount: 30,
+                dayCount: 30, currentStreak: row.currentStreak, scheduleAnchor: row.scheduleAnchor,
                 calendar: calendar
             )
 
@@ -1158,7 +1153,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                 boardCellsCompact: compactCells,
                 boardCellsExpanded: expandedCells,
                 riskState: todayMark?.state == .failure ? .broken : .stable,
-                helperText: HabitBoardPresentationBuilder.cadenceLabel(for: row.cadence, calendar: calendar)
+                helperText: HabitBoardPresentationBuilder.cadenceLabel(for: row.cadence, calendar: calendar), scheduleAnchor: row.scheduleAnchor
             )
         }
     }
@@ -1201,7 +1196,9 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                 bestStreak: row.bestStreak,
                 todayState: taskListWidgetHabitTodayState(row.state),
                 dueAt: row.dueAt,
-                week: taskListWidgetHabitWeek(from: row.last14Days, endingOn: day, calendar: calendar),
+                week: taskListWidgetHabitWeek(
+                    from: row.last14Days, cells: row.boardCellsCompact, endingOn: day,
+                    isSmallToday: row.state == .completedToday && amount.map { $0.current < $0.target } == true, calendar: calendar),
                 currentAmount: amount?.current,
                 targetValue: amount?.target,
                 targetUnit: amount?.unit,
@@ -1290,8 +1287,8 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
     }
 
     func taskListWidgetHabitWeek(
-        from marks: [HabitDayMark],
-        endingOn date: Date,
+        from marks: [HabitDayMark], cells: [HabitBoardCell] = [],
+        endingOn date: Date, isSmallToday: Bool = false,
         calendar: Calendar
     ) -> [TaskListWidgetHabitDay] {
         let days = (0..<7).compactMap { offset in
@@ -1299,10 +1296,13 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
         }
         return days.map { day in
             let mark = marks.first { calendar.isDate($0.date, inSameDayAs: day) }
+            let shown = cells.first { calendar.isDate($0.date, inSameDayAs: day) }?
+                .markKind(isSmall: isSmallToday && day == date, now: date, calendar: calendar)
             return TaskListWidgetHabitDay(
                 date: day,
                 dayKey: taskListWidgetHabitDayKey(day, calendar: calendar),
-                state: taskListWidgetHabitDayState(mark?.state, day: day, now: date, calendar: calendar)
+                state: taskListWidgetHabitDayState(mark?.state, day: day, now: date, calendar: calendar),
+                mark: shown.flatMap { TaskListWidgetHabitDayMark(rawValue: $0.rawValue) }
             )
         }
     }

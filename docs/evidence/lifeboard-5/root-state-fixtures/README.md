@@ -20,11 +20,10 @@ The fixture gate is opt-in and can never be entered implicitly by production dat
 ## Captured evidence
 
 - `iphone-17-pro/`: Home populated/empty/loading/denied/recoverable-error plus representative Plan stale, Track offline, Insights locked, and Eva destructive-confirmation states.
-- `iphone/home-compact-chrome-capture.png`: refreshed on 2026-07-30 by
-  `testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture`. It records
-  the shared Life Thread tool chips inside the measured compact chrome after Home
-  scroll. The composer is the single Home capture entry; the screenshot must not
-  be used to justify restoring a duplicate header capture button.
+- `iphone/home-compact-chrome-capture.png`: refreshed on 2026-12-31 by
+  `testFoundationCompactChromeRemainsReadableAcrossScrollAndCapture`. It shows the shared
+  capture tools, composer and four destinations after scrolling Home. Check that the
+  tool labels fit and that the last row stays reachable above the dock.
 - `iphone/home-compact-chrome-keyboard.png`: the repaired floating Home composer/dock after scrolling with the keyboard presented. The chrome remains above the keyboard and the scenic canvas continues behind it without an opaque footer band.
 - `ipad/`: regular Dynamic Type, accessibility XXXL, and `home-atomic-edit-wide.png` expanded-layout evidence.
 

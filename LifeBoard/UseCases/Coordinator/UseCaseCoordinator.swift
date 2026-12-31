@@ -39,6 +39,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
         public let remindersProvider: AppleRemindersRepositoryProtocol?
         public let calendarEventsProvider: CalendarEventsRepositoryProtocol?
         public let workspacePreferencesStore: WorkspacePreferencesStore
+        public let habitPolicies: RecomputeHabitStreaksUseCase.PolicyReader?
 
         /// Initializes a new instance.
         public init(
@@ -68,7 +69,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             externalSyncRepository: ExternalSyncRepositoryProtocol,
             remindersProvider: AppleRemindersRepositoryProtocol? = nil,
             calendarEventsProvider: CalendarEventsRepositoryProtocol? = nil,
-            workspacePreferencesStore: WorkspacePreferencesStore = .shared
+            workspacePreferencesStore: WorkspacePreferencesStore = .shared, habitPolicies: RecomputeHabitStreaksUseCase.PolicyReader? = nil
         ) {
             self.projectRepository = projectRepository
             self.lifeAreaRepository = lifeAreaRepository
@@ -97,6 +98,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             self.remindersProvider = remindersProvider
             self.calendarEventsProvider = calendarEventsProvider
             self.workspacePreferencesStore = workspacePreferencesStore
+            self.habitPolicies = habitPolicies
         }
     }
 
@@ -310,8 +312,8 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             reviewMutationRepository: v2Dependencies.weeklyReviewMutationRepository
         )
         let recomputeHabitStreaks = RecomputeHabitStreaksUseCase(
-            habitRepository: v2Dependencies.habitRepository,
-            occurrenceRepository: v2Dependencies.occurrenceRepository
+            habitRepository: v2Dependencies.habitRepository, occurrenceRepository: v2Dependencies.occurrenceRepository,
+            policies: v2Dependencies.habitPolicies
         )
         self.recomputeHabitStreaks = recomputeHabitStreaks
         let syncHabitSchedule = SyncHabitScheduleUseCase(
@@ -322,9 +324,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             recomputeHabitStreaksUseCase: recomputeHabitStreaks
         )
         self.syncHabitSchedule = syncHabitSchedule
-        let maintainHabitRuntime = MaintainHabitRuntimeUseCase(
-            syncHabitScheduleUseCase: syncHabitSchedule
-        )
+        let maintainHabitRuntime = MaintainHabitRuntimeUseCase(syncHabitScheduleUseCase: syncHabitSchedule)
         self.maintainHabitRuntime = maintainHabitRuntime
         self.createHabit = CreateHabitUseCase(
             habitRepository: v2Dependencies.habitRepository,
@@ -343,7 +343,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
         )
         let pauseHabit = PauseHabitUseCase(
             habitRepository: v2Dependencies.habitRepository,
-            scheduleRepository: v2Dependencies.scheduleRepository,
+            scheduleRepository: v2Dependencies.scheduleRepository, scheduleEngine: v2Dependencies.scheduleEngine,
             maintainHabitRuntimeUseCase: maintainHabitRuntime
         )
         self.pauseHabit = pauseHabit
@@ -380,7 +380,7 @@ public final class UseCaseCoordinator: @unchecked Sendable {
             readRepository: v2Dependencies.habitRuntimeReadRepository
         )
         self.getHabitLibrary = GetHabitLibraryUseCase(
-            readRepository: v2Dependencies.habitRuntimeReadRepository
+            readRepository: v2Dependencies.habitRuntimeReadRepository, policies: v2Dependencies.habitPolicies
         )
         self.buildHabitHomeProjection = BuildHabitHomeProjectionUseCase(
             getDueHabitsForDateUseCase: self.getDueHabitsForDate

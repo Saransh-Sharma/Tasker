@@ -40,6 +40,14 @@ public enum HabitAmountRule {
         }
     }
 
+    /// The amount that makes the day count: the small version when the habit has
+    /// one, else the whole target.
+    public static func countingAmount(for config: HabitTargetConfig?) -> Double? {
+        guard let config, let full = target(for: config.effectiveTarget) else { return nil }
+        guard let small = config.minimumTarget.flatMap({ target(for: $0) }) else { return full }
+        return min(small, full)
+    }
+
     /// One tap's worth. Chosen so a target is reached in a handful of taps
     /// without overshooting small ones.
     public static func step(for target: HabitTarget) -> Double {
@@ -133,25 +141,36 @@ public final class LogHabitAmountUseCase: @unchecked Sendable {
             occurrenceRepository.setRecordedValue(occurrenceID: resolvedID, value: after, updatedAt: date) { continuation.resume(with: $0) }
         }
 
+        // The day counts from the small version up; the ring still fills to
+        // the whole target.
         let step = HabitAmountRule.transition(
             before: before,
             after: after,
-            target: target,
+            target: HabitAmountRule.countingAmount(for: habit.targetConfig) ?? target,
             isCompleted: occurrence.state == .completed
         )
-        if step.resolve {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                resolveUseCase.execute(habitID: habitID, occurrenceID: resolvedID, action: .complete, on: date, mutationContext: mutationContext) {
-                    continuation.resume(with: $0)
+        do {
+            if step.resolve {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    resolveUseCase.execute(habitID: habitID, occurrenceID: resolvedID, action: .complete, on: date, mutationContext: mutationContext) {
+                        continuation.resume(with: $0)
+                    }
+                }
+            } else if step.unresolve {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    resetUseCase.execute(habitID: habitID, occurrenceID: resolvedID, on: date, mutationContext: mutationContext, keepsAmount: true) {
+                        continuation.resume(with: $0)
+                    }
                 }
             }
-        } else if step.unresolve {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                resetUseCase.execute(habitID: habitID, occurrenceID: resolvedID, on: date, mutationContext: mutationContext) {
-                    continuation.resume(with: $0)
-                }
+        } catch {
+            // Put the amount back, or trying again would add it twice.
+            try? await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                occurrenceRepository.setRecordedValue(occurrenceID: resolvedID, value: occurrence.recordedValue, updatedAt: date) { continuation.resume(with: $0) }
             }
-        } else {
+            throw error
+        }
+        if step.resolve == false, step.unresolve == false {
             // Progress without a crossing still changes what Home and the board
             // show, so it announces itself the same way.
             TaskNotificationDispatcher.postOnMain(

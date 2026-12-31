@@ -5,7 +5,6 @@ final class HabitBoardUITests: BaseUITest {
         [
             XCUIApplication.LaunchArgumentKey.disableCloudSync.rawValue,
             XCUIApplication.LaunchArgumentKey.testSeedHabitBoardWorkspace.rawValue,
-            XCUIApplication.LaunchArgumentKey.testPresentHabitBoard.rawValue,
             "\(XCUIApplication.LaunchArgumentKey.testHabitDetailEditorSupportDelayMilliseconds.rawValue):350"
         ]
     }
@@ -19,7 +18,7 @@ final class HabitBoardUITests: BaseUITest {
         _ = try requireHabitBoardRows(timeout: 12)
 
         XCTAssertTrue(waitForHabitBoardVisible(timeout: 8), "Habit Board should be presented from Home")
-        let pinnedHeader = app.otherElements[AccessibilityIdentifiers.HabitBoard.pinnedHeader]
+        let pinnedHeader = app.descendants(matching: .any)[AccessibilityIdentifiers.HabitBoard.pinnedHeader].firstMatch
         XCTAssertTrue(pinnedHeader.waitForExistence(timeout: 3), "Pinned HABITS header should exist")
 
         let rangeTitle = app.staticTexts[AccessibilityIdentifiers.HabitBoard.rangeTitle]
@@ -46,28 +45,30 @@ final class HabitBoardUITests: BaseUITest {
         let initialHeaderDateStamps = try waitForVisibleDayHeaderDateStamps()
         XCTAssertEqual(initialHeaderDateStamps.count, 7, "Habit Board should expose exactly seven visible day headers")
 
-        let pinnedTitles = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "habitBoard.pinnedTitle."))
-        let firstPinnedTitle = pinnedTitles.firstMatch
-        XCTAssertTrue(firstPinnedTitle.waitForExistence(timeout: 3), "Pinned habit labels should stay visible in the left rail")
+        // The Week name uses the full row above its seven marks.
+        let firstPinnedTitle = try requireHabitBoardRows(timeout: 8)
         let initialPinnedTitle = firstPinnedTitle.label
-        XCTAssertLessThan(abs(firstPinnedTitle.frame.minX - pinnedHeader.frame.minX), 40, "Pinned title should align under the pinned HABITS rail")
+        XCTAssertGreaterThanOrEqual(firstPinnedTitle.frame.height, 44)
+        XCTAssertGreaterThan(firstPinnedTitle.frame.width, app.frame.width * 0.5)
 
         let visibleRange = rangeTitle.label
-        nextButton.tap()
-        XCTAssertNotEqual(rangeTitle.label, visibleRange, "Paging forward should update the visible date range")
-        let advancedHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: initialHeaderDateStamps)
-        XCTAssertEqual(advancedHeaderDateStamps.count, 7, "Paging forward should still render seven day headers")
-        XCTAssertEqual(dayDistance(from: initialHeaderDateStamps[0], to: advancedHeaderDateStamps[0]), 7, "Paging should advance the matrix by seven days")
-
+        XCTAssertFalse(nextButton.isEnabled, "The board opens on today, so there is no later window")
         previousButton.tap()
-        XCTAssertEqual(rangeTitle.label, visibleRange, "Paging backward should restore the prior date range")
+        XCTAssertNotEqual(rangeTitle.label, visibleRange, "Paging back should update the visible date range")
+        let earlierHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: initialHeaderDateStamps)
+        XCTAssertEqual(earlierHeaderDateStamps.count, 7, "Paging back should still render seven day headers")
+        XCTAssertEqual(dayDistance(from: earlierHeaderDateStamps[0], to: initialHeaderDateStamps[0]), 7, "Paging should move the matrix by seven days")
+
+        XCTAssertTrue(nextButton.isEnabled, "An earlier window can page forward")
+        nextButton.tap()
+        XCTAssertEqual(rangeTitle.label, visibleRange, "Paging forward should restore the window that ends today")
         XCTAssertEqual(firstPinnedTitle.label, initialPinnedTitle, "Paging the matrix should not replace the pinned habit label rail")
-        let restoredHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: advancedHeaderDateStamps)
-        XCTAssertEqual(restoredHeaderDateStamps, initialHeaderDateStamps, "Paging backward should restore the original seven-day window")
+        let restoredHeaderDateStamps = try waitForVisibleDayHeaderDateStamps(previous: earlierHeaderDateStamps)
+        XCTAssertEqual(restoredHeaderDateStamps, initialHeaderDateStamps, "Paging forward should restore the original seven-day window")
 
         let lastDateStamp = initialHeaderDateStamps[0]
 
-        let rowCells = app.otherElements.matching(
+        let rowCells = app.descendants(matching: .any).matching(
             NSPredicate(
                 format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@",
                 "habitBoard.cell.",
@@ -89,6 +90,7 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertEqual(rangeSubtitle.label, "7 days")
         XCTAssertEqual(try waitForVisibleDayHeaderDateStamps().count, 7, "Board should keep seven visible day headers at large text sizes")
 
+        reveal(firstRow)
         firstRow.tap()
 
         let detailView = app.otherElements[AccessibilityIdentifiers.HabitDetail.view]
@@ -101,10 +103,49 @@ final class HabitBoardUITests: BaseUITest {
             app.staticTexts[AccessibilityIdentifiers.HabitDetail.contextSecondary].waitForExistence(timeout: 3),
             "Context secondary text should remain visible at large text sizes"
         )
-        XCTAssertTrue(
-            app.staticTexts[AccessibilityIdentifiers.HabitDetail.helperText].waitForExistence(timeout: 3),
-            "Calendar helper text should remain visible at large text sizes"
+    }
+
+    func testWeekShowsWholeNameAboveMarksAtLargestText() throws {
+        relaunchWithPreferredContentSizeCategory("UICTContentSizeCategoryAccessibilityXXXL")
+        openHabitBoard()
+        let title = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label ENDSWITH %@", "habitBoard.row.", "top priority before bed"
+        )).firstMatch
+        reveal(title)
+        guard title.isHittable else { XCTFail("Full Week name must be reachable"); return }
+        let name = title.label
+        XCTAssertTrue(name.hasPrefix("Choose tomorrow"))
+        XCTAssertGreaterThanOrEqual(title.frame.height, 44)
+        XCTAssertGreaterThan(title.frame.width, app.frame.width * 0.5)
+        let suffix = try XCTUnwrap(title.identifier.split(separator: ".").last)
+        let cells = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "habitBoard.cell.\(suffix).")
         )
+        XCTAssertEqual(cells.count, 7)
+        for mark in cells.allElementsBoundByIndex {
+            XCTAssertGreaterThanOrEqual(mark.frame.minY, title.frame.maxY - 1)
+            XCTAssertFalse(mark.label.isEmpty)
+        }
+        title.tap()
+        let field = app.textFields["Habit title"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, name)
+        XCTAssertGreaterThanOrEqual(field.frame.height, 44)
+    }
+
+    /// A full flick at accessibility sizes can send the row from below
+    /// the dock to above the header. Use short drags and stop momentum.
+    private func reveal(_ element: XCUIElement) {
+        let height = app.frame.height
+        for _ in 0..<18 {
+            let found = element.exists
+            if found && element.isHittable { return }
+            let distance = found ? element.frame.midY - app.frame.midY : height
+            let travel = min(height * 0.27, max(72, abs(distance)))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: distance > 0 ? 0.62 : 0.35))
+            let end = start.withOffset(CGVector(dx: 0, dy: distance > 0 ? -travel : travel))
+            start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
+        }
     }
 
     func testHabitBoardRowTapOpensHabitDetail() throws {
@@ -115,8 +156,10 @@ final class HabitBoardUITests: BaseUITest {
 
         firstRow.tap()
 
-        XCTAssertTrue(app.staticTexts["Drink water after breakfast"].waitForExistence(timeout: 5), "Habit detail should show the tapped habit title")
-        XCTAssertTrue(app.textFields["Habit title"].waitForExistence(timeout: 3), "Habit detail should expose the always-editable title field")
+        // The name shows once, in the field that edits it.
+        let title = app.textFields["Habit title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Habit detail should expose the always-editable title field")
+        XCTAssertEqual(title.value as? String, "Drink water after breakfast", "Habit detail should show the tapped habit title")
     }
 
     func testHabitDetailShowsSquareTappableDayCells() throws {
@@ -132,16 +175,16 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertTrue(grid.waitForExistence(timeout: 3), "Habit detail should expose the streak grid")
 
         XCTAssertTrue(
-            app.otherElements[AccessibilityIdentifiers.HabitDetail.currentStreakMetric].waitForExistence(timeout: 3),
-            "Habit detail should show current streak metadata below the grid"
+            app.descendants(matching: .any)[AccessibilityIdentifiers.HabitDetail.bestStreakMetric].waitForExistence(timeout: 3),
+            "Habit detail should show the best streak below the grid"
         )
         XCTAssertTrue(
-            app.otherElements[AccessibilityIdentifiers.HabitDetail.completionRateMetric].waitForExistence(timeout: 3),
-            "Habit detail should show completion rate metadata below the grid"
+            app.descendants(matching: .any)[AccessibilityIdentifiers.HabitDetail.totalCountMetric].waitForExistence(timeout: 3),
+            "Habit detail should show the total below the grid"
         )
 
         let todayCell = app.buttons[AccessibilityIdentifiers.HabitDetail.dayCell(Self.accessibilityStamp(Date()))]
-        XCTAssertTrue(todayCell.waitForExistence(timeout: 5), "Today's habit cell should exist in the detail grid")
+        XCTAssertTrue(todayCell.waitForExistence(timeout: 5), "The detail grid should include today")
         XCTAssertTrue(waitForElementToBeHittable(todayCell, timeout: 3))
         XCTAssertGreaterThanOrEqual(todayCell.frame.width, 44, "Day cells should meet minimum touch target width")
         XCTAssertGreaterThanOrEqual(todayCell.frame.height, 44, "Day cells should meet minimum touch target height")
@@ -161,10 +204,14 @@ final class HabitBoardUITests: BaseUITest {
         XCTAssertTrue(grid.waitForExistence(timeout: 3), "Habit detail should expose the streak grid")
 
         let todayCell = app.buttons[AccessibilityIdentifiers.HabitDetail.dayCell(Self.accessibilityStamp(Date()))]
-        XCTAssertTrue(todayCell.waitForExistence(timeout: 5), "Today's habit cell should exist in the detail grid")
+        XCTAssertTrue(todayCell.waitForExistence(timeout: 5), "The detail grid should include today")
         XCTAssertTrue(waitForElementToBeHittable(todayCell, timeout: 3))
 
+        // A tap opens the day's answers; picking one saves it.
         todayCell.tap()
+        let skipped = app.buttons["Skipped"]
+        XCTAssertTrue(skipped.waitForExistence(timeout: 3), "A day should offer its answers")
+        skipped.tap()
 
         XCTAssertTrue(detailView.waitForExistence(timeout: 5), "Habit detail should remain visible after mutating a day")
         XCTAssertTrue(grid.waitForExistence(timeout: 5), "Streak grid should remain mounted after day mutation")
@@ -189,35 +236,17 @@ final class HabitBoardUITests: BaseUITest {
     }
 
     private func openHabitBoard(file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<12 {
-            if waitForHabitBoardVisible(timeout: 1) {
-                return
-            }
-        }
-
+        // The board is reached through Home. Wait for the seeded page to
+        // load instead of polling a sheet that is not presented on launch.
+        let board = app.otherElements[AccessibilityIdentifiers.HabitBoard.view]
+        if board.exists { return }
+        let home = app.descendants(matching: .any)["home.header"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 20), file: file, line: line)
         let openBoardButton = app.buttons[AccessibilityIdentifiers.Home.habitsTodayBoard]
-
-        var foundBoardButton = openBoardButton.waitForExistence(timeout: 4)
-        if !foundBoardButton || !openBoardButton.isHittable {
-            // At accessibility text sizes Home is several screens tall and a
-            // swipe can carry the link past the top; steer by where it is
-            // rather than only swiping one way.
-            for _ in 0..<16 {
-                if openBoardButton.exists && openBoardButton.isHittable {
-                    foundBoardButton = true
-                    break
-                }
-                if openBoardButton.exists, openBoardButton.frame.maxY < app.frame.height * 0.2 {
-                    app.swipeDown()
-                } else {
-                    app.swipeUp()
-                }
-                foundBoardButton = openBoardButton.exists
-            }
+        reveal(openBoardButton)
+        guard waitForElementToBeHittable(openBoardButton, timeout: 4, file: file, line: line) else {
+            return XCTFail("All habits must be reachable on Home", file: file, line: line)
         }
-
-        XCTAssertTrue(foundBoardButton, "Home habits section should expose the Habit Board entry point", file: file, line: line)
-        XCTAssertTrue(waitForElementToBeHittable(openBoardButton, timeout: 4, file: file, line: line))
         openBoardButton.tap()
         XCTAssertTrue(waitForHabitBoardVisible(timeout: 5), "Habit Board should appear after tapping the Home entry point", file: file, line: line)
     }
@@ -247,7 +276,6 @@ final class HabitBoardUITests: BaseUITest {
         relaunchedApp.launchArguments = [
             "-RESET_APP_STATE",
             "-UI_TESTING",
-            "-DISABLE_ANIMATIONS",
             "-SKIP_ONBOARDING"
         ]
         relaunchedApp.launchArguments.append(contentsOf: additionalLaunchArguments)
@@ -264,7 +292,7 @@ final class HabitBoardUITests: BaseUITest {
     private func requireHabitBoardRows(
         timeout: TimeInterval
     ) throws -> XCUIElement {
-        let firstRow = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "habitBoard.row.")).firstMatch
+        let firstRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "habitBoard.row.")).firstMatch
         let deadline = Date().addingTimeInterval(timeout)
 
         while Date() < deadline {
@@ -289,7 +317,7 @@ final class HabitBoardUITests: BaseUITest {
         previous: [String]? = nil,
         timeout: TimeInterval = 5
     ) throws -> [String] {
-        let dayHeaders = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "habitBoard.dayHeader."))
+        let dayHeaders = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "habitBoard.dayHeader."))
         var resolved: [String]?
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in

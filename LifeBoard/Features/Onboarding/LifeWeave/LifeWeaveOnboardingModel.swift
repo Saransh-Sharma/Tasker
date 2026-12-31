@@ -31,6 +31,9 @@ final class LifeWeaveOnboardingModel: ObservableObject {
     @Published var showsOfflineSetup = false
     /// The Cloud EVA consent sheet; the connector never connects without it.
     @Published var showsEvaConsent = false
+    /// The starter habit on Ready; see `LifeWeaveStarterHabit`.
+    @Published var isSavingHabit = false
+    @Published var habitFailure: LifeWeaveStarterHabit?
     @Published private(set) var openingPrompts: [EvaStarterPrompt] = []
 
     let feedback: OnboardingFeedbackController
@@ -43,6 +46,7 @@ final class LifeWeaveOnboardingModel: ObservableObject {
     /// hand in a gated resolver to drive the interleavings deterministically.
     let captureResolver: any LifeWeaveCaptureResolving
     let powerUps: LifeMapPowerUpDependencies
+    let habitWriter: LifeWeaveHabitWriter?
 
     init(
         stateStore: AppOnboardingStateStore = .shared,
@@ -50,7 +54,8 @@ final class LifeWeaveOnboardingModel: ObservableObject {
         feedback: OnboardingFeedbackController,
         existingLifeAreas: @escaping () async throws -> [LifeArea] = { [] },
         powerUps: LifeMapPowerUpDependencies = LifeMapPowerUpDependencies(),
-        captureResolver: any LifeWeaveCaptureResolving = UniversalInputCoordinator()
+        captureResolver: any LifeWeaveCaptureResolving = UniversalInputCoordinator(),
+        habitWriter: LifeWeaveHabitWriter? = nil
     ) {
         self.stateStore = stateStore
         self.commitCoordinator = commitCoordinator
@@ -58,12 +63,12 @@ final class LifeWeaveOnboardingModel: ObservableObject {
         self.existingLifeAreas = existingLifeAreas
         self.powerUps = powerUps
         self.captureResolver = captureResolver
+        self.habitWriter = habitWriter
     }
 
     var step: LifeWeaveStep { draft.step }
     var coreSteps: [LifeWeaveStep] { LifeWeaveStep.streamlined }
     var offlineEvaActionTitle: String { powerUps.offlineEvaReady() ? String(localized: "Use Eva offline") : String(localized: "Set up offline") }
-
 
     var selectedAreaTemplates: [StarterLifeAreaTemplate] {
         draft.orderedLifeAreaTemplateIDs.compactMap { id in

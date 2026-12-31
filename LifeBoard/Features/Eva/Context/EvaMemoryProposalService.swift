@@ -24,7 +24,9 @@ enum EvaMemoryProposalService {
               let policy = configuration.routes[.memoryCandidate],
               policy.enabled,
               policy.billable == false,
-              let consent = account.consent else { return nil }
+              let consent = account.consent,
+              // With Memories off, none are sent and none are suggested.
+              consent.grants.contains(.personalMemory) else { return nil }
 
         let existing = EvaMemoryDefaultsStoreV3.load().statements.prefix(EvaMemoryStoreV3.maxStatements)
         let memoryPayload = EvaJSONValue.array(existing.map {

@@ -7,6 +7,13 @@ public final class CanonicalTrackHabitProjectionService: TrackHabitProjectionSer
         self.repository = repository
     }
 
+    public func storedStreaks() async throws -> [UUID: Int] {
+        let rows: [HabitLibraryRow] = try await withCheckedThrowingContinuation { continuation in
+            repository.fetchHabitLibrary(includeArchived: false) { continuation.resume(with: $0) }
+        }
+        return Dictionary(rows.map { ($0.habitID, $0.currentStreak) }, uniquingKeysWith: { first, _ in first })
+    }
+
     public func occurrenceEvidence(
         from: Date,
         to: Date,
@@ -27,10 +34,19 @@ public final class CanonicalTrackHabitProjectionService: TrackHabitProjectionSer
         }
 
         let upperBound = min(to, now)
+        let goals = Dictionary(active.compactMap { row in HabitPeriodGoal(row.targetConfig).map { (row.habitID, $0) } },
+                               uniquingKeysWith: { first, _ in first })
+        let week = Calendar.habitWeek(weekStartsOn: WorkspacePreferencesStore.shared.load().weekStartsOn, using: calendar)
         return Dictionary(uniqueKeysWithValues: history.map { window in
+            // For a weekly goal only the days a finished week fell short by
+            // count against it.
+            let shortfall = goals[window.habitID]?.shortfallDays(in: window.marks, now: now, calendar: week)
             let evidence = window.marks.compactMap { mark -> HabitOccurrenceEvidence? in
                 guard mark.date >= from && mark.date < to else { return nil }
                 let day = PlanningDay(date: mark.date, timeZone: calendar.timeZone, calendar: calendar)
+                if let shortfall, mark.state == .none || mark.state == .failure, mark.date <= upperBound {
+                    return .init(habitID: window.habitID, day: day, resolution: shortfall.contains(mark.date) ? .missing : .unresolved)
+                }
                 switch mark.state {
                 case .success:
                     return .init(habitID: window.habitID, day: day, resolution: .completed)
@@ -101,6 +117,12 @@ public final class CanonicalHabitRecoveryMutationApplier: HabitRecoveryMutationA
         self.recomputeStreaks = recomputeStreaks
     }
 
+    public func daysOffChanged(habitID: UUID) async throws {
+        let _: [HabitDefinitionRecord] = try await withCheckedThrowingContinuation { continuation in
+            recomputeStreaks.execute(habitIDs: [habitID]) { continuation.resume(with: $0) }
+        }
+    }
+
     public func recover(habitID: UUID, day: PlanningDay) async throws -> HabitRecoveryReceipt {
         guard let date = day.startDate() else { throw HabitRecoveryMutationError.invalidDay }
         let before = try await summary(habitID: habitID, date: date)
@@ -134,7 +156,7 @@ public final class CanonicalHabitRecoveryMutationApplier: HabitRecoveryMutationA
             resetHabit.execute(
                 habitID: receipt.habitID,
                 occurrenceID: receipt.occurrenceID,
-                on: date
+                on: date, keepsAmount: true
             ) { continuation.resume(with: $0) }
         }
 
@@ -146,7 +168,7 @@ public final class CanonicalHabitRecoveryMutationApplier: HabitRecoveryMutationA
             }
         }
         _ = try await withCheckedThrowingContinuation { continuation in
-            recomputeStreaks.execute(habitIDs: [receipt.habitID], referenceDate: date) {
+            recomputeStreaks.execute(habitIDs: [receipt.habitID], referenceDate: max(date, Date())) {
                 continuation.resume(with: $0)
             }
         }
@@ -268,9 +290,9 @@ public final class CanonicalStarterPackMutationApplier: StarterPackCanonicalMuta
         return created.id
     }
 
-    public func archiveHabit(id: UUID) async throws {
+    public func setHabitArchived(id: UUID, isArchived: Bool) async throws {
         let _: HabitDefinitionRecord = try await withCheckedThrowingContinuation { continuation in
-            setHabitArchivedUseCase.execute(id: id, isArchived: true) { continuation.resume(with: $0) }
+            setHabitArchivedUseCase.execute(id: id, isArchived: isArchived) { continuation.resume(with: $0) }
         }
     }
 
@@ -331,32 +353,9 @@ public struct DefaultHabitGradeService: HabitGradeService {
         }
         let grade = eligible.isEmpty ? nil : Double(completed.count) / Double(eligible.count)
 
-        let byDay = Dictionary(relevant.map { ($0.day, $0) }, uniquingKeysWith: { _, newer in newer })
-        var streak = 0
-        var cursor = today
-        while cursor >= firstDay {
-            if policy.isIntentionalOffDay(cursor) {
-                guard let previous = previousDay(cursor, calendar: calendar) else { break }
-                cursor = previous
-                continue
-            }
-            guard let occurrence = byDay[cursor], occurrence.isDue else {
-                guard let previous = previousDay(cursor, calendar: calendar) else { break }
-                cursor = previous
-                continue
-            }
-            if [.completed, .recovered, .abstained].contains(occurrence.resolution) {
-                streak += 1
-            } else if [.offDay, .paused, .manuallySkipped, .unresolved].contains(occurrence.resolution) {
-                guard let previous = previousDay(cursor, calendar: calendar) else { break }
-                cursor = previous
-                continue
-            } else {
-                break
-            }
-            guard let previous = previousDay(cursor, calendar: calendar) else { break }
-            cursor = previous
-        }
+        // Only the loaded month. `TrackFoundationStore` replaces it with the
+        // habit's stored streak, which counts the whole history.
+        let streak = HabitRunBuilder.run(evidence: relevant, policy: policy, today: today, calendar: calendar).current
 
         let distribution = Dictionary(grouping: relevant, by: \.resolution)
             .mapValues { $0.count }
@@ -747,7 +746,7 @@ public struct DefaultGoalProgressService: GoalProgressService {
         links: [GoalLink],
         samples: [GoalProgressSample]
     ) -> GoalProgressSnapshot {
-        let relevantLinks = links.filter { $0.goalID == goal.id }
+        let relevantLinks = GoalManualProgress.counted(links, for: goal, samples: samples)
         let sampleByLink = Dictionary(samples.map { ($0.linkID, $0) }, uniquingKeysWith: { older, newer in
             older.measuredAt > newer.measuredAt ? older : newer
         })

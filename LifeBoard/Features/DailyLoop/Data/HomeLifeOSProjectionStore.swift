@@ -19,93 +19,11 @@ enum HomeFastingAnchorPolicy {
     }
 }
 
-struct HomeTaskAgendaProjection: Equatable, Sendable {
-    let selectedDate: Date
-    let overdueTasks: [PlanningTaskSummary]
-    let dueTasks: [PlanningTaskSummary]
-
-    var tasks: [PlanningTaskSummary] { overdueTasks + dueTasks }
-
-    static func build(
-        tasks: [PlanningTaskSummary],
-        selectedDate: Date,
-        calendar: Calendar = .current
-    ) -> HomeTaskAgendaProjection {
-        let dayStart = calendar.startOfDay(for: selectedDate)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)
-            ?? dayStart.addingTimeInterval(24 * 60 * 60)
-        var seenTaskIDs: Set<UUID> = []
-
-        let eligible = tasks.filter { task in
-            guard task.dueDate != nil,
-                  task.metadata.unscheduledDisposition.isVisibleInHomeTaskAgenda,
-                  seenTaskIDs.insert(task.id).inserted else {
-                return false
-            }
-            return true
-        }
-
-        let overdue = eligible
-            .filter { ($0.dueDate ?? .distantFuture) < dayStart }
-            .sorted(by: taskOrder)
-        let due = eligible
-            .filter {
-                guard let dueDate = $0.dueDate else { return false }
-                return dueDate >= dayStart && dueDate < dayEnd
-            }
-            .sorted(by: taskOrder)
-
-        return HomeTaskAgendaProjection(
-            selectedDate: dayStart,
-            overdueTasks: overdue,
-            dueTasks: due
-        )
-    }
-
-    private static func taskOrder(_ lhs: PlanningTaskSummary, _ rhs: PlanningTaskSummary) -> Bool {
-        let lhsDueDate = lhs.dueDate ?? .distantFuture
-        let rhsDueDate = rhs.dueDate ?? .distantFuture
-        if lhsDueDate != rhsDueDate { return lhsDueDate < rhsDueDate }
-
-        let titleOrder = lhs.title.localizedStandardCompare(rhs.title)
-        if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
-        return lhs.id.uuidString < rhs.id.uuidString
-    }
-}
-
-private extension UnscheduledDisposition {
-    var isVisibleInHomeTaskAgenda: Bool {
-        switch self {
-        case .inbox, .someday:
-            return true
-        case .archived, .deleted, .reference:
-            return false
-        }
-    }
-}
-
 @MainActor
 @Observable
 final class HomeLifeOSProjectionStore {
     #if DEBUG
     private var designFixtureDate: Date?
-
-    /// Installs canonical projection values for explicit visual evidence runs.
-    /// This does not load repositories or replace live mutation handlers.
-    func installDesignFixture(date: Date, tasks: [PlanningTaskSummary], plan: PlanDaySnapshot,
-                              track: TrackTodaySnapshot, hero: AdaptiveHeroSnapshot,
-                              snapshots: [String: HomeCardSnapshot]) {
-        designFixtureDate = date
-        planningTasks = tasks
-        taskAgendaDate = date
-        taskAgenda = HomeTaskAgendaProjection(selectedDate: date, overdueTasks: [], dueTasks: tasks)
-        planSnapshot = plan
-        trackSnapshot = track
-        heroSnapshot = hero
-        focusTask = tasks.first
-        cardSnapshots = snapshots
-        hasLoadedCore = true
-    }
     #endif
 
     var presentationDate: Date {
@@ -136,7 +54,9 @@ final class HomeLifeOSProjectionStore {
     private(set) var taskAgenda: HomeTaskAgendaProjection
     /// The task most recently completed from Home, and the reason its Undo
     /// control is offered. Cleared once taken back.
-    private(set) var lastCompletedTask: PlanningTaskSummary?
+    private var completedRows = HomeCompletionHistory()
+    var lastCompletedTask: PlanningTaskSummary? { completedRows.latest?.task }
+    var lastCompletionReceiptID: UUID? { completedRows.latest?.receiptID }
     private(set) var trackSnapshot: TrackTodaySnapshot?
     /// Medication names by ID, read with the track snapshot.
     private(set) var medicationNames: [UUID: String] = [:]
@@ -152,14 +72,10 @@ final class HomeLifeOSProjectionStore {
     var fastingMutationError: String?
     /// Set when completing, reopening, or undoing a task from Home fails, so
     /// the card can say so instead of leaving the row as it was.
-    private(set) var taskMutationError: String?
+    var taskMutationError: String?
     var fastEndUndoSession: FastingSessionValue?
     private(set) var activeFocusSession: FocusSessionV2?
-    /// Today's repair proposals, already stripped of the ones the person
-    /// resolved. Home reads these rather than recomputing from `planSnapshot`:
-    /// resolving a repair with "leave today as it is" writes a receipt but does
-    /// **not** change the snapshot, so a recompute would resurface a dismissed
-    /// repair every time Home loaded, forever.
+    /// Excludes previously dismissed repairs, even if the day still looks the same.
     var repairProposals: [PlanRepairProposal] = []
     /// How much drift is worth surfacing, per `PlanDriftPolicy`. Feeds the loop
     /// spine's stage resolution; `0` means the spine stays in `.act`.
@@ -167,6 +83,7 @@ final class HomeLifeOSProjectionStore {
     var heroSnapshot: AdaptiveHeroSnapshot?
     private(set) var isLoading = false
     private(set) var hasLoadedCore = false
+    var loadFailed = false
     @ObservationIgnored private var cardAuthorizationGeneration = 0
     @ObservationIgnored private var cardRefreshGeneration = 0
     var mutationRevision = 0
@@ -191,25 +108,23 @@ final class HomeLifeOSProjectionStore {
     private(set) var hydrationRefreshError: String?
     private(set) var moodObservationActive = false
     private(set) var moodRefreshError: String?
-    /// A second invalidation arriving during a load is folded into one more
-    /// pass. Callers still await the completed pass, which prevents a card
-    /// snapshot refresh from racing ahead of the canonical projections.
+    /// Separate from the source revision, for rendering diagnostics.
     @ObservationIgnored private(set) var loadCommitCount = 0
-    /// Provider-resolved card snapshots keyed by "kind|size". Home widget
-    /// bodies read these instead of reaching into domain snapshots directly.
+    /// Provider snapshots keyed by "kind|size".
     private(set) var cardSnapshots: [String: HomeCardSnapshot] = [:]
-    /// App-only navigation metadata. Kept separate from Codable snapshots so
-    /// record identifiers never cross into widgets or other system surfaces.
+    /// App-only navigation metadata never crosses into widgets.
     private(set) var cardResolutions: [String: HomeCardResolution] = [:]
     @ObservationIgnored private var journalInvalidationTask: Task<Void, Never>?
 
-    private let planningRepository: CoreDataPlanningRepository?
+    let planningRepository: CoreDataPlanningRepository?
     private let trackRepository: CoreDataTrackFoundationRepository?
     private let projectionReader: HomeProjectionReader
     @ObservationIgnored var projectionFailures: Set<DashboardWidgetKind> = []
     @ObservationIgnored var planningTasks: [PlanningTaskSummary] = []
     @ObservationIgnored var loadedRepairProposals: [PlanRepairProposal] = []
-    @ObservationIgnored private var lastCompletionReceiptID: UUID?
+    @ObservationIgnored private var changingTaskIDs: Set<UUID> = []
+    @ObservationIgnored private var reversingReceipts: Set<UUID> = []
+    @ObservationIgnored var setAsideReceiptID: UUID?
     private let phaseIIRepository: (any PhaseIIRepository)?
     let fastingTimerStore: FastingTimerStore?
     let rankingService: any FocusRankingService
@@ -257,12 +172,9 @@ final class HomeLifeOSProjectionStore {
         moodSubscription?.cancel()
     }
 
-    /// Journal saves invalidate derived projections through the pipeline hub.
-    /// Home listens so journal-backed cards refresh without a manual pull.
+    /// Refresh journal cards on save.
     private func observeJournalInvalidationIfNeeded() {
         guard journalInvalidationTask == nil else { return }
-        // Weak capture ends the subscription on the first event after this
-        // store deallocates; the hub then drops the finished continuation.
         journalInvalidationTask = Task { [weak self] in
             let updates = await JournalProjectionInvalidationService.shared.updates()
             for await event in updates {
@@ -291,14 +203,18 @@ final class HomeLifeOSProjectionStore {
     /// leave the control in its previous state rather than lying about a write.
     @discardableResult
     func setTaskCompletion(_ task: PlanningTaskSummary, to isComplete: Bool) async -> Bool {
-        guard let planningRepository else { return false }
+        guard let planningRepository, changingTaskIDs.insert(task.id).inserted else { return false }
+        defer { changingTaskIDs.remove(task.id) }
         do {
             let receipt = try await planningRepository.prepare(
                 .setTaskCompletion(taskID: task.id, before: !isComplete, after: isComplete),
                 source: "home.task.completion", summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)")
             try await planningRepository.apply(receiptID: receipt.id)
-            lastCompletionReceiptID = receipt.id
-            lastCompletedTask = isComplete ? task : nil
+            completedRows.update(task, receiptID: receipt.id, isComplete: isComplete)
+            if isComplete {
+                FocusReturn.remember(taskID: task.id, sessionID: nil)
+                FirstLightCommitment.record(.task, taskID: task.id)
+            }
             taskMutationError = nil
             mutationRevision &+= 1
             await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
@@ -317,15 +233,26 @@ final class HomeLifeOSProjectionStore {
     /// refills, or an empty Today collapses mid-read. A receipt at that point
     /// belongs to a newer completion, which keeps its Undo.
     func undoLastTaskCompletion() async {
-        guard let planningRepository, let receiptID = lastCompletionReceiptID else { return }
+        guard let receiptID = lastCompletionReceiptID else { return }
+        await undoTaskCompletion(receiptID)
+    }
+
+    /// A newer completion can land between a tap and the beginning of its
+    /// async action. The receipt on the tapped button determines the row.
+    func undoTaskCompletion(_ receiptID: UUID) async {
+        guard let planningRepository,
+              completedRows.task(for: receiptID) != nil,
+              reversingReceipts.insert(receiptID).inserted else { return }
+        defer { reversingReceipts.remove(receiptID) }
         do {
             try await planningRepository.undo(receiptID: receiptID)
-            lastCompletionReceiptID = nil
+            Haptic.decline.play()
             taskMutationError = nil
             mutationRevision &+= 1
             await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
-            if lastCompletionReceiptID == nil { lastCompletedTask = nil }
+            completedRows.reversed(receiptID)
         } catch {
+            Haptic.fail.play()
             taskMutationError = "Couldn\u{2019}t undo. The task is still complete."
         }
     }
@@ -335,7 +262,7 @@ final class HomeLifeOSProjectionStore {
         await refreshCommittedTaskAgenda(required: planningRepository.sourceRevisions.snapshot())
     }
 
-    private func refreshCommittedTaskAgenda(required: SourceRevisionVector) async {
+    func refreshCommittedTaskAgenda(required: SourceRevisionVector) async {
         guard committedPresentationIsActive, !Task.isCancelled else {
             lastTaskMutationRefreshOutcome = .cancelled
             return
@@ -406,9 +333,7 @@ final class HomeLifeOSProjectionStore {
         guard !Task.isCancelled, isCurrent(), mutation == mutationRevision,
               revision == refreshDrain.revision else { return }
 
-        projectionFailures.subtract([.focusNow, .tasks, .scheduleCapacity, .compactTimeline, .lifeSnapshot])
-        if inputs.trackFailed { projectionFailures.insert(.lifeSnapshot) }
-        if inputs.planFailed { projectionFailures.formUnion([.focusNow, .tasks, .scheduleCapacity, .compactTimeline, .lifeSnapshot]) }
+        recordLoadOutcome(inputs)
         let previousHero = heroSnapshot
         let previousAgenda = taskAgenda
         let previousRepairs = repairProposals
@@ -765,6 +690,16 @@ final class HomeLifeOSProjectionStore {
         }
     }
 
+    func invalidateCalendarScope() {
+        mutationRevision &+= 1
+        planSnapshot = nil
+        loadedRepairProposals = []
+        rebuildDrift()
+        rebuildFocus()
+        rebuildHero()
+        invalidateCardPrivacy()
+    }
+
     func invalidateCardPrivacy() {
         cardAuthorizationGeneration &+= 1
         cardSnapshots = [:]
@@ -884,3 +819,24 @@ final class HomeLifeOSProjectionStore {
         hydrationMutationRefresh.cancel()
     }
 }
+
+#if DEBUG
+extension HomeLifeOSProjectionStore {
+    /// Installs canonical projection values for explicit visual evidence runs.
+    /// This does not load repositories or replace live mutation handlers.
+    func installDesignFixture(date: Date, tasks: [PlanningTaskSummary], plan: PlanDaySnapshot,
+                              track: TrackTodaySnapshot, hero: AdaptiveHeroSnapshot,
+                              snapshots: [String: HomeCardSnapshot]) {
+        designFixtureDate = date
+        planningTasks = tasks
+        taskAgendaDate = date
+        taskAgenda = HomeTaskAgendaProjection.build(tasks: tasks, selectedDate: date, now: date)
+        planSnapshot = plan
+        trackSnapshot = track
+        heroSnapshot = hero
+        focusTask = tasks.first
+        cardSnapshots = snapshots
+        hasLoadedCore = true
+    }
+}
+#endif

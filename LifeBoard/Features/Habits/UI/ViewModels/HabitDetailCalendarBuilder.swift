@@ -3,6 +3,18 @@ import SwiftUI
 
 enum HabitDetailCalendarBuilder {
     static let historyDayCount = 84
+    /// Three years, which bounds what one screen reads.
+    static let longestHistory = 1_096
+
+    /// The days habit detail reads: from the month the habit was made in, and
+    /// at least the last twelve weeks, so a new habit can be filled in.
+    static func dayCount(createdAt: Date?, now: Date, calendar: Calendar = .current) -> Int {
+        let today = calendar.startOfDay(for: now)
+        func daysAgo(_ count: Int) -> Date { calendar.date(byAdding: .day, value: -(count - 1), to: today) ?? today }
+        let wanted = max(min(createdAt ?? today, daysAgo(historyDayCount)), daysAgo(longestHistory))
+        let first = calendar.dateInterval(of: .month, for: wanted)?.start ?? wanted
+        return (calendar.dateComponents([.day], from: first, to: today).day ?? historyDayCount) + 1
+    }
 
     static func buildWeeks(
         row: HabitLibraryRow,
@@ -21,10 +33,11 @@ enum HabitDetailCalendarBuilder {
             (calendar.startOfDay(for: mark.date), mark)
         })
 
+        let firstDay = HabitBoardPresentationBuilder.firstDay(createdAt: row.createdAt, marks: marks, calendar: calendar)
         let days = (0..<totalDays).compactMap { offset -> HabitDetailDayCell? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: startDay) else { return nil }
             let dayStart = calendar.startOfDay(for: day)
-            let scheduled = occurs(on: dayStart, cadence: row.cadence, trackingMode: row.trackingMode, calendar: calendar)
+            let scheduled = occurs(on: dayStart, row: row, firstDay: firstDay, calendar: calendar)
             let mark = marksByDay[dayStart]
             let state = resolveState(
                 mark: mark,
@@ -74,6 +87,9 @@ enum HabitDetailCalendarBuilder {
         marks: [HabitDayMark],
         referenceDate: Date,
         dayCount: Int = historyDayCount,
+        isSmallToday: Bool = false,
+        streak: HabitStreakReading? = nil,
+        timeOff: HabitResiliencePolicy? = nil,
         calendar: Calendar = .current
     ) -> HabitDetailCalendarViewState {
         let weeks = buildWeeks(
@@ -85,27 +101,37 @@ enum HabitDetailCalendarBuilder {
         )
         let flattenedCells = weeks.flatMap(\.cells)
         let streakDepthByDate = streakDepthMap(for: flattenedCells, calendar: calendar)
+        let marks = HabitDayRefinement(streak: streak, timeOff: timeOff, calendar: calendar).refine(dayMarks(
+            for: flattenedCells, row: row, history: marks, referenceDate: referenceDate,
+            isSmallToday: isSmallToday, calendar: calendar
+        ))
+        let kinds = flattenedCells.map { marks[$0.date] ?? .notLogged }
+        let lines = Dictionary(uniqueKeysWithValues: zip(flattenedCells.map(\.date), HabitDayLine.lines(through: kinds)))
 
+        let weekStates = weeks.map { week in
+            HabitDetailCalendarWeekViewState(
+                startDate: week.startDate,
+                monthLabel: week.monthLabel,
+                cells: week.cells.map { cell in
+                    let dayStart = calendar.startOfDay(for: cell.date)
+                    let mark = marks[cell.date] ?? .notLogged
+                    return HabitDetailCalendarCellViewState(
+                        cell: cell,
+                        streakDepth: streakDepthByDate[dayStart],
+                        mark: mark,
+                        line: lines[cell.date] ?? .none,
+                        dayNumber: String(calendar.component(.day, from: cell.date)),
+                        accessibilityLabel: fullDateFormatter.string(from: cell.date),
+                        accessibilityValue: accessibilityValue(for: cell, mark: mark, row: row),
+                        accessibilityHint: cell.isInteractive ? String(localized: "Opens day choices") : "",
+                        accessibilityIdentifier: accessibilityIdentifier(for: cell.date)
+                    )
+                }
+            )
+        }
         return HabitDetailCalendarViewState(
-            helperText: helperText(for: row),
-            weeks: weeks.map { week in
-                HabitDetailCalendarWeekViewState(
-                    startDate: week.startDate,
-                    monthLabel: week.monthLabel,
-                    cells: week.cells.map { cell in
-                        let dayStart = calendar.startOfDay(for: cell.date)
-                        return HabitDetailCalendarCellViewState(
-                            cell: cell,
-                            streakDepth: streakDepthByDate[dayStart],
-                            dayNumber: String(calendar.component(.day, from: cell.date)),
-                            accessibilityLabel: fullDateFormatter.string(from: cell.date),
-                            accessibilityValue: accessibilityValue(for: cell, row: row),
-                            accessibilityHint: accessibilityHint(for: cell, row: row),
-                            accessibilityIdentifier: accessibilityIdentifier(for: cell.date)
-                        )
-                    }
-                )
-            },
+            weeks: weekStates,
+            months: HabitMonthPage.pages(from: weekStates.flatMap(\.cells), calendar: calendar),
             summaryMetrics: summaryMetrics(
                 for: flattenedCells,
                 currentStreak: row.currentStreak,
@@ -114,141 +140,40 @@ enum HabitDetailCalendarBuilder {
         )
     }
 
-    static func helperText(for row: HabitLibraryRow) -> String {
-        if row.isArchived {
-            return String(localized: "Archived habits are read-only.")
-        }
-        if row.isPaused {
-            return String(localized: "Resume to edit days.")
-        }
-
-        switch (row.kind, row.trackingMode) {
-        case (.positive, .dailyCheckIn):
-            return String(localized: "Tap a day to mark it done or skipped.")
-        case (.negative, .dailyCheckIn):
-            return String(localized: "Tap a day to mark it clean or a slip.")
-        case (.negative, .lapseOnly):
-            return String(localized: "Tap a day to log or clear a slip.")
-        case (.positive, .lapseOnly):
-            return String(localized: "Tap a day to update it.")
-        }
-    }
-
     static func accessibilityIdentifier(for date: Date) -> String {
         "habitDetail.cell.\(accessibilityStampFormatter.string(from: date))"
     }
 
-    static func nextMutation(
-        for row: HabitLibraryRow,
-        state: HabitDetailDayCellState
-    ) -> HabitDetailDayMutationRequest? {
-        guard !row.isPaused, !row.isArchived else { return nil }
-
-        switch (row.kind, row.trackingMode, state) {
-        case (_, _, .future):
-            return nil
-
-        case (.positive, .dailyCheckIn, .empty), (.positive, .dailyCheckIn, .notScheduled):
-            return .resolve(.complete)
-        case (.positive, .dailyCheckIn, .success):
-            return .resolve(.skip)
-        case (.positive, .dailyCheckIn, .skipped), (.positive, .dailyCheckIn, .lapsed):
-            return .reset
-
-        case (.negative, .dailyCheckIn, .empty), (.negative, .dailyCheckIn, .notScheduled):
-            return .resolve(.abstained)
-        case (.negative, .dailyCheckIn, .success):
-            return .resolve(.lapsed)
-        case (.negative, .dailyCheckIn, .skipped):
-            return .reset
-        case (.negative, .dailyCheckIn, .lapsed):
-            return .reset
-
-        case (.negative, .lapseOnly, .empty), (.negative, .lapseOnly, .notScheduled):
-            return .resolve(.lapsed)
-        case (.negative, .lapseOnly, .success):
-            return .resolve(.lapsed)
-        case (.negative, .lapseOnly, .lapsed):
-            return .resolve(.abstained)
-        case (.negative, .lapseOnly, .skipped):
-            return .reset
-
-        case (.positive, .lapseOnly, .empty), (.positive, .lapseOnly, .notScheduled):
-            return .resolve(.complete)
-        case (.positive, .lapseOnly, .success), (.positive, .lapseOnly, .skipped), (.positive, .lapseOnly, .lapsed):
-            return .reset
-        }
-    }
-
-    static func mutationFeedback(
-        for request: HabitDetailDayMutationRequest,
+    /// The board's own reading of each day, so covered days, quiet days of a
+    /// weekly goal and days before the habit agree on both screens.
+    private static func dayMarks(
+        for cells: [HabitDetailDayCell],
         row: HabitLibraryRow,
-        date: Date,
-        calendar: Calendar = .current
-    ) -> HabitDetailMutationFeedback {
-        let stateLabel: String
-        let haptic: HabitDetailMutationFeedbackHaptic
-
-        switch request {
-        case .resolve(.complete):
-            stateLabel = String(localized: "Marked complete")
-            haptic = .success
-        case .resolve(.skip):
-            stateLabel = String(localized: "Marked skipped")
-            haptic = .selection
-        case .resolve(.abstained):
-            stateLabel = row.kind == .negative ? String(localized: "Marked clean") : String(localized: "Marked complete")
-            haptic = .success
-        case .resolve(.lapsed):
-            stateLabel = String(localized: "Slip logged")
-            haptic = .warning
-        case .reset:
-            stateLabel = String(localized: "Cleared")
-            haptic = .selection
-        }
-
-        let dayLabel = calendar.startOfDay(for: date).formatted(.dateTime.month(.abbreviated).day())
-        return HabitDetailMutationFeedback(
-            message: String(localized: "\(dayLabel): \(stateLabel)"),
-            haptic: haptic
+        history: [HabitDayMark],
+        referenceDate: Date,
+        isSmallToday: Bool,
+        calendar: Calendar
+    ) -> [Date: HabitDayMarkKind] {
+        let today = calendar.startOfDay(for: referenceDate)
+        let elapsed = cells.filter { $0.date <= today }.count
+        let board = HabitBoardPresentationBuilder.buildCells(
+            marks: history, cadence: row.cadence, referenceDate: referenceDate, dayCount: elapsed,
+            currentStreak: row.currentStreak, periodGoal: HabitPeriodGoal(row.targetConfig),
+            scheduleAnchor: row.scheduleAnchor, createdAt: row.createdAt, calendar: calendar
         )
+        let boardMarks = Dictionary(uniqueKeysWithValues: board.map {
+            ($0.date, $0.markKind(isSmall: $0.isToday && isSmallToday, now: referenceDate, calendar: calendar))
+        })
+        return Dictionary(uniqueKeysWithValues: cells.map { ($0.date, boardMarks[$0.date] ?? .future) })
     }
 
-    static func accessibilityValue(for cell: HabitDetailDayCell, row: HabitLibraryRow) -> String {
+    /// The mark's own words, except where a quit habit has better ones.
+    static func accessibilityValue(for cell: HabitDetailDayCell, mark: HabitDayMarkKind, row: HabitLibraryRow) -> String {
+        guard row.kind == .negative else { return mark.accessibilityText }
         switch cell.state {
-        case .empty:
-            return String(localized: "Not logged")
-        case .success:
-            return row.kind == .negative ? String(localized: "Stayed clean") : String(localized: "Done")
-        case .skipped:
-            return String(localized: "Skipped")
-        case .lapsed:
-            return row.kind == .negative ? String(localized: "Slip") : String(localized: "Not done")
-        case .notScheduled:
-            return String(localized: "Not scheduled")
-        case .future:
-            return String(localized: "Future day")
-        }
-    }
-
-    static func accessibilityHint(for cell: HabitDetailDayCell, row: HabitLibraryRow) -> String {
-        guard cell.isInteractive,
-              let mutation = nextMutation(for: row, state: cell.state) else { return "" }
-
-        switch mutation {
-        case .resolve(let action):
-            switch action {
-            case .complete:
-                return String(localized: "Marks done.")
-            case .skip:
-                return String(localized: "Marks skipped.")
-            case .abstained:
-                return String(localized: "Marks clean.")
-            case .lapsed:
-                return String(localized: "Logs a slip.")
-            }
-        case .reset:
-            return String(localized: "Clears this day.")
+        case .success: return String(localized: "Stayed clean")
+        case .lapsed: return String(localized: "Slip")
+        case .empty, .skipped, .notScheduled, .future: return mark.accessibilityText
         }
     }
 
@@ -308,24 +233,17 @@ enum HabitDetailCalendarBuilder {
 
     private static func occurs(
         on date: Date,
-        cadence: HabitCadenceDraft,
-        trackingMode: HabitTrackingMode,
+        row: HabitLibraryRow,
+        firstDay: Date?,
         calendar: Calendar
     ) -> Bool {
-        switch cadence {
-        case .daily:
+        if let firstDay, date < firstDay { return false }
+        if row.trackingMode == .lapseOnly, case .weekly(let daysOfWeek, _, _) = row.cadence, daysOfWeek.isEmpty {
             return true
-        case .weekly(let daysOfWeek, _, _):
-            let weekday = calendar.component(.weekday, from: date)
-            if trackingMode == .lapseOnly && daysOfWeek.isEmpty {
-                return true
-            }
-            return daysOfWeek.contains(weekday)
-        case .interval(let days, _, _):
-            let epoch = calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0))
-            let offset = calendar.dateComponents([.day], from: epoch, to: calendar.startOfDay(for: date)).day ?? 0
-            return offset.isMultiple(of: max(1, days))
         }
+        return HabitBoardPresentationBuilder.shouldOccur(
+            on: date, cadence: row.cadence, anchor: row.scheduleAnchor, calendar: calendar
+        )
     }
 
     private static func streakDepthMap(

@@ -5,7 +5,7 @@
 > Audience: Product, design, engineering, accessibility, privacy, and QA
 > Capability status: Current workspace scenario inventory; results require a dated run
 > Source authority: Current feature catalog and runtime routes
-> Last verified: 2026-08-13
+> Last verified: 2026-12-30 for the startup path and non-Home review. Earlier coverage retains its original scope.
 
 Use this playbook while product/design and engineering test the implementation together.
 
@@ -13,9 +13,15 @@ Use this playbook while product/design and engineering test the implementation t
 
 1. Run the `LifeBoard` scheme in Debug. No launch arguments are required.
 2. Confirm the first visible destination is the new warm-paper Adaptive Home.
-3. Confirm the dock reads Home, Plan, Track, Insights, and Eva.
+3. Confirm the dock reads Home, Plan, Track and Journal. Open Eva from a header and Insights from Track. Dismiss or go back to the source.
 4. Confirm Home remains canonical without a legacy-host comparison path; the
    obsolete `-LIFEBOARD_DISABLE_ADAPTIVE_HOME_V2` argument no longer exists.
+
+## Screen review beyond Home
+
+Use [the route checklist](../plans/beyond-home.md). Start with the same sample task on Home and in Task detail. Follow E07 through Focus and back. Check the saved time, the still-open task and the absence of private notes. Test a sheet and a pushed screen, including long titles, cancel, undo and relaunch. Capture every changed state with matching records in light and dark. Inspect the last editable row while the keyboard is up. Repeat with the largest text size and reduced motion.
+
+Keep simulator evidence separate from spoken VoiceOver, real-device power, Watch and multi-device checks.
 
 ## Public site and seeded marketing evidence
 
@@ -165,7 +171,7 @@ Use this playbook while product/design and engineering test the implementation t
 ## Cross-feature state and accessibility pass
 
 - Exercise populated, empty, loading, explicit zero, stale, denied, offline, locked, error, and destructive states where the feature supports them.
-- At accessibility XXXL, verify all five roots, Universal Capture, primary Save/Cancel/Retry actions, protected Journal unlock, Plan repair, and Track capture remain reachable.
+- At accessibility XXXL, verify the four tabs, Eva, Insights, Universal Capture, primary Save/Cancel/Retry actions, protected Journal unlock, Plan repair, and Track capture remain reachable.
 - With VoiceOver, verify the semantic order is title/state, primary action, evidence/context, then secondary controls.
 - With Reduce Motion and Reduce Transparency, verify the experience remains complete and glass chrome receives an opaque fallback.
 - On regular/wide iPad, verify split navigation, 8/12-column Home, seven-day Week, and modal/editor actions.

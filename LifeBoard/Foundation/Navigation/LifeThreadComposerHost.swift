@@ -39,6 +39,11 @@ struct LifeThreadComposerHost: View {
     /// Set when the microphone or speech permission is off: the alert offers
     /// Settings, where it can be turned back on, instead of a dead-end OK.
     @State private var dictationDeniedMessage: String?
+    @State var valuePicker = ComposerPickerFocus()
+    @State var factSelection: TextSelection?
+    @State var batchReview: CaptureBatchReview?
+    /// A list the person chose not to split. Sending it again sends it whole.
+    @State var unsplitText: String?
 
     /// The field goes quiet while a submit is working or dictation owns the text.
     private var composerFieldIsEnabled: Bool {
@@ -133,12 +138,14 @@ extension LifeThreadComposerHost {
                                     Haptic.fail.play()
                                     router.shellReceipt = ShellReceipt(
                                         message: String(localized: "Couldn\u{2019}t undo that. Try again."),
+                                        destination: receipt.destination,
                                         undo: receipt.undo
                                     )
                                 }
                             }
                         }
                     },
+                    destination: receipt.destination,
                     onDismiss: { router.shellReceipt = nil }
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -146,7 +153,7 @@ extension LifeThreadComposerHost {
             }
 
             if let receipt = lifeBoardActionReceipt {
-                ComposerReceiptView(
+                CaptureReceiptBar(
                     receipt: receipt,
                     onUndo: { undoLifeThreadReceipt(receipt, router: router) },
                     onDismiss: { lifeBoardActionReceipt = nil },
@@ -180,22 +187,25 @@ extension LifeThreadComposerHost {
                 }
             }
 
-            if let interpretation = composer.interpretation, showsInterpretationRow {
-                ComposerInterpretationRow(
-                    interpretation: interpretation,
-                    onAccept: {
-                        // Accepting the row is a send, and sending ends editing.
-                        lifeThreadComposerIsFocused = false
-                        let resolution = interpretation.resolution
-                        composer.dismissInterpretation()
-                        handleLifeThreadResolution(resolution, router: router)
-                    },
-                    onRemoveChip: { chip in
-                        composer.draftText = InterpretationChip.draft(composer.draftText, removing: chip.sourceTexts)
-                        Haptic.pick.play()
-                    },
-                    onDismiss: { composer.dismissInterpretation() }
-                )
+            splitOffer
+
+            if let interpretation = composer.interpretation, showsInterpretationRow, pendingLines == nil {
+                ComposerFittingScroll {
+                    ComposerInterpretationRow(
+                        interpretation: interpretation,
+                        onAccept: {
+                            // Accepting the row is a send, and sending ends editing.
+                            lifeThreadComposerIsFocused = false
+                            let resolution = interpretation.resolution
+                            composer.dismissInterpretation()
+                            handleLifeThreadResolution(resolution, router: router)
+                        },
+                        edits: composer.captureEdits,
+                        picker: $valuePicker,
+                        onClear: { composer.clear($0) },
+                        onDismiss: { composer.dismissInterpretation() }
+                    )
+                }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
@@ -221,7 +231,7 @@ extension LifeThreadComposerHost {
                         .id(dictationController.phase == .recording)
                     Text("\(phaseLabel) \(formatElapsedSeconds(dictationController.elapsedSeconds))")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                         .accessibilityLabel("\(phaseLabel) elapsed \(dictationController.elapsedSeconds) seconds")
                         .accessibilityIdentifier("lifeThread.composer.dictation.badge")
                     Spacer()
@@ -231,17 +241,10 @@ extension LifeThreadComposerHost {
             }
 
             if composer.state == .tools {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(composerTools.enumerated()), id: \.element.id) { index, tool in
-                            composerToolChip(tool, router: router)
-                                .modifier(ComposerToolStagger(index: index, reduceMotion: reduceMotion))
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
+                let tools = composerTools
+                ComposerToolTray(toolIDs: tools.map(\.id), reduceMotion: reduceMotion) { id in
+                    if let tool = tools.first(where: { $0.id == id }) { composerToolChip(tool, router: router) }
                 }
-                .scrollIndicators(.hidden)
                 .transition(.opacity)
                 .accessibilityIdentifier("lifeThread.composer.tools")
             }
@@ -251,7 +254,7 @@ extension LifeThreadComposerHost {
                     ProgressView().controlSize(.small)
                     Text(workingLabel)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                     Spacer()
                 }
                 .padding(.horizontal, 12)
@@ -262,7 +265,7 @@ extension LifeThreadComposerHost {
                 HStack(spacing: 12) {
                     Text(composer.recoveryMessage ?? String(localized: "Your draft is still here."))
                         .font(.caption)
-                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
+                        .nightSkyAwareForeground(Color(SemanticColorTokens.inkSecondary))
                     Spacer(minLength: 8)
                     Button(recovery == .continue ? "Continue" : "Try again") {
                         submitLifeThreadComposer(router: router)
@@ -310,40 +313,28 @@ extension LifeThreadComposerHost {
                 .accessibilityLabel(composer.state == .tools ? "Close tools" : "Open tools")
                 .accessibilityIdentifier("lifeThread.composer.toolsToggle")
 
-                Group {
-                    if V2FeatureFlags.captureHighlightingV1Enabled {
-                        // Prototype path: the same draft binding, same submit,
-                        // with recognized tokens tinted in place. Off by default;
-                        // see `V2FeatureFlags.captureHighlightingV1Enabled`.
-                        HighlightingTextView(
-                            text: $composer.draftText,
-                            highlights: CaptureHighlightMapper.highlights(for: composer.draftText),
-                            placeholder: visibleComposerHint,
-                            palette: CaptureHighlightMapper.palette,
-                            isEditable: composerFieldIsEnabled,
-                            identifier: "home.lifeThread.composer",
-                            isFocused: Binding(
-                                get: { lifeThreadComposerIsFocused },
-                                set: { lifeThreadComposerIsFocused = $0 }
-                            ),
-                            onSubmit: { submitLifeThreadComposer(router: router) }
-                        )
-                    } else {
-                        TextField(text: $composer.draftText, axis: .vertical) {
-                            Text(visibleComposerHint)
-                                .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-                        }
-                            .lineLimit(1...4)
-                            .focused($lifeThreadComposerIsFocused)
-                            // UIKit reads the Return label once on focus.
-                            // Keep Send stable as the draft changes.
-                            .submitLabel(.send)
-                            .onSubmit { submitLifeThreadComposer(router: router) }
-                    }
+                TextField(text: $composer.draftText, selection: $factSelection, axis: .vertical) {
+                    Text(visibleComposerHint)
+                        .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
                 }
+                    .lineLimit(ComposerFieldLines.range(for: composer.draftText))
+                    .focused($lifeThreadComposerIsFocused)
+                    // UIKit reads the Return label once on focus.
+                    // Keep Send stable as the draft changes.
+                    .submitLabel(.send)
+                    .onSubmit { submitLifeThreadComposer(router: router) }
+                    .background {
+                        if V2FeatureFlags.captureHighlightingV1Enabled {
+                            CaptureHighlightTint(
+                                text: composer.draftText,
+                                highlights: CaptureHighlightMapper.highlights(for: composer.draftText, dismissing: composer.captureDismissals),
+                                palette: CaptureHighlightMapper.palette
+                            )
+                        }
+                    }
                     .accessibilityLabel(Text(composerPlaceholder(for: composer.destination)))
                     .disabled(composerFieldIsEnabled == false)
-                    .keyboardBar(
+                    .composerKeyboardBar(
                         isFocused: $lifeThreadComposerIsFocused,
                         doneIdentifier: "lifeThread.composer.dismissKeyboard"
                     ) { composerTokenKeys }
@@ -499,6 +490,15 @@ extension LifeThreadComposerHost {
             .matchedGeometryEffect(id: "foundation.composer.capsule", in: composerMorph)
             .lifeBoardGlassIdentity(.capture)
             }
+
+            openValuePicker
+        }
+        .sheet(item: $batchReview, onDismiss: { unsplitText = composer.draftText }) { review in
+            CaptureBatchSheet(review: review) { await addBatch($0) }
+        }
+        // Dictated words are read like typed ones once they are in the field.
+        .onChange(of: composer.state) { previous, next in
+            if previous == .dictating, next == .focused { liveResolveComposerIntent(router: router) }
         }
         .animation(MotionProfile.controlMorph.animation(reduceMotion: reduceMotion), value: composer.state)
         .lifeBoardMotion(.controlMorph, value: presentation)

@@ -207,7 +207,7 @@ enum OverdueRescuePalette {
 
 
 enum OverdueRescueVisualSpec {
-    static let screenHorizontalPadding: CGFloat = 28
+    static let screenHorizontalPadding: CGFloat = 20
     static let topButtonSize: CGFloat = 58
     static let cardCorner: CGFloat = 34
     static let innerCardCorner: CGFloat = 22
@@ -215,8 +215,8 @@ enum OverdueRescueVisualSpec {
     static let primaryButtonHeight: CGFloat = 68
     static let secondaryButtonHeight: CGFloat = 62
     static let primaryButtonCorner: CGFloat = 24
-    /// Wider than any phone's content column (a 440-point phone less the 28-point
-    /// margins is 384), so it only bites on iPad and Mac, where 390 left the deck
+    /// Wider than any phone's content column (a 440-point phone less the 20-point
+    /// margins is 400), so it only bites on iPad and Mac, where 390 left the deck
     /// a narrow strip in the middle of the window.
     static let sheetMaxWidth: CGFloat = 480
 

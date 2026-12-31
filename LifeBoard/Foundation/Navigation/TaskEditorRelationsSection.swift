@@ -1,139 +1,132 @@
 import SwiftUI
 import UIKit
 
-/// Everything the task links to: tags, subtasks, and dependencies.
+/// What the task links to: tags, steps, and the tasks it waits on.
 struct TaskEditorRelationsSection: View {
+    enum Content { case tags, steps, dependencies }
+
     @Bindable var editor: TaskEditorStore
-    var showsTags = true
-    var tagsOnly = false
+    let content: Content
+    /// Opens a step as a task of its own.
+    var onOpenStep: (UUID) -> Void = { _ in }
+    @State private var addsStep = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if showsTags { tags(editor: $editor) }
-            if !tagsOnly {
-                subtasks(editor: $editor)
-                dependencies(editor: $editor)
-            }
+        switch content {
+        case .tags: tags
+        case .steps: steps
+        case .dependencies: dependencies(editor: $editor)
         }
     }
 
-    private func tags(editor: Bindable<TaskEditorStore>) -> some View {
+    private var tags: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TaskEditorControls.header("Tags", symbol: "tag")
-            if editor.wrappedValue.tags.isEmpty {
-                Text("No tags yet")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            } else {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 104), spacing: 8)],
-                    alignment: .leading,
-                    spacing: 8
-                ) {
-                    ForEach(editor.wrappedValue.tags, id: \.id) { tag in
-                        let selected = editor.wrappedValue.draft.tagIDs.contains(tag.id)
-                        Button {
-                            if selected {
-                                editor.wrappedValue.draft.tagIDs.removeAll { $0 == tag.id }
+            if editor.tags.isEmpty == false {
+                OptionFlow(spacing: 8) {
+                    ForEach(editor.tags, id: \.id) { tag in
+                        let isSelected = editor.draft.tagIDs.contains(tag.id)
+                        CaptureOptionButton(title: tag.name, isSelected: isSelected) {
+                            if isSelected {
+                                editor.draft.tagIDs.removeAll { $0 == tag.id }
                             } else {
-                                editor.wrappedValue.draft.tagIDs.append(tag.id)
+                                editor.draft.tagIDs.append(tag.id)
                             }
-                        } label: {
-                            Label(tag.name, systemImage: selected ? "checkmark" : "plus")
-                                .font(.caption.weight(.semibold))
-                                .frame(minHeight: 44)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(selected
-                            ? Color(SemanticColorTokens.foundationSageInk)
-                            : Color(SemanticColorTokens.inkSecondary))
-                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
             }
+            TaskEditorNameField(
+                prompt: "New tag",
+                failure: String(localized: "Couldn’t add tag. Try again."),
+                identifier: "task.editor.tag.new",
+                onAdd: { await editor.addTag(named: $0) }
+            )
         }
         .taskEditorSurface()
     }
 
-    private func subtasks(editor: Bindable<TaskEditorStore>) -> some View {
+    private var steps: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 TaskEditorControls.header("Steps", symbol: "list.bullet.indent")
                 Spacer()
-                Menu {
-                    let available = editor.wrappedValue.taskCandidates.filter {
-                        $0.parentTaskID == nil
-                            && editor.wrappedValue.draft.subtasks.contains($0.id) == false
-                    }
-                    if available.isEmpty {
-                        Text("No available tasks")
-                    } else {
-                        ForEach(available, id: \.id) { candidate in
-                            Button(candidate.title) {
-                                editor.wrappedValue.toggleSubtask(candidate.id)
-                            }
-                        }
-                    }
+                Button {
+                    Haptic.pick.play()
+                    addsStep = true
                 } label: {
                     Label("Add", systemImage: "plus")
                         .frame(minWidth: 44, minHeight: 44)
                 }
+                .accessibilityLabel("Add step")
                 .accessibilityIdentifier("task.editor.subtask.add")
             }
-
-            if editor.wrappedValue.draft.subtasks.isEmpty {
-                Text("No steps yet")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
-            } else {
-                ForEach(
-                    Array(editor.wrappedValue.draft.subtasks.enumerated()),
-                    id: \.element
-                ) { index, subtaskID in
-                    HStack(spacing: 8) {
-                        Text(taskTitle(subtaskID, editor: editor.wrappedValue))
-                            .font(.subheadline)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button {
-                            guard index > 0 else { return }
-                            editor.wrappedValue.moveSubtask(
-                                fromOffsets: IndexSet(integer: index),
-                                toOffset: index - 1
-                            )
-                        } label: {
-                            Image(systemName: "arrow.up")
-                                .frame(width: 44, height: 44)
-                        }
-                        .disabled(index == 0)
-                        .accessibilityLabel("Move step up")
-                        Button {
-                            guard index + 1 < editor.wrappedValue.draft.subtasks.count else {
-                                return
-                            }
-                            editor.wrappedValue.moveSubtask(
-                                fromOffsets: IndexSet(integer: index),
-                                toOffset: index + 2
-                            )
-                        } label: {
-                            Image(systemName: "arrow.down")
-                                .frame(width: 44, height: 44)
-                        }
-                        .disabled(index + 1 == editor.wrappedValue.draft.subtasks.count)
-                        .accessibilityLabel("Move step down")
-                        Button(role: .destructive) {
-                            editor.wrappedValue.toggleSubtask(subtaskID)
-                        } label: {
-                            Image(systemName: "minus.circle")
-                                .frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel("Remove step")
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("task.editor.subtask.\(subtaskID.uuidString)")
-                }
-            }
+            ForEach(editor.steps, id: \.id) { stepRow($0) }
+            if addsStep { newStep }
         }
         .taskEditorSurface()
+        .lifeBoardMotion(.cardReflow, value: addsStep)
+    }
+
+    private func stepRow(_ step: TaskDefinition) -> some View {
+        HStack(spacing: 8) {
+            CompletionControl(
+                isComplete: step.isComplete,
+                title: step.title,
+                density: .compact,
+                onCommit: { await editor.setStep(step.id, isComplete: $0) }
+            )
+            Button { onOpenStep(step.id) } label: {
+                Text(step.title)
+                    .lifeboardFont(.body)
+                    .strikethrough(step.isComplete)
+                    .foregroundStyle(Color(step.isComplete ? SemanticColorTokens.inkSecondary : SemanticColorTokens.inkPrimary))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the step")
+            Button {
+                Haptic.pick.play()
+                editor.toggleSubtask(step.id)
+            } label: {
+                Image(systemName: "minus.circle")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Remove step")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task.editor.subtask.\(step.id.uuidString)")
+    }
+
+    private var newStep: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TaskEditorNameField(
+                prompt: "Step name",
+                failure: String(localized: "Couldn’t add step. Try again."),
+                identifier: "task.editor.subtask.name",
+                takesFocus: true,
+                onAdd: { await editor.addStep(titled: $0) }
+            )
+            if linkableSteps.isEmpty == false {
+                Menu {
+                    ForEach(linkableSteps, id: \.id) { candidate in
+                        Button(candidate.title) { editor.toggleSubtask(candidate.id) }
+                    }
+                } label: {
+                    Label("Use a task", systemImage: "link")
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("task.editor.subtask.link")
+            }
+        }
+    }
+
+    private var linkableSteps: [TaskDefinition] {
+        editor.taskCandidates.filter {
+            $0.parentTaskID == nil && $0.isComplete == false && editor.draft.subtasks.contains($0.id) == false
+        }
     }
 
     private func dependencies(editor: Bindable<TaskEditorStore>) -> some View {
@@ -171,7 +164,7 @@ struct TaskEditorRelationsSection: View {
             } else {
                 ForEach(editor.wrappedValue.draft.dependencies, id: \.id) { link in
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(taskTitle(link.dependsOnTaskID, editor: editor.wrappedValue))
                                 .font(.subheadline.weight(.medium))
                             Text(link.kind == .blocks ? "Must finish first" : "Related")

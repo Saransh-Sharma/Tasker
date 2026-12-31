@@ -5,6 +5,7 @@ struct EvaCloudActivationView: View {
     @State private var account = EvaCloudAccountState.shared
     @State private var isWorking = false
     @State private var errorMessage: String?
+    @State private var showsConsent = false
     @StateObject private var access = EvaCloudAccessCoordinator.shared
 
     let onBack: () -> Void
@@ -73,6 +74,15 @@ struct EvaCloudActivationView: View {
             }
         }
         .accessibilityIdentifier("eva.activation.cloud_setup")
+        .sheet(isPresented: $showsConsent) {
+            EvaCloudConsentSheet(
+                access: access,
+                source: .evaEntry,
+                identifierPrefix: "eva.activation.cloud.consent"
+            ) { ready in
+                if ready { onCloudReady() } else { errorMessage = access.errorMessage }
+            }
+        }
         .task {
             if await access.ensureActivated(source: .evaEntry) { onCloudReady() }
         }
@@ -80,6 +90,7 @@ struct EvaCloudActivationView: View {
 
     private var primaryTitle: String {
         if isWorking { return String(localized: "Connecting…") }
+        guard access.hasConfirmedCloudConsent else { return String(localized: "Turn on Eva") }
         return account.canUseCloud ? String(localized: "Continue") : String(localized: "Try again")
     }
 
@@ -92,6 +103,10 @@ struct EvaCloudActivationView: View {
 
     private func activate() {
         guard !isWorking else { return }
+        guard access.hasConfirmedCloudConsent else {
+            showsConsent = true
+            return
+        }
         if account.canUseCloud {
             onCloudReady()
             return

@@ -238,7 +238,8 @@ public actor FastingTimerStore {
         session.targetDuration = targetDuration
         let trimmedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         session.note = trimmedNote?.isEmpty == true ? nil : trimmedNote
-        session.completionKind = .corrected
+        // A running fast has no outcome yet; moving its start gives it none.
+        session.completionKind = endedAt == nil ? nil : .corrected
         session.updatedAt = now()
         try await repository.saveFastingSession(session)
         await FastingLiveActivityCoordinator.shared.synchronize(session: session)
@@ -313,8 +314,9 @@ enum FastingReminderScheduler {
         // A session with no reminder offsets never scheduled anything.
         guard session.reminderOffsets.isEmpty == false else { return }
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(
-            withIdentifiers: session.reminderOffsets.map { identifier(sessionID: session.id, offset: $0) }
+        await NotificationGate.shared.remove(
+            owner: .fasting,
+            ids: session.reminderOffsets.map { identifier(sessionID: session.id, offset: $0) }
         )
         guard session.endedAt == nil else { return }
 
@@ -347,7 +349,7 @@ enum FastingReminderScheduler {
                 content: content,
                 trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             )
-            try? await center.add(request)
+            await NotificationGate.shared.replace(owner: .fasting, ids: [request.identifier], with: [.init(request)])
         }
     }
 

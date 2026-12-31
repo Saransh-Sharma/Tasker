@@ -69,7 +69,7 @@ struct ProjectTaskListSection: View {
     ) -> some View {
         HStack(spacing: 12) {
             Button {
-                router.push(.taskDetail(task.id), in: .plan)
+                router.push(.taskDetail(task.id))
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: task.dependenciesReady ? "circle" : "link")

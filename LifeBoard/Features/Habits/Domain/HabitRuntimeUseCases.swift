@@ -5,7 +5,7 @@ public extension Notification.Name {
     static let homeHabitMutation = Notification.Name("HomeHabitMutationEvent")
 }
 
-private final class HabitRuntimeAccumulator<State: Sendable>: @unchecked Sendable {
+final class HabitRuntimeAccumulator<State: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var state: State
     private var firstError: Error?
@@ -613,8 +613,8 @@ public final class UpdateHabitUseCase: @unchecked Sendable {
                     templateID: templateID,
                     habitID: habit.id,
                     cadence: cadence ?? .daily(),
-                    windowStart: reminderWindow.start ?? existing?.windowStart,
-                    windowEnd: reminderWindow.end ?? existing?.windowEnd,
+                    windowStart: reminderWindow.start ?? (reminderWindowStart == nil ? existing?.windowStart : nil), // "" turns it off
+                    windowEnd: reminderWindow.end ?? (reminderWindowEnd == nil ? existing?.windowEnd : nil),
                     anchorAt: existing?.anchorAt ?? updatedAt,
                     isActive: habit.isPaused == false && habit.isArchived == false
                 )
@@ -737,16 +737,37 @@ public final class UpdateHabitUseCase: @unchecked Sendable {
 public final class PauseHabitUseCase: @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let scheduleRepository: ScheduleRepositoryProtocol
+    private let scheduleEngine: SchedulingEngineProtocol?
     private let maintainHabitRuntimeUseCase: MaintainHabitRuntimeUseCase
 
     public init(
         habitRepository: HabitRepositoryProtocol,
         scheduleRepository: ScheduleRepositoryProtocol,
+        scheduleEngine: SchedulingEngineProtocol? = nil,
         maintainHabitRuntimeUseCase: MaintainHabitRuntimeUseCase
     ) {
         self.habitRepository = habitRepository
         self.scheduleRepository = scheduleRepository
+        self.scheduleEngine = scheduleEngine
         self.maintainHabitRuntimeUseCase = maintainHabitRuntimeUseCase
+    }
+
+    /// Days are made 30 ahead. Left in place through a pause, each one passed
+    /// as a day not done and the streak ended. Removed here, they come back on
+    /// resume as records nobody was offered, which the streak rule ignores.
+    private func clearUpcomingDays(of habit: HabitDefinitionRecord, then next: @escaping @Sendable () -> Void) {
+        guard habit.isPaused, let scheduleEngine else { return next() }
+        scheduleRepository.fetchTemplates { result in
+            guard let template = (try? result.get())?.first(where: { $0.sourceType == .habit && $0.sourceID == habit.id }) else { return next() }
+            let calendar = Calendar.current
+            let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date())) ?? Date()
+            scheduleEngine.rebuildFutureOccurrences(templateID: template.id, effectiveFrom: tomorrow) { result in
+                if case .failure(let error) = result {
+                    logWarning(event: "habit_pause_clear_failed", message: "Upcoming habit days could not be cleared", fields: ["error": error.localizedDescription])
+                }
+                next()
+            }
+        }
     }
 
     public func execute(
@@ -778,6 +799,7 @@ public final class PauseHabitUseCase: @unchecked Sendable {
                                     completion(.failure(error))
                                 }
                             case .success:
+                                self.clearUpcomingDays(of: updatedHabit) {
                                 self.maintainHabitRuntimeUseCase.execute(anchorDate: Date()) { maintainResult in
                                     switch maintainResult {
                                     case .failure(let error):
@@ -790,6 +812,7 @@ public final class PauseHabitUseCase: @unchecked Sendable {
                                         TaskNotificationDispatcher.postOnMain(name: .homeHabitMutation, object: updatedHabit)
                                         completion(.success(updatedHabit))
                                     }
+                                }
                                 }
                             }
                         }
@@ -1218,117 +1241,6 @@ public final class DeleteHabitUseCase: @unchecked Sendable {
     }
 }
 
-public final class RecomputeHabitStreaksUseCase: @unchecked Sendable {
-    private let habitRepository: HabitRepositoryProtocol
-    private let occurrenceRepository: OccurrenceRepositoryProtocol
-
-    public init(
-        habitRepository: HabitRepositoryProtocol,
-        occurrenceRepository: OccurrenceRepositoryProtocol
-    ) {
-        self.habitRepository = habitRepository
-        self.occurrenceRepository = occurrenceRepository
-    }
-
-    public func execute(
-        habitIDs: [UUID]? = nil,
-        referenceDate: Date = Date(),
-        completion: @escaping @Sendable (Result<[HabitDefinitionRecord], Error>) -> Void
-    ) {
-        habitRepository.fetchAll { result in
-            switch result {
-            case .failure(let error):
-                completion(.failure(error))
-            case .success(let habits):
-                let filteredHabits = habits.filter { habit in
-                    guard let habitIDs else { return true }
-                    return habitIDs.contains(habit.id)
-                }
-                guard filteredHabits.isEmpty == false else {
-                    completion(.success([]))
-                    return
-                }
-                let calendar = Calendar.current
-                let earliest = filteredHabits
-                    .map { calendar.startOfDay(for: $0.createdAt) }
-                    .min() ?? calendar.startOfDay(for: referenceDate)
-                let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: referenceDate)) ?? referenceDate
-                self.occurrenceRepository.fetchInRange(start: earliest, end: end) { occurrencesResult in
-                    switch occurrencesResult {
-                    case .failure(let error):
-                        completion(.failure(error))
-                    case .success(let occurrences):
-                        let habitOccurrences = Dictionary(grouping: occurrences.filter { $0.sourceType == .habit }) { $0.sourceID }
-                        let group = DispatchGroup()
-                        let accumulator = HabitRuntimeAccumulator([HabitDefinitionRecord]())
-
-                        for habit in filteredHabits {
-                            var updated = habit
-                            let history = habitOccurrences[habit.id] ?? []
-                            let marks = HabitRuntimeSupport.dayMarks(
-                                from: history,
-                                endingOn: referenceDate,
-                                dayCount: 14,
-                                calendar: calendar
-                            )
-                            let masks = HabitRuntimeSupport.masks(from: marks)
-                            let streaks = HabitRuntimeSupport.streaks(from: history, referenceDate: referenceDate, calendar: calendar)
-                            updated.streakCurrent = streaks.current
-                            updated.streakBest = streaks.best
-                            updated.successMask14 = masks.0
-                            updated.failureMask14 = masks.1
-                            updated.lastHistoryRollDate = calendar.startOfDay(for: referenceDate)
-
-                            // Skip the write when recomputation changed nothing.
-                            //
-                            // This ran unconditionally, so every habit was saved
-                            // on each recompute — and because recompute is
-                            // reached from ordinary habit edits, a single update
-                            // that only moved a project link produced three
-                            // identical repository writes. Each one is a Core
-                            // Data save, a CloudKit push and a
-                            // `.homeHabitMutation` notification.
-                            //
-                            // The habit is still returned so callers see the
-                            // full set; only the redundant persistence is
-                            // avoided, which cannot change behavior because the
-                            // written values would have been identical.
-                            guard updated.streakCurrent != habit.streakCurrent
-                                || updated.streakBest != habit.streakBest
-                                || updated.successMask14 != habit.successMask14
-                                || updated.failureMask14 != habit.failureMask14
-                                || updated.lastHistoryRollDate != habit.lastHistoryRollDate else {
-                                accumulator.update { $0.append(habit) }
-                                continue
-                            }
-
-                            group.enter()
-                            self.habitRepository.update(updated) { updateResult in
-                                defer { group.leave() }
-                                switch updateResult {
-                                case .failure(let error):
-                                    accumulator.record(error)
-                                case .success(let saved):
-                                    accumulator.update { $0.append(saved) }
-                                }
-                            }
-                        }
-
-                        group.notify(queue: .main) {
-                            switch accumulator.result() {
-                            case .failure(let firstError):
-                                completion(.failure(firstError))
-                            case .success(let updatedHabits):
-                                completion(.success(updatedHabits.sorted { $0.createdAt < $1.createdAt }))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 public final class SyncHabitScheduleUseCase: @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let scheduleRepository: ScheduleRepositoryProtocol
@@ -1648,7 +1560,7 @@ public final class ResolveHabitOccurrenceUseCase: @unchecked Sendable {
                             case .success:
                                 self.recomputeHabitStreaksUseCase.execute(
                                     habitIDs: [habit.id],
-                                    referenceDate: date
+                                    referenceDate: max(date, Date())
                                 ) { recomputeResult in
                                     switch recomputeResult {
                                     case .failure(let error):
@@ -1761,7 +1673,7 @@ public final class ResolveHabitOccurrenceUseCase: @unchecked Sendable {
         }
     }
 
-    private static func makeMaterializedOccurrence(
+    static func makeMaterializedOccurrence(
         habitID: UUID,
         template: ScheduleTemplateDefinition,
         rules: [ScheduleRuleDefinition],
@@ -1881,6 +1793,46 @@ public final class ResolveHabitOccurrenceUseCase: @unchecked Sendable {
     }
 }
 
+extension ResolveHabitOccurrenceUseCase {
+    /// A log made on the Watch, taken down the same path as one made here, for
+    /// the day it was made: streaks, XP and open screens all follow.
+    func execute(
+        watchCommand command: BehaviorOccurrenceActionCommand,
+        completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    ) {
+        habitRepository.fetchByID(id: command.behaviorID) { habitResult in
+            switch habitResult {
+            case .failure(let error):
+                completion(.failure(error))
+            case .success(nil):
+                completion(.failure(HabitRuntimeError.habitNotFound))
+            case .success(let habit?):
+                self.occurrenceRepository.fetchByID(id: command.occurrenceID) { occurrenceResult in
+                    switch occurrenceResult {
+                    case .failure(let error):
+                        completion(.failure(error))
+                    case .success(let occurrence):
+                        if let state = occurrence?.state, state == .completed || state == .skipped {
+                            completion(.success(()))
+                            return
+                        }
+                        let done: HabitOccurrenceAction = habit.kind == .negative ? .abstained : .complete
+                        // A rebuilt schedule may have replaced the occurrence;
+                        // then that day's own one is found by date.
+                        self.execute(
+                            habitID: habit.id,
+                            occurrenceID: occurrence?.id,
+                            action: command.action == .complete ? done : .skip,
+                            on: command.createdAt,
+                            completion: completion
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
     private let habitRepository: HabitRepositoryProtocol
     private let occurrenceRepository: OccurrenceRepositoryProtocol
@@ -1899,11 +1851,14 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
         self.gamificationEngine = gamificationEngine
     }
 
+    /// Puts a day back to not done, and its logged amount back to nothing.
+    /// `keepsAmount` is for a day that only fell below its target.
     public func execute(
         habitID: UUID,
         occurrenceID: UUID? = nil,
         on date: Date = Date(),
         mutationContext: HabitMutationContext? = nil,
+        keepsAmount: Bool = false,
         completion: @escaping @Sendable (Result<Void, Error>) -> Void
     ) {
         habitRepository.fetchByID(id: habitID) { result in
@@ -1931,14 +1886,14 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
                         resetOccurrence.updatedAt = Date()
                         let resetOccurrenceID = resetOccurrence.id
 
-                        self.occurrenceRepository.saveOccurrences([resetOccurrence]) { saveResult in
+                        self.save(resetOccurrence, keepsAmount: keepsAmount) { saveResult in
                             switch saveResult {
                             case .failure(let error):
                                 completion(.failure(error))
                             case .success:
                                 self.recomputeHabitStreaksUseCase.execute(
                                     habitIDs: [habit.id],
-                                    referenceDate: date
+                                    referenceDate: max(date, Date())
                                 ) { recomputeResult in
                                     switch recomputeResult {
                                     case .failure(let error):
@@ -1971,6 +1926,22 @@ public final class ResetHabitOccurrenceUseCase: @unchecked Sendable {
                     }
                 }
             }
+        }
+    }
+
+    private func save(
+        _ occurrence: OccurrenceDefinition,
+        keepsAmount: Bool,
+        completion: @escaping @Sendable (Result<Void, Error>) -> Void
+    ) {
+        occurrenceRepository.saveOccurrences([occurrence]) { result in
+            guard case .success = result, keepsAmount == false, occurrence.recordedValue != nil else {
+                completion(result)
+                return
+            }
+            self.occurrenceRepository.setRecordedValue(
+                occurrenceID: occurrence.id, value: nil, updatedAt: occurrence.updatedAt, completion: completion
+            )
         }
     }
 
