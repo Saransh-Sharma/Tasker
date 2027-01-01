@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Dagsplanlegger",
-  "subtitle": "Gjøremål, vaner og kalender",
-  "keywords": "huskeliste,ukeplan,oppgaver,tidsplan,dagbok,rutiner,fokus,tidtaker,mål,påminnelser,humør",
-  "promotional_text": "Skal du bare lese ett kapittel til? Sett av et kvarter, start tidtakeren og kryss av for lesingen når du legger fra deg boka.",
-  "description": "Pappa har funnet det gamle turbildet. Dere har snakket om å gå den samme stien igjen i årevis. Hva med søndag? Brukergrensesnittet er på engelsk.\n\nSe gjennom uka i LifeBoard og finn en ledig formiddag. Du kan vise avtalene i kalenderen sammen med gjøremålene dine. Kalendertilgang er valgfritt, og appen kan bare lese avtalene.\n\nMå du flytte en oppgave, kan du endre dagen du vil jobbe med den, uten å flytte fristen. Du kan også ta vare på minuttene du har jobbet, selv om du har mer igjen.\n\nKryss av for turen når dere er hjemme. Fortell i dagboka hva som har forandret seg siden sist.",
-  "release_notes": "Du kan velge mellom 12 oppsett for startsiden og endre størrelsen på widgetene. Gi følgesvennen din en egen form og overflate. Vi har rettet en feil som kunne få appen til å krasje ved oppdatering i bakgrunnen.",
+  "subtitle": "Gjøremål, kalender og fokus",
+  "keywords": "huskeliste,ukeplan,oppgaver,tidsplan,dagbok,rutiner,vaner,tidtaker,mål,påminnelser,humør",
+  "promotional_text": "Spør Eva hva du rekker før lunsj. Bruk 45 minutter på forslaget, sjekk budsjettet og kom tidsnok til lunsjavtalen med Maya.",
+  "description": "Du skal skrive et forslag og gå gjennom budsjettet. Samtidig har du gledet deg til å spise lunsj med Maya. Hvordan får du tid til alt?\n\nBrukergrensesnittet er på engelsk.\n\nMøt Eva, KI-hjelperen din i LifeBoard. Spør «Hva kan jeg gjøre ferdig før lunsj?» eller «Hvordan kommer jeg i gang med forslaget?» Eva foreslår en plan. Du velger hva du vil gjøre først.\n\nÉn ting om gangen\nPå iPhone og iPad ser du gjøremålslista ved siden av kalenderen. Sett av 45 minutter til utkastet og trykk på «Start» på oppgaven. Ringer telefonen? Lagre minuttene du har brukt, og skriv et notat så du kan fortsette der du slapp.\n\nFlytt oppgaven og behold fristen\nTrakk møtet ut? Flytt utkastet fra tirsdag til onsdag. Fristen er fortsatt fredag. Se fram mot helga og hold av tid til en løpetur med Sam.\n\nGjør startsiden til din egen\nFest vanene dine, vanninntaket eller fokustiden på startsiden. Gi favorittdiagrammet ditt mer plass. Velg en Sidekick og en overflate, fra blank til myk som plysj.\n\nHusk hva som fungerte\nKryss av for morgenturen og registrer humøret ditt. Se hvordan følgesvennen din reagerer, og skriv en linje i dagboka om hva som hjalp deg i gang.\n\nDu velger selv om LifeBoard får lese kalenderen din. Appen kan ikke endre noe i den. KI i skyen krever internett og har bruksgrenser. For å bruke KI uten nett trenger du en kompatibel enhet og en nedlastet modell.",
+  "release_notes": "Møt din Sidekick. Velg form og overflate, og se følgesvennen din reagere når du krysser av for oppgaver og registrerer humøret ditt.\n\nVelg mellom 12 oppsett for startsiden. Trykk og hold for å flytte widgeter eller endre størrelsen på favorittdiagrammet ditt.\n\nSammenlign framgangen din over 7, 14 eller 28 dager i «Track». På større iPad-skjermer kan du bla i dagboka med kalenderen og notatene side om side.\n\nVi har rettet en feil som kunne få appen til å krasje ved oppdatering i bakgrunnen.",
   "interface": "Brukergrensesnittet er på engelsk.",
   "screens": [
     [
       "Planlegg dagen",
-      "sammen med Eva",
-      "Skal vi skrive ut bildet til pappa?"
+      "med Eva",
+      "Vi begynner med forslaget."
     ],
     [
-      "Finn en luke",
-      "i kalenderen",
-      "En halvtime ledig før lunsj!"
+      "Hva rekker du",
+      "før lunsj?",
+      "45 minutter til utkastet."
     ],
     [
-      "Følg vanene dine",
-      "uke for uke",
-      "En uke med morgenturer."
+      "Fokuser på",
+      "én oppgave",
+      "Jeg passer på tiden. Du skriver."
     ],
     [
-      "Én oppgave",
-      "om gangen",
-      "Du kan sette tidtakeren på pause."
+      "Få oversikt",
+      "over uka",
+      "En løpetur med Sam på lørdag?"
     ],
     [
-      "Ta vare på",
-      "et turminne",
-      "Skriv om turen i dagboka."
+      "Sett av tid til",
+      "en morgentur",
+      "En uke med morgenturer!"
     ],
     [
-      "Sett av tid",
-      "til hverandre",
-      "Når kan dere møtes denne uka?"
+      "Husk hva",
+      "som fungerte",
+      "Hva hjalp deg å holde fokus?"
     ],
     [
       "Gjør startsiden",
       "til din egen",
-      "Velg mellom 12 oppsett."
+      "Prøv ett av de 12 oppsettene."
     ],
     [
-      "Din egen lille",
-      "følgesvenn",
-      "Velg form og overflate til meg."
+      "Velg din egen",
+      "Sidekick",
+      "Sånn ser jeg ut i plysj!"
     ]
   ]
 }

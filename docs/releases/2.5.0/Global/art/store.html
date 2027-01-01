@@ -45,9 +45,12 @@ aside.rtl{flex-direction:row-reverse}
 aside.rtl p::before{right:-.95vw;left:auto;transform:scaleX(-1)}
 p{max-width:63.5vw;white-space:normal;text-align:center;text-wrap:balance}
 .tablet p{max-width:71.5vw}
+.tablet article{left:10.8%;right:10.8%}.tablet .screen{overflow:hidden;border-radius:2.42vw}.tablet img{border-radius:0;margin-top:-3.00%}figure{width:26.8vw;height:26.8vw}p{font-size:4vw;max-width:62vw;line-height:1.14;padding:2.45vw 3vw}aside{top:13.65vh;gap:1.7vw}h1{top:1.34vh}.tablet h1{top:.9vh}.tablet figure{width:18.7vw;height:18.7vw}.tablet p{font-size:3.02vw}
+
+body:not(.tablet) h1{top:1.40vh}
 </style>
 <body>
 <div class="sunlight"></div><div class="terrain"></div>
-<h1></h1><aside><figure></figure><p></p></aside><article><img alt="LifeBoard"></article>
+<h1></h1><aside><figure></figure><p></p></aside><article><div class="screen"><img alt="LifeBoard"></div></article>
 </body>
 </html>

@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Agenda quotidien",
-  "subtitle": "Tâches, habitudes et journal",
-  "keywords": "planning,calendrier,organisation,rappels,liste,routine,minuteur,concentration,objectifs,semaine",
-  "promotional_text": "Une demi-heure avant le déjeuner. Juste assez pour passer chercher la photo de papa. Repérez les moments libres entre deux rendez-vous avec LifeBoard.",
-  "description": "Vous avez pensé à réserver le train pour dimanche. Et si vous preniez aussi le temps de faire tirer la photo que votre père adore ?\n\nL’interface de LifeBoard est en anglais.\n\nConsultez vos tâches à côté de vos rendez-vous. Vous choisissez les calendriers à afficher. L’accès est facultatif et se fait en lecture seule.\n\nUn imprévu ? Décalez une tâche à demain sans changer son échéance. Si le téléphone sonne en pleine séance de concentration, gardez une trace des minutes écoulées et notez où vous en étiez.\n\nVotre compagnon réagit quand vous cochez votre balade du matin. Épinglez le graphique sur l’écran d’accueil pour suivre vos sorties. Le soir, racontez dans votre journal ce qui vous a fait sourire en chemin.",
-  "release_notes": "Choisissez parmi 12 dispositions pour l’accueil. Déplacez et redimensionnez vos widgets. Personnalisez votre compagnon et suivez vos habitudes sur 7, 14 ou 28 jours.\n\nNous avons corrigé un problème qui pouvait entraîner la fermeture de l’app lors de l’actualisation en arrière-plan.",
+  "subtitle": "Tâches, calendrier et minuteur",
+  "keywords": "planning,habitudes,organisation,rappels,liste,routine,journal,concentration,objectifs,semaine",
+  "promotional_text": "Demandez à Eva ce que vous pouvez faire avant le déjeuner. Consacrez 45 minutes à la proposition, vérifiez le budget et arrivez à l’heure pour déjeuner avec Maya.",
+  "description": "Une proposition à rédiger, un budget à vérifier et un déjeuner avec une amie. Comment tout faire sans renoncer au déjeuner ?\n\nL’interface de LifeBoard est en anglais.\n\nDécouvrez Eva, l’assistante IA de LifeBoard. Demandez-lui « Que puis-je terminer avant le déjeuner ? » ou « Par où commencer ma proposition ? ». Eva vous suggère un programme. À vous de choisir par quoi commencer.\n\nUne tâche à la fois\nSur iPhone et iPad, votre liste de tâches s’affiche à côté de votre calendrier. Réservez 45 minutes au brouillon, puis touchez Start dans la tâche pour vous concentrer. Un appel vous interrompt ? Enregistrez les minutes déjà passées sur le brouillon et laissez-vous une note pour reprendre le fil.\n\nDécalez le travail, gardez l’échéance\nLa réunion s’est prolongée ? Reportez le brouillon du mardi au mercredi sans toucher à la date de remise du vendredi. Jetez un œil au week-end et gardez un créneau pour aller courir avec un ami.\n\nL’accueil à votre image\nÉpinglez vos habitudes, votre consommation d’eau ou votre temps de concentration sur l’écran d’accueil. Agrandissez votre graphique préféré. Choisissez votre compagnon Sidekick et sa finition, de l’effet brillant à la peluche.\n\nGardez en tête ce qui a marché\nCochez la balade du matin et notez votre humeur. Observez la réaction de votre compagnon, puis écrivez dans votre journal ce qui vous a aidé à vous lancer.\n\nL’accès au calendrier est facultatif et en lecture seule. L’IA dans le cloud nécessite une connexion Internet et son utilisation est limitée. Pour utiliser l’IA hors ligne, vous devez disposer d’un appareil compatible et télécharger un modèle.",
+  "release_notes": "Faites connaissance avec votre compagnon Sidekick. Choisissez sa forme et sa finition, puis regardez-le réagir quand vous cochez une tâche ou notez votre humeur.\n\nChoisissez parmi 12 dispositions pour l’écran d’accueil. Appuyez longuement sur un widget pour le déplacer ou redimensionner votre graphique préféré.\n\nDans Track, comparez vos progrès sur 7, 14 ou 28 jours. Sur les iPad à grand écran, consultez côte à côte le calendrier et les entrées de votre journal.\n\nNous avons corrigé un problème qui pouvait entraîner la fermeture de l’app lors de l’actualisation en arrière-plan.",
   "interface": "L’interface de LifeBoard est en anglais.",
   "screens": [
     [
-      "La journée",
-      "en un coup d’œil",
-      "On fait tirer la photo de papa ?"
+      "Organisez votre",
+      "journée avec Eva",
+      "On commence par la proposition ?"
     ],
     [
-      "Trouvez",
-      "un créneau",
-      "Une demi-heure avant le déjeuner !"
+      "Que faire",
+      "avant le déjeuner ?",
+      "45 minutes pour le brouillon."
     ],
     [
-      "Vos habitudes",
-      "au fil des jours",
-      "Que de balades matinales !"
-    ],
-    [
-      "Une tâche",
+      "Une seule tâche",
       "à la fois",
-      "Mettez le chrono en pause."
+      "Écrivez, je surveille l’heure."
     ],
     [
-      "Une balade",
-      "à raconter",
-      "Gardez-en un souvenir dans le journal."
+      "Votre semaine",
+      "en un coup d’œil",
+      "Un footing avec Sam samedi ?"
     ],
     [
-      "Du temps",
-      "à deux",
-      "Quel jour pour voir papa ?"
+      "Du temps pour",
+      "la balade du matin",
+      "Que de balades cette semaine !"
+    ],
+    [
+      "Gardez en tête",
+      "ce qui a marché",
+      "Comment avez-vous gardé le fil ?"
     ],
     [
       "L’accueil",
-      "à votre façon",
-      "Vous avez le choix entre 12 dispositions."
+      "à votre image",
+      "Essayez l’une des 12 dispositions."
     ],
     [
-      "Votre compagnon",
-      "au quotidien",
-      "Choisissez ma forme et ma texture."
+      "Choisissez votre",
+      "Sidekick",
+      "Me voilà en version peluche !"
     ]
   ]
 }

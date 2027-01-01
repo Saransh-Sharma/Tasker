@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Planer dnia",
-  "subtitle": "Zadania, kalendarz i nawyki",
-  "keywords": "lista,tydzień,harmonogram,planowanie,cele,dziennik,skupienie,minutnik,rutyna,przypomnienia,czas",
-  "promotional_text": "Nie udało się skończyć zadania przed wyjściem? Zapisz czas pracy i krótką notatkę, żeby później łatwiej było wrócić do pracy.",
-  "description": "Do odbioru roweru z serwisu zostało pół godziny. Akurat wystarczy, żeby wybrać zdjęcia do albumu dla taty. Interfejs jest w języku angielskim.\n\nW LifeBoard zobaczysz zadania obok spotkań i łatwiej znajdziesz wolną chwilę. To Ty decydujesz, czy udostępnić kalendarz. Aplikacja ma do niego dostęp tylko do odczytu.\n\nZacznij od zdjęć z wakacji i włącz minutnik. Kiedy przyjdzie pora wyjścia, zapisz czas pracy. Resztę możesz przełożyć na jutro bez zmiany terminu oddania albumu.\n\nZaznacz w aplikacji poranny spacer, a w dzienniku zapisz, o czym rozmawialiście po drodze.",
-  "release_notes": "Wybierz jeden z 12 układów ekranu głównego i zmieniaj rozmiar widżetów. Sprawdzaj postępy z ostatnich 7, 14 lub 28 dni. Usunęliśmy błąd, który mógł powodować niespodziewane zamknięcie aplikacji podczas odświeżania w tle.",
+  "subtitle": "Zadania, kalendarz i skupienie",
+  "keywords": "lista,tydzień,harmonogram,planowanie,cele,dziennik,nawyki,minutnik,rutyna,przypomnienia,czas",
+  "promotional_text": "Zapytaj Evę, co zdążysz zrobić przed obiadem. Poświęć 45 minut na ofertę, sprawdź budżet i zdąż na obiad z Mayą.",
+  "description": "Masz napisać ofertę i sprawdzić budżet. A co z obiadem z Mayą? Szkoda byłoby go odwołać.\n\nInterfejs jest w języku angielskim.\n\nPoznaj Evę, asystentkę AI, która pomaga planować dzień w LifeBoard. Zapytaj „Co zdążę skończyć przed obiadem?” albo „Od czego zacząć pisanie oferty?”. Eva zaproponuje plan. Ty wybierasz, co zrobisz najpierw.\n\nJedno zadanie na raz\nNa iPhonie i iPadzie widzisz listę zadań obok kalendarza. Zarezerwuj 45 minut na szkic i stuknij przy zadaniu „Start”. Dzwoni telefon? Zapisz przepracowane minuty i zanotuj, do czego wrócić po rozmowie.\n\nPrzełóż pracę, zachowaj termin\nSpotkanie się przeciągnęło? Przenieś pisanie oferty z wtorku na środę. Termin oddania nadal przypada w piątek. Zajrzyj też do planów na weekend i zostaw czas na bieganie z Samem.\n\nTwój ekran główny\nPrzypnij do ekranu głównego nawyki, ilość wypitej wody lub czas skupienia. Daj więcej miejsca ulubionemu wykresowi. Wybierz towarzysza w sekcji Sidekick i zdecyduj o wykończeniu, od błyszczącego po pluszowe.\n\nZapamiętaj, co się sprawdziło\nOdhacz poranny spacer i zapisz swój nastrój. Zobacz, jak zareaguje Twój towarzysz, i zanotuj w dzienniku, co pomogło Ci zacząć. Wystarczy jedno zdanie.\n\nDostęp do kalendarza jest opcjonalny i tylko do odczytu. AI w chmurze wymaga połączenia z internetem i ma limity użycia. Do korzystania z AI offline potrzebujesz zgodnego urządzenia i pobranego modelu.",
+  "release_notes": "Poznaj swojego towarzysza. Wybierz kształt i wykończenie, a potem zobacz, jak reaguje, gdy odhaczasz zadania i zapisujesz nastrój.\n\nWybierz jeden z 12 układów ekranu głównego. Dotknij widżetu i przytrzymaj go, aby go przenieść lub zmienić rozmiar ulubionego wykresu.\n\nW sekcji Track porównaj postępy z 7, 14 lub 28 dni. Na większych ekranach iPada możesz przeglądać obok siebie kalendarz i wpisy w dzienniku.\n\nUsunęliśmy błąd, który mógł powodować niespodziewane zamknięcie aplikacji podczas odświeżania w tle.",
   "interface": "Interfejs jest w języku angielskim.",
   "screens": [
     [
-      "Zaplanuj dzień",
-      "razem z Evą",
-      "Wydrukujemy zdjęcie dla taty?"
+      "Eva pomoże Ci",
+      "zaplanować dzień",
+      "Zacznijmy od oferty."
     ],
     [
-      "Znajdź chwilę",
-      "w kalendarzu",
-      "Masz pół godziny przed obiadem!"
+      "Co zdążysz zrobić",
+      "przed obiadem?",
+      "45 minut na szkic oferty."
     ],
     [
-      "Śledź swoje",
-      "nawyki",
-      "Tydzień porannych spacerów."
+      "Skup się na",
+      "jednym zadaniu",
+      "Ja pilnuję czasu. Ty pisz."
     ],
     [
-      "Jedno zadanie",
-      "na raz",
-      "W każdej chwili możesz zrobić pauzę."
+      "Zobacz swój",
+      "plan tygodnia",
+      "Może w sobotę pobiegasz z Samem?"
     ],
     [
-      "Zachowaj",
-      "wspomnienie",
-      "Opisz spacer w dzienniku."
+      "Znajdź czas",
+      "na poranny spacer",
+      "Tydzień porannych spacerów!"
     ],
     [
-      "Znajdźcie czas",
-      "dla siebie",
-      "Kiedy się spotkacie w tym tygodniu?"
+      "Zapamiętaj,",
+      "co się sprawdziło",
+      "Co pomogło Ci się skupić?"
     ],
     [
-      "Ułóż ekran",
-      "po swojemu",
-      "Masz do wyboru 12 układów."
+      "Dostosuj",
+      "ekran główny",
+      "Wypróbuj jeden z 12 układów."
     ],
     [
-      "Twój własny",
-      "towarzysz",
-      "Wybierz mój kształt i wykończenie."
+      "Wybierz swojego",
+      "towarzysza",
+      "Tak wyglądam w wersji pluszowej!"
     ]
   ]
 }

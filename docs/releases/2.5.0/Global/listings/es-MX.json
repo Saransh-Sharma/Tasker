@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Agenda diaria",
-  "subtitle": "Lista de tareas y hábitos",
-  "keywords": "calendario,pendientes,recordatorios,rutina,temporizador,diario,enfoque,metas,horario,semana,notas",
-  "promotional_text": "¿Tienes media hora antes de comer? Aprovecha para imprimir esa foto que tanto le gusta a papá. Encuentra un espacio para tus pendientes en LifeBoard.",
-  "description": "El domingo vas a ver a papá. Ya tienes la foto que le quieres regalar. ¿Cuándo pasas por el marco?\n\nLa interfaz de LifeBoard está en inglés.\n\nAnota tus pendientes y calcula cuánto tiempo te lleva cada uno. Si quieres, puedes verlos junto a las citas de tu calendario. El acceso es opcional y de solo lectura.\n\nPrograma la vuelta a la tienda para el viernes. Si surge algo, cambia el plan sin mover la fecha límite. Al trabajar en una tarea, puedes guardar los minutos que le dedicaste y dejarla abierta para después.\n\nTu acompañante reacciona cuando registras tu caminata. Fija una gráfica en la pantalla de inicio y guarda en el diario alguna anécdota del domingo con papá.",
-  "release_notes": "Elige entre 12 diseños de inicio y ajusta el tamaño de tus widgets. Personaliza a tu acompañante y compara tus avances en periodos de 7, 14 o 28 días.\n\nCorregimos un error que podía cerrar la app al actualizarse en segundo plano.",
+  "subtitle": "Tareas, calendario y enfoque",
+  "keywords": "lista,pendientes,recordatorios,rutina,temporizador,diario,hábitos,metas,horario,semana,notas",
+  "promotional_text": "Pregúntale a Eva qué puedes hacer antes de comer. Dedica 45 minutos a la propuesta, revisa el presupuesto y llega a tiempo a tu comida con Maya.",
+  "description": "Quedaste de comer con una amiga y todavía tienes dos pendientes para hoy. ¿Cómo te organizas para escribir la propuesta y revisar el presupuesto sin cancelar la comida?\n\nLa interfaz de LifeBoard está en inglés.\n\nConoce a Eva, la asistente de inteligencia artificial de LifeBoard. Pregúntale «¿Qué puedo terminar antes de comer?» o «¿Cómo empiezo la propuesta?». Eva te sugiere un plan y tú eliges por dónde empezar.\n\nUna tarea a la vez\nEn tu iPhone o iPad, consulta tu lista de pendientes junto al calendario. Aparta 45 minutos para el borrador y toca Start en la tarea para enfocarte. Si recibes una llamada, guarda los minutos que llevas y deja una nota para retomar el trabajo donde te quedaste.\n\nCambia de día sin mover la fecha de entrega\n¿Se alargó la junta? Pasa el borrador del martes al miércoles y conserva la entrega del viernes. Revisa tus planes del fin de semana y aparta tiempo para salir a correr con un amigo.\n\nTu pantalla de inicio a tu manera\nFija tus hábitos, el agua que tomas o tu tiempo de enfoque en la pantalla de inicio. Agranda tu gráfica favorita. Elige un Sidekick y personaliza su acabado, desde brillante hasta de peluche.\n\nRecuerda qué te funcionó\nMarca como hecha tu caminata de la mañana y registra tu estado de ánimo. Mira cómo reacciona tu Sidekick y escribe en tu diario qué te ayudó a dar el primer paso.\n\nEl acceso al calendario es opcional y de solo lectura. La IA en la nube requiere conexión a internet y tiene límites de uso. Para usar la IA sin conexión, necesitas un dispositivo compatible y descargar un modelo.",
+  "release_notes": "Conoce a tu Sidekick. Elige su forma y acabado y mira cómo reacciona cuando completas tareas o registras tu estado de ánimo.\n\nElige entre 12 diseños para la pantalla de inicio. Mantén presionado un widget para moverlo o cambiar el tamaño de tu gráfica favorita.\n\nCompara tus avances en periodos de 7, 14 o 28 días en Track. En los iPad con pantalla grande, puedes ver el calendario del diario junto a tus entradas.\n\nCorregimos un error que podía cerrar la app al actualizarse en segundo plano.",
   "interface": "La interfaz de LifeBoard está en inglés.",
   "screens": [
     [
-      "Tu día de",
-      "un vistazo",
-      "¿Imprimimos la foto de papá?"
+      "Planea tu día",
+      "con Eva",
+      "Vamos a empezar con la propuesta."
     ],
     [
-      "Encuentra",
-      "un espacio",
-      "¡Media hora antes de comer!"
+      "¿Qué puedes hacer",
+      "antes de comer?",
+      "45 minutos para el borrador."
     ],
     [
-      "Hábitos que",
-      "van tomando forma",
-      "¡Qué bien van esas caminatas!"
+      "Enfócate en",
+      "una sola tarea",
+      "Tú escribe. Yo llevo el tiempo."
     ],
     [
-      "Una tarea",
-      "a la vez",
-      "Pausa el reloj cuando quieras."
+      "Tu semana",
+      "de un vistazo",
+      "¿Qué tal correr con Sam el sábado?"
     ],
     [
-      "Recuerda",
-      "ese paseo",
-      "Guárdalo en tu diario."
+      "Haz tiempo para",
+      "caminar temprano",
+      "¡Qué semana de caminatas!"
     ],
     [
-      "Haz tiempo",
-      "para estar juntos",
-      "¿Qué día ves a papá?"
+      "Recuerda qué",
+      "te funcionó",
+      "¿Qué te ayudó a concentrarte?"
     ],
     [
-      "Tu inicio,",
-      "a tu gusto",
-      "Elige entre 12 diseños."
+      "Tu inicio",
+      "a tu manera",
+      "Prueba uno de los 12 diseños."
     ],
     [
-      "Elige quién",
-      "te acompaña",
-      "Tú eliges mi forma y acabado."
+      "Elige a tu",
+      "Sidekick",
+      "¡Mira mi versión de peluche!"
     ]
   ]
 }

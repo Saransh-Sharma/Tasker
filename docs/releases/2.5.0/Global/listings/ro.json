@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Planificator zilnic",
-  "subtitle": "Sarcini, calendar și obiceiuri",
-  "keywords": "agendă,listă,program,rutină,jurnal,concentrare,cronometru,obiective,mementouri,timp,săptămână",
-  "promotional_text": "Ți-a rămas un sfert de oră până la următoarea întâlnire? Alege o sarcină scurtă și pornește cronometrul direct din ea.",
-  "description": "Ai promis că treci pe la tata să îi arăți pozele din vacanță. Unde încape o vizită în săptămâna asta? Interfața este în limba engleză.\n\nÎn LifeBoard vezi sarcinile lângă întâlnirile din calendar și îți poți face timp pentru ce contează. Accesul la calendar este opțional și permite doar citirea evenimentelor.\n\nDacă apare ceva, mută pe mâine lucrul la prezentarea de vineri. Termenul rămâne același. Poți salva minutele lucrate chiar dacă mai ai câteva pagini de pregătit.\n\nBifează plimbarea de dimineață și scrie în jurnal ce ți-a povestit tata pe drum.",
-  "release_notes": "Alege una dintre cele 12 variante de aranjare a ecranului principal și schimbă dimensiunea widgeturilor. Urmărește progresul pe 7, 14 sau 28 de zile. Am remediat o eroare care putea duce la închiderea neașteptată a aplicației la actualizarea în fundal.",
+  "subtitle": "Sarcini, calendar și focus",
+  "keywords": "agendă,listă,program,rutină,jurnal,obiceiuri,cronometru,obiective,mementouri,timp,săptămână",
+  "promotional_text": "Întreab-o pe Eva ce poți face până la prânz. Ai timp să lucrezi 45 de minute la propunere, să verifici bugetul și să iei prânzul cu Maya.",
+  "description": "Ai de scris o propunere și de verificat bugetul. Cum le faci pe amândouă fără să renunți la prânzul cu Maya?\n\nInterfața este în limba engleză.\n\nEva este asistenta ta AI pentru planificare în LifeBoard. Întreab-o „Ce pot termina până la prânz?” sau „Cum încep propunerea asta?”. Eva îți sugerează un plan. Tu alegi cu ce începi.\n\nUn singur lucru odată\nPe iPhone și iPad vezi lista de sarcini lângă calendar. Rezervă 45 de minute pentru prima versiune și atinge Start în dreptul sarcinii. Te întrerupe un apel? Salvează minutele lucrate și lasă o notiță ca să poți continua de unde ai rămas.\n\nMută sarcina și păstrează termenul\nS-a prelungit ședința? Mută prima versiune de marți pe miercuri. Termenul de predare rămâne vineri. Aruncă o privire la weekend și fă-ți timp să alergi cu Sam.\n\nEcranul principal pe gustul tău\nFixează pe ecranul principal obiceiurile, consumul de apă sau timpul de concentrare. Fă mai mult loc graficului preferat. Alege un partener din secțiunea Sidekick și un finisaj, de la lucios la plușat.\n\nȚine minte ce a mers\nBifează plimbarea de dimineață și notează cum te simți. Vezi cum reacționează partenerul tău și scrie în jurnal un rând despre ce te-a ajutat să începi.\n\nAccesul la calendar este opțional și permite doar citirea. Funcțiile AI din cloud necesită internet și au limite de utilizare. Pentru AI offline ai nevoie de un dispozitiv compatibil și de un model descărcat.",
+  "release_notes": "Fă cunoștință cu partenerul tău din Sidekick. Alege forma și finisajul, apoi vezi cum reacționează când bifezi sarcini și îți notezi starea de spirit.\n\nAlege una dintre cele 12 variante de aranjare a ecranului principal. Ține apăsat pentru a muta widgeturi sau a schimba dimensiunea graficului preferat.\n\nCompară progresul pe 7, 14 sau 28 de zile în secțiunea Track. Pe ecranele mai mari de iPad poți vedea alături calendarul și însemnările din jurnal.\n\nAm remediat o eroare care putea duce la închiderea neașteptată a aplicației la actualizarea în fundal.",
   "interface": "Interfața este în limba engleză.",
   "screens": [
     [
       "Planifică ziua",
-      "alături de Eva",
-      "Tipărim poza pentru tata?"
+      "cu Eva",
+      "Să începem cu propunerea."
     ],
     [
-      "Găsește un loc",
-      "în program",
-      "Ai o jumătate de oră până la prânz!"
+      "Ce ai timp să faci",
+      "până la prânz?",
+      "45 de minute pentru prima versiune."
     ],
     [
-      "Urmărește-ți",
-      "obiceiurile",
-      "O săptămână de plimbări matinale."
+      "Concentrează-te",
+      "pe un singur lucru",
+      "Eu cronometrez. Tu scrie."
     ],
     [
-      "O singură sarcină",
-      "pe rând",
-      "Poți pune pauză oricând."
+      "Vezi ce urmează",
+      "săptămâna asta",
+      "Alergi cu Sam sâmbătă?"
     ],
     [
-      "Păstrează",
-      "o amintire",
-      "Scrie în jurnal despre plimbare."
+      "Fă-ți timp pentru",
+      "o plimbare matinală",
+      "O săptămână de plimbări matinale!"
     ],
     [
-      "Faceți-vă timp",
-      "unul pentru altul",
-      "Când vă puteți vedea săptămâna asta?"
+      "Ține minte",
+      "ce a mers",
+      "Ce te-a ajutat să te concentrezi?"
     ],
     [
-      "Ecranul principal",
-      "pe gustul tău",
-      "Ai 12 variante de aranjare."
+      "Personalizează",
+      "ecranul principal",
+      "Încearcă una dintre cele 12 variante."
     ],
     [
-      "Un companion",
-      "ales de tine",
-      "Alege-mi forma și textura."
+      "Alege-ți un",
+      "partener",
+      "Iată cum arăt în varianta de pluș!"
     ]
   ]
 }

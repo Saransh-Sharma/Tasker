@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Dagsplanerare",
-  "subtitle": "Att göra, vanor och kalender",
-  "keywords": "veckoplanering,schema,uppgifter,lista,rutiner,fokus,timer,dagbok,mål,påminnelser,tid,humör",
-  "promotional_text": "När ett möte drar ut på tiden kan du flytta det du tänkt göra till i morgon och behålla fredagens deadline.",
-  "description": "Du hinner skriva första sidan innan det är dags att hämta på förskolan. I LifeBoard kan du spara tiden du lagt ner även om texten inte är klar. Gränssnittet är på engelska.\n\nNästa gång du öppnar uppgiften ser du både tiden du planerade och tiden du faktiskt använde. Lägg in nästa skrivpass där det finns en lucka. Du väljer själv om du vill visa kalendern. LifeBoard kan bara läsa dina kalenderhändelser.\n\nBocka av morgonpromenaden och se hur veckan har sett ut. Var det något särskilt du vill komma ihåg? Skriv några rader i dagboken.",
-  "release_notes": "Välj bland 12 layouter för startsidan och ändra storlek på dina widgetar. Följ dina framsteg under 7, 14 eller 28 dagar. Vi har åtgärdat ett fel som kunde få appen att krascha vid uppdatering i bakgrunden.",
+  "subtitle": "Att göra, kalender och fokus",
+  "keywords": "veckoplanering,schema,uppgifter,lista,rutiner,vanor,timer,dagbok,mål,påminnelser,tid,humör",
+  "promotional_text": "Fråga Eva vad du hinner före lunch. Lägg 45 minuter på förslaget, gå igenom budgeten och kom i tid till lunchen med Maya.",
+  "description": "Du har ett förslag att skriva och en budget att gå igenom. Och lunchen med Maya vill du gärna hinna med.\n\nGränssnittet är på engelska.\n\nMöt Eva, din AI-hjälp när du planerar i LifeBoard. Fråga ”Vad hinner jag bli klar med före lunch?” eller ”Hur kommer jag igång med förslaget?” Eva föreslår en plan. Du väljer vad du vill göra först.\n\nEn sak i taget\nPå iPhone och iPad ser du din att göra-lista bredvid kalendern. Avsätt 45 minuter för utkastet och tryck på ”Start” på uppgiften. Ringer telefonen? Spara minuterna du har lagt ner och skriv en anteckning så att du kan fortsätta där du slutade.\n\nFlytta uppgiften och behåll slutdatumet\nDrog mötet ut på tiden? Flytta utkastet från tisdag till onsdag. Inlämningen ligger kvar på fredag. Ta en titt på helgen och avsätt tid för en löprunda med Sam.\n\nGör startsidan till din egen\nFäst dina vanor, ditt vattenintag eller din fokustid på startsidan. Ge ditt favoritdiagram mer plats. Välj en Sidekick och en yta, från blank till mjuk som plysch.\n\nKom ihåg vad som fungerade\nBocka av morgonpromenaden och fyll i hur du mår. Se hur din följeslagare reagerar och skriv en rad i dagboken om vad som hjälpte dig att komma igång.\n\nDu väljer själv om LifeBoard får läsa din kalender. Appen kan inte ändra något i den. AI i molnet kräver internet och har användningsgränser. För AI utan uppkoppling behöver du en kompatibel enhet och en nedladdad modell.",
+  "release_notes": "Möt din Sidekick. Välj form och yta och se hur din följeslagare reagerar när du bockar av uppgifter och registrerar ditt humör.\n\nVälj bland 12 layouter för startsidan. Tryck och håll för att flytta widgetar eller ändra storlek på ditt favoritdiagram.\n\nJämför dina framsteg under 7, 14 eller 28 dagar i ”Track”. På större iPad-skärmar kan du bläddra i dagboken med kalendern och anteckningarna sida vid sida.\n\nVi har åtgärdat ett fel som kunde få appen att krascha vid uppdatering i bakgrunden.",
   "interface": "Gränssnittet är på engelska.",
   "screens": [
     [
       "Planera dagen",
       "med Eva",
-      "Ska vi skriva ut fotot till pappa?"
+      "Vi börjar med förslaget."
     ],
     [
-      "Hitta en lucka",
-      "i din dag",
-      "En halvtimme ledigt före lunch!"
-    ],
-    [
-      "Se dina vanor",
-      "vecka för vecka",
-      "En vecka med morgonpromenader."
+      "Vad hinner du",
+      "före lunch?",
+      "45 minuter till utkastet."
     ],
     [
       "Fokusera på",
       "en sak i taget",
-      "Du kan pausa timern när du vill."
+      "Jag håller koll på tiden. Du skriver."
     ],
     [
-      "Spara minnet",
-      "av en fin morgon",
-      "Skriv om promenaden i dagboken."
+      "Få koll på",
+      "veckan som kommer",
+      "En löprunda med Sam på lördag?"
     ],
     [
-      "Gör plats",
-      "för varandra",
-      "När kan ni ses i veckan?"
+      "Ta dig tid för",
+      "en morgonpromenad",
+      "En vecka med morgonpromenader!"
     ],
     [
-      "Din startsida",
-      "på ditt sätt",
-      "Välj bland 12 layouter."
+      "Kom ihåg vad",
+      "som fungerade",
+      "Vad hjälpte dig att hålla fokus?"
     ],
     [
-      "En alldeles egen",
-      "följeslagare",
-      "Välj min form och yta."
+      "Gör startsidan",
+      "till din egen",
+      "Prova en av 12 layouter."
+    ],
+    [
+      "Välj din egen",
+      "Sidekick",
+      "Så här ser jag ut i plysch!"
     ]
   ]
 }

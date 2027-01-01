@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Dnevni planer",
-  "subtitle": "Zadaci, navike i kalendar",
-  "keywords": "raspored,popis,obveze,ciljevi,dnevnik,podsjetnici,fokus,vrijeme,tjedan,rutina,planiranje",
-  "promotional_text": "Što stane u pola sata prije ručka? Pogledaj raspored, odaberi zadatak i prati koliko ti vremena zaista treba.",
-  "description": "Tata u subotu slavi rođendan, a zajednička fotografija još je na mobitelu. Kad stižeš do fotografa? Sučelje je na engleskom jeziku.\n\nU aplikaciji LifeBoard možeš vidjeti zadatke uz dogovorene sastanke i pronaći slobodnih pola sata. Ti biraš hoćeš li dopustiti pristup kalendaru. Aplikacija može samo čitati događaje.\n\nAko danas ne stigneš odabrati fotografiju, prebaci taj zadatak na sutra. Rok ostaje isti. Možeš spremiti i vrijeme provedeno na zadatku koji još nije gotov.\n\nZabilježi jutarnju šetnju. Čemu ste se putem toliko smijali? Zapiši to u dnevnik.",
-  "release_notes": "Odaberi jedan od 12 rasporeda početnog zaslona i prilagodi veličinu widgeta. Prati napredak tijekom 7, 14 ili 28 dana. Ispravili smo pogrešku zbog koje se aplikacija mogla neočekivano zatvoriti pri osvježavanju u pozadini.",
+  "subtitle": "Zadaci, kalendar i fokus",
+  "keywords": "raspored,popis,obveze,ciljevi,dnevnik,podsjetnici,navike,vrijeme,tjedan,rutina,planiranje",
+  "promotional_text": "Pitaj Evu što stigneš prije ručka. Odvoji 45 minuta za prijedlog, provjeri proračun i stigni na vrijeme na ručak s Mayom.",
+  "description": "Trebaš napisati prijedlog i provjeriti proračun. A ručku s Mayom već se veseliš. Kako sve to stići?\n\nSučelje je na engleskom jeziku.\n\nEva ti uz pomoć umjetne inteligencije olakšava planiranje u aplikaciji LifeBoard. Pitaj je „Što mogu dovršiti prije ručka?” ili „Kako da počnem pisati prijedlog?” Eva ti predlaže plan. Ti biraš što ćeš prvo.\n\nJedan po jedan zadatak\nNa iPhoneu i iPadu popis zadataka vidiš uz kalendar. Odvoji 45 minuta za nacrt i dodirni Start uz zadatak. Prekine te poziv? Spremi minute rada i zabilježi gdje kasnije možeš nastaviti.\n\nPomakni zadatak i zadrži rok\nSastanak se odužio? Prebaci pisanje nacrta s utorka na srijedu. Rok za predaju ostaje u petak. Pogledaj i planove za vikend pa ostavi vremena za trčanje sa Samom.\n\nPočetni zaslon po tvojoj mjeri\nPrikvači navike, unos vode ili vrijeme usredotočenog rada na početni zaslon. Daj više prostora omiljenom grafikonu. Odaberi pratitelja u odjeljku Sidekick i izaberi izgled, od sjajnog do plišanog.\n\nZapamti što ti je pomoglo\nOznači jutarnju šetnju kao obavljenu i zabilježi raspoloženje. Pogledaj kako tvoj pratitelj reagira pa u dnevnik zapiši rečenicu o tome što ti je pomoglo da kreneš.\n\nPristup kalendaru nije obvezan i omogućuje samo čitanje. Umjetna inteligencija u oblaku zahtijeva internetsku vezu i ima ograničenja upotrebe. Za rad bez interneta potrebni su kompatibilan uređaj i preuzet model.",
+  "release_notes": "Upoznaj svojeg pratitelja. Odaberi oblik i površinu pa gledaj kako reagira kad označiš zadatke kao dovršene i zabilježiš raspoloženje.\n\nOdaberi jedan od 12 rasporeda početnog zaslona. Pritisni i drži widget da ga premjestiš ili promijeniš veličinu omiljenog grafikona.\n\nU odjeljku Track usporedi napredak tijekom 7, 14 ili 28 dana. Na većim zaslonima iPada možeš usporedno pregledavati kalendar i zapise u dnevniku.\n\nIspravili smo pogrešku zbog koje se aplikacija mogla neočekivano zatvoriti pri osvježavanju u pozadini.",
   "interface": "Sučelje je na engleskom jeziku.",
   "screens": [
     [
-      "Isplaniraj dan",
-      "s Evom",
-      "Hoćemo li ispisati fotku za tatu?"
+      "Eva ti pomaže",
+      "isplanirati dan",
+      "Krenimo od prijedloga."
     ],
     [
-      "Pronađi vremena",
-      "u rasporedu",
-      "Imaš pola sata prije ručka!"
-    ],
-    [
-      "Prati navike",
-      "iz tjedna u tjedan",
-      "Tjedan jutarnjih šetnji."
+      "Što stigneš",
+      "prije ručka?",
+      "45 minuta za nacrt."
     ],
     [
       "Usredotoči se",
       "na jedan zadatak",
-      "Mjerenje vremena možeš pauzirati."
+      "Ja pratim vrijeme. Ti piši."
     ],
     [
-      "Sačuvaj uspomenu",
-      "na jutro",
-      "Opiši šetnju u dnevniku."
+      "Pogledaj što te",
+      "čeka ovaj tjedan",
+      "U subotu na trčanje sa Samom?"
     ],
     [
-      "Odvojite vrijeme",
-      "jedno za drugo",
-      "Kad se možete vidjeti ovaj tjedan?"
+      "Nađi vremena za",
+      "jutarnju šetnju",
+      "Tjedan jutarnjih šetnji!"
     ],
     [
-      "Početni zaslon",
-      "po tvom ukusu",
-      "Odaberi jedan od 12 rasporeda."
+      "Zapamti što ti",
+      "je pomoglo",
+      "Kako ti je bilo lakše zadržati fokus?"
     ],
     [
-      "Tvoj mali",
-      "suputnik",
-      "Odaberi moj oblik i teksturu."
+      "Prilagodi",
+      "početni zaslon",
+      "Isprobaj jedan od 12 rasporeda."
+    ],
+    [
+      "Odaberi svog",
+      "pratitelja",
+      "Ovako izgledam u plišu!"
     ]
   ]
 }

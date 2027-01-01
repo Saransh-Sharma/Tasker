@@ -2,50 +2,50 @@
   "name": "LifeBoard: Agenda Harian",
   "subtitle": "Daftar tugas, kebiasaan, fokus",
   "keywords": "jadwal,kalender,pengingat,jurnal,target,rutinitas,rencana,catatan,pewaktu,mingguan,produktivitas",
-  "promotional_text": "Ada waktu setengah jam sebelum makan siang? Pilih foto yang mau kamu cetak untuk Ayah, lalu cari waktu di sela jadwalmu untuk mampir ke tempat cetak.",
-  "description": "Sudah tiga kali kamu bilang ke adik, “Nanti kita latihan naik sepeda, ya.” Coba buka jadwal minggu ini. Kapan kalian bisa ke taman?\n\nAntarmuka LifeBoard menggunakan bahasa Inggris.\n\nLihat tugas dan acara di kalender dalam satu tampilan. Sabtu pagi ada acara keluarga, tapi Minggu sore masih kosong. Sisihkan waktu untuk latihan. Urusan memompa ban bisa kamu selipkan sepulang kerja. Akses kalender bersifat opsional dan hanya untuk membaca jadwal.\n\nKalau laporan kantor belum selesai, simpan dulu waktu yang sudah kamu habiskan dengan timer fokus. Tulis bagian mana yang perlu kamu lanjutkan, lalu geser tugas itu ke besok tanpa mengubah tenggatnya.\n\nSaat adik akhirnya bisa mengayuh sendiri, catat di jurnal bagaimana dia menoleh ke belakang untuk memastikan kamu masih di sana.",
-  "release_notes": "Pilih satu dari 12 tata letak beranda. Tekan dan tahan widget untuk memindahkan atau mengubah ukurannya. Kamu juga bisa memilih bentuk dan tekstur teman animasimu.\n\nKami memperbaiki masalah yang bisa membuat aplikasi tiba-tiba tertutup saat memperbarui data di latar belakang.",
+  "promotional_text": "Tanya Eva apa saja yang bisa selesai sebelum makan siang. Luangkan 45 menit untuk draf proposal, cek anggaran, lalu temui Maya tepat waktu untuk makan siang.",
+  "description": "Kamu perlu menulis proposal dan memeriksa anggaran. Kamu juga sudah janji makan siang dengan teman. Bagaimana caranya agar ketiganya bisa terlaksana? Antarmuka LifeBoard menggunakan bahasa Inggris.\n\nKenalkan Eva, teman AI yang membantumu membuat rencana di LifeBoard. Coba tanya, “Apa yang bisa kuselesaikan sebelum makan siang?” atau “Bagaimana cara mulai menulis proposal ini?” Eva menyarankan rencana. Kamu yang menentukan apa yang dikerjakan dulu.\n\nMulai dari satu tugas\nDi iPhone dan iPad, lihat daftar tugas berdampingan dengan kalender. Sisihkan 45 menit untuk draf, lalu ketuk Start pada tugas itu untuk mulai fokus. Ada telepon masuk? Simpan waktu yang sudah kamu gunakan, tulis catatan singkat, lalu lanjutkan dari bagian terakhir.\n\nGeser jadwal tanpa mengubah tenggat\nRapat molor? Pindahkan jadwal menulis draf dari Selasa ke Rabu. Tenggatnya tetap Jumat. Lihat agenda akhir pekan dan sisihkan waktu untuk lari bersama teman.\n\nAtur beranda sesukamu\nSematkan kebiasaan, jumlah air yang kamu minum, atau waktu fokus di beranda. Perbesar grafik favoritmu. Pilih Sidekick dan tentukan tampilannya, dari mengilap hingga lembut seperti boneka.\n\nIngat apa yang berhasil\nCentang jalan pagi dan catat suasana hatimu. Lihat reaksi Sidekick, lalu tulis satu kalimat di jurnal tentang apa yang membantumu memulai.\n\nAkses kalender bersifat opsional dan hanya untuk membaca. AI berbasis cloud memerlukan koneksi internet dan memiliki batas penggunaan. Untuk menggunakan AI secara offline, kamu perlu mengunduh model ke perangkat yang kompatibel.",
+  "release_notes": "Kenali Sidekick, teman barumu. Pilih bentuk dan teksturnya, lalu lihat reaksinya saat kamu mencentang tugas dan mencatat suasana hati.\n\nPilih satu dari 12 tata letak beranda. Tekan dan tahan untuk memindahkan widget atau mengubah ukuran grafik favoritmu.\n\nBandingkan kemajuanmu selama 7, 14, atau 28 hari di Track. Di layar iPad yang lebih besar, kamu bisa melihat kalender jurnal dan catatanmu berdampingan.\n\nKami memperbaiki masalah yang bisa membuat aplikasi tiba-tiba tertutup saat memperbarui data di latar belakang.",
   "interface": "Antarmuka LifeBoard menggunakan bahasa Inggris.",
   "screens": [
     [
-      "Atur rencana",
-      "hari ini",
-      "Yuk, cetak foto untuk Ayah."
+      "Rencanakan harimu",
+      "bersama Eva",
+      "Kita mulai dari proposal, ya."
     ],
     [
-      "Cari waktu",
-      "senggang",
-      "Ada 30 menit sebelum makan siang!"
-    ],
-    [
-      "Lihat kebiasaan",
-      "minggu ini",
-      "Kapan saja kamu jalan pagi?"
+      "Sebelum makan siang",
+      "bisa selesai apa?",
+      "45 menit untuk draf."
     ],
     [
       "Fokus pada",
       "satu tugas",
-      "Timer bisa dijeda kapan saja."
+      "Aku pantau waktunya. Kamu tinggal menulis."
     ],
     [
-      "Kenang pagi",
-      "yang berkesan",
-      "Yuk, tulis cerita jalan pagi itu."
+      "Lihat agenda",
+      "minggu depan",
+      "Lari bareng Sam hari Sabtu?"
     ],
     [
       "Luangkan waktu",
-      "untuk bertemu",
-      "Minggu ini kita bisa kapan?"
+      "untuk jalan pagi",
+      "Seminggu jalan pagi!"
+    ],
+    [
+      "Ingat apa",
+      "yang berhasil",
+      "Apa yang membantumu fokus?"
     ],
     [
       "Atur beranda",
       "sesukamu",
-      "Pilih dari 12 tata letak."
+      "Coba satu dari 12 tata letak."
     ],
     [
-      "Teman kecil",
-      "pilihanmu",
-      "Pilih bentuk dan teksturku, ya!"
+      "Pilih",
+      "Sidekick-mu",
+      "Begini tampilanku saat jadi boneka!"
     ]
   ]
 }

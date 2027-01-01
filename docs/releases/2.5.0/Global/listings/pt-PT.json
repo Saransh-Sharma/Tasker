@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Agenda diária",
-  "subtitle": "Tarefas, calendário e hábitos",
-  "keywords": "lista,rotina,planeamento,lembretes,diário,objetivos,foco,temporizador,semana,organização,notas",
-  "promotional_text": "Uma manhã livre para um passeio com o pai. Veja os compromissos da semana e encontre um dia que dê jeito aos dois.",
-  "description": "A fotografia de que o seu pai tanto gosta ainda está no telemóvel. No sábado vão almoçar juntos. Quando pode passar pela loja para a imprimir?\n\nA interface da app está em inglês.\n\nNo LifeBoard, veja as tarefas ao lado dos compromissos. Escolha os calendários que quer consultar. O acesso é opcional e apenas de leitura.\n\nSe o dia se complicar, passe uma tarefa para amanhã sem alterar o prazo. Pode guardar o tempo que já lhe dedicou e deixar uma nota para quando a retomar.\n\nRegiste os passeios matinais e acompanhe a evolução num gráfico no ecrã principal. O seu companheiro reage a cada registo. Antes de se deitar, escreva no diário o que mais gostou de ouvir ao almoço.",
-  "release_notes": "Escolha uma de 12 disposições para o ecrã principal. Mova os widgets, ajuste o tamanho e personalize o seu companheiro. Compare períodos de 7, 14 ou 28 dias.\n\nCorrigimos uma falha que podia fazer com que a app se fechasse durante a atualização em segundo plano.",
+  "subtitle": "Tarefas, calendário e foco",
+  "keywords": "lista,rotina,planeamento,lembretes,diário,objetivos,hábitos,temporizador,semana,organização",
+  "promotional_text": "Pergunte à Eva o que consegue fazer antes do almoço. Dedique 45 minutos à proposta, reveja o orçamento e chegue a horas ao almoço com a Maya.",
+  "description": "Combinou almoçar com uma amiga, mas ainda tem de escrever uma proposta e rever o orçamento. Como arranjar tempo para tudo?\n\nA interface da app está em inglês.\n\nA Eva é a assistente de IA do LifeBoard que ajuda a planear o dia. Pergunte-lhe «O que consigo terminar antes do almoço?» ou «Como começo a proposta?». A Eva sugere um plano. Cabe-lhe a si decidir por onde começar.\n\nUma tarefa de cada vez\nNo iPhone e no iPad, consulte a lista de tarefas ao lado do calendário. Reserve 45 minutos para o rascunho e toque em Start na tarefa para se concentrar. Se receber uma chamada, guarde os minutos já dedicados ao texto e deixe uma nota para retomar o trabalho onde ficou.\n\nMude o dia, mantenha o prazo\nA reunião prolongou-se? Passe o rascunho de terça para quarta-feira sem alterar a entrega de sexta-feira. Veja o que tem planeado para o fim de semana e reserve algum tempo para correr com um amigo.\n\nO ecrã principal ao seu gosto\nAfixe os seus hábitos, o consumo de água ou o tempo de concentração no ecrã principal. Dê mais espaço ao seu gráfico preferido. Escolha um Sidekick e o acabamento que mais lhe agrada, do brilhante ao efeito de peluche.\n\nRecorde o que resultou\nAssinale a caminhada da manhã e registe o seu estado de espírito. Veja como reage o seu Sidekick e escreva no diário o que lhe deu vontade de começar.\n\nO acesso ao calendário é opcional e apenas de leitura. A IA na nuvem requer ligação à internet e tem limites de utilização. Para usar a IA sem ligação, precisa de um dispositivo compatível e de descarregar um modelo.",
+  "release_notes": "Conheça o seu Sidekick. Escolha a forma e o acabamento e veja como o seu companheiro reage quando assinala tarefas concluídas ou regista o seu estado de espírito.\n\nEscolha uma de 12 disposições para o ecrã principal. Toque e mantenha o dedo num widget para o mover ou alterar o tamanho do seu gráfico preferido.\n\nEm Track, compare o seu progresso em períodos de 7, 14 ou 28 dias. Nos modelos de iPad com ecrã grande, consulte o calendário e as entradas do diário lado a lado.\n\nCorrigimos uma falha que podia fazer com que a app se fechasse durante a atualização em segundo plano.",
   "interface": "A interface da app está em inglês.",
   "screens": [
     [
-      "O seu dia",
-      "num só ecrã",
-      "Vamos imprimir a fotografia do pai?"
+      "Planeie o dia",
+      "com a Eva",
+      "Começamos pela proposta?"
     ],
     [
-      "Encontre tempo",
-      "na agenda",
-      "Meia hora livre antes do almoço!"
+      "O que pode fazer",
+      "antes do almoço?",
+      "45 minutos para o rascunho."
     ],
     [
-      "Os seus hábitos",
-      "semana a semana",
-      "Tantos passeios de manhã!"
+      "Concentre-se numa",
+      "tarefa de cada vez",
+      "Enquanto escreve, eu conto o tempo."
     ],
     [
-      "Uma tarefa",
-      "de cada vez",
-      "Pode pôr o temporizador em pausa."
+      "A sua semana",
+      "de relance",
+      "Que tal correr com o Sam no sábado?"
     ],
     [
-      "Um passeio",
-      "para recordar",
-      "Escreva sobre ele no diário."
+      "Arranje tempo para",
+      "caminhar de manhã",
+      "Que semana de caminhadas!"
     ],
     [
-      "Tempo para",
-      "estarem juntos",
-      "Que dia dá jeito aos dois?"
+      "Recorde o que",
+      "resultou",
+      "O que ajudou na concentração?"
     ],
     [
-      "O ecrã inicial",
-      "à sua medida",
-      "Escolha entre 12 disposições."
+      "O ecrã principal",
+      "ao seu gosto",
+      "Experimente uma das 12 disposições."
     ],
     [
-      "Escolha quem",
-      "o acompanha",
-      "Escolha a minha forma e textura."
+      "Escolha o seu",
+      "Sidekick",
+      "Veja a minha versão de peluche!"
     ]
   ]
 }

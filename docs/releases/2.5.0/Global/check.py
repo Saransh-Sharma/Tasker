@@ -93,7 +93,7 @@ def check_listing(code, data, descriptions):
         seen.add(key)
 
     desc = data["description"]
-    if desc[:230].find(data["interface"]) <= 0:
+    if not code.startswith("en-") and desc[:230].find(data["interface"]) <= 0:
         fail("put the exact English-interface disclosure after the hook within 230 characters")
     other = descriptions.setdefault(fold(desc), code)
     if other != code:

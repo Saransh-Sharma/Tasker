@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Agenda diària",
-  "subtitle": "Tasques, calendari i hàbits",
-  "keywords": "llista,recordatoris,rutina,horari,diari,objectius,temporitzador,setmana,temps,notes,planificador",
-  "promotional_text": "Abans de dinar et queda mitja hora. I si aprofites per anar a buscar la foto del pare? Mira què et cap a l’agenda i tria per on comences.",
-  "description": "El pare sempre et diu que li agradaria tenir aquella foto a casa. Diumenge dineu plegats. Quan la pots passar a recollir?\n\nLa interfície de LifeBoard és en anglès.\n\nMira les tasques i les cites de la setmana alhora. Tu tries quins calendaris vols veure. L’accés és opcional i només de lectura.\n\nSi avui vas de bòlit, passa una tasca a demà sense canviar-ne la data límit. Si et truquen quan hi estàs treballant, desa els minuts que hi has dedicat i apunta per on anaves.\n\nMarca els dies que surts a caminar i fixa el gràfic a la pantalla d’inici. I si el pare t’explica la història d’aquella foto, escriu-la al diari abans que se te n’escapi cap detall.",
-  "release_notes": "Tria un dels 12 dissenys d’inici. Mou els ginys i canvia’n la mida. Personalitza la forma i l’acabat de qui t’acompanya i repassa els últims 7, 14 o 28 dies.\n\nHem corregit un error que podia fer que l’app es tanqués en actualitzar-se en segon pla.",
+  "subtitle": "Tasques, calendari i focus",
+  "keywords": "llista,recordatoris,rutina,horari,diari,objectius,temporitzador,setmana,temps,hàbits,planificador",
+  "promotional_text": "Pregunta a l’Eva què pots fer abans de dinar. Dedica 45 minuts a la proposta, revisa el pressupost i arriba a temps per dinar amb la Maya.",
+  "description": "Has de redactar una proposta i revisar el pressupost. També has quedat per dinar amb una amiga. Com ho pots fer tot?\n\nLa interfície de LifeBoard és en anglès.\n\nL’Eva és l’assistent d’IA de LifeBoard. Pregunta-li «Què puc acabar abans de dinar?» o «Com començo la proposta?». L’Eva et suggereix un pla i tu tries per on comences.\n\nUna cosa cada vegada\nA l’iPhone i l’iPad veus la llista de tasques al costat del calendari. Reserva 45 minuts per a l’esborrany i toca Start a la tasca per concentrar-t’hi. Si et truquen, desa els minuts que hi has dedicat i deixa una nota per reprendre el fil.\n\nCanvia de dia sense moure el termini\nS’ha allargat la reunió? Passa l’esborrany de dimarts a dimecres i mantén el lliurament per a divendres. Fes un cop d’ull al cap de setmana i guarda’t una estona per sortir a córrer amb un amic.\n\nLa pantalla d’inici al teu gust\nFixa-hi els hàbits, l’aigua que beus o el temps de concentració. Amplia el gràfic que més consultes. Tria un Sidekick amb un acabat brillant, de peluix o d’un altre estil.\n\nRecorda què t’ha anat bé\nMarca la passejada del matí i anota com et sents. Mira com reacciona el teu Sidekick i escriu al diari què t’ha ajudat a començar.\n\nL’accés al calendari és opcional i només de lectura. La IA al núvol requereix connexió a internet i té límits d’ús. Per fer servir la IA sense connexió, cal tenir un dispositiu compatible i descarregar un model.",
+  "release_notes": "Et presentem el teu Sidekick. Tria’n la forma i l’acabat i mira com reacciona quan marques una tasca com a feta o registres el teu estat d’ànim.\n\nTria un dels 12 dissenys de la pantalla d’inici. Mantén premut un giny per moure’l o canviar la mida del teu gràfic preferit.\n\nA Track pots comparar els progressos en períodes de 7, 14 o 28 dies. Als iPad amb pantalla gran, pots veure el calendari del diari i les entrades de costat.\n\nHem corregit un error que podia fer que l’app es tanqués en actualitzar-se en segon pla.",
   "interface": "La interfície de LifeBoard és en anglès.",
   "screens": [
     [
-      "El teu dia",
-      "d’un cop d’ull",
-      "Imprimim la foto del pare?"
+      "Organitza el dia",
+      "amb l’Eva",
+      "Comencem per la proposta."
     ],
     [
-      "Troba un forat",
-      "a l’agenda",
-      "Mitja hora abans de dinar!"
-    ],
-    [
-      "Els hàbits,",
-      "dia a dia",
-      "Quantes passejades de bon matí!"
+      "Què pots fer",
+      "abans de dinar?",
+      "45 minuts per a l’esborrany."
     ],
     [
       "Centra’t en",
-      "una tasca",
-      "Pots posar el temporitzador en pausa."
+      "una sola tasca",
+      "Tu escriu. Jo controlo el temps."
     ],
     [
-      "Un passeig",
-      "per recordar",
-      "Explica’l al diari."
+      "La setmana",
+      "a cop d’ull",
+      "Dissabte, a córrer amb en Sam?"
     ],
     [
-      "Feu lloc",
-      "per estar junts",
-      "Quin dia us va bé?"
+      "Fes lloc per",
+      "passejar al matí",
+      "Quina setmana de passejades!"
     ],
     [
-      "L’inici,",
+      "Recorda què",
+      "t’ha anat bé",
+      "Què t’ha ajudat a concentrar-te?"
+    ],
+    [
+      "La pantalla d’inici",
       "al teu gust",
-      "Pots triar entre 12 dissenys."
+      "Prova un dels 12 dissenys."
     ],
     [
-      "Tria qui",
-      "t’acompanya",
-      "Tria la meva forma i l’acabat."
+      "Tria el teu",
+      "Sidekick",
+      "Mira, ara soc de peluix!"
     ]
   ]
 }

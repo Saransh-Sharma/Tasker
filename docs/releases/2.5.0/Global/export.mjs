@@ -12,7 +12,7 @@ const art = join(import.meta.dirname, 'art')
 const packed = join(art, 'packed')
 const reference = 'en-US'
 const devices = { iPhone: [1320, 2868], iPad: [2064, 2752] }
-const shots = ['today', 'day', 'habits', 'focus', 'journal', 'week', 'layouts', 'sidekick']
+const shots = ['today', 'day', 'focus', 'week', 'habits', 'journal', 'layouts', 'sidekick']
   .map((name, i) => `0${i + 1}-${name}.png`)
 const signature = Buffer.from('89504e470d0a1a0a', 'hex')
 

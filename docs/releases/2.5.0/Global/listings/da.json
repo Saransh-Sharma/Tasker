@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Dagsplanlægger",
-  "subtitle": "Opgaver, kalender og vaner",
-  "keywords": "huskeliste,ugeplan,tid,dagbog,fokus,timer,rutiner,mål,påmindelser,oversigt,plan,humør,skema",
-  "promotional_text": "Du har et kvarter, før toget kører. Sæt tid på en opgave, start uret, og gem de minutter, du når, inden du skal af sted.",
-  "description": "Der er en halv time mellem to møder. Måske er det lige nok til at hente billedet hos fotografen. Brugerfladen er på engelsk.\n\nI LifeBoard kan du se dine opgaver sammen med de aftaler, du vælger at vise. Du bestemmer selv, om du vil give adgang til kalenderen. LifeBoard kan kun læse aftalerne.\n\nLæg arbejdet med fredagens oplæg ind i morgen. Fristen bliver stående på fredag. Bliver du afbrudt, kan du gemme den tid, du brugte, og lade opgaven stå åben.\n\nSæt et flueben ved morgenturen. Gik I en ny vej i dag? Skriv et par linjer i dagbogen, mens du stadig kan huske detaljerne.",
-  "release_notes": "Vælg mellem 12 layouts til din startside, og giv dine foretrukne widgets mere plads. Du kan nu vælge form og overflade til din lille følgesvend. Vi har rettet en fejl, der kunne få appen til at lukke under opdatering i baggrunden.",
+  "subtitle": "Opgaver, kalender og fokus",
+  "keywords": "huskeliste,ugeplan,tid,dagbog,vaner,timer,rutiner,mål,påmindelser,oversigt,plan,humør,skema",
+  "promotional_text": "Spørg Eva, hvad du kan nå inden frokost. Brug 45 minutter på forslaget, tjek budgettet, og nå frem til frokostaftalen med Maya i god tid.",
+  "description": "Du skal skrive et forslag og tjekke budgettet. Og du vil helst holde din frokostaftale med Maya. Hvordan får du tid til det hele?\n\nBrugerfladen er på engelsk.\n\nMød Eva, din AI-hjælper i LifeBoard. Spørg »Hvad kan jeg nå at gøre færdigt inden frokost?« eller »Hvordan kommer jeg i gang med forslaget?« Eva foreslår en plan. Du vælger, hvad du vil gøre først.\n\nÉn ting ad gangen\nPå iPhone og iPad kan du se din opgaveliste ved siden af kalenderen. Sæt 45 minutter af til udkastet, og tryk på »Start« på opgaven. Ringer telefonen? Gem de minutter, du har brugt, og skriv en note, så du kan fortsætte, hvor du slap.\n\nFlyt opgaven, og behold fristen\nTrak mødet ud? Flyt udkastet fra tirsdag til onsdag. Fristen er stadig fredag. Kig frem mod weekenden, og sæt tid af til en løbetur med Sam.\n\nGør startsiden til din egen\nFastgør dine vaner, dit vandindtag eller din fokustid på startsiden. Giv din yndlingsgraf mere plads. Vælg en Sidekick og en overflade, fra blank til blød som plys.\n\nHusk, hvad der virkede\nSæt flueben ved morgenturen, og registrer dit humør. Se, hvordan din Sidekick reagerer, og skriv en linje i dagbogen om, hvad der hjalp dig i gang.\n\nDu vælger selv, om LifeBoard må læse din kalender. Appen kan ikke ændre noget i den. AI i skyen kræver internetadgang og har brugsgrænser. Offline AI kræver en kompatibel enhed og en downloadet model.",
+  "release_notes": "Mød din Sidekick. Vælg form og overflade, og se din følgesvend reagere, når du krydser opgaver af og registrerer dit humør.\n\nVælg mellem 12 layouts til startsiden. Tryk og hold for at flytte widgets eller ændre størrelsen på din yndlingsgraf.\n\nSammenlign dine fremskridt over 7, 14 eller 28 dage i »Track«. På større iPad-skærme kan du se dagbogens kalender og indlæg side om side.\n\nVi har rettet en fejl, der kunne få appen til at lukke under opdatering i baggrunden.",
   "interface": "Brugerfladen er på engelsk.",
   "screens": [
     [
-      "Din dag",
-      "i ét overblik",
-      "Skal vi få printet billedet til far?"
+      "Planlæg dagen",
+      "med Eva",
+      "Lad os starte med forslaget."
     ],
     [
-      "Find et hul",
-      "i kalenderen",
-      "En halv time fri før frokost!"
-    ],
-    [
-      "Følg dine vaner",
-      "uge for uge",
-      "En uge med morgenture."
+      "Hvad kan du nå",
+      "inden frokost?",
+      "45 minutter til udkastet."
     ],
     [
       "Fokusér på",
-      "én ting ad gangen",
-      "Du kan altid sætte uret på pause."
+      "én opgave",
+      "Jeg holder øje med tiden. Du skriver."
     ],
     [
-      "Gem et minde",
-      "fra din tur",
-      "Skriv om gåturen i dagbogen."
+      "Få overblik",
+      "over ugen",
+      "En løbetur med Sam på lørdag?"
     ],
     [
-      "Få plads til",
-      "hinanden",
-      "Hvornår kan I ses i denne uge?"
+      "Sæt tid af til",
+      "en morgentur",
+      "En uge med morgenture!"
     ],
     [
-      "Indret din",
-      "egen startside",
-      "Vælg mellem 12 layouts."
+      "Husk, hvad",
+      "der virkede",
+      "Hvad hjalp dig med at holde fokus?"
+    ],
+    [
+      "Gør startsiden",
+      "til din egen",
+      "Prøv et af de 12 layouts."
     ],
     [
       "Vælg din egen",
-      "følgesvend",
-      "Vælg min form og overflade."
+      "Sidekick",
+      "Sådan ser jeg ud i plys!"
     ]
   ]
 }

@@ -2,50 +2,50 @@
   "name": "LifeBoard: Tagesplaner",
   "subtitle": "Aufgaben, Kalender und Fokus",
   "keywords": "todo,wochenplan,termine,zeitplan,gewohnheiten,tagebuch,timer,erinnerungen,routine,liste,ziele",
-  "promotional_text": "Noch eine halbe Stunde bis zum Mittagessen. Such das Foto für Papa aus und schau gleich nach, wann ihr diese Woche zusammen einen Kaffee trinken könnt.",
-  "description": "Seit Tagen liegt das Paket direkt neben der Wohnungstür. Du willst es zurückschicken, doch auf dem Heimweg ist die Post schon zu.\n\nDie Benutzeroberfläche von LifeBoard ist auf Englisch.\n\nNeben deinen Aufgaben siehst du die Termine aus deinem Kalender. Morgen vor dem ersten Gespräch hast du zwanzig Minuten Zeit. Perfekt für den Weg zur Post. Verschiebe die Aufgabe auf morgen, die Rücksendefrist bleibt gleich. Den Kalenderzugriff gibst du nur frei, wenn du möchtest. LifeBoard kann Termine ausschließlich lesen.\n\nKlingelt mitten beim Schreiben das Telefon, hältst du den Fokus-Timer an. Speichere die bisherigen Minuten und notiere, an welcher Stelle du weitermachen möchtest. Die Aufgabe bleibt offen.\n\nUnd der Spaziergang auf dem Rückweg? Halte im Tagebuch fest, wo du die ersten Krokusse entdeckt hast.",
-  "release_notes": "Wähle aus 12 Layouts für die Startseite. Halte ein Widget gedrückt, um es zu verschieben oder seine Größe zu ändern. Auch Form und Oberfläche deines animierten Begleiters kannst du selbst bestimmen.\n\nWir haben einen Fehler behoben, durch den die App bei der Hintergrundaktualisierung abstürzen konnte.",
+  "promotional_text": "Frag Eva, was du vor dem Mittagessen schaffst. Plane 45 Minuten fürs Angebot ein, prüfe das Budget und triff dich pünktlich mit Maya zum Essen.",
+  "description": "Du willst ein Angebot schreiben, das Budget prüfen und mittags mit Maya essen gehen. Wie passt das alles in einen Vormittag?\n\nDie Benutzeroberfläche von LifeBoard ist auf Englisch.\n\nEva hilft dir in LifeBoard mit KI bei der Planung. Frag sie „Was schaffe ich noch bis zum Mittagessen?“ oder „Wie fange ich mit dem Angebot an?“ Eva schlägt dir einen Plan vor. Du entscheidest, womit du anfängst.\n\nEins nach dem anderen\nAuf dem iPhone und iPad siehst du deine Aufgaben neben dem Kalender. Plane 45 Minuten für den Entwurf ein und tippe bei der Aufgabe auf „Start“. Kommt ein Anruf dazwischen, speichere die bisherigen Minuten und notiere kurz, wo du weitermachen willst.\n\nVerschieb die Arbeit, die Frist bleibt\nDas Meeting hat länger gedauert? Verschieb den Entwurf von Dienstag auf Mittwoch. Der Abgabetermin bleibt am Freitag. Halte dir am Wochenende Zeit für eine Laufrunde mit Sam frei.\n\nDeine Startseite, wie du sie magst\nHefte Gewohnheiten, Trinkmenge oder Fokuszeit an die Startseite. Gib deinem Lieblingsdiagramm mehr Platz. Wähle einen Sidekick und eine Oberfläche von glänzend bis plüschig.\n\nWas hat dir geholfen?\nHake deinen Morgenspaziergang ab und halte deine Stimmung fest. Schau, wie dein Sidekick reagiert, und schreib einen Satz ins Tagebuch darüber, was dir den Einstieg erleichtert hat.\n\nDu entscheidest, ob LifeBoard deinen Kalender lesen darf. Die App kann keine Einträge ändern. Die Cloud-KI braucht eine Internetverbindung und unterliegt Nutzungslimits. Für die Offline-KI brauchst du ein kompatibles Gerät und musst ein Modell herunterladen.",
+  "release_notes": "Lerne deinen Sidekick kennen. Wähle Form und Oberfläche und sieh zu, wie dein Begleiter reagiert, wenn du Aufgaben abhakst oder deine Stimmung einträgst.\n\nWähle aus 12 Layouts für die Startseite. Halte ein Widget gedrückt, um es zu verschieben oder die Größe deines Lieblingsdiagramms zu ändern.\n\nVergleiche unter „Track“ deine Fortschritte über 7, 14 oder 28 Tage. Auf größeren iPad-Displays siehst du Kalender und Einträge im Tagebuch nebeneinander.\n\nWir haben einen Fehler behoben, durch den die App bei der Hintergrundaktualisierung abstürzen konnte.",
   "interface": "Die Benutzeroberfläche von LifeBoard ist auf Englisch.",
   "screens": [
     [
-      "Dein Plan",
-      "für heute",
-      "Druck das Foto für Papa aus."
+      "Plane deinen Tag",
+      "mit Eva",
+      "Fangen wir mit dem Angebot an."
     ],
     [
-      "Finde Zeit",
-      "zwischen Terminen",
-      "Noch 30 Minuten bis zur Mittagspause!"
+      "Was schaffst du",
+      "bis zum Mittag?",
+      "45 Minuten für den Entwurf."
     ],
     [
-      "Gewohnheiten",
-      "im Überblick",
-      "An welchen Morgen warst du spazieren?"
+      "Konzentrier dich",
+      "auf eine Aufgabe",
+      "Ich stoppe die Zeit. Du schreibst."
     ],
     [
-      "Eins nach",
-      "dem anderen",
-      "Du kannst den Timer pausieren."
+      "Deine Woche",
+      "im Blick",
+      "Am Samstag mit Sam laufen gehen?"
     ],
     [
-      "So bleibt dir",
-      "der Morgen im Sinn",
-      "Schreib über den Spaziergang."
+      "Nimm dir Zeit",
+      "für die Morgenrunde",
+      "Eine Woche voller Morgenrunden!"
     ],
     [
-      "Zeit für",
-      "euch beide",
-      "Wann habt ihr diese Woche Zeit?"
+      "Merk dir, was",
+      "dir geholfen hat",
+      "Was half dir, konzentriert zu bleiben?"
     ],
     [
-      "Die Startseite,",
+      "Deine Startseite,",
       "wie du sie magst",
-      "Wähle aus 12 Layouts."
+      "Probiere eins von 12 Layouts aus."
     ],
     [
-      "Dein eigener",
-      "Begleiter",
-      "Such meine Form und Oberfläche aus."
+      "Wähle deinen",
+      "Sidekick",
+      "So sehe ich in Plüsch aus!"
     ]
   ]
 }

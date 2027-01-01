@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Günlük Planlayıcı",
-  "subtitle": "Görevler, takvim ve alışkanlık",
-  "keywords": "yapılacaklar,liste,odaklanma,zamanlayıcı,hatırlatıcı,hedef,rutin,ajanda,haftalık",
-  "promotional_text": "Öğle yemeğine yarım saat var. Babana vereceğin fotoğrafı şimdi seç, iş çıkışı bastır. Sonra haftana göz atıp birlikte çay içmek için bir gün belirle.",
-  "description": "Balkondaki fesleğeni daha büyük bir saksıya alacaktın. Her sabah sularken aklına geliyor, çiçekçinin önünden geçerken unutuyorsun.\n\nLifeBoard’un arayüzü İngilizcedir.\n\nYapılacaklarını takvimindeki etkinliklerle birlikte görünce hangi işi ne zaman yapabileceğini kestirmek kolaylaşır. Perşembe günü dersten çıkınca otobüse kadar yirmi dakikan var. Saksı almak için tam zamanı. Takvim erişimi isteğe bağlıdır. İzin verirsen uygulama takvimini yalnızca okuyabilir.\n\nRaporunu yazarken ara vermen gerekirse odaklanma sayacını duraklat. O ana kadar kaç dakika çalıştığını kaydet, kaldığın yeri not et. Teslim tarihini değiştirmeden rapora yarın devam edebilirsin.\n\nAkşam fesleğeni yeni saksısına alınca günlüğüne bir iki satır yaz. Aylar sonra ilk filizin ne kadar küçük olduğunu hatırlamak hoşuna gidebilir.",
-  "release_notes": "Ana ekran için 12 farklı düzen arasından seçim yapabilirsin. Bir araç takımını taşımak veya boyutunu değiştirmek için üzerine basılı tut. Hareketli yol arkadaşının şeklini ve dokusunu da sen seç.\n\nArka planda yenileme sırasında uygulamanın beklenmedik şekilde kapanmasına yol açabilen bir sorunu giderdik.",
+  "subtitle": "Görevler, takvim ve odaklanma",
+  "keywords": "yapılacaklar,liste,alışkanlık,zamanlayıcı,hatırlatıcı,hedef,rutin,ajanda,haftalık",
+  "promotional_text": "Öğle yemeğine kadar ne yetiştirebileceğini Eva’ya sor. Teklife 45 dakika ayır, bütçeyi kontrol et ve Maya’yla öğle yemeğine zamanında yetiş.",
+  "description": "Bir teklif yazman ve bütçeyi kontrol etmen gerekiyor. Üstelik öğle yemeği için Maya’yla sözleştin. Hepsine nasıl zaman ayıracaksın?\n\nLifeBoard’un arayüzü İngilizcedir.\n\nLifeBoard’un yapay zekâ destekli planlama yardımcısı Eva ile tanış. “Öğle yemeğine kadar neleri bitirebilirim?” ya da “Bu teklifi yazmaya nasıl başlasam?” diye sor. Eva bir plan önerir. Önce ne yapacağına sen karar verirsin.\n\nTek bir işe odaklan\niPhone ve iPad’de yapılacaklar listeni takviminin yanında gör. Taslak için 45 dakika ayır ve görevdeki Start düğmesine dokun. Telefon mu çaldı? Çalıştığın süreyi kaydet ve kısa bir not bırak. Böylece kaldığın yerden devam edebilirsin.\n\nİşi başka güne al, teslim tarihi aynı kalsın\nToplantı uzadı mı? Taslağı salıdan çarşambaya taşı. Teslim tarihi yine cuma. Hafta sonuna da göz at ve Sam’le koşuya çıkmak için zaman ayır.\n\nAna ekranı kendine göre düzenle\nAlışkanlıklarını, içtiğin su miktarını veya odaklanma süreni ana ekrana sabitle. Sevdiğin grafiğe daha çok yer aç. Sidekick bölümünden yol arkadaşını seç ve parlak yüzeyden yumuşacık pelüşe kadar farklı dokuları dene.\n\nNeyin işe yaradığını hatırla\nSabah yürüyüşünü tamamlandı olarak işaretle ve ruh hâlini kaydet. Yol arkadaşının nasıl tepki verdiğine bak ve başlamana neyin yardımcı olduğunu günlüğüne bir cümleyle yaz.\n\nTakvim erişimi isteğe bağlıdır ve yalnızca okumaya izin verir. Bulut tabanlı yapay zekâ internet bağlantısı gerektirir ve kullanım sınırları vardır. Çevrimdışı yapay zekâ için uyumlu bir cihaz ve indirilmiş bir model gerekir.",
+  "release_notes": "Yol arkadaşınla tanış. Şeklini ve dokusunu seç, ardından görevlerini tamamlandı olarak işaretlerken ve ruh hâlini kaydederken nasıl tepki verdiğini izle.\n\nAna ekran için 12 farklı düzen arasından seçim yap. Bir araç takımını taşımak veya sevdiğin grafiğin boyutunu değiştirmek için üzerine basılı tut.\n\nTrack bölümünde 7, 14 veya 28 günlük ilerlemeni karşılaştır. Geniş ekranlı iPad’lerde günlük takvimine ve yazılarına yan yana göz at.\n\nArka planda yenileme sırasında uygulamanın beklenmedik şekilde kapanmasına yol açabilen bir sorunu giderdik.",
   "interface": "LifeBoard’un arayüzü İngilizcedir.",
   "screens": [
     [
-      "Bugünü nasıl",
-      "planlasak?",
-      "Önce baban için fotoğraf bastıralım."
+      "Gününü Eva ile",
+      "planla",
+      "Teklifle başlayalım."
     ],
     [
-      "Gün içindeki",
-      "boşlukları gör",
-      "Öğle yemeğine yarım saat var!"
-    ],
-    [
-      "Alışkanlıklarına",
-      "haftalık bakış",
-      "Bu hafta hangi sabahlar yürüdün?"
+      "Öğle yemeğine dek",
+      "ne yetişir?",
+      "Taslak için 45 dakika."
     ],
     [
       "Tek bir işe",
       "odaklan",
-      "Sayacı dilediğinde duraklat."
+      "Ben süreyi tutarım, sen yaz."
     ],
     [
-      "O sabahı",
-      "hatırla",
-      "O yürüyüşü günlüğüne yazalım mı?"
+      "Haftanın planına",
+      "göz at",
+      "Cumartesi Sam’le koşuya ne dersin?"
     ],
     [
-      "Birbirinize",
-      "zaman ayırın",
-      "Bu hafta ne zaman buluşalım?"
+      "Sabah yürüyüşüne",
+      "zaman ayır",
+      "Bir haftalık sabah yürüyüşlerin!"
     ],
     [
-      "Ana ekranın",
-      "sana uysun",
-      "12 düzen arasından seçim yap."
+      "Neyin işe",
+      "yaradığını hatırla",
+      "Odaklanmana ne yardımcı oldu?"
     ],
     [
-      "Sana özel bir",
-      "yol arkadaşı",
-      "Şeklimi ve dokumu sen seç!"
+      "Ana ekranı",
+      "kişiselleştir",
+      "12 düzenden birini dene."
+    ],
+    [
+      "Yol arkadaşını",
+      "seç",
+      "Pelüş hâlim işte böyle!"
     ]
   ]
 }

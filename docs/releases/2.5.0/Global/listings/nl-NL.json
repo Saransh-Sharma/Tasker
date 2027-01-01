@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Dagplanner",
-  "subtitle": "Taken, agenda en gewoontes",
-  "keywords": "weekplanning,schema,planning,focus,timer,dagboek,doelen,lijst,routine,herinneringen,tijd,stemming",
-  "promotional_text": "Nog twintig minuten tot je volgende afspraak? Kies een taak die past. Je kunt de gewerkte tijd bewaren en de taak later afmaken.",
-  "description": "Het fotolijstje staat al op de kast. Nu alleen die foto voor je vader nog laten afdrukken. Zou dat voor de lunch lukken? De interface is in het Engels.\n\nIn LifeBoard zie je waar je tussen twee afspraken tijd hebt. Schat in hoeveel minuten je nodig hebt en plan de taak in. Je kiest zelf of je je agenda wilt tonen. LifeBoard kan je afspraken alleen lezen.\n\nLoopt je dag anders? Schuif het werk door naar morgen zonder de deadline te verplaatsen. Ook als je halverwege stopt, kun je de gewerkte minuten opslaan.\n\nVink je ochtendwandeling af en schrijf in je dagboek wat je onderweg opviel.",
-  "release_notes": "Kies uit 12 indelingen voor je startscherm en maak je favoriete widgets groter. Bekijk je voortgang over 7, 14 of 28 dagen. We hebben een fout verholpen waardoor de app onverwacht kon stoppen bij het verversen op de achtergrond.",
+  "subtitle": "Taken, agenda en focus",
+  "keywords": "weekplanning,schema,gewoontes,timer,dagboek,doelen,lijst,routine,herinneringen,tijd,stemming",
+  "promotional_text": "Vraag Eva wat je voor de lunch kunt doen. Werk 45 minuten aan het voorstel, controleer het budget en schuif op tijd aan voor de lunch met Maya.",
+  "description": "Je wilt een voorstel schrijven en het budget controleren. En die lunch met Maya wil je ook graag laten doorgaan.\n\nDe interface is in het Engels.\n\nMaak kennis met Eva, je AI-hulp bij het plannen in LifeBoard. Vraag ‘Wat kan ik voor de lunch afmaken?’ of ‘Hoe begin ik aan dit voorstel?’ Eva stelt een plan voor. Jij kiest waar je mee begint.\n\nEén ding tegelijk\nOp je iPhone en iPad staat je takenlijst naast je agenda. Plan 45 minuten in voor de eerste versie en tik bij de taak op ‘Start’. Word je gebeld? Sla je minuten op en noteer waar je gebleven bent. Zo pak je de draad straks weer op.\n\nVerschuif de taak, behoud de deadline\nLoopt een vergadering uit? Verplaats de eerste versie van dinsdag naar woensdag. De deadline blijft op vrijdag staan. Kijk alvast naar het weekend en houd tijd vrij om met Sam te gaan hardlopen.\n\nJe eigen startscherm\nZet je gewoontes, waterinname of focustijd vast op je startscherm. Geef je favoriete grafiek meer ruimte. Kies je Sidekick en een afwerking, van glanzend tot pluche.\n\nOnthoud wat werkte\nVink je ochtendwandeling af en geef aan hoe je je voelt. Kijk hoe je Sidekick reageert en schrijf in je dagboek één zin over wat je op weg hielp.\n\nJe kiest zelf of LifeBoard je agenda mag lezen. De app kan er niets in wijzigen. Voor AI in de cloud heb je internet nodig en gelden gebruikslimieten. Voor offline AI heb je een geschikt apparaat en een gedownload model nodig.",
+  "release_notes": "Maak kennis met je Sidekick. Kies de vorm en afwerking en kijk hoe je maatje reageert als je taken afvinkt of je stemming bijhoudt.\n\nKies uit 12 indelingen voor je startscherm. Houd een widget ingedrukt om hem te verplaatsen of je favoriete grafiek groter of kleiner te maken.\n\nVergelijk in ‘Track’ je voortgang over 7, 14 of 28 dagen. Op grotere iPad-schermen zie je de kalender en je dagboeknotities naast elkaar.\n\nWe hebben een fout verholpen waardoor de app onverwacht kon stoppen bij het verversen op de achtergrond.",
   "interface": "De interface is in het Engels.",
   "screens": [
     [
       "Plan je dag",
-      "samen met Eva",
-      "Zullen we de foto voor pap afdrukken?"
+      "met Eva",
+      "Zullen we met het voorstel beginnen?"
     ],
     [
-      "Vind een gaatje",
-      "in je agenda",
-      "Een halfuur vrij voor de lunch!"
+      "Wat lukt er nog",
+      "voor de lunch?",
+      "45 minuten voor de eerste versie."
     ],
     [
-      "Volg je gewoontes",
-      "week na week",
-      "Een week vol ochtendwandelingen."
+      "Richt je op",
+      "één taak",
+      "Ik hou de tijd bij. Jij schrijft."
     ],
     [
-      "Eén taak",
-      "tegelijk",
-      "Je kunt de timer altijd pauzeren."
+      "Kijk vooruit",
+      "naar je week",
+      "Zaterdag hardlopen met Sam?"
     ],
     [
-      "Bewaar een",
-      "mooie herinnering",
-      "Schrijf over je wandeling."
+      "Maak tijd voor",
+      "je ochtendwandeling",
+      "Een week vol ochtendwandelingen!"
     ],
     [
-      "Maak tijd",
-      "voor elkaar",
-      "Wanneer kunnen jullie afspreken?"
+      "Onthoud",
+      "wat werkte",
+      "Wat hielp je om je te concentreren?"
+    ],
+    [
+      "Je startscherm",
+      "op jouw manier",
+      "Probeer een van de 12 indelingen."
     ],
     [
       "Kies je eigen",
-      "startscherm",
-      "Je hebt keuze uit 12 indelingen."
-    ],
-    [
-      "Jouw eigen",
-      "maatje",
-      "Kies mijn vorm en afwerking."
+      "Sidekick",
+      "Zo zie ik eruit in pluche!"
     ]
   ]
 }

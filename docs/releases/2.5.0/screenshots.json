@@ -7,7 +7,7 @@
       "Plan your day",
       "with Eva"
     ],
-    "say": "Let’s start with Dad’s photo.",
+    "say": "Let’s start with the proposal.",
     "mood": "happy",
     "gesture": "hop",
     "frame": 215,
@@ -18,24 +18,53 @@
     "scene": "planDay",
     "time": "day",
     "title": [
-      "Spot a gap",
-      "in your day"
+      "See what fits",
+      "before lunch"
     ],
-    "say": "A free half hour before lunch!",
+    "say": "45 minutes for the draft.",
     "mood": "thinking",
     "gesture": "nod",
-    "frame": 260,
+    "frame": 215,
     "angle": 7
+  },
+  {
+    "id": "focus",
+    "scene": "activeFocus",
+    "time": "night",
+    "title": [
+      "Focus on",
+      "one task"
+    ],
+    "say": "I’ll keep time. You write.",
+    "mood": "sleeping",
+    "gesture": "sigh",
+    "frame": 320,
+    "angle": 9
+  },
+  {
+    "id": "week",
+    "scene": "weekView",
+    "time": "dawn",
+    "title": [
+      "See the week",
+      "ahead"
+    ],
+    "say": "A run with Sam on Saturday?",
+    "mood": "listening",
+    "gesture": "gasp",
+    "frame": 230,
+    "angle": 7,
+    "badge": "question"
   },
   {
     "id": "habits",
     "scene": "habitBoard",
     "time": "dusk",
     "title": [
-      "Small habits",
-      "add up"
+      "Make time for",
+      "a morning walk"
     ],
-    "say": "Seven morning walks in a row!",
+    "say": "A week of morning walks!",
     "mood": "success",
     "gesture": "hop",
     "frame": 240,
@@ -43,61 +72,32 @@
     "badge": "success"
   },
   {
-    "id": "focus",
-    "scene": "activeFocus",
-    "time": "night",
-    "title": [
-      "One task",
-      "at a time"
-    ],
-    "say": "Start a timer. Pause anytime.",
-    "mood": "sleeping",
-    "gesture": "sigh",
-    "frame": 330,
-    "angle": 10
-  },
-  {
     "id": "journal",
     "scene": "journal",
     "time": "dawn",
     "title": [
-      "A morning to",
-      "remember"
+      "Remember",
+      "what worked"
     ],
-    "say": "Save that walk in your journal.",
+    "say": "What helped you focus?",
     "mood": "love",
     "gesture": "hop",
-    "frame": 300,
-    "angle": -7
-  },
-  {
-    "id": "week",
-    "scene": "weekView",
-    "time": "day",
-    "title": [
-      "Make room for",
-      "what matters"
-    ],
-    "say": "Let’s plan the week together.",
-    "mood": "listening",
-    "gesture": "gasp",
-    "frame": 230,
-    "angle": 8,
-    "badge": "question"
+    "frame": 280,
+    "angle": -6
   },
   {
     "id": "layouts",
     "scene": "layouts",
     "time": "dusk",
     "title": [
-      "Home, just",
-      "how you like it"
+      "Make Home",
+      "yours"
     ],
-    "say": "Pick from 12 Home layouts.",
+    "say": "Try one of 12 layouts.",
     "mood": "excited",
     "gesture": "hop",
     "frame": 300,
-    "angle": -9,
+    "angle": -8,
     "badge": "info"
   },
   {
@@ -105,13 +105,14 @@
     "scene": "sidekick",
     "time": "night",
     "title": [
-      "A companion",
-      "of your own"
+      "Choose your",
+      "Sidekick"
     ],
-    "say": "Choose my shape and finish.",
+    "say": "Here’s my plush look!",
     "mood": "idle",
     "gesture": "wink",
-    "frame": 128,
-    "angle": 8
+    "frame": 127,
+    "angle": 8,
+    "finish": "plush"
   }
 ]

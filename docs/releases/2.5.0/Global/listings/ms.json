@@ -2,50 +2,50 @@
   "name": "LifeBoard: Perancang Harian",
   "subtitle": "Kalendar, tugasan dan tabiat",
   "keywords": "jadual,senarai,peringatan,jurnal,fokus,rutin,matlamat,catatan,pemasa,mingguan,produktiviti",
-  "promotional_text": "Sementara menunggu waktu makan tengah hari, pilih gambar untuk dicetak dan dihadiahkan kepada ayah. Semak jadual minggu ini untuk cari masa berjumpa dengannya.",
-  "description": "Mak minta tolong jahitkan butang baju kegemarannya. Kerja sepuluh minit saja, tapi tiap kali balik ke rumah mak, baru teringat benang tertinggal di rumah sendiri.\n\nAntara muka LifeBoard dalam bahasa Inggeris.\n\nCatat “Beli benang” dalam senarai tugasan. Bila jadual dan senarai itu ada pada skrin yang sama, mudah untuk nampak bila sempat singgah di kedai. Anda boleh pilih sama ada mahu memberi akses kepada kalendar. LifeBoard hanya boleh membaca acara dalam kalendar itu.\n\nKalau kerja petang ini tergendala, simpan masa yang sudah diambil dengan pemasa fokus. Catat apa yang perlu disambung esok. Anda boleh ubah hari untuk menyiapkan kerja tanpa mengubah tarikh akhir.\n\nMalam nanti, tulis dalam jurnal tentang cerita mak di sebalik baju itu. Di iPad, anda boleh melihat kalendar dan catatan jurnal bersebelahan jika ruang skrin mencukupi.",
-  "release_notes": "Kini ada 12 pilihan susun atur untuk halaman utama. Sentuh dan tahan widget untuk mengalih atau mengubah saiznya. Pilih juga bentuk dan kemasan untuk teman animasi anda.\n\nKami membetulkan masalah yang boleh menyebabkan aplikasi tertutup secara tiba-tiba semasa muat semula di latar belakang.",
+  "promotional_text": "Tanya Eva apa yang sempat dibuat sebelum makan tengah hari. Luangkan 45 minit untuk draf cadangan, semak bajet dan tiba tepat pada masanya untuk makan bersama Maya.",
+  "description": "Anda perlu menulis cadangan dan menyemak bajet. Anda juga sudah berjanji untuk makan tengah hari dengan rakan. Bagaimana hendak buat ketiga-tiganya? Antara muka LifeBoard dalam bahasa Inggeris.\n\nKenali Eva, teman AI yang membantu anda merancang dalam LifeBoard. Tanya “Apa yang sempat saya siapkan sebelum makan tengah hari?” atau “Bagaimana saya nak mula menulis cadangan ini?” Eva mencadangkan rancangan dan anda tentukan apa yang perlu dibuat dahulu.\n\nMulakan dengan satu tugasan\nPada iPhone dan iPad, lihat senarai tugasan dan kalendar sebelah menyebelah. Peruntukkan 45 minit untuk draf, kemudian ketik Start pada tugasan itu untuk mula fokus. Ada panggilan masuk? Simpan tempoh yang sudah digunakan, tinggalkan nota dan sambung semula dari tempat anda berhenti.\n\nTukar jadual tanpa mengubah tarikh akhir\nMesyuarat berlarutan? Alihkan waktu menulis draf dari hari Selasa ke hari Rabu. Tarikh akhir kekal pada hari Jumaat. Semak rancangan hujung minggu dan luangkan masa untuk berlari bersama rakan.\n\nSusun halaman utama mengikut cita rasa anda\nSematkan tabiat, jumlah air yang diminum atau masa fokus pada halaman utama. Besarkan carta kegemaran anda. Pilih Sidekick dan kemasannya, daripada yang berkilat hingga yang lembut seperti anak patung berbulu.\n\nIngat apa yang berkesan\nTandakan aktiviti berjalan pagi yang sudah selesai dan catat perasaan anda. Lihat reaksi Sidekick, kemudian tulis sebaris ayat dalam jurnal tentang perkara yang membantu anda bermula.\n\nAkses kalendar adalah pilihan dan untuk bacaan sahaja. AI berasaskan awan memerlukan sambungan internet dan tertakluk pada had penggunaan. Untuk menggunakan AI di luar talian, anda perlu memuat turun model ke peranti yang serasi.",
+  "release_notes": "Kenali Sidekick anda. Pilih bentuk dan kemasannya, kemudian lihat reaksinya apabila anda menandakan tugasan yang selesai dan mencatat perasaan anda.\n\nPilih satu daripada 12 susun atur halaman utama. Sentuh dan tahan untuk mengalihkan widget atau mengubah saiz carta kegemaran anda.\n\nBandingkan kemajuan sepanjang 7, 14 atau 28 hari dalam Track. Pada skrin iPad yang lebih besar, anda boleh melihat kalendar jurnal dan catatan sebelah menyebelah.\n\nKami membetulkan masalah yang boleh menyebabkan aplikasi tertutup secara tiba-tiba semasa muat semula di latar belakang.",
   "interface": "Antara muka LifeBoard dalam bahasa Inggeris.",
   "screens": [
     [
-      "Rancang hari",
-      "anda",
-      "Jom cetak gambar untuk ayah."
+      "Rancang hari anda",
+      "bersama Eva",
+      "Kita mulakan dengan cadangan itu."
     ],
     [
-      "Cari masa",
-      "terluang",
-      "Ada 30 minit sebelum makan tengah hari."
+      "Sempat siap apa",
+      "sebelum makan?",
+      "45 minit untuk draf."
     ],
     [
-      "Semak tabiat",
-      "minggu ini",
-      "Hari apa anda berjalan kaki waktu pagi?"
-    ],
-    [
-      "Tumpukan pada",
+      "Fokus pada",
       "satu tugasan",
-      "Pemasa boleh dijeda bila-bila masa."
+      "Saya jaga masa. Anda teruskan menulis."
     ],
     [
-      "Kenangan pagi",
-      "dalam jurnal",
-      "Catat kisah jalan pagi itu."
+      "Lihat rancangan",
+      "minggu depan",
+      "Nak berlari dengan Sam hari Sabtu?"
     ],
     [
-      "Cari masa",
-      "untuk bersama",
-      "Minggu ini bila kita boleh berjumpa?"
+      "Luangkan masa",
+      "untuk berjalan pagi",
+      "Seminggu berjalan pagi!"
     ],
     [
-      "Halaman utama",
-      "ikut cita rasa",
-      "Ada 12 susun atur untuk dipilih."
+      "Ingat apa",
+      "yang berkesan",
+      "Apa yang membantu anda fokus?"
     ],
     [
-      "Teman kecil",
-      "pilihan anda",
-      "Pilih bentuk dan kemasan saya."
+      "Susun laman utama",
+      "ikut cita rasa anda",
+      "Cuba satu daripada 12 susun atur."
+    ],
+    [
+      "Pilih Sidekick",
+      "anda",
+      "Inilah rupa saya dengan bulu lembut!"
     ]
   ]
 }

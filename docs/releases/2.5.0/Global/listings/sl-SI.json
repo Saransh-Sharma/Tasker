@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Dnevni planer",
-  "subtitle": "Opravila, koledar in navade",
-  "keywords": "urnik,seznam,naloge,dnevnik,cilji,opomniki,teden,časovnik,zbranost,rutina,načrtovanje",
-  "promotional_text": "Med dvema sestankoma je ravno dovolj časa za sprehod. V koledarju poišči proste minute, po vrnitvi pa označi, da je sprehod za tabo.",
-  "description": "»Kdaj greva spet ob reko?« Oče čaka na odgovor, ti pa iščeš prosto popoldne. Uporabniški vmesnik je v angleščini.\n\nV aplikaciji LifeBoard vidiš opravila in dogovorjene termine na enem mestu. Dostop do koledarja je tvoja izbira. Aplikacija lahko dogodke le bere.\n\nPripravo poročila lahko prestaviš na jutri, rok za oddajo pa ostane v petek. Če te sredi dela kaj zmoti, shrani čas, ki ga je vzelo pisanje, in pusti opravilo odprto.\n\nPo sprehodu v dnevnik zapiši, česa se želiš spomniti, ko bosta naslednjič šla ob reko.",
-  "release_notes": "Za začetni zaslon lahko izbiraš med 12 postavitvami in spreminjaš velikost gradnikov. Spremljaj napredek v zadnjih 7, 14 ali 28 dneh. Odpravili smo napako, zaradi katere se je aplikacija med osveževanjem v ozadju lahko nepričakovano zaprla.",
+  "subtitle": "Opravila, koledar in zbranost",
+  "keywords": "urnik,seznam,naloge,dnevnik,cilji,opomniki,teden,časovnik,navade,rutina,načrtovanje",
+  "promotional_text": "Vprašaj Evo, kaj še lahko opraviš do kosila. Predlogu nameni 45 minut, preveri proračun in pridi pravočasno na kosilo z Mayo.",
+  "description": "Napisati moraš predlog in preveriti proračun. Za kosilo pa imaš že dogovor z Mayo. Kako najti čas za vse troje?\n\nUporabniški vmesnik je v angleščini.\n\nV aplikaciji LifeBoard ti pri načrtovanju pomaga Eva, pomočnica z umetno inteligenco. Vprašaj jo »Kaj lahko dokončam do kosila?« ali »Kako naj začnem pisati predlog?« Eva ti predlaga načrt. Ti izbereš, česa se lotiš najprej.\n\nEna naloga naenkrat\nNa iPhonu in iPadu vidiš seznam opravil ob koledarju. Za osnutek si vzemi 45 minut in pri nalogi tapni Start. Te prekine klic? Shrani minute dela in si zapiši, kje lahko pozneje nadaljuješ.\n\nPrestavi delo in obdrži rok\nSe je sestanek zavlekel? Pisanje osnutka prestavi s torka na sredo. Rok za oddajo ostane v petek. Poglej še, kaj te čaka ob koncu tedna, in si pusti čas za tek s Samom.\n\nZačetni zaslon po tvoje\nNanj pripni navade, količino popite vode ali čas zbranega dela. Priljubljenemu grafikonu nameni več prostora. Izberi spremljevalca v razdelku Sidekick in mu določi videz, od sijočega do plišastega.\n\nZapomni si, kaj je delovalo\nOdkljukaj jutranji sprehod in zabeleži svoje razpoloženje. Poglej, kako se odzove tvoj spremljevalec, in v dnevnik zapiši stavek o tem, kaj ti je pomagalo začeti.\n\nDostop do koledarja je izbiren in omogoča samo branje. Umetna inteligenca v oblaku zahteva internetno povezavo in ima omejitve uporabe. Za uporabo brez povezave potrebuješ združljivo napravo in prenesen model.",
+  "release_notes": "Spoznaj svojega spremljevalca. Izberi njegovo obliko in površino ter opazuj, kako se odziva, ko odkljukaš opravila in zabeležiš razpoloženje.\n\nIzberi eno od 12 postavitev začetnega zaslona. Pridrži gradnik, da ga premakneš ali spremeniš velikost priljubljenega grafikona.\n\nV razdelku Track primerjaj napredek v 7, 14 ali 28 dneh. Na večjih zaslonih iPada lahko koledar in dnevniške zapise pregleduješ drugega ob drugem.\n\nOdpravili smo napako, zaradi katere se je aplikacija med osveževanjem v ozadju lahko nepričakovano zaprla.",
   "interface": "Uporabniški vmesnik je v angleščini.",
   "screens": [
     [
-      "Načrtuj dan",
-      "z Evo",
-      "Natisneva fotografijo za očeta?"
+      "Eva ti pomaga",
+      "načrtovati dan",
+      "Začniva s predlogom."
     ],
     [
-      "Poišči čas",
-      "v koledarju",
-      "Pred kosilom imaš pol ure!"
-    ],
-    [
-      "Spremljaj",
-      "svoje navade",
-      "Teden jutranjih sprehodov."
+      "Kaj še lahko",
+      "opraviš do kosila?",
+      "45 minut za osnutek."
     ],
     [
       "Osredotoči se",
-      "na eno opravilo",
-      "Časovnik lahko začasno ustaviš."
+      "na eno nalogo",
+      "Ti piši, jaz pa merim čas."
     ],
     [
-      "Shrani spomin",
-      "na jutro",
-      "V dnevniku opiši sprehod."
+      "Poglej, kaj te",
+      "čaka ta teden",
+      "V soboto na tek s Samom?"
     ],
     [
-      "Vzemita si čas",
-      "drug za drugega",
-      "Kdaj se lahko ta teden vidita?"
+      "Vzemi si čas za",
+      "jutranji sprehod",
+      "Teden jutranjih sprehodov!"
     ],
     [
-      "Začetni zaslon",
-      "po tvoje",
-      "Izberi med 12 postavitvami."
+      "Zapomni si,",
+      "kaj je delovalo",
+      "Kaj ti je pomagalo pri zbranosti?"
     ],
     [
-      "Tvoj mali",
-      "spremljevalec",
-      "Izberi mojo obliko in površino."
+      "Prilagodi si",
+      "začetni zaslon",
+      "Preizkusi eno od 12 postavitev."
+    ],
+    [
+      "Izberi svojega",
+      "spremljevalca",
+      "Tako sem videti v plišu!"
     ]
   ]
 }

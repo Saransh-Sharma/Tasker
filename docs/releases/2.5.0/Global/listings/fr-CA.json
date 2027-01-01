@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Agenda et tâches",
-  "subtitle": "Calendrier, habitudes, journal",
-  "keywords": "horaire,rappels,liste,planification,objectifs,marche,concentration,minuterie,notes,routine,semaine",
-  "promotional_text": "Une marche après le souper, un café avec papa. Faites une place aux petits rendez-vous qui vous font du bien, même quand la semaine est chargée.",
-  "description": "Il vous reste une demi-heure avant le dîner. Avez-vous le temps de passer chercher la photo à offrir à votre père ?\n\nL’application est en anglais.\n\nDans LifeBoard, vos tâches côtoient les rendez-vous de votre calendrier. C’est vous qui décidez de lui en donner l’accès, en lecture seule.\n\nSi un appel se prolonge, déplacez votre course à demain. La date limite reste la même. Pour un projet, démarrez la minuterie et notez le temps que vous y avez consacré, même si vous devez y revenir.\n\nCochez votre marche du matin et voyez votre compagnon réagir. Affichez vos progrès sur l’écran d’accueil. Dans le journal, gardez une trace de ce que papa vous a raconté en chemin.",
-  "release_notes": "Essayez les 12 dispositions de l’écran d’accueil. Déplacez vos widgets et ajustez leur taille. Donnez à votre compagnon l’allure qui vous plaît.\n\nSur iPad, consultez les dates et les notes du journal côte à côte quand l’espace le permet. Nous avons corrigé une fermeture inattendue pendant l’actualisation en arrière-plan.",
+  "subtitle": "Calendrier, concentration",
+  "keywords": "horaire,rappels,liste,planification,objectifs,marche,habitudes,minuterie,notes,routine,semaine",
+  "promotional_text": "Demandez à Eva ce que vous pouvez faire avant le dîner. Prévoyez 45 minutes pour la proposition, vérifiez le budget et arrivez à temps pour dîner avec Maya.",
+  "description": "Vous avez une proposition à rédiger et un budget à vérifier. Vous avez aussi promis à une amie de dîner avec elle. Comment tout faire?\n\nL’application est en anglais.\n\nVoici Eva, votre assistante de planification dans LifeBoard. Grâce à l’IA, elle peut vous suggérer un plan. Demandez-lui « Qu’est-ce que je peux finir avant le dîner? » ou « Par où commencer ma proposition? ». Vous choisissez ce que vous faites en premier.\n\nUne tâche à la fois\nSur iPhone et iPad, consultez votre liste de tâches à côté de votre calendrier. Réservez 45 minutes au brouillon et touchez Start dans la tâche pour vous concentrer. Un appel vous interrompt? Enregistrez les minutes déjà consacrées au brouillon et laissez-vous une note pour reprendre le fil.\n\nModifiez votre horaire sans changer l’échéance\nLa réunion a débordé? Passez la rédaction du mardi au mercredi, tout en gardant la date de remise du vendredi. Voyez ce qui s’en vient en fin de semaine et gardez du temps pour aller courir avec un ami.\n\nL’accueil à votre goût\nÉpinglez vos habitudes, votre consommation d’eau ou votre temps de concentration à l’écran d’accueil. Agrandissez votre graphique préféré. Choisissez un compagnon Sidekick et son fini, de l’effet lustré à la peluche.\n\nRetenez ce qui a bien marché\nCochez votre marche du matin et notez votre humeur. Regardez votre compagnon réagir, puis écrivez dans votre journal ce qui vous a donné le goût de commencer.\n\nL’accès au calendrier est facultatif et en lecture seule. L’IA infonuagique exige une connexion Internet et comporte des limites d’utilisation. Pour utiliser l’IA hors ligne, vous devez avoir un appareil compatible et télécharger un modèle.",
+  "release_notes": "Découvrez votre compagnon Sidekick. Choisissez sa forme et son fini, puis regardez-le réagir quand vous cochez une tâche ou notez votre humeur.\n\nChoisissez parmi 12 dispositions pour l’écran d’accueil. Maintenez le doigt sur un widget pour le déplacer ou redimensionner votre graphique préféré.\n\nDans Track, comparez vos progrès sur 7, 14 ou 28 jours. Sur les iPad à grand écran, consultez le calendrier et les entrées de votre journal côte à côte.\n\nNous avons corrigé une fermeture inattendue pendant l’actualisation en arrière-plan.",
   "interface": "L’application est en anglais.",
   "screens": [
     [
-      "Votre journée",
-      "en un coup d’œil",
-      "On fait imprimer la photo pour papa ?"
+      "Planifiez votre",
+      "journée avec Eva",
+      "Commençons par la proposition."
     ],
     [
-      "Un trou",
-      "dans l’horaire",
-      "Une demi-heure avant le dîner !"
+      "Que faire",
+      "avant le dîner?",
+      "45 minutes pour le brouillon."
     ],
     [
-      "Suivez vos",
-      "habitudes",
-      "Bravo pour les marches du matin !"
-    ],
-    [
-      "Une tâche",
+      "Une seule tâche",
       "à la fois",
-      "Mettez la minuterie sur pause."
+      "Écrivez, je surveille l’heure."
     ],
     [
-      "Un souvenir",
-      "à garder",
-      "Racontez la marche dans votre journal."
+      "Votre semaine",
+      "en un coup d’œil",
+      "Une course avec Sam samedi?"
     ],
     [
-      "Du temps",
-      "ensemble",
-      "Quel jour irait bien à papa ?"
+      "Du temps pour",
+      "la marche du matin",
+      "Que de marches cette semaine!"
+    ],
+    [
+      "Retenez ce qui",
+      "a bien marché",
+      "Comment avez-vous gardé le fil?"
     ],
     [
       "L’accueil",
       "à votre goût",
-      "Essayez les 12 dispositions."
+      "Essayez l’une des 12 dispositions."
     ],
     [
       "Choisissez votre",
-      "compagnon",
-      "À vous de choisir ma forme et ma texture."
+      "Sidekick",
+      "Me voici en peluche!"
     ]
   ]
 }

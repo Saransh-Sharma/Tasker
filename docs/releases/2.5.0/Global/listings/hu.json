@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Napi tervező",
-  "subtitle": "Teendők, naptár és szokások",
-  "keywords": "heti,napirend,lista,időbeosztás,fókusz,időzítő,napló,célok,rutin,emlékeztető,feladat",
-  "promotional_text": "Félbe kellett hagynod a munkát? Mentsd el a ráfordított időt, írj egy rövid jegyzetet, és később folytasd ugyanazt a feladatot.",
-  "description": "Már csak a tortát kell megrendelni apa születésnapjára. Mikor lesz tíz perced felhívni a cukrászdát? A kezelőfelület angol nyelvű.\n\nA LifeBoardban a teendőid mellett a naptárad eseményeit is láthatod. Te döntöd el, hogy adsz-e hozzáférést a naptáradhoz. Az alkalmazás csak olvasni tudja az eseményeket.\n\nHa ma már nem fér bele a hívás, tedd át holnapra. A rendelési határidő ettől még ugyanaz marad.\n\nJelöld be a reggeli sétát, és nézd meg, hogyan alakult a heted. Ha apa útközben mesélt egy régi történetet, örökítsd meg a naplódban.",
-  "release_notes": "A kezdőlaphoz 12 elrendezés közül választhatsz, és a widgetek méretét is módosíthatod. A társad formáját és felületét is te választhatod ki. Kijavítottunk egy hibát, amely miatt az alkalmazás háttérfrissítés közben összeomolhatott.",
+  "subtitle": "Teendők, naptár és fókusz",
+  "keywords": "heti,napirend,lista,időbeosztás,szokások,időzítő,napló,célok,rutin,emlékeztető,feladat",
+  "promotional_text": "Kérdezd meg Evát, mi fér bele ebéd előtt. Szánj 45 percet az ajánlatra, nézd át a költségvetést, és még időben odaérsz az ebédre Mayával.",
+  "description": "Ajánlatot kell írnod, és a költségvetést is át kell nézned. Hogyan fér bele a közös ebéd Mayával?\n\nA kezelőfelület angol nyelvű.\n\nEva a LifeBoard mesterséges intelligenciával működő tervezőtársa. Kérdezd meg tőle, hogy „Mivel végzek ebédig?” vagy „Hogyan kezdjek hozzá az ajánlathoz?” Eva tervet javasol. Te döntöd el, mivel kezdesz.\n\nEgyszerre egy feladat\niPhone-on és iPaden a naptár mellett látod a teendőidet. Szánj 45 percet a vázlatra, majd koppints a feladatnál a Start gombra. Közbejött egy hívás? Mentsd el az eddigi perceket, és jegyezd fel, hol tartasz, hogy onnan folytathasd.\n\nTedd át a feladatot, a határidő marad\nElhúzódott egy megbeszélés? Tedd át a vázlatírást keddről szerdára. A leadási határidő továbbra is péntek. Nézz rá a hétvégére is, és hagyj időt egy közös futásra Sammel.\n\nAlakítsd kedvedre a kezdőlapot\nRögzítsd a kezdőlapon a szokásaidat, a vízfogyasztásodat vagy az összpontosítással töltött időt. Adj több helyet a kedvenc diagramodnak. Válassz társat a Sidekick menüben, és döntsd el, hogy fényes, plüss vagy más felülete legyen.\n\nJegyezd meg, mi vált be\nPipáld ki a reggeli sétát, és rögzítsd a hangulatodat. Figyeld meg, hogyan reagál a társad, majd írd le egy mondatban a naplódba, mi segített elindulni.\n\nA naptárhoz való hozzáférés választható, és csak olvasást tesz lehetővé. A felhőalapú MI internetkapcsolatot igényel, és használati korlátai vannak. Az offline MI-hez kompatibilis eszköz és letöltött modell szükséges.",
+  "release_notes": "Ismerd meg a társadat! Válaszd ki a formáját és a felületét, majd figyeld meg, hogyan reagál, amikor kipipálod a feladatokat és rögzíted a hangulatodat.\n\nA kezdőlaphoz 12 elrendezés közül választhatsz. Tartsd nyomva a widgetet az áthelyezéshez vagy a kedvenc diagramod átméretezéséhez.\n\nA Track nézetben összehasonlíthatod az elmúlt 7, 14 vagy 28 nap eredményeit. A nagyobb iPad-kijelzőkön egymás mellett böngészheted a napló naptárát és a bejegyzéseket.\n\nKijavítottunk egy hibát, amely miatt az alkalmazás háttérfrissítés közben összeomolhatott.",
   "interface": "A kezelőfelület angol nyelvű.",
   "screens": [
     [
-      "Tervezd meg",
-      "a napod Evával",
-      "Nyomtassuk ki a képet apának!"
+      "Tervezd meg a napod",
+      "Eva segítségével",
+      "Kezdjük az ajánlattal!"
     ],
     [
-      "Keress egy kis",
-      "szabadidőt",
-      "Ebéd előtt van fél órád!"
+      "Mi fér bele",
+      "ebéd előtt?",
+      "45 perc a vázlatra."
     ],
     [
-      "Kövesd nyomon",
-      "a szokásaidat",
-      "Egy hét reggeli sétái."
+      "Figyelj egyszerre",
+      "egy feladatra",
+      "Én mérem az időt, te csak írj!"
     ],
     [
-      "Egyszerre csak",
-      "egy feladat",
-      "Az időzítőt bármikor szüneteltetheted."
+      "Nézd meg, mi vár",
+      "rád a héten",
+      "Szombaton futás Sammel?"
     ],
     [
-      "Őrizd meg",
-      "az emléket",
-      "Írj a sétáról a naplódban!"
+      "Szánj időt egy",
+      "reggeli sétára",
+      "Egy hét reggeli sétái!"
     ],
     [
-      "Legyen időtök",
-      "egymásra",
-      "Mikor értek rá a héten?"
+      "Jegyezd meg,",
+      "mi vált be",
+      "Mi segített összpontosítani?"
     ],
     [
-      "Alakítsd át",
-      "a kezdőlapod",
-      "12 elrendezésből választhatsz."
+      "Szabd személyre",
+      "a kezdőlapot",
+      "Próbálj ki egyet a 12 elrendezésből!"
     ],
     [
-      "Ilyen legyen",
-      "a társad",
-      "Válaszd ki a formám és a felületem!"
+      "Válaszd ki",
+      "a társadat",
+      "Ilyen vagyok plüssből!"
     ]
   ]
 }

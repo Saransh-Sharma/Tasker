@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Denný plánovač",
-  "subtitle": "Úlohy, kalendár a návyky",
-  "keywords": "zoznam,diár,rozvrh,týždeň,ciele,pripomienky,denník,časovač,sústredenie,rutina,termíny",
-  "promotional_text": "Zazvonil telefón uprostred práce? Ulož si odpracované minúty a nechaj úlohu otvorenú. Neskôr si porovnaj plánovaný čas so skutočným.",
-  "description": "Na výlet s otcom už máte trasu aj lístky. Ešte vybrať fotky z minula a dať ich vytlačiť. Kedy sa to dá stihnúť? Rozhranie aplikácie je v angličtine.\n\nV aplikácii LifeBoard vidíš svoje úlohy vedľa stretnutí. Hneď zistíš, či máš pred obedom voľnú polhodinu. Prístup ku kalendáru je voliteľný a aplikácia môže udalosti iba čítať.\n\nVýber fotiek si môžeš presunúť na zajtra bez zmeny termínu. Ak ťa niečo vyruší, ulož si čas strávený nad fotkami a pokračuj neskôr.\n\nPo výlete pridaj do denníka novú fotku a zopár slov o tom, čo vás cestou prekvapilo.",
-  "release_notes": "Vyber si z 12 rozložení úvodnej obrazovky a uprav si veľkosť widgetov. Pozri si svoj pokrok za 7, 14 alebo 28 dní. Opravili sme chybu, ktorá mohla spôsobiť pád aplikácie pri obnovovaní na pozadí.",
+  "subtitle": "Úlohy, kalendár a sústredenie",
+  "keywords": "zoznam,diár,rozvrh,týždeň,ciele,pripomienky,denník,časovač,návyky,rutina,termíny",
+  "promotional_text": "Spýtaj sa Evy, čo stihneš pred obedom. Venuj 45 minút návrhu, skontroluj rozpočet a príď načas na obed s Mayou.",
+  "description": "Treba napísať návrh aj skontrolovať rozpočet. Ako to stihnúť a neprísť o dohodnutý obed s Mayou?\n\nRozhranie aplikácie je v angličtine.\n\nS plánovaním v LifeBoarde ti pomôže AI asistentka Eva. Spýtaj sa jej „Čo môžem dokončiť pred obedom?“ alebo „Ako začať s týmto návrhom?“ Eva ti navrhne plán. Ty sa rozhodneš, čo urobíš ako prvé.\n\nJedna vec za druhou\nNa iPhone aj iPade vidíš zoznam úloh vedľa kalendára. Vyhraď si 45 minút na prvú verziu a pri úlohe klepni na Start. Zvoní telefón? Ulož si odpracované minúty a poznač si, kde potom nadviazať.\n\nPresuň prácu a zachovaj termín\nNatiahla sa porada? Presuň písanie návrhu z utorka na stredu. Termín odovzdania zostane v piatok. Pozri sa aj na víkend a nechaj si čas na beh so Samom.\n\nÚvodná obrazovka podľa teba\nPripni si na ňu návyky, pitný režim alebo čas sústredenia. Daj viac priestoru obľúbenému grafu. Vyber si parťáka v časti Sidekick a zvoľ mu povrch od lesklého až po plyšový.\n\nZapamätaj si, čo fungovalo\nOdškrtni si rannú prechádzku a zaznamenaj si náladu. Sleduj, ako parťák reaguje, a napíš si do denníka vetu o tom, čo ti pomohlo začať.\n\nPrístup ku kalendáru je voliteľný a umožňuje len čítanie. AI v cloude vyžaduje internetové pripojenie a má limity používania. Na používanie AI bez internetu potrebuješ kompatibilné zariadenie a stiahnutý model.",
+  "release_notes": "Spoznaj svojho parťáka. Vyber mu tvar a povrch a sleduj, ako reaguje, keď si odškrtávaš úlohy a zaznamenávaš náladu.\n\nVyber si z 12 rozložení úvodnej obrazovky. Podrž prst na widgete a presuň ho alebo zmeň veľkosť obľúbeného grafu.\n\nV časti Track porovnaj svoj pokrok za 7, 14 alebo 28 dní. Na väčších obrazovkách iPadu môžeš prechádzať kalendár a zápisky v denníku vedľa seba.\n\nOpravili sme chybu, ktorá mohla spôsobiť pád aplikácie pri obnovovaní na pozadí.",
   "interface": "Rozhranie aplikácie je v angličtine.",
   "screens": [
     [
-      "Naplánuj si deň",
-      "s Evou",
-      "Vytlačíme fotku pre otca?"
+      "Eva ti pomôže",
+      "naplánovať deň",
+      "Začnime návrhom."
     ],
     [
-      "Nájdi si čas",
-      "v kalendári",
-      "Pred obedom máš voľnú polhodinu!"
-    ],
-    [
-      "Sleduj svoje",
-      "návyky",
-      "Týždeň ranných prechádzok."
+      "Čo stihneš",
+      "pred obedom?",
+      "45 minút na prvú verziu."
     ],
     [
       "Sústreď sa",
       "na jednu úlohu",
-      "Časovač môžeš kedykoľvek pozastaviť."
+      "Ja sledujem čas. Ty píš."
     ],
     [
-      "Uchovaj si",
-      "spomienku",
-      "Napíš si o prechádzke do denníka."
+      "Čo ťa čaká",
+      "tento týždeň?",
+      "V sobotu si zabehať so Samom?"
     ],
     [
-      "Nájdite si čas",
-      "jeden na druhého",
-      "Kedy sa tento týždeň uvidíte?"
+      "Nájdi si čas",
+      "na rannú prechádzku",
+      "Týždeň ranných prechádzok!"
     ],
     [
-      "Úvodná obrazovka",
-      "podľa teba",
-      "Vyber si z 12 rozložení."
+      "Zapamätaj si,",
+      "čo fungovalo",
+      "Čo ti pomohlo sústrediť sa?"
     ],
     [
-      "Tvoj vlastný",
-      "spoločník",
-      "Vyber mi tvar a povrch."
+      "Prispôsob si",
+      "úvodnú obrazovku",
+      "Vyskúšaj jedno z 12 rozložení."
+    ],
+    [
+      "Vyber si svojho",
+      "parťáka",
+      "Takto vyzerám v plyši!"
     ]
   ]
 }

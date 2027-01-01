@@ -1,51 +1,51 @@
 {
-  "name": "LifeBoard: Planificador",
-  "subtitle": "Agenda, tareas y hábitos",
-  "keywords": "calendario,recordatorios,lista,rutina,diario,temporizador,objetivos,horario,semana,concentración",
-  "promotional_text": "¿Y si ese hueco antes de comer te da para recoger la foto de papá? Consulta tu agenda y elige qué hacer con el tiempo que tienes.",
-  "description": "Has apuntado la cita del viernes, la reunión e incluso la revisión del coche. ¿Y ese paseo con tu padre que llevas semanas posponiendo?\n\nLa aplicación está en inglés.\n\nAbre la vista semanal de LifeBoard y buscad una tarde libre. Si te apetece, consulta tus calendarios junto a tu lista de tareas. El acceso es opcional y de solo lectura.\n\nCambia de día lo que ibas a hacer sin tocar la fecha de entrega. Si te interrumpen, guarda el tiempo que le has dedicado y deja la tarea pendiente. Una nota te ayudará a retomarla.\n\nMarca los días que sales a andar y sigue tu progreso desde la pantalla de inicio. En el diario puedes guardar lo mejor del paseo, como esa historia que tu padre nunca te había contado.",
-  "release_notes": "Estrena uno de los 12 diseños de inicio. Mantén pulsado un widget para moverlo o cambiar su tamaño. Elige la forma y el acabado de tu acompañante.\n\nEn el iPad, consulta el calendario junto a las entradas del diario si hay espacio. Hemos corregido un cierre inesperado al actualizar en segundo plano.",
+  "name": "LifeBoard: Planificador diario",
+  "subtitle": "Tareas, calendario y enfoque",
+  "keywords": "agenda,recordatorios,lista,rutina,hábitos,temporizador,objetivos,horario,semana,concentración",
+  "promotional_text": "Pregúntale a Eva qué te da tiempo a hacer antes de comer. Dedica 45 minutos a la propuesta, revisa el presupuesto y llega a tiempo para comer con Maya.",
+  "description": "Tienes que redactar una propuesta y revisar el presupuesto. También has quedado para comer con una amiga. ¿Cómo haces hueco para todo?\n\nLa aplicación está en inglés.\n\nEva es la asistente de IA de LifeBoard. Pregúntale «¿Qué puedo terminar antes de comer?» o «¿Por dónde empiezo la propuesta?». Eva te sugiere un plan. Tú decides qué hacer primero.\n\nUna cosa cada vez\nEn el iPhone y el iPad ves la lista de tareas junto al calendario. Reserva 45 minutos para el borrador y pulsa Start en la tarea para concentrarte. Si te interrumpe una llamada, guarda los minutos que llevas y deja una nota para retomar el hilo.\n\nCambia de día sin tocar el plazo\n¿Se ha alargado la reunión? Pasa el borrador del martes al miércoles y mantén la entrega del viernes. Echa un vistazo al fin de semana y busca un hueco para salir a correr con un amigo.\n\nLa pantalla de inicio a tu gusto\nFija tus hábitos, el agua que bebes o el tiempo de concentración en la pantalla de inicio. Amplía tu gráfico favorito. Elige un Sidekick y dale el acabado que más te guste, desde brillante hasta de peluche.\n\nRecuerda qué te funcionó\nMarca el paseo de la mañana y registra tu estado de ánimo. Mira cómo reacciona tu Sidekick y apunta en el diario qué te ayudó a ponerte en marcha.\n\nEl acceso al calendario es opcional y de solo lectura. La IA en la nube requiere conexión a internet y tiene límites de uso. Para usar la IA sin conexión necesitas un dispositivo compatible y descargar un modelo.",
+  "release_notes": "Te presentamos a tu Sidekick. Elige su forma y su acabado y mira cómo reacciona cuando completas tareas o registras tu estado de ánimo.\n\nElige entre 12 diseños para la pantalla de inicio. Mantén pulsado un widget para moverlo o cambiar el tamaño de tu gráfico favorito.\n\nCompara tus progresos en periodos de 7, 14 o 28 días en Track. En los iPad con pantalla grande puedes ver el calendario del diario junto a las entradas.\n\nHemos corregido un cierre inesperado al actualizar en segundo plano.",
   "interface": "La aplicación está en inglés.",
   "screens": [
     [
-      "Organiza",
-      "tu día",
-      "¿Imprimimos la foto de papá?"
+      "Organiza tu día",
+      "con Eva",
+      "Empecemos por la propuesta."
     ],
     [
-      "Encuentra",
-      "un hueco",
-      "Media hora antes de comer."
+      "¿Qué puedes hacer",
+      "antes de comer?",
+      "45 minutos para el borrador."
     ],
     [
-      "Tus hábitos,",
-      "semana a semana",
-      "¡Cuántos paseos por la mañana!"
+      "Céntrate en",
+      "una sola tarea",
+      "Tú escribe. Yo controlo el tiempo."
     ],
     [
-      "Concéntrate",
-      "en una tarea",
-      "Puedes pausar el temporizador."
+      "Tu semana",
+      "de un vistazo",
+      "¿Sales a correr con Sam el sábado?"
     ],
     [
-      "Un paseo para",
-      "el recuerdo",
-      "Cuéntalo en tu diario."
+      "Haz hueco para",
+      "el paseo matutino",
+      "¡Qué semana de paseos!"
     ],
     [
-      "Reserva tiempo",
-      "para los dos",
-      "¿Qué día os viene bien?"
+      "Recuerda qué",
+      "te funcionó",
+      "¿Qué te ayudó a concentrarte?"
     ],
     [
-      "El inicio,",
-      "a tu manera",
-      "Tienes 12 diseños para elegir."
+      "Tu pantalla de",
+      "inicio a tu gusto",
+      "Prueba uno de los 12 diseños."
     ],
     [
-      "Siempre",
-      "en compañía",
-      "Elige mi forma y mi acabado."
+      "Elige a tu",
+      "Sidekick",
+      "¡Mira, ahora soy de peluche!"
     ]
   ]
 }

@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Päiväsuunnittelija",
-  "subtitle": "Tehtävät, kalenteri ja tavat",
-  "keywords": "viikko,aikataulu,muistilista,rutiinit,ajastin,päiväkirja,tavoitteet,keskittyminen,muistutukset",
-  "promotional_text": "Menikö aamun suunnitelma uusiksi? Siirrä työ iltapäivään, pidä määräpäivä ennallaan ja jatka siitä, mihin jäit.",
-  "description": "Bussi lähtee vartin päästä. Ehdit vielä valita kuvat isän syntymäpäiväalbumiin. Käyttöliittymä on englanniksi.\n\nLifeBoardissa näet, mihin väliin päivän tehtävät mahtuvat. Voit halutessasi näyttää kalenterisi tapahtumat tehtävien rinnalla. Sovellus voi vain lukea kalenterin tietoja.\n\nKäynnistä ajastin, kun aloitat kuvien valinnan. Kun bussi tulee, voit tallentaa työhön käyttämäsi ajan ja jättää tehtävän kesken. Seuraavalla kerralla näet, paljonko aikaa olit varannut ja paljonko sitä on kulunut.\n\nMerkitse aamukävely tehdyksi ja kirjoita päiväkirjaan, mitä näit matkalla.",
-  "release_notes": "Valitse aloitusnäkymään yksi 12 asettelusta ja säädä widgettien kokoa. Voit seurata edistymistäsi 7, 14 tai 28 päivän ajalta. Korjasimme virheen, jonka vuoksi sovellus saattoi kaatua taustapäivityksen aikana.",
+  "subtitle": "Tehtävät, kalenteri ja fokus",
+  "keywords": "aikataulu,muistilista,rutiinit,ajastin,päiväkirja,tavoitteet,tavat,keskittyminen,muistutukset",
+  "promotional_text": "Kysy Evalta, mitä ehdit tehdä ennen lounasta. Käytä 45 minuuttia ehdotukseen ja tarkista budjetti. Vielä ehdit lounaalle Mayan kanssa.",
+  "description": "Ehdotus pitäisi kirjoittaa ja budjetti tarkistaa. Miten ehdit vielä sovitulle lounaalle Mayan kanssa?\n\nKäyttöliittymä on englanniksi.\n\nEva on LifeBoardin tekoälyavustaja, joka auttaa sinua suunnittelemaan päiväsi. Kysy vaikka ”Mitä ehdin saada valmiiksi ennen lounasta?” tai ”Miten pääsen alkuun ehdotuksen kanssa?” Eva ehdottaa suunnitelmaa. Sinä päätät, mistä aloitat.\n\nYksi asia kerrallaan\niPhonessa ja iPadissa näet tehtävälistan kalenterin vieressä. Varaa luonnokseen 45 minuuttia ja napauta tehtävän Start-painiketta. Keskeyttääkö puhelu työn? Tallenna käytetyt minuutit ja kirjoita muistiin, mihin jäit. Siitä on helppo jatkaa.\n\nSiirrä tehtävää ja pidä määräpäivä ennallaan\nVenyikö kokous? Siirrä luonnoksen kirjoittaminen tiistailta keskiviikolle. Määräpäivä on yhä perjantaina. Kurkista viikonloppuun ja varaa aikaa lenkille Samin kanssa.\n\nTee aloitusnäkymästä omasi\nKiinnitä tavat, juodun veden määrä tai keskittymisaika aloitusnäkymään. Anna suosikkikaaviollesi lisää tilaa. Valitse Sidekick-kaveri ja sille vaikkapa kiiltävä tai pehmolelumainen pinta.\n\nMuista, mikä toimi\nKuittaa aamukävely tehdyksi ja kirjaa mielialasi. Katso, miten kaverisi reagoi, ja kirjoita päiväkirjaan lause siitä, mikä auttoi sinut alkuun.\n\nKalenterin käyttöoikeus on vapaaehtoinen ja sallii vain lukemisen. Pilvessä toimiva tekoäly vaatii internetyhteyden, ja sen käyttöä on rajoitettu. Tekoälyn käyttö ilman verkkoyhteyttä edellyttää yhteensopivaa laitetta ja ladattua mallia.",
+  "release_notes": "Tutustu Sidekick-kaveriisi. Valitse muoto ja pinta ja katso, miten kaverisi reagoi, kun merkitset tehtäviä tehdyiksi ja kirjaat mielialasi.\n\nValitse aloitusnäkymään yksi 12 asettelusta. Paina widgettiä pitkään, niin voit siirtää sitä tai muuttaa suosikkikaaviosi kokoa.\n\nVertaa edistymistäsi 7, 14 tai 28 päivän ajalta Track-näkymässä. Suuremmilla iPad-näytöillä voit selata päiväkirjan kalenteria ja merkintöjä rinnakkain.\n\nKorjasimme virheen, jonka vuoksi sovellus saattoi kaatua taustapäivityksen aikana.",
   "interface": "Käyttöliittymä on englanniksi.",
   "screens": [
     [
       "Suunnittele päivä",
       "Evan kanssa",
-      "Tulostetaanko kuva isälle?"
+      "Aloitetaan ehdotuksesta."
     ],
     [
-      "Etsi sopiva hetki",
-      "kalenterista",
-      "Puoli tuntia aikaa ennen lounasta!"
-    ],
-    [
-      "Seuraa tapojasi",
-      "viikko kerrallaan",
-      "Viikko aamukävelyjä."
+      "Mitä ehdit tehdä",
+      "ennen lounasta?",
+      "45 minuuttia luonnokselle."
     ],
     [
       "Keskity yhteen",
-      "asiaan kerrallaan",
-      "Voit keskeyttää ajastuksen tauon ajaksi."
+      "tehtävään",
+      "Minä otan aikaa. Sinä kirjoitat."
     ],
     [
-      "Kirjoita muisto",
-      "talteen",
-      "Kerro kävelystä päiväkirjassa."
+      "Katso, mitä",
+      "viikolla on luvassa",
+      "Lenkille Samin kanssa lauantaina?"
     ],
     [
       "Varaa aikaa",
-      "yhdessäoloon",
-      "Milloin ehtisitte tavata?"
+      "aamukävelylle",
+      "Viikko aamukävelyjä!"
     ],
     [
-      "Muokkaa omaa",
+      "Muista, mikä",
+      "toimi",
+      "Mikä auttoi sinua keskittymään?"
+    ],
+    [
+      "Muokkaa",
       "aloitusnäkymää",
-      "Valitse 12 asettelusta."
+      "Kokeile yhtä 12 asettelusta."
     ],
     [
-      "Suunnittele oma",
-      "kaverisi",
-      "Valitse muotoni ja pintani."
+      "Valitse oma",
+      "Sidekick",
+      "Tältä näytän pehmoleluna!"
     ]
   ]
 }

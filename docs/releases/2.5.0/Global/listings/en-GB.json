@@ -1,51 +1,51 @@
 {
   "name": "LifeBoard: Daily Planner",
-  "subtitle": "Tasks, calendar & habits",
-  "keywords": "organiser,diary,reminders,routine,timetable,focus,timer,tracker,checklist,weekly,goals,mood,widgets",
-  "promotional_text": "A spare half hour before lunch could be just enough time to sort out Dad’s photo. See your errands alongside your appointments and give one a go.",
-  "description": "The photos are still on your phone. Dad’s birthday is on Friday. When can you pop in to get his favourite one printed?\n\nLifeBoard is in English.\n\nSee your tasks alongside the calendars you choose to share. Access is optional and read-only. Put the errand in tomorrow’s lunch break without changing Friday’s deadline.\n\nIf the doorbell goes halfway through a task, save your focus time and leave yourself a note. You’ll know where to pick up tomorrow.\n\nTick off a walk before your first coffee. Your little companion reacts as you go. Pin a chart to Home to see how often you’ve been out this month, or jot down a memory in your diary.",
-  "release_notes": "Choose from 12 Home layouts, rearrange your widgets and give a favourite chart more room. Personalise your Sidekick and look back over 7, 14 or 28 days.\n\nWe’ve fixed a crash that could occur when the app refreshed in the background.",
+  "subtitle": "To-Do List, Calendar & Focus",
+  "promotional_text": "Keep lunch with Maya in the diary. Ask Eva where to fit 45 minutes for the proposal and a quick budget check.",
+  "description": "A proposal to draft, a budget to check and lunch with Maya in the diary. Where do you start?\n\nMeet Eva, your AI planning companion in LifeBoard. Ask “What can I finish before lunch?” or “How do I start this proposal?” Eva suggests a plan. You decide what to do first.\n\nStart with one thing\nSee your to-do list beside your calendar on iPhone and iPad. Give the draft 45 minutes, then tap Start on the task to focus. If a call cuts you short, save your minutes, leave a note and pick up where you left off.\n\nMove the work, keep the deadline\nA meeting ran over? Move the draft from Tuesday to Wednesday and keep Friday’s deadline. Look ahead to the weekend and save time for a run with a friend.\n\nMake Home yours\nPin your habits, water or focus time to Home. Give your favourite chart more room. Pick a Sidekick and choose a finish, from glossy to plush.\n\nRemember what worked\nCheck off your morning walk and log your mood. Watch your Sidekick react, then write a line in your journal about what helped you get started.\n\nCalendar access is optional and read-only. Cloud AI requires an internet connection and has usage limits. Offline AI requires a compatible device and a downloaded model.",
+  "release_notes": "Meet your Sidekick. Choose a shape and finish, then watch your companion react as you check off tasks and log your mood.\n\nChoose from 12 Home layouts. Press and hold to move widgets or resize a favourite chart.\n\nCompare 7, 14 or 28 days of progress in Track. On larger iPad screens, browse your journal calendar and entries side by side.\n\nWe fixed a crash that could happen during background refresh.",
+  "keywords": "schedule,time,blocking,timer,habits,tracker,routine,journal,reminders,goals,weekly,organiser,widgets",
   "interface": "LifeBoard is in English.",
   "screens": [
     [
-      "See the day",
+      "Plan your day",
+      "with Eva",
+      "Shall we start with the draft?"
+    ],
+    [
+      "See what fits",
+      "before lunch",
+      "45 minutes for the draft."
+    ],
+    [
+      "Focus on",
+      "one task",
+      "I’ll keep time. You write."
+    ],
+    [
+      "See the week",
       "ahead",
-      "Let’s print Dad’s photo."
+      "A run with Sam at the weekend?"
     ],
     [
-      "Find a little",
-      "spare time",
-      "Half an hour before lunch!"
+      "Make time for",
+      "a morning walk",
+      "A week of morning walks!"
     ],
     [
-      "Habits,",
-      "week by week",
-      "Look at those morning walks."
+      "Remember",
+      "what worked",
+      "What helped you focus?"
     ],
     [
-      "One thing",
-      "at a time",
-      "Pause whenever you like."
+      "Make Home",
+      "yours",
+      "Try one of 12 layouts."
     ],
     [
-      "A walk worth",
-      "remembering",
-      "Pop it in your diary."
-    ],
-    [
-      "Make time",
-      "for each other",
-      "Which day suits you both?"
-    ],
-    [
-      "Home, just",
-      "as you like it",
-      "Choose from 12 layouts."
-    ],
-    [
-      "Your little",
-      "companion",
-      "Pick my shape and finish."
+      "Choose your",
+      "Sidekick",
+      "Here’s my plush look!"
     ]
   ]
 }
