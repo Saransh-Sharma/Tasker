@@ -845,42 +845,23 @@ public actor FocusSessionCommands {
         return companion
     }
 
+    /// Only a foreground action opts in. Queued replies can commit on a later day.
     public func end(
         sessionID: UUID,
         outcome: FocusCompletionOutcome,
         at date: Date = Date(),
-        commandID: UUID = UUID()
+        commandID: UUID = UUID(),
+        userInitiated: Bool = false
     ) async throws -> FocusExecutionReceipt {
         if let ending = endings[sessionID] { return try await ending.value }
         let ending = Task {
-            try await finishOnce(sessionID: sessionID, outcome: outcome, at: date, commandID: commandID)
+            try await finishOnce(
+                sessionID: sessionID, outcome: outcome, at: date, commandID: commandID, userInitiated: userInitiated
+            )
         }
         endings[sessionID] = ending
         defer { endings[sessionID] = nil }
         return try await ending.value
-    }
-
-    private func finishOnce(
-        sessionID: UUID, outcome: FocusCompletionOutcome, at date: Date, commandID: UUID
-    ) async throws -> FocusExecutionReceipt {
-        guard let existing = try await repository.session(id: sessionID) else {
-            throw FocusSessionCommandError.sessionNotFound(sessionID)
-        }
-        if existing.state == .ended {
-            return try receipt(for: existing, id: commandID)
-        }
-        let ended = try await repository.handle(.init(
-            id: commandID,
-            sessionID: sessionID,
-            kind: .end(outcome),
-            occurredAt: date
-        ))
-        FocusContinueLater.sessionEnded(taskID: ended.taskID, outcome: ended.outcome ?? outcome)
-        try await companionStore.markCompleted(sessionID: sessionID, at: date)
-        let receipt = try receipt(for: ended, id: commandID)
-        await synchronizePresentation(ended)
-        await completionEvents.publish(receipt)
-        return receipt
     }
 
     public func saveReflection(

@@ -97,6 +97,27 @@ final class DurableReceiptStoreTests: XCTestCase {
 
     // MARK: Journal
 
+    func testJournalPilotReversesOnlyTheSavedReceiptOnRelaunch() async throws {
+        let pilot = RetentionPilot(directory: directory.appendingPathComponent("pilot"), enabled: true, consent: { true })
+        pilot.begin(eligible: true, build: "12", platform: .iPhone)
+        let repository = try makeRepository()
+        let journal = try makeJournal(repository)
+        let saved = await journal.appendText("A line")
+        let entry = try XCTUnwrap(saved)
+        journal.leaveSavedReceipt(for: entry, in: receiptsClockedNow(), pilot: pilot)
+        XCTAssertTrue(pilot.snapshot().contains { $0.name == .dayZero })
+
+        let reopened = receiptsClockedNow()
+        let receipt = try XCTUnwrap(reopened.latest(for: .journal))
+        XCTAssertNotEqual(receipt.id, entry.dayID)
+        XCTAssertNotEqual(receipt.id, entry.blockID)
+        XCTAssertFalse(receipt.undoToken?.contains(receipt.id.uuidString) == true)
+        let next = try makeJournal(repository)
+        let result = await next.undo(receipt, receipts: reopened, pilot: pilot)
+        XCTAssertEqual(result, .undone)
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+    }
+
     func testNoUserTextInTheFile() async throws {
         let marker = "PRIVATEMARKER"
         let journal = try makeJournal(try makeRepository())

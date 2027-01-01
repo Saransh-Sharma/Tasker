@@ -8,6 +8,27 @@ final class HabitLogReceiptTests: XCTestCase {
         target: .quantitative(value: 8, unit: "glasses"), minimumTarget: .quantitative(value: 2, unit: "glasses")
     )
 
+    func testManualProgressUsesOnlyTheReceiptNonceEvenAfterAnUndoRetry() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pilot = RetentionPilot(directory: directory, enabled: true, consent: { true })
+        pilot.begin(eligible: true, build: "12", platform: .iPhone)
+        let (fixture, row) = makeFixture(config: water, today: .pending)
+        let step = try await unwrap(fixture.logger.log(row, change: .add(1)))
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+        step.recordManualCheckIn(pilot: pilot)
+        XCTAssertTrue(pilot.snapshot().contains { $0.name == .dayZero })
+        XCTAssertNotEqual(step.id, row.habitID)
+        let retry = step.undoFailed.undoFailed
+        XCTAssertNotEqual(retry.id, step.id)
+        XCTAssertEqual(retry.actionID, step.id)
+        pilot.undo(try XCTUnwrap(retry.actionID))
+        let cleared = try await unwrap(fixture.logger.log(row, change: .set(0)))
+        cleared.recordManualCheckIn(pilot: pilot)
+        XCTAssertNil(cleared.actionID)
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+    }
+
     func testUndoRestoresTheExactEarlierAmount() async throws {
         let (fixture, row) = makeFixture(config: water, today: .pending, amount: 3)
 

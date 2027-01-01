@@ -278,7 +278,7 @@ struct FocusSurface: View {
                   now: Date()
               ) else { return }
         Haptic.threshold.play()
-        await store.advancePomodoro()
+        await store.advancePomodoro(userInitiated: false)
         // The last phase finishes the session, so settle as Finish does.
         if store.activeFocusSession == nil, settledAt == nil, case .success = store.focusCommitPhase {
             handleCommitted(.completed)

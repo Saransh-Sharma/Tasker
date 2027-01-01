@@ -38,6 +38,7 @@ final class LifeMapCommitCoordinator {
     }
 
     private let dependencies: Dependencies
+    private let retention: RetentionPilot
     private let profileStore: LifeMapProfileStore
     private let preferencesStore: WorkspacePreferencesStore
 
@@ -45,8 +46,10 @@ final class LifeMapCommitCoordinator {
         dependencies: Dependencies,
         stateStore: AppOnboardingStateStore,
         profileStore: LifeMapProfileStore = .shared,
-        preferencesStore: WorkspacePreferencesStore = .shared
+        preferencesStore: WorkspacePreferencesStore = .shared,
+        retention: RetentionPilot = .shared
     ) {
+        self.retention = retention
         self.dependencies = dependencies
         self.profileStore = profileStore
         self.preferencesStore = preferencesStore
@@ -143,6 +146,9 @@ final class LifeMapCommitCoordinator {
             if let kept = try await commitCapture(draft, resolved: committed.resolvedLifeAreaIDsByTemplate) {
                 // The Ready receipt reads the kind that was really written.
                 committed.stagedCapture?.kind = kept
+                // A reviewed capture has been written. Neither a staged draft
+                // nor the no-capture setup path can reach this boundary.
+                retention.saved(.setupCapture)
             }
             committed.commitPhase = .captureWritten
             onProgress?(committed)

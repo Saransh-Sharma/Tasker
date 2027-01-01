@@ -205,7 +205,13 @@ extension AppOnboardingCoordinator {
         controller.extendedLayoutIncludesOpaqueBars = true
         controller.view.backgroundColor = .clear
         onboardingHost = controller
-        anchor.present(controller, animated: true, completion: nil)
+        anchor.present(controller, animated: true) {
+            // No invitation, replay, resumed draft or already restored workspace.
+            if source == "launch_auto", entryContext == .freshFlow, state.completedVersion == nil,
+               state.outcome == nil, !state.hasResumableJourney {
+                RetentionPilot.shared.startFreshSetup()
+            }
+        }
         return true
     }
 

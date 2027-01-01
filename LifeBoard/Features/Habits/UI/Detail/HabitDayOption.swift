@@ -93,7 +93,7 @@ extension HabitTodayLogger {
         let date = HabitPauseState.day(day, calendar: calendar)
         return HabitLogReceipt(
             habitID: receipt.habitID, message: String(localized: "\(date) · \(option.title(for: row.kind))"),
-            before: receipt.before, amount: receipt.amount, countsNow: false
+            before: receipt.before, amount: receipt.amount, countsNow: false, isCheckIn: receipt.isCheckIn
         )
     }
 

@@ -414,9 +414,14 @@ enum FocusLiveActivityDeepLink {
 /// Live Activity button's intent or a `lifeboard://focus` link — and brings the
 /// activity and notification fallback in line with the result.
 enum FocusLiveActivityCommandRunner {
-    static func run(_ command: FocusSessionCommand, repository: CoreDataPlanningRepository) async throws {
+    static func run(
+        _ command: FocusSessionCommand, repository: CoreDataPlanningRepository, fromIntent: Bool = false
+    ) async throws {
         let before = try await repository.session(id: command.sessionID)
         let session = try await repository.handle(command)
+        if fromIntent, case .end = command.kind, let before, before.state != .ended {
+            session.recordManualFocusCompletion(at: command.occurredAt)
+        }
         // The companion's file can't be read while the device is locked; the
         // resume itself is saved and must still reach the activity.
         _ = try? await FocusSessionCompanionStore.shared.resumePhase(from: before, to: session, at: command.occurredAt)
@@ -436,7 +441,7 @@ enum FocusLiveActivityCommandRunner {
     static func installIntentBridge(makeRepository: @escaping @Sendable () -> CoreDataPlanningRepository) {
         FocusLiveActivityIntentBridge.perform = { url in
             guard let command = FocusLiveActivityDeepLink.command(from: url) else { return }
-            try? await run(command, repository: makeRepository())
+            try? await run(command, repository: makeRepository(), fromIntent: true)
         }
     }
     #endif

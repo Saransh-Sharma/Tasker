@@ -172,7 +172,10 @@ actor ProductTelemetry {
         get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
         set {
             UserDefaults.standard.set(newValue, forKey: enabledKey)
-            if newValue == false { Task { await shared.discardPending() } }
+            if newValue == false {
+                RetentionPilot.shared.revoke()
+                Task { await shared.discardPending() }
+            }
         }
     }
 

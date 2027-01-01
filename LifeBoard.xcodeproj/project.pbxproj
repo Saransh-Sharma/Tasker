@@ -1216,6 +1216,8 @@
 		A310000000000000000009CD /* AppRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000009CC /* AppRuntimeTests.swift */; };
 		A310000000000000000009CF /* LoggingPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000009CE /* LoggingPrivacyTests.swift */; };
 		A3100000000000000000A9F3 /* ProductTelemetryContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F2 /* ProductTelemetryContractTests.swift */; };
+		AF8145CCCA32000000000041 /* RetentionPilotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8145CCCA32000000000040 /* RetentionPilotTests.swift */; };
+		AF8145CCCA32000000000031 /* RetentionMilestoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8145CCCA32000000000030 /* RetentionMilestoneTests.swift */; };
 		AF8145CCCA32000000000021 /* BackgroundRefreshIsolationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8145CCCA32000000000020 /* BackgroundRefreshIsolationTests.swift */; };
 		A3100000000000000000A9F5 /* TaskRescheduleDeadlineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F4 /* TaskRescheduleDeadlineTests.swift */; };
 		A3100000000000000000A9F7 /* HomeHeroCommitmentPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F6 /* HomeHeroCommitmentPolicyTests.swift */; };
@@ -1536,6 +1538,8 @@
 		A32000000000000000000002 /* EvaTurnRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32000000000000000000001 /* EvaTurnRuntime.swift */; };
 		A32000000000000000000004 /* EvaContextReceiptSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32000000000000000000003 /* EvaContextReceiptSnapshot.swift */; };
 		A32000000000000000000006 /* ProductTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32000000000000000000005 /* ProductTelemetry.swift */; };
+		AF8145CCCA32000000000011 /* RetentionPilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8145CCCA32000000000010 /* RetentionPilot.swift */; };
+		AF8145CCCA32000000000001 /* RetentionMilestones.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8145CCCA32000000000000 /* RetentionMilestones.swift */; };
 		A32000000000000000000008 /* EvaMemoryProposalService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32000000000000000000007 /* EvaMemoryProposalService.swift */; };
 		A3200000000000000000000A /* EvaTrustArchitectureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32000000000000000000009 /* EvaTrustArchitectureTests.swift */; };
 		A3200000000000000000000C /* MessageView+MemoryCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3200000000000000000000B /* MessageView+MemoryCandidate.swift */; };
@@ -3257,6 +3261,8 @@
 		A310000000000000000009CC /* AppRuntimeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppRuntimeTests.swift; path = LifeBoardTests/AppRuntimeTests.swift; sourceTree = SOURCE_ROOT; };
 		A310000000000000000009CE /* LoggingPrivacyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoggingPrivacyTests.swift; path = LifeBoardTests/LoggingPrivacyTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F2 /* ProductTelemetryContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProductTelemetryContractTests.swift; path = LifeBoardTests/ProductTelemetryContractTests.swift; sourceTree = SOURCE_ROOT; };
+		AF8145CCCA32000000000040 /* RetentionPilotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RetentionPilotTests.swift; path = LifeBoardTests/RetentionPilotTests.swift; sourceTree = SOURCE_ROOT; };
+		AF8145CCCA32000000000030 /* RetentionMilestoneTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RetentionMilestoneTests.swift; path = LifeBoardTests/RetentionMilestoneTests.swift; sourceTree = SOURCE_ROOT; };
 		AF8145CCCA32000000000020 /* BackgroundRefreshIsolationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackgroundRefreshIsolationTests.swift; path = LifeBoardTests/BackgroundRefreshIsolationTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F4 /* TaskRescheduleDeadlineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskRescheduleDeadlineTests.swift; path = LifeBoardTests/TaskRescheduleDeadlineTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F6 /* HomeHeroCommitmentPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHeroCommitmentPolicyTests.swift; path = LifeBoardTests/HomeHeroCommitmentPolicyTests.swift; sourceTree = SOURCE_ROOT; };
@@ -3577,6 +3583,8 @@
 		A32000000000000000000001 /* EvaTurnRuntime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaTurnRuntime.swift; path = LifeBoard/Features/Eva/Cloud/EvaTurnRuntime.swift; sourceTree = SOURCE_ROOT; };
 		A32000000000000000000003 /* EvaContextReceiptSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaContextReceiptSnapshot.swift; path = LifeBoard/Features/Eva/Context/EvaContextReceiptSnapshot.swift; sourceTree = SOURCE_ROOT; };
 		A32000000000000000000005 /* ProductTelemetry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProductTelemetry.swift; path = LifeBoard/Services/ProductTelemetry.swift; sourceTree = SOURCE_ROOT; };
+		AF8145CCCA32000000000010 /* RetentionPilot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RetentionPilot.swift; path = LifeBoard/Services/RetentionPilot.swift; sourceTree = SOURCE_ROOT; };
+		AF8145CCCA32000000000000 /* RetentionMilestones.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RetentionMilestones.swift; path = LifeBoard/Services/RetentionMilestones.swift; sourceTree = SOURCE_ROOT; };
 		A32000000000000000000007 /* EvaMemoryProposalService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = EvaMemoryProposalService.swift; path = LifeBoard/Features/Eva/Context/EvaMemoryProposalService.swift; sourceTree = SOURCE_ROOT; };
 		A32000000000000000000009 /* EvaTrustArchitectureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaTrustArchitectureTests.swift; sourceTree = "<group>"; };
 		A3200000000000000000000B /* MessageView+MemoryCandidate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "MessageView+MemoryCandidate.swift"; path = "LifeBoard/Features/Eva/Views/Chat/MessageView+MemoryCandidate.swift"; sourceTree = SOURCE_ROOT; };
@@ -6234,6 +6242,8 @@
 				A3100000000000000000A9F6 /* HomeHeroCommitmentPolicyTests.swift */,
 				A3100000000000000000A9F4 /* TaskRescheduleDeadlineTests.swift */,
 				A3100000000000000000A9F2 /* ProductTelemetryContractTests.swift */,
+				AF8145CCCA32000000000040 /* RetentionPilotTests.swift */,
+				AF8145CCCA32000000000030 /* RetentionMilestoneTests.swift */,
 				AF8145CCCA32000000000020 /* BackgroundRefreshIsolationTests.swift */,
 				A310000000000000000009CE /* LoggingPrivacyTests.swift */,
 				A310000000000000000009CC /* AppRuntimeTests.swift */,
@@ -6388,6 +6398,8 @@
 				34CC91CCAA408A3ADB2D8693 /* LifeBoard/Services/V2FeatureFlags.swift */,
 				913BD53A0303776E3897220F /* V2FeatureFlags+EvaAndIPad.swift */,
 				A32000000000000000000005 /* ProductTelemetry.swift */,
+				AF8145CCCA32000000000010 /* RetentionPilot.swift */,
+				AF8145CCCA32000000000000 /* RetentionMilestones.swift */,
 				53C94956D526284966A1EEDC /* LifeBoard/Services/LocalNotificationService.swift */,
 				067DFE7BC3A9C209C8EFEC65 /* LocalNotificationService+RouteBus.swift */,
 				7F1B2C3D4E5F60718293A4B6 /* LifeBoard/Services/GamificationRemoteKillSwitchService.swift */,
@@ -7787,6 +7799,8 @@
 				BEB8BC780A4A962C58A77BC4 /* LifeBoard/Services/V2FeatureFlags.swift in Sources */,
 				5B79ACC9BF09C1DBA04BE41E /* V2FeatureFlags+EvaAndIPad.swift in Sources */,
 				A32000000000000000000006 /* ProductTelemetry.swift in Sources */,
+				AF8145CCCA32000000000011 /* RetentionPilot.swift in Sources */,
+				AF8145CCCA32000000000001 /* RetentionMilestones.swift in Sources */,
 				59E0A865A7529C69B04F684A /* LifeBoard/Services/LocalNotificationService.swift in Sources */,
 				C99AD9BBFFCFDDD942BBF29D /* LocalNotificationService+RouteBus.swift in Sources */,
 				7F1B2C3D4E5F60718293A4B5 /* LifeBoard/Services/GamificationRemoteKillSwitchService.swift in Sources */,
@@ -9294,6 +9308,8 @@
 				A3100000000000000000A9F7 /* HomeHeroCommitmentPolicyTests.swift in Sources */,
 				A3100000000000000000A9F5 /* TaskRescheduleDeadlineTests.swift in Sources */,
 				A3100000000000000000A9F3 /* ProductTelemetryContractTests.swift in Sources */,
+				AF8145CCCA32000000000041 /* RetentionPilotTests.swift in Sources */,
+				AF8145CCCA32000000000031 /* RetentionMilestoneTests.swift in Sources */,
 				AF8145CCCA32000000000021 /* BackgroundRefreshIsolationTests.swift in Sources */,
 				A310000000000000000009CF /* LoggingPrivacyTests.swift in Sources */,
 				A310000000000000000009CD /* AppRuntimeTests.swift in Sources */,

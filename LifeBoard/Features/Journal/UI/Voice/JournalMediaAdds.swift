@@ -25,11 +25,12 @@ extension JournalStore {
             return
         }
         Haptic.commit.play()
-        leaveReceipt(
+        let action = leaveReceipt(
             added.count == 1 ? String(localized: "Photo added") : String(localized: "\(added.count) photos added"),
             token: JournalUndoToken(change: .addedMedia, dayID: day.id, createdDay: createdDay, addedBlockIDs: added),
             in: receipts
         )
+        if payloads.contains(where: { !$0.isEmpty }) { RetentionPilot.shared.saved(.journal, token: action) }
     }
 
     /// A recording is an entry of its own, or joins `entryID`. Its transcript
@@ -69,11 +70,14 @@ extension JournalStore {
             errorRetry = nil
             return false
         }
-        leaveReceipt(
+        let action = leaveReceipt(
             joins ? String(localized: "Recording added to entry") : String(localized: "Recording saved"),
             token: JournalUndoToken(change: .addedMedia, dayID: day.id, createdDay: createdDay, addedBlockIDs: [block.id]),
             in: receipts
         )
+        if duration.isFinite, duration > 0, !relativePath.isEmpty {
+            RetentionPilot.shared.saved(.journal, token: action)
+        }
         return true
     }
 

@@ -524,10 +524,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if Self.primarySceneIdentifier == scene.session.persistentIdentifier {
             Self.primarySceneIdentifier = nil
         }
-        // Called as the scene is being released by the system.
-        // This occurs shortly after the scene enters the background, or when its session is discarded.
-        // Release any resources associated with this scene that can be re-created the next time the scene connects.
-        // The scene may re-connect later, as its session was not neccessarily discarded (see `application:didDiscardSceneSessions` instead).
         if let persistentBootstrapObserver {
             NotificationCenter.default.removeObserver(persistentBootstrapObserver)
             self.persistentBootstrapObserver = nil
@@ -543,13 +539,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        RetentionPilot.shared.activity()
         if !ProcessInfo.processInfo.arguments.contains("-UI_TESTING"),
            ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             Task { _ = await EvaCloudAccessCoordinator.shared.ensureActivated(source: .appLaunch) }
         }
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: true)
-        // Called when the scene has moved from an inactive state to an active state.
-        // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
         (UIApplication.shared.delegate as? AppDelegate)?.reconcileNotifications(reason: "scene_did_become_active")
         // Compile signature Metal effects off the first-use path so the first bloom/reveal is smooth.
         SignatureShaders.warmUp()
@@ -568,7 +563,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         let observer = AmbientActivityTouchObserver(target: nil, action: nil)
         observer.configurePassive()
-        observer.onTouchesBegan = { [weak self] in self?.ambientClock.beginInteraction() }
+        observer.onTouchesBegan = { [weak self] in
+            self?.ambientClock.beginInteraction()
+            RetentionPilot.shared.activity(touch: true)
+        }
         observer.onTouchesMoved = { [weak self] in self?.ambientClock.noteInteraction() }
         window.addGestureRecognizer(observer)
     }
@@ -588,8 +586,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneWillResignActive(_ scene: UIScene) {
         ambientClock.setActive(false)
         foundationDomainMaintenance?.setScene(scene.session.persistentIdentifier, active: false)
-        // Called when the scene will move from an active state to an inactive state.
-        // This may occur due to temporary interruptions (ex. an incoming phone call).
         Task { @MainActor in
             LLMRuntimeCoordinator.shared.cancelDeferredPrewarm(reason: "scene_will_resign_active")
         }
@@ -608,6 +604,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
+        RetentionPilot.shared.activity(checkpoint: true)
         FeatureHintPolicy.shared.leave(scene.session.persistentIdentifier)
         installJournalPrivacyShieldIfNeeded(for: .didEnterBackground)
         Task { @MainActor in

@@ -23,6 +23,7 @@ final class InboxStore {
     private(set) var mutationError: String?
 
     private struct CommitUndoState {
+        var observation: UUID?
         let mutation: InboxTriageMutation
         let capture: PendingCapture
         /// Set when the receipt was read back from disk.
@@ -178,6 +179,7 @@ final class InboxStore {
                     commitUndoState.mutation,
                     restoring: commitUndoState.capture
                 )
+                if let token = commitUndoState.observation { RetentionPilot.shared.undo(token) }
                 self.commitUndoState = nil
                 lastSummary = nil
                 await load()
@@ -227,7 +229,8 @@ final class InboxStore {
         do {
             let mutation = try await commitCoordinator.commit(editedRequest)
             recordFiling(mutation, of: capture, summary: InboxFilingReceipt.message(
-                planned: editedRequest.plannedDate, due: editedRequest.dueDate))
+                planned: editedRequest.plannedDate, due: editedRequest.dueDate),
+                observation: RetentionPilot.shared.saved(.task))
             if editedRequest.reminderTime != nil {
                 NotificationCenter.default.post(name: .lifeboardReminderSaved, object: nil)
             }
@@ -242,7 +245,7 @@ final class InboxStore {
     /// Finishes an Edit: the editor saved `taskID` from this capture, so the
     /// capture leaves the Inbox. Undo removes the task and restores it.
     @discardableResult
-    func consumeCapture(_ item: InboxItem, intoTask taskID: UUID, summary: String) async -> Bool {
+    func consumeCapture(_ item: InboxItem, intoTask taskID: UUID, summary: String, observation: UUID? = nil) async -> Bool {
         // Gone already: "Add another" saved a second task from the same sheet.
         guard let commitCoordinator,
               case let .pendingCapture(captureID) = item.origin,
@@ -251,7 +254,7 @@ final class InboxStore {
         do {
             let mutation = try commitCoordinator.consume(captureID: captureID, intoTask: taskID)
             mutationError = nil
-            recordFiling(mutation, of: capture, summary: summary)
+            recordFiling(mutation, of: capture, summary: summary, observation: observation)
             await load()
             return true
         } catch {
@@ -261,13 +264,13 @@ final class InboxStore {
     }
 
     /// The newest decision owns Undo; an older one must not answer for it.
-    private func recordFiling(_ mutation: InboxTriageMutation, of capture: PendingCapture, summary: String) {
-        commitUndoState = CommitUndoState(mutation: mutation, capture: capture)
+    private func recordFiling(_ mutation: InboxTriageMutation, of capture: PendingCapture, summary: String, observation: UUID?) {
+        commitUndoState = CommitUndoState(observation: observation, mutation: mutation, capture: capture)
         mergeUndoState = nil
         moveUndoState = nil
         lastReceipt = nil
         lastSummary = summary
-        filedReceipts?.keep(mutation, of: capture, message: summary)
+        filedReceipts?.keep(mutation, of: capture, message: summary, observation: observation)
     }
 
     private func planning(of item: InboxItem) async -> PlanningTaskMetadata? {
@@ -405,7 +408,7 @@ extension InboxStore {
     /// Shows the last filing again after the screen or the app was left.
     func restoreFiledReceipt() {
         guard lastSummary == nil, let filed = filedReceipts?.latest() else { return }
-        commitUndoState = CommitUndoState(mutation: filed.mutation, capture: filed.capture, keptSince: filed.filedAt)
+        commitUndoState = CommitUndoState(observation: filed.observation, mutation: filed.mutation, capture: filed.capture, keptSince: filed.filedAt)
         lastSummary = filed.message
     }
 

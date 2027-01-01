@@ -135,6 +135,7 @@ enum LiveWipe {
     /// These write their files again from memory unless they are emptied first.
     @MainActor
     private static func forgetWhatIsInMemory() {
+        RetentionPilot.shared.revoke()
         JournalTrash.eraseLocalCopies()
         // Takes the lock the share extension takes, so a capture being filed
         // now is not written back after the sweep.

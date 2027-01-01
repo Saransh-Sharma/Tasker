@@ -11,6 +11,7 @@ struct InboxFiledReceipts {
         let capture: PendingCapture
         let message: String
         let filedAt: Date
+        var observation: UUID?
     }
 
     private struct UndoToken: Codable {
@@ -25,12 +26,12 @@ struct InboxFiledReceipts {
         PendingCaptureInbox.filedURL.map { InboxFiledReceipts(receipts: .shared, shelf: $0) }
     }
 
-    func keep(_ mutation: InboxTriageMutation, of capture: PendingCapture, message: String) {
+    func keep(_ mutation: InboxTriageMutation, of capture: PendingCapture, message: String, observation: UUID? = nil) {
         forget()
         guard case let .commitCapture(captureID, taskID) = mutation,
               let token = DurableReceipt.encodeToken(UndoToken(filedCaptureID: captureID, taskID: taskID)),
               write(capture) else { return }
-        receipts.add(DurableReceipt(source: .plan, message: message, appliedAt: receipts.now, undoToken: token))
+        receipts.add(DurableReceipt(id: observation ?? UUID(), source: .plan, message: message, appliedAt: receipts.now, undoToken: token))
     }
 
     /// Nil once the receipt has expired; the words go with it.
@@ -44,7 +45,8 @@ struct InboxFiledReceipts {
             mutation: .commitCapture(captureID: token.filedCaptureID, createdTaskID: token.taskID),
             capture: capture,
             message: receipt.message,
-            filedAt: receipt.appliedAt
+            filedAt: receipt.appliedAt,
+            observation: receipt.id
         )
     }
 

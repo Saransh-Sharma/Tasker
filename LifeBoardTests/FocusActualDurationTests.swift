@@ -52,6 +52,27 @@ final class FocusActualDurationTests: XCTestCase {
         }
     }
 
+    func testPilotRequiresANewEndAndOneMinuteOfActiveFocus() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pilot = RetentionPilot(directory: directory, enabled: true, consent: { true })
+        pilot.begin(eligible: true, build: "12", platform: .iPhone)
+        let end = start.addingTimeInterval(120)
+        var session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        session.recordManualFocusCompletion(at: end, pilot: pilot)
+        session.state = .ended
+        session.endedAt = end
+        session.outcome = .completed
+        session.accumulatedPauseDuration = 61
+        session.recordManualFocusCompletion(at: end, pilot: pilot)
+        session.accumulatedPauseDuration = 60
+        session.recordManualFocusCompletion(at: end.addingTimeInterval(1), pilot: pilot)
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+
+        session.recordManualFocusCompletion(at: end, pilot: pilot)
+        XCTAssertTrue(pilot.snapshot().contains { $0.name == .dayZero })
+    }
+
     func testConcurrentFocusFinishSavesActiveSecondsOnce() async throws {
         let task = try await makeTask()
         let session = try await planning.start(taskID: task, timeBlockID: nil, targetDuration: 1800, at: start)

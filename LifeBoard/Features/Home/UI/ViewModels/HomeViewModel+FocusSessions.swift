@@ -80,7 +80,8 @@ extension HomeViewModel {
                 guard let canonicalFocusCommands else { throw FocusSessionError.commandsUnavailable }
                 let receipt = try await canonicalFocusCommands.end(
                     sessionID: sessionID,
-                    outcome: .completed
+                    outcome: .completed,
+                    userInitiated: true
                 )
                 let session = FocusSessionDefinition(
                     id: receipt.sessionID,

@@ -1018,6 +1018,7 @@ public final class HabitDetailViewModel: ObservableObject {
             return nil
         }
         if undone {
+            if let token = receipt.actionID { RetentionPilot.shared.undo(token) }
             logReceipt = nil
         } else {
             errorMessage = nil
@@ -1037,7 +1038,10 @@ public final class HabitDetailViewModel: ObservableObject {
         isSaving = true
         errorMessage = nil
         do {
-            if let receipt = try await write(logger, row) { logReceipt = receipt }
+            if let receipt = try await write(logger, row) {
+                receipt.recordManualCheckIn()
+                logReceipt = receipt
+            }
         } catch {
             isSaving = false
             errorMessage = error.localizedDescription

@@ -418,13 +418,14 @@ final class PlanStore {
     @discardableResult
     func setCompletion(_ task: PlanningTaskSummary, to isComplete: Bool) async -> Bool {
         do {
-            _ = try await commit(
+            let completionID = try await commit(
                 .setTaskCompletion(taskID: task.id, before: !isComplete, after: isComplete),
                 source: "plan.task.completion",
                 summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)",
                 says: .taskCompletion(task.title, isComplete: isComplete)
             )
             if isComplete {
+                RetentionPilot.shared.saved(.completion, token: completionID)
                 FocusReturn.remember(taskID: task.id, sessionID: nil)
                 FirstLightCommitment.record(.task, taskID: task.id)
             }
@@ -786,6 +787,7 @@ final class PlanStore {
         }
         do {
             try await planningRepository.undo(receiptID: receiptID)
+            RetentionPilot.shared.undo(receiptID)
             normalizedEvents = normalizedEvents.map { event in
                 guard event.receipt?.receiptID == receiptID else { return event }
                 var reversed = event
@@ -888,7 +890,7 @@ extension PlanStore {
     func pauseFocus() async -> Bool { await sendFocusCommand(.pause) }
     @discardableResult
     func resumeFocus() async -> Bool { await sendFocusCommand(.resume) }
-    func endFocus(outcome: FocusCompletionOutcome, expectedSessionID: UUID? = nil) async {
+    func endFocus(outcome: FocusCompletionOutcome, expectedSessionID: UUID? = nil, userInitiated: Bool = true) async {
         if case .running = focusCommitPhase { return }
         guard let sessionID = activeFocusSession?.id, expectedSessionID == nil || expectedSessionID == sessionID else {
             focusCommitPhase = .recoverableFailure(.init(
@@ -898,7 +900,7 @@ extension PlanStore {
             return
         }
         focusCommitPhase = .running(progress: nil)
-        let succeeded = await sendFocusCommand(.end(outcome))
+        let succeeded = await sendFocusCommand(.end(outcome), userInitiated: userInitiated)
         if succeeded, focusCommands == nil {
             try? await focusCompanionStore.markCompleted(sessionID: sessionID)
         }
@@ -950,12 +952,12 @@ extension PlanStore {
         pendingFocusReflection = nil
     }
 
-    func advancePomodoro() async {
+    func advancePomodoro(userInitiated: Bool = true) async {
         guard let sessionID = activeFocusSession?.id, let focusCommands else { return }
         do {
             focusCompanion = try await focusCommands.advancePomodoro(sessionID: sessionID)
         } catch FocusSessionCommandError.pomodoroComplete {
-            await endFocus(outcome: .completed)
+            await endFocus(outcome: .completed, userInitiated: userInitiated)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -994,7 +996,7 @@ extension PlanStore {
     }
 
     @discardableResult
-    private func sendFocusCommand(_ kind: FocusSessionCommandKind) async -> Bool {
+    private func sendFocusCommand(_ kind: FocusSessionCommandKind, userInitiated: Bool = true) async -> Bool {
         guard let session = activeFocusSession else { return false }
         do {
             let occurredAt = Date()
@@ -1015,7 +1017,8 @@ extension PlanStore {
                         sessionID: session.id,
                         outcome: outcome,
                         at: occurredAt,
-                        commandID: commandID
+                        commandID: commandID,
+                        userInitiated: userInitiated
                     )
                     guard let ended = try await planningRepository.session(id: session.id) else {
                         throw FocusSessionCommandError.sessionNotFound(session.id)
@@ -1032,6 +1035,7 @@ extension PlanStore {
                     occurredAt: occurredAt
                 ))
                 if case .end = kind, let endedAt = updated.endedAt, let outcome = updated.outcome {
+                    if userInitiated, session.state != .ended { updated.recordManualFocusCompletion(at: occurredAt) }
                     pendingFocusReflection = .init(
                         id: commandID,
                         sessionID: updated.id,

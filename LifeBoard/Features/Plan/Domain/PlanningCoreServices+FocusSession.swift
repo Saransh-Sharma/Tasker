@@ -1,6 +1,40 @@
 import Foundation
 
+extension FocusSessionV2 {
+    /// A replay has the original end date. Only a new, durable minute of active time qualifies.
+    func recordManualFocusCompletion(at commandDate: Date, pilot: RetentionPilot = .shared) {
+        guard state == .ended, endedAt == commandDate else { return }
+        let duration = focusedDuration(at: commandDate)
+        guard duration.isFinite, duration >= 60 else { return }
+        pilot.saved(.focus)
+    }
+}
+
 extension FocusSessionCommands {
+    func finishOnce(
+        sessionID: UUID, outcome: FocusCompletionOutcome, at date: Date, commandID: UUID, userInitiated: Bool
+    ) async throws -> FocusExecutionReceipt {
+        guard let existing = try await repository.session(id: sessionID) else {
+            throw FocusSessionCommandError.sessionNotFound(sessionID)
+        }
+        if existing.state == .ended {
+            return try receipt(for: existing, id: commandID)
+        }
+        let ended = try await repository.handle(.init(
+            id: commandID,
+            sessionID: sessionID,
+            kind: .end(outcome),
+            occurredAt: date
+        ))
+        if userInitiated { ended.recordManualFocusCompletion(at: date) }
+        FocusContinueLater.sessionEnded(taskID: ended.taskID, outcome: ended.outcome ?? outcome)
+        try await companionStore.markCompleted(sessionID: sessionID, at: date)
+        let receipt = try receipt(for: ended, id: commandID)
+        await synchronizePresentation(ended)
+        await completionEvents.publish(receipt)
+        return receipt
+    }
+
     func receipt(for session: FocusSessionV2, id: UUID) throws -> FocusExecutionReceipt {
         guard let endedAt = session.endedAt, let outcome = session.outcome else {
             throw FocusSessionCommandError.sessionAlreadyEnded(session.id)
