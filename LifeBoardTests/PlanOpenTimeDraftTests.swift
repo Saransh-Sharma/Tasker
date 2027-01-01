@@ -30,6 +30,37 @@ final class PlanOpenTimeDraftTests: XCTestCase {
         )
     }
 
+    func testZoomedCanvasRechecksOccupancyAtTheSelectedMinute() throws {
+        let window = FreeWindow(startAt: at(10), endAt: at(12))
+        let lanes = PlanCanvasColumns.placements(for: [
+            .init(id: "A", title: "A", start: at(8), end: at(9)),
+            .init(id: "B", title: "B", start: at(8, 15), end: at(9, 30))
+        ])
+        XCTAssertEqual(lanes["A"]?.laneCount, 2)
+        XCTAssertNotEqual(lanes["A"]?.lane, lanes["B"]?.lane)
+        let tasks = (1...8).map { task("Task \($0)") }
+        let snapshot = PlanDaySnapshot(
+            day: PlanningDay(date: at(0), timeZone: utc.timeZone, calendar: utc),
+            capacity: CapacityBudget(workingDuration: 0, fixedCalendarDuration: 0, internalFixedDuration: 0,
+                bufferDuration: 0, plannedEstimatedDuration: 0, missingEstimateCount: 0),
+            commitments: [], blocks: [], plannedTasks: tasks + [tasks[0]], unscheduledTasks: tasks, generatedAt: at(8)
+        )
+        XCTAssertEqual(PlanAnytimeRow.tasks(from: snapshot, calendar: utc).map(\.id), tasks.map(\.id))
+        for height: CGFloat in [62.25, 127.75] {
+            let tap = PlanCanvasGeometry.openTimeTap(
+                y: (height * 10.25).nextDown, hourHeight: height, after: at(0), calendar: utc
+            )
+            let proposal = try XCTUnwrap(draft(window, tapped: tap, now: at(8)))
+            XCTAssertEqual(proposal.start, at(10, 15))
+            let length = TimeInterval(proposal.defaultMinutes * 60)
+            XCTAssertEqual(proposal.start.addingTimeInterval(length), at(11, 15))
+            XCTAssertTrue(PlanOpenTimeDraft.canPlace(start: proposal.start, duration: length, in: [window], now: at(9)))
+            let occupied = [FreeWindow(startAt: at(10), endAt: at(11))]
+            XCTAssertFalse(PlanOpenTimeDraft.canPlace(start: proposal.start, duration: length, in: occupied, now: at(9)))
+            XCTAssertEqual(Set(proposal.tasks(from: snapshot, calendar: utc).map(\.id)).count, PlanOpenTimeDraft.taskLimit)
+        }
+    }
+
     func testStartsAtTheTappedQuarterHour() {
         let window = FreeWindow(startAt: at(13), endAt: at(17))
         let value = draft(window, tapped: at(14, 22), now: at(9))

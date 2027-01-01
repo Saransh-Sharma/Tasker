@@ -1117,6 +1117,8 @@ struct KnowledgeNoteEditor: View {
     @State private var showsTagComposer = false
     @State private var showsFileImporter = false
     @State private var showsLinkPicker = false
+    @State private var inspection = UUID()
+    @State private var accessEnded = false
     @State private var showsHistory = false
     @State private var isLoadingAttachments = false
     @State private var previewAttachmentURL: URL?
@@ -1287,7 +1289,9 @@ struct KnowledgeNoteEditor: View {
                 Label("Choose a photo", systemImage: "photo")
             }
             Button("Attach a file", systemImage: "paperclip") { showsFileImporter = true }
-            Button("Version history", systemImage: "clock.arrow.circlepath") { showsHistory = true }
+            Button("History", systemImage: "clock.arrow.circlepath") {
+                Task { await openHistory() }
+            }
             if KnowledgeFeatureFlags.evaEnabled {
                 Menu("Ask Eva", systemImage: "sparkles") {
                     ForEach(NoteAIAction.allCases, id: \.self) { action in
@@ -1414,10 +1418,10 @@ struct KnowledgeNoteEditor: View {
                 }
             }
         }
-        .sheet(isPresented: $showsHistory) {
+        .sheet(isPresented: $showsHistory, onDismiss: { revisions.removeAll() }) {
             NoteHistoryView(
                 revisions: revisions,
-                onRestore: restoreRevision,
+                onRestore: { revision in Task { await restoreRevision(revision) } },
                 onDismiss: { showsHistory = false }
             )
         }
@@ -1461,7 +1465,6 @@ struct KnowledgeNoteEditor: View {
         .task {
             await restoreDraftIfNeeded()
             await loadAttachments()
-            revisions = (try? await repository.fetchKnowledgeRevisions(noteID: draft.id)) ?? []
             if !draft.isMeaningful { titleIsFocused = true }
         }
         .onChange(of: photoSelection) { _, item in
@@ -1471,13 +1474,16 @@ struct KnowledgeNoteEditor: View {
         .onChange(of: draft) { _, _ in scheduleAutosave() }
         .onChange(of: scenePhase) { _, phase in
             guard phase != .active else { return }
+            closeInspection()
             autosaveTask?.cancel()
+            guard !accessEnded else { return }
             let value = preparedDraft()
             Task { await persist(value) }
         }
         .onDisappear {
+            closeInspection()
             autosaveTask?.cancel()
-            guard draft.isMeaningful else { return }
+            guard !accessEnded, draft.isMeaningful else { return }
             let value = preparedDraft()
             Task {
                 await onSave(value)
@@ -1608,15 +1614,20 @@ extension KnowledgeNoteEditor {
     @MainActor
     private func requestAIProposal(_ action: NoteAIAction) async {
         guard !aiIsPreparing else { return }
+        let token = beginInspection()
+        guard await mayInspect(token) else { return }
         aiIsPreparing = true
         defer { aiIsPreparing = false }
         do {
-            aiProposal = try await ModelsNoteAIProposalService().propose(
+            let result = try await ModelsNoteAIProposalService().propose(
                 action: action,
                 note: draft,
                 selectedText: selectedEditorText
             )
+            guard await mayInspect(token), !result.isStale(for: draft) else { return }
+            aiProposal = result
         } catch {
+            guard token == inspection else { return }
             aiErrorMessage = error.localizedDescription
         }
     }
@@ -1631,6 +1642,8 @@ extension KnowledgeNoteEditor {
 
     @MainActor
     private func applyAIProposal(_ proposal: NoteAIProposal, editedPreview: String) async {
+        let token = inspection
+        guard await mayInspect(token) else { return }
         guard !proposal.isStale(for: draft) else {
             aiProposal = nil
             aiErrorMessage = String(localized: "The note changed. Ask Eva again.")
@@ -1654,6 +1667,7 @@ extension KnowledgeNoteEditor {
             )
         }
 
+        guard await mayInspect(token), !proposal.isStale(for: draft) else { return }
         switch proposal.action {
         case .summarize:
             draft.blocks.insert(.init(noteID: draft.id, kind: .callout, text: preview), at: 0)
@@ -1725,7 +1739,7 @@ extension KnowledgeNoteEditor {
 
     @MainActor
     private func persist(_ value: KnowledgeNoteValue) async {
-        guard value.isMeaningful || originalWasMeaningful else {
+        guard !accessEnded, value.isMeaningful || originalWasMeaningful else {
             saveState = .idle
             return
         }
@@ -1964,19 +1978,25 @@ extension KnowledgeNoteEditor {
     }
 
     @MainActor
-    private func restoreRevision(_ revision: KnowledgeNoteRevisionValue) {
+    private func restoreRevision(_ revision: KnowledgeNoteRevisionValue) async {
+        let token = inspection
+        guard revision.noteID == draft.id, await mayInspect(token), showsHistory else { return }
         guard let restored = try? JSONDecoder().decode(KnowledgeNoteValue.self, from: revision.snapshot) else {
             return
         }
-        if let current = try? JSONEncoder().encode(draft) {
-            Task {
-                try? await repository.saveKnowledgeRevision(.init(
-                    noteID: draft.id,
-                    snapshot: current,
-                    reason: "Before restoring a version"
-                ))
-            }
+        guard restored.id == draft.id else { return }
+        do {
+            try await repository.saveKnowledgeRevision(.init(
+                noteID: draft.id,
+                snapshot: try JSONEncoder().encode(draft),
+                reason: "Before restoring a version"
+            ))
+        } catch {
+            showsHistory = false
+            aiErrorMessage = String(localized: "Couldn’t save the current version. Try again.")
+            return
         }
+        guard await mayInspect(token), showsHistory else { return }
         draft = restored
         draft.updatedAt = Date()
         showsHistory = false
@@ -2011,11 +2031,69 @@ extension KnowledgeNoteEditor {
         }
     }
 
-    private func openAttachment(_ attachment: KnowledgeAttachmentValue) async {
+    private func beginInspection() -> UUID {
+        inspection = UUID()
+        return inspection
+    }
+
+    private func closeInspection() {
+        inspection = UUID()
+        previewAttachmentURL = nil
+        showsHistory = false
+        revisions.removeAll()
+        aiProposal = nil
+    }
+
+    /// Another window may have locked this note during a file read.
+    /// Release the preview reference. The attachment belongs to the repository.
+    private func mayInspect(_ token: UUID) async -> Bool {
+        guard token == inspection, !accessEnded, scenePhase == .active, !Task.isCancelled else { return false }
         do {
-            previewAttachmentURL = try await attachmentFiles.resolvedURL(for: attachment)
+            let permitted = try await KnowledgeStore.mayInspect(draft, in: repository)
+            guard token == inspection, !Task.isCancelled, scenePhase == .active else { return false }
+            if !permitted {
+                accessEnded = true
+                autosaveTask?.cancel()
+                closeInspection()
+                switch hosting {
+                case .sheet: dismiss()
+                case .pane(let onClose): onClose()
+                }
+                return false
+            }
+            return true
+        } catch {
+            guard token == inspection else { return false }
+            closeInspection()
+            aiErrorMessage = String(localized: "Couldn’t check access. Try again.")
+            return false
+        }
+    }
+
+    private func openHistory() async {
+        let token = beginInspection()
+        guard await mayInspect(token) else { return }
+        do {
+            let values = try await repository.fetchKnowledgeRevisions(noteID: draft.id)
+            guard await mayInspect(token) else { return }
+            revisions = values
+            showsHistory = true
+        } catch {
+            guard token == inspection else { return }
+            aiErrorMessage = String(localized: "Couldn’t load history. Try again.")
+        }
+    }
+
+    private func openAttachment(_ attachment: KnowledgeAttachmentValue) async {
+        let token = beginInspection()
+        guard attachment.noteID == draft.id, await mayInspect(token) else { return }
+        do {
+            let url = try await attachmentFiles.resolvedURL(for: attachment)
+            guard await mayInspect(token), attachments.contains(where: { $0.id == attachment.id }) else { return }
+            previewAttachmentURL = url
             attachmentFailures.remove(attachment.id)
         } catch {
+            guard token == inspection else { return }
             attachmentFailures.insert(attachment.id)
         }
     }
@@ -2180,7 +2258,11 @@ private struct LockedKnowledgeNoteEditor: View {
     @State private var isFocused = false
     @State private var command: KnowledgeEditorCommandInvocation?
     @State private var saveTask: Task<Void, Never>?
-    @State private var saveState: NoteEditorSaveState = .idle
+    @State private var writes = LockedNoteWrites()
+    @State private var closing = false
+    @State private var requiresUnlock = false
+    @State private var confirmsDiscard = false
+    @State private var unlockGeneration = 0
     @State private var isCaptured = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -2191,14 +2273,15 @@ private struct LockedKnowledgeNoteEditor: View {
                 Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea()
                 SceneCaptureMonitor(isCaptured: $isCaptured)
                     .frame(width: 0, height: 0)
-                if let session {
+                if let session, !requiresUnlock, scenePhase == .active, !isCaptured {
                     unlockedContent(session)
+                        .disabled(closing)
+                        .privacySensitive()
                 } else {
                     lockedPlaceholder
                 }
                 if scenePhase != .active || isCaptured {
                     privacyShield
-                        .transition(.opacity)
                         .zIndex(10)
                 }
             }
@@ -2212,6 +2295,7 @@ private struct LockedKnowledgeNoteEditor: View {
                         Image(systemName: "xmark")
                             .minimumHitTarget()
                     }
+                    .disabled(closing || isUnlocking)
                     .accessibilityLabel("Close")
                     .keyboardShortcut(.cancelAction)
                 }
@@ -2221,14 +2305,25 @@ private struct LockedKnowledgeNoteEditor: View {
                         .foregroundStyle(Color.lifeboard(.textSecondary))
                 }
             }
+            .interactiveDismissDisabled(writes.dirty || writes.writing || closing || isUnlocking)
             .onChange(of: scenePhase) { _, phase in
-                guard phase != .active else { return }
-                saveTask?.cancel()
-                Task { await saveCurrentSession() }
+                if phase == .background { protect() }
+            }
+            .onChange(of: isCaptured) { _, captured in
+                if captured { protect() }
             }
             .onDisappear {
                 saveTask?.cancel()
-                Task { await saveCurrentSession() }
+                if writes.dirty, !requiresUnlock { Task { await saveCurrentSession() } }
+            }
+            .confirmationDialog("Discard unsaved changes?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                Button("Discard changes", role: .destructive) {
+                    saveTask?.cancel()
+                    session = nil
+                    requiresUnlock = true
+                    dismiss()
+                }
+                Button("Keep editing", role: .cancel) {}
             }
             .alert("Couldn’t open note", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -2264,17 +2359,20 @@ private struct LockedKnowledgeNoteEditor: View {
             } label: {
                 HStack(spacing: 12) {
                     if isUnlocking { ProgressView().controlSize(.small) }
-                    Label(isUnlocking ? "Unlocking…" : "Unlock note", systemImage: "faceid")
+                    Label(isUnlocking ? "Unlocking…" : (writes.dirty ? "Unlock to retry" : "Unlock note"), systemImage: "faceid")
                         .fontWeight(.semibold)
                 }
                 .padding(.horizontal, 20)
                 .frame(minHeight: 50)
             }
-            .disabled(isUnlocking)
+            .disabled(isUnlocking || writes.writing || isCaptured || scenePhase != .active)
             // A content action, so clay: glass is for chrome, and the unlocked
             // state's formatting bar is this screen's one glass control.
             .buttonStyle(.lifeBoardClay(.raised, cornerRadius: Radius.pill))
             .accessibilityIdentifier("notes.locked.unlock")
+            if writes.dirty && !writes.writing {
+                Button("Discard changes", role: .destructive) { confirmsDiscard = true }
+            }
         }
         .padding(30)
     }
@@ -2337,17 +2435,33 @@ private struct LockedKnowledgeNoteEditor: View {
                 editorButton("Checklist", "checklist", .block(.checklist))
                 editorButton("Heading", "textformat.size", .block(.heading2))
                 Spacer()
-                switch saveState {
-                case .saving: ProgressView().controlSize(.small)
-                case .saved: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.lifeboard(.statusSuccess))
-                case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.lifeboard(.statusWarning))
-                default: EmptyView()
+                if writes.writing || (writes.dirty && writes.failure == nil) {
+                    ProgressView().controlSize(.small)
+                } else if writes.saved > 0, !writes.dirty {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.lifeboard(.statusSuccess))
                 }
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: 620, minHeight: 52)
             .lifeBoardSystemGlass(.regular, in: Capsule(), interactive: true)
             .padding(12)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let failure = writes.failure {
+                VStack(spacing: 8) {
+                    Text(failure).font(.callout)
+                    HStack {
+                        Button("Retry") { Task { await saveCurrentSession() } }
+                            .accessibilityIdentifier("notes.locked.retry")
+                        Button("Keep editing") { isFocused = true }
+                        Button("Discard", role: .destructive) { confirmsDiscard = true }
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity)
+                .background(Color(SemanticColorTokens.foundationCanvas))
+            }
         }
     }
 
@@ -2378,12 +2492,40 @@ private struct LockedKnowledgeNoteEditor: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func protect() {
+        unlockGeneration &+= 1
+        requiresUnlock = true
+        isFocused = false
+        command = nil
+        saveTask?.cancel()
+        if !writes.dirty {
+            session = nil
+        } else {
+            Task {
+                if await saveCurrentSession(), requiresUnlock { session = nil }
+            }
+        }
+    }
+
     @MainActor
     private func unlock() async {
+        guard !isUnlocking, !isCaptured else { return }
         isUnlocking = true
+        let generation = unlockGeneration
         defer { isUnlocking = false }
         do {
-            session = try await onUnlock()
+            let authenticated = try await onUnlock()
+            guard !isCaptured, generation == unlockGeneration, authenticated.note.id == placeholder.id else { return }
+            if writes.dirty, let session {
+                guard session.keyIdentifier == authenticated.keyIdentifier,
+                      session.note.contentVersion == authenticated.note.contentVersion else {
+                    errorMessage = String(localized: "This note changed elsewhere. Your edits are still here.")
+                    return
+                }
+            } else {
+                session = authenticated
+            }
+            requiresUnlock = false
             isFocused = true
         } catch {
             errorMessage = error.localizedDescription
@@ -2391,8 +2533,9 @@ private struct LockedKnowledgeNoteEditor: View {
     }
 
     private func scheduleSave() {
+        guard !requiresUnlock else { return }
+        writes.edited()
         saveTask?.cancel()
-        saveState = .saving
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
@@ -2401,21 +2544,26 @@ private struct LockedKnowledgeNoteEditor: View {
     }
 
     @MainActor
-    private func saveCurrentSession() async {
-        guard let session else { return }
-        do {
-            try await onSave(session)
-            saveState = .saved(Date())
-        } catch {
-            saveState = .failed(error.localizedDescription)
-            errorMessage = error.localizedDescription
+    @discardableResult
+    private func saveCurrentSession() async -> Bool {
+        await writes.flush {
+            guard let current = session else { throw CocoaError(.fileNoSuchFile) }
+            try await onSave(current)
+            // KnowledgeStore.saveLocked advances the envelope on every seal.
+            session?.note.contentVersion = max(1, current.note.contentVersion ?? 1) + 1
         }
     }
 
     @MainActor
     private func saveAndDismiss() async {
+        guard !closing, !isUnlocking, !isCaptured else { return }
+        if requiresUnlock && writes.dirty { return }
+        closing = true
+        defer { closing = false }
+        isFocused = false
+        await Task.yield()
         saveTask?.cancel()
-        await saveCurrentSession()
+        guard await saveCurrentSession(), !writes.dirty, !isCaptured else { return }
         session = nil
         dismiss()
     }

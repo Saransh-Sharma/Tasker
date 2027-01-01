@@ -79,7 +79,9 @@ enum ReminderPausePolicy {
         guard let date = calendar.date(bySettingHour: noteHour, minute: 0, second: 0, of: pause), date > now else { return nil }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Reminders paused")
-        content.body = String(localized: "They start again when you open LifeBoard.")
+        content.body = String(localized: "Open LifeBoard to resume habit and tracker reminders.")
+        content.threadIdentifier = "lifeboard.reminders"
+        content.interruptionLevel = .passive
         content.userInfo = [LocalNotificationRequest.UserInfoKey.route: NotificationRoute.homeToday(taskID: nil).payload]
         return GatedNotification(
             identifier: noteID,

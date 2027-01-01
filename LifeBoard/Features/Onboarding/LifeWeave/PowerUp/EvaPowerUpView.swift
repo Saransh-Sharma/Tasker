@@ -498,7 +498,7 @@ private struct EvaPowerUpGrantSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(EvaConsentPolicy.Grant.allCases, id: \.rawValue) { grant in
+                    ForEach(EvaConsentPolicy.Grant.selectable, id: \.rawValue) { grant in
                         Toggle(isOn: binding(for: grant)) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(grant.onboardingTitle)

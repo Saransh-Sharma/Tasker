@@ -8,7 +8,7 @@ import Foundation
 public enum GoalManualProgress {
     /// Marks an entry as a goal's, so no list, export or evidence of tracker
     /// logs takes it for one. Never shown.
-    private static let entryMark = "goal-progress"
+    static let entryMark = "goal-progress"
 
     static func entry(_ change: Double, for goalID: UUID, at date: Date) -> TrackerEntryValue {
         TrackerEntryValue(trackerID: goalID, timestamp: date, numericValue: change, note: entryMark)

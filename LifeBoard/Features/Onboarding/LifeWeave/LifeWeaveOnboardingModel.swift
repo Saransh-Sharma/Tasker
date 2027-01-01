@@ -371,6 +371,7 @@ final class LifeWeaveOnboardingModel: ObservableObject {
     }
 
     func toggleEvaGrant(_ grant: EvaConsentPolicy.Grant, enabled: Bool) {
+        guard grant != .journal else { return }
         var grants = draft.resolvedEvaGrants
         if enabled { grants.insert(grant) }
         else { grants.remove(grant) }

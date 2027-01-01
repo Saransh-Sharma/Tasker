@@ -22,19 +22,8 @@ extension JournalStore {
                 representativeDay: representativeDay, isRepresentative: true
             )
         }
-        do {
-            try await repository.saveMoodCheckIn(checkIn(energy: energy))
-        } catch {
-            reportProblem(String(localized: "Couldn’t save check-in.")) { [weak self] in
-                await self?.updateMood(entry, energy: energy, reasons: reasons)
-            }
-            return false
-        }
-        // Read again: something else may have been written during the save.
         guard var day = journalDay(id: entry.dayID),
               let index = day.blocks.firstIndex(where: { $0.id == entry.blockID }) else {
-            // The check-in was removed meanwhile, so it must not come back.
-            try? await repository.deleteMoodCheckIn(id: entry.checkInID)
             reportProblem(String(localized: "Couldn’t find this check-in."))
             return false
         }
@@ -43,11 +32,16 @@ extension JournalStore {
         day.blocks[index].text = JournalMoodReasons.encode(reasons)
         day.blocks[index].updatedAt = now
         day.updatedAt = now
-        guard await save(day) else {
-            try? await repository.saveMoodCheckIn(checkIn(energy: before.energy))
+        do {
+            try await repository.saveJournalMood(checkIn(energy: energy), day: day)
+            await refreshAfterWriting(day)
+            return true
+        } catch {
+            reportProblem(String(localized: "Couldn’t save check-in.")) { [weak self] in
+                await self?.updateMood(entry, energy: energy, reasons: reasons)
+            }
             return false
         }
-        return true
     }
 
     /// Today's record may not be in `allDays` yet on the first save of the day.

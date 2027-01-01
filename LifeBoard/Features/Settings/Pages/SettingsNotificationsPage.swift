@@ -11,6 +11,7 @@ struct SettingsNotificationsPage: View {
 
     @ObservedObject var viewModel: SettingsViewModel
     @Environment(\.lifeboardTokens) private var tokens
+    @Environment(\.markedSettingsRow) private var markedRow
     @State private var expandedNotificationRow: Expansion?
 
     private let dueSoonLeadOptions: [(value: Int, label: String)] = [
@@ -26,277 +27,180 @@ struct SettingsNotificationsPage: View {
 
     var body: some View {
         SettingsPageStack {
-            // iOS has recorded a refusal: nothing below can reach the
-            // person until it is turned on in Settings, so say so first.
-            if viewModel.isPermissionDenied {
-                PermissionRecoveryCard(
-                    kind: .notifications,
-                    detail: "Notifications are off. Turn them on in Settings."
-                )
-                .enhancedStaggeredAppearance(index: 0)
-            }
+            NotificationPermissionBanner(
+                access: viewModel.notificationAccess,
+                enabledCount: viewModel.enabledNotificationCount,
+                onAction: viewModel.requestNotificationPermission
+            )
+            .settingsRowTarget("settings.notifications.access")
 
-            // Never asked: the switches below can’t deliver anything yet.
-            if viewModel.isPermissionNotDetermined {
-                NotificationPermissionBanner(
-                    status: viewModel.permissionStatus,
-                    onAction: viewModel.requestNotificationPermission
-                )
+            // Let people choose which alerts to allow before the system asks.
+            // These are saved choices, even if system delivery stays off.
+            Group {
+                taskAlerts
+                dailySummaries
+                quietHours
             }
+            .disabled(viewModel.notificationAccess.isBusy || viewModel.notificationAccess == .unavailable)
+        }
+        .onChange(of: markedRow, initial: true) { _, id in
+            switch id {
+            case "settings.notifications.dueSoon.row": expandedNotificationRow = .dueSoon
+            case "settings.notifications.morningAgenda.row": expandedNotificationRow = .morning
+            case "settings.notifications.nightly.row": expandedNotificationRow = .nightly
+            case "settings.notifications.quietHours.row": expandedNotificationRow = .quietHours
+            default: break
+            }
+        }
+    }
 
-            SettingsCard {
+    private func preference(_ path: WritableKeyPath<NotificationPreferences, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { viewModel.preferences[keyPath: path] },
+            set: { viewModel.togglePreference(path, value: $0) }
+        )
+    }
+
+    private var taskAlerts: some View {
+        SettingsCard {
+            VStack(alignment: .leading, spacing: spacing.s8) {
                 SettingsToggleRow(
                     iconName: "bell.badge.fill",
-                    title: "Task reminders",
-                    subtitle: nil,
-                    isOn: Binding(
-                        get: { viewModel.preferences.taskRemindersEnabled },
-                        set: { viewModel.togglePreference(\.taskRemindersEnabled, value: $0) }
-                    ),
+                    title: String(localized: "Task reminders"),
+                    subtitle: String(localized: "At the time you set on each task"),
+                    isOn: preference(\.taskRemindersEnabled),
                     accessibilityIdentifier: "settings.notifications.taskReminders.row"
                 )
-            }
-            .settingsRowTarget("settings.notifications.taskReminders.row")
-            .enhancedStaggeredAppearance(index: 0)
-
-            SettingsCard {
+                .settingsRowTarget("settings.notifications.taskReminders.row")
+                Divider()
                 SettingsToggleSummaryRow(
                     descriptor: SettingsDestinationDescriptor(
                         iconName: "clock.badge.exclamationmark",
-                        title: "Due soon reminders",
+                        title: String(localized: "Due soon reminders"),
                         subtitle: "",
                         rowType: .toggleSummary,
-                        summaryText: viewModel.dueSoonLeadTimeSummary,
+                        summaryText: viewModel.preferences.dueSoonEnabled
+                            ? String(localized: "\(viewModel.dueSoonLeadTimeSummary) before due")
+                            : String(localized: "Off"),
                         accessibilityIdentifier: "settings.notifications.dueSoon.row"
                     ),
-                    isOn: Binding(
-                        get: { viewModel.preferences.dueSoonEnabled },
-                        set: {
-                            viewModel.togglePreference(\.dueSoonEnabled, value: $0)
-                            if $0 == false, expandedNotificationRow == .dueSoon {
-                                expandedNotificationRow = nil
-                            }
-                        }
-                    ),
+                    isOn: preference(\.dueSoonEnabled),
                     isExpanded: notificationExpansionBinding(for: .dueSoon)
                 ) {
-                    if viewModel.preferences.dueSoonEnabled {
-                        SettingsChipSelector(
-                            title: "Lead time",
-                            options: dueSoonLeadOptions,
-                            selectedValue: viewModel.preferences.dueSoonLeadMinutes,
-                            onSelect: { viewModel.updateDueSoonLeadMinutes($0) },
-                            accessibilityIdentifier: "settings.notifications.dueSoon.leadTime"
-                        )
-                    }
+                    SettingsChipSelector(
+                        title: String(localized: "Lead time"),
+                        options: dueSoonLeadOptions,
+                        selectedValue: viewModel.preferences.dueSoonLeadMinutes,
+                        onSelect: { viewModel.updateDueSoonLeadMinutes($0) },
+                        accessibilityIdentifier: "settings.notifications.dueSoon.leadTime"
+                    )
                 }
-            }
-            .settingsRowTarget("settings.notifications.dueSoon.row")
-            .enhancedStaggeredAppearance(index: 1)
-
-            SettingsCard {
+                .settingsRowTarget("settings.notifications.dueSoon.row")
+                Divider()
                 SettingsToggleRow(
-                    iconName: "exclamationmark.triangle.fill",
-                    title: "Tasks from earlier",
-                    subtitle: nil,
-                    isOn: Binding(
-                        get: { viewModel.preferences.overdueNudgesEnabled },
-                        set: { viewModel.togglePreference(\.overdueNudgesEnabled, value: $0) }
-                    ),
-                    tone: .warning,
+                    iconName: "clock.arrow.circlepath",
+                    title: String(localized: "Tasks from earlier"),
+                    subtitle: String(localized: "One reminder for tasks past their due day"),
+                    isOn: preference(\.overdueNudgesEnabled),
+                    tone: .neutral,
                     accessibilityIdentifier: "settings.notifications.overdue.row"
                 )
+                .settingsRowTarget("settings.notifications.overdue.row")
             }
-            .settingsRowTarget("settings.notifications.overdue.row")
-            .enhancedStaggeredAppearance(index: 2)
+        }
+    }
 
-            SettingsCard {
+    private var dailySummaries: some View {
+        SettingsCard {
+            VStack(alignment: .leading, spacing: spacing.s8) {
+                dailyRow(
+                    title: String(localized: "Morning agenda"),
+                    icon: "sunrise.fill",
+                    row: .morning,
+                    path: \.morningAgendaEnabled,
+                    time: $viewModel.morningTime,
+                    summary: viewModel.morningAgendaSummary,
+                    id: "settings.notifications.morningAgenda.row"
+                )
+                Divider()
+                dailyRow(
+                    title: String(localized: "Close the day"),
+                    icon: "moon.stars.fill",
+                    row: .nightly,
+                    path: \.nightlyRetrospectiveEnabled,
+                    time: $viewModel.nightlyTime,
+                    summary: viewModel.nightlyRetrospectiveSummary,
+                    id: "settings.notifications.nightly.row"
+                )
+            }
+        }
+    }
+
+    private func dailyRow(
+        title: String, icon: String, row: Expansion,
+        path: WritableKeyPath<NotificationPreferences, Bool>,
+        time: Binding<Date>, summary: String, id: String
+    ) -> some View {
+        SettingsToggleSummaryRow(
+            descriptor: SettingsDestinationDescriptor(
+                iconName: icon,
+                title: title,
+                subtitle: "",
+                rowType: .toggleSummary,
+                summaryText: viewModel.preferences[keyPath: path] ? summary : String(localized: "Off"),
+                tone: row == .morning ? .warning : .accent,
+                accessibilityIdentifier: id
+            ),
+            isOn: preference(path),
+            isExpanded: notificationExpansionBinding(for: row)
+        ) {
+            DatePicker("Time", selection: time, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.compact)
+                .tint(Color.lifeboard(.accentPrimary))
+                .accessibilityLabel(Text("\(title) time"))
+                .accessibilityIdentifier("\(id).time")
+        }
+        .settingsRowTarget(id)
+    }
+
+    private var quietHours: some View {
+        SettingsCard {
+            VStack(alignment: .leading, spacing: spacing.s8) {
                 SettingsToggleSummaryRow(
                     descriptor: SettingsDestinationDescriptor(
-                        iconName: "sunrise.fill",
-                        title: "Morning agenda",
+                        iconName: "moon.zzz.fill",
+                        title: String(localized: "Quiet hours"),
                         subtitle: "",
                         rowType: .toggleSummary,
-                        summaryText: viewModel.morningAgendaSummary,
-                        tone: .warning,
-                        accessibilityIdentifier: "settings.notifications.morningAgenda.row"
+                        summaryText: viewModel.quietHoursSummary,
+                        tone: .neutral,
+                        accessibilityIdentifier: "settings.notifications.quietHours.row"
                     ),
-                    isOn: Binding(
-                        get: { viewModel.preferences.morningAgendaEnabled },
-                        set: { viewModel.togglePreference(\.morningAgendaEnabled, value: $0) }
-                    ),
-                    isExpanded: notificationExpansionBinding(for: .morning)
+                    isOn: preference(\.quietHoursEnabled),
+                    isExpanded: notificationExpansionBinding(for: .quietHours)
                 ) {
-                    summaryTimePicker(
-                        label: "Time",
-                        selection: Binding(
-                            get: { viewModel.morningTime },
-                            set: { viewModel.morningTime = $0 }
-                        )
-                    )
+                    QuietHoursEditor(viewModel: viewModel) { expandedNotificationRow = nil }
                 }
-            }
-            .settingsRowTarget("settings.notifications.morningAgenda.row")
-            .enhancedStaggeredAppearance(index: 3)
-
-            SettingsCard {
-                SettingsToggleSummaryRow(
-                    descriptor: SettingsDestinationDescriptor(
-                        iconName: "moon.stars.fill",
-                        title: "Close the day",
-                        subtitle: "",
-                        rowType: .toggleSummary,
-                        summaryText: viewModel.nightlyRetrospectiveSummary,
-                        tone: .accent,
-                        accessibilityIdentifier: "settings.notifications.nightly.row"
-                    ),
-                    isOn: Binding(
-                        get: { viewModel.preferences.nightlyRetrospectiveEnabled },
-                        set: { viewModel.togglePreference(\.nightlyRetrospectiveEnabled, value: $0) }
-                    ),
-                    isExpanded: notificationExpansionBinding(for: .nightly)
-                ) {
-                    summaryTimePicker(
-                        label: "Time",
-                        selection: Binding(
-                            get: { viewModel.nightlyTime },
-                            set: { viewModel.nightlyTime = $0 }
-                        )
-                    )
-                }
-            }
-            .settingsRowTarget("settings.notifications.nightly.row")
-            .enhancedStaggeredAppearance(index: 4)
-
-            SettingsCard {
-                VStack(alignment: .leading, spacing: spacing.s8) {
-                    SettingsToggleSummaryRow(
-                        descriptor: SettingsDestinationDescriptor(
-                            iconName: "moon.zzz.fill",
-                            title: "Quiet hours",
-                            subtitle: "",
-                            rowType: .toggleSummary,
-                            summaryText: viewModel.quietHoursSummary,
-                            tone: .neutral,
-                            accessibilityIdentifier: "settings.notifications.quietHours.row"
-                        ),
-                        isOn: Binding(
-                            get: { viewModel.preferences.quietHoursEnabled },
-                            set: { viewModel.togglePreference(\.quietHoursEnabled, value: $0) }
-                        ),
-                        isExpanded: notificationExpansionBinding(for: .quietHours)
-                    ) {
-                        quietHoursControls
-                    }
-                    // Said before the row is opened: it changes what turning
-                    // quiet hours on means.
-                    Text(SettingsFacts.quietHoursFooter(
-                        holdsTaskAlerts: viewModel.preferences.quietHoursAppliesToTaskAlerts,
-                        holdsDailySummaries: viewModel.preferences.quietHoursAppliesToDailySummaries
-                    ))
+                Text(quietHoursNote)
                     .font(.lifeboard(.caption1))
                     .foregroundStyle(Color.lifeboard(.textSecondary))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("settings.notifications.quietHours.footer")
-                }
             }
-            .settingsRowTarget("settings.notifications.quietHours.row")
-            .enhancedStaggeredAppearance(index: 5)
         }
+        .settingsRowTarget("settings.notifications.quietHours.row")
     }
 
-    private func summaryTimePicker(label: String, selection: Binding<Date>) -> some View {
-        HStack(spacing: spacing.s12) {
-            Text(label)
-                .font(.lifeboard(.caption1))
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-
-            Spacer()
-
-            DatePicker("", selection: selection, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .datePickerStyle(.compact)
-                .tint(Color.lifeboard(.accentPrimary))
+    private var quietHoursNote: String {
+        let exceptions = SettingsFacts.quietHoursFooter(
+            holdsTaskAlerts: viewModel.preferences.quietHoursAppliesToTaskAlerts,
+            holdsDailySummaries: viewModel.preferences.quietHoursAppliesToDailySummaries
+        )
+        if !viewModel.notificationAccess.allowsDelivery,
+           viewModel.preferences.quietHoursAppliesToTaskAlerts || viewModel.preferences.quietHoursAppliesToDailySummaries {
+            return String(localized: "When notifications are allowed, habit, tracker, fasting, focus and medicine reminders still arrive.")
         }
-    }
-
-    private var quietHoursControls: some View {
-        VStack(alignment: .leading, spacing: spacing.s16) {
-            HStack(spacing: spacing.s12) {
-                VStack(alignment: .leading, spacing: spacing.s4) {
-                    Text("Start")
-                        .font(.lifeboard(.caption2))
-                        .foregroundStyle(Color.lifeboard(.textTertiary))
-
-                    DatePicker(
-                        "",
-                        selection: Binding(
-                            get: { viewModel.quietHoursStartTime },
-                            set: { viewModel.quietHoursStartTime = $0 }
-                        ),
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(Color.lifeboard(.accentPrimary))
-                }
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: spacing.s4) {
-                    Text("End")
-                        .font(.lifeboard(.caption2))
-                        .foregroundStyle(Color.lifeboard(.textTertiary))
-
-                    DatePicker(
-                        "",
-                        selection: Binding(
-                            get: { viewModel.quietHoursEndTime },
-                            set: { viewModel.quietHoursEndTime = $0 }
-                        ),
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(Color.lifeboard(.accentPrimary))
-                }
-            }
-
-            VStack(alignment: .leading, spacing: spacing.s8) {
-                Text("Applies to")
-                    .font(.lifeboard(.caption2))
-                    .foregroundStyle(Color.lifeboard(.textTertiary))
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: spacing.s8) {
-                        Chip(
-                            title: "Task alerts",
-                            isSelected: viewModel.preferences.quietHoursAppliesToTaskAlerts,
-                            selectedStyle: .tinted,
-                            action: {
-                                viewModel.togglePreference(
-                                    \.quietHoursAppliesToTaskAlerts,
-                                    value: !viewModel.preferences.quietHoursAppliesToTaskAlerts
-                                )
-                            }
-                        )
-
-                        Chip(
-                            title: "Daily summaries",
-                            isSelected: viewModel.preferences.quietHoursAppliesToDailySummaries,
-                            selectedStyle: .tinted,
-                            action: {
-                                viewModel.togglePreference(
-                                    \.quietHoursAppliesToDailySummaries,
-                                    value: !viewModel.preferences.quietHoursAppliesToDailySummaries
-                                )
-                            }
-                        )
-                    }
-                    .padding(.horizontal, 1)
-                }
-            }
-        }
+        return exceptions
     }
 
     private func notificationExpansionBinding(for row: Expansion) -> Binding<Bool> {
@@ -306,5 +210,79 @@ struct SettingsNotificationsPage: View {
                 expandedNotificationRow = isExpanded ? row : nil
             }
         )
+    }
+}
+
+
+/// Wheel changes edit local wall times. The system time zone may change while
+/// the schedule is open, so the editor uses a fixed calendar for its two dials.
+private struct QuietHoursEditor: View {
+    @ObservedObject var viewModel: SettingsViewModel
+    let close: () -> Void
+    @State private var draft: QuietHoursDraft
+    @State private var confirmsZone = false
+
+    init(viewModel: SettingsViewModel, close: @escaping () -> Void) {
+        self.viewModel = viewModel
+        self.close = close
+        _draft = State(initialValue: QuietHoursDraft(viewModel.preferences))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            DatePicker("Start", selection: $draft.start, displayedComponents: .hourAndMinute)
+                .accessibilityIdentifier("settings.quietHours.start")
+            DatePicker("End", selection: $draft.end, displayedComponents: .hourAndMinute)
+                .accessibilityIdentifier("settings.quietHours.end")
+            if draft.sameMinute {
+                Text("Choose different start and end times.").font(.footnote)
+            } else if draft.crossesMidnight {
+                Text("Ends the next day").font(.footnote).foregroundStyle(.secondary)
+            }
+            Text("Hold until quiet hours end")
+                .font(.lifeboard(.bodyEmphasis))
+                .accessibilityAddTraits(.isHeader)
+            Toggle("Task alerts", isOn: $draft.holdsTasks)
+                .accessibilityIdentifier("settings.quietHours.taskAlerts")
+            Toggle("Daily summaries", isOn: $draft.holdsSummaries)
+                .accessibilityIdentifier("settings.quietHours.summaries")
+            if needsSelection {
+                Text("Choose what to hold or turn off quiet hours.")
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Button("Cancel", action: close)
+                    .accessibilityIdentifier("settings.quietHours.cancel")
+                Spacer()
+                Button("Save") {
+                    if draft.initialZone != TimeZone.current.identifier {
+                        confirmsZone = true
+                    } else {
+                        commit()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(draft.sameMinute || needsSelection)
+                .accessibilityIdentifier("settings.quietHours.save")
+            }
+        }
+        .environment(\.timeZone, QuietHoursDraft.clock)
+        .confirmationDialog("Time zone changed", isPresented: $confirmsZone, titleVisibility: .visible) {
+            Button("Use these times in \(TimeZone.current.identifier)") { commit() }
+            Button("Keep editing", role: .cancel) {}
+        } message: {
+            Text("The start and end times will follow your local clock.")
+        }
+    }
+
+    private var needsSelection: Bool {
+        viewModel.preferences.quietHoursEnabled && !draft.holdsTasks && !draft.holdsSummaries
+    }
+
+    private func commit() {
+        guard !draft.sameMinute, !needsSelection else { return }
+        viewModel.applyQuietHours(draft)
+        close()
     }
 }

@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Daily Planner",
+  "subtitle": "To-do list, calendar & habits",
+  "keywords": "organizer,schedule,focus,timer,tracker,routine,journal,reminders,goals,weekly,tasks,widgets,mood",
+  "promotional_text": "Make time for a walk with Dad. Keep a note of the story he told you on the way home. Your planner and journal share the same space in LifeBoard.",
+  "description": "There’s a photo on your phone that Dad asks about every time you visit. You’ve got a train to catch at noon. Is there time to pick up a print?\n\nLifeBoard is in English.\n\nSee your appointments and tasks together. Pick a time for the errand, and move it if the morning gets busy. Its due date stays put. You choose whether to show your calendars, with read-only access.\n\nStart a timer when you’re ready to focus. Save your minutes and a quick note, even if you finish the task another day.\n\nCheck in after a morning walk. Your Sidekick reacts, and a chart on Home shows how the week is going. Write down a favourite moment while it’s fresh.",
+  "release_notes": "Choose a look for your Sidekick and try 12 Home layouts. Move or resize your widgets and compare the past 7, 14 or 28 days.\n\nOn iPad, see your journal calendar alongside your entries when space allows. We fixed a crash during background refresh.",
+  "interface": "LifeBoard is in English.",
+  "screens": [
+    [
+      "Today’s plan",
+      "at a glance",
+      "Time to print Dad’s photo."
+    ],
+    [
+      "See where",
+      "a task fits",
+      "A free half hour before lunch!"
+    ],
+    [
+      "Follow your",
+      "habits",
+      "A week of morning walks."
+    ],
+    [
+      "Give one task",
+      "your attention",
+      "Pause the timer as you go."
+    ],
+    [
+      "Save a memory",
+      "from today",
+      "How was that walk?"
+    ],
+    [
+      "Find time",
+      "together",
+      "When can you see Dad?"
+    ],
+    [
+      "Put favourites",
+      "on Home",
+      "Pick from 12 layouts."
+    ],
+    [
+      "Your very own",
+      "Sidekick",
+      "Choose my shape and finish."
+    ]
+  ]
+}

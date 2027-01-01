@@ -115,23 +115,27 @@ public final class NotificationActionUseCase: @unchecked Sendable {
             completion()
             return
         }
-        coordinator.completeTaskDefinition.setCompletion(taskID: taskID, to: true) { _ in
-            self.cancelTaskBoundNotifications(taskID: taskID) {
+        coordinator.completeTaskDefinition.setCompletion(taskID: taskID, to: true) { result in
+            guard case .success = result else {
+                logError(event: "notification_task_unsaved", message: "Could not complete the task from a reminder")
                 completion()
+                return
             }
+            self.cancelTaskBoundNotifications(taskID: taskID, completion: completion)
         }
-        logWarning(
-            event: "notification_completed_task",
-            message: "Task completed from notification action",
-            fields: ["task_id": taskID.uuidString, "notification_id": request.identifier]
-        )
     }
 
     func cancelTaskBoundNotifications(taskID: UUID, completion: (@Sendable () -> Void)? = nil) {
         notificationService.pendingRequests { pending in
             let taskIDString = taskID.uuidString
             let ids = pending
-                .filter { $0.taskID == taskID || $0.id.contains(taskIDString) }
+                .filter { reminder in
+                    // A focus timer may mention the same task. Its end alert
+                    // still belongs to the active session.
+                    guard NotificationOwner(identifier: reminder.id) == .tasks else { return false }
+                    if let boundID = reminder.taskID { return boundID == taskID }
+                    return reminder.id.split(separator: ".").contains { $0.uppercased() == taskIDString }
+                }
                 .map(\.id)
             self.notificationService.cancel(ids: ids)
             completion?()
@@ -163,19 +167,19 @@ public final class NotificationActionUseCase: @unchecked Sendable {
         let route = routeFrom(request: request)
         let fireDate = adjustedSnoozeFireDate(provisionalFireDate, for: kind)
         let taskID = taskID(from: request)
-        let requestID = "task.snooze.\(request.identifier).\(Int(fireDate.timeIntervalSince1970))"
+        let requestID = LaterReminder.identifier(for: request.identifier)
 
         notificationService.schedule(
             request: LocalNotificationRequest(
                 id: requestID,
                 kind: kind,
                 title: request.content.title,
-                body: request.content.body,
+                body: LaterReminder.body(for: request),
                 fireDate: fireDate,
                 route: route,
                 taskID: taskID,
                 categoryIdentifier: request.content.categoryIdentifier.isEmpty ? nil : request.content.categoryIdentifier,
-                userInfo: EveningReminder.carriedInfo(from: request.content.userInfo)
+                userInfo: LaterReminder.carriedInfo(from: request.content.userInfo, now: now())
             )
         )
 

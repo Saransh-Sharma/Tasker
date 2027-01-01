@@ -196,6 +196,7 @@ struct HabitProgressRing: View {
     @State private var holdEndedAt = Date.distantPast
     @State private var isScrubbing = false
     @State private var isCommitting = false
+    @State private var correction: HabitRingGesture.Reading?
     @State private var firstLight = false
     @State private var bloomTrigger = 0
     @State private var burstTrigger = 0
@@ -235,6 +236,25 @@ struct HabitProgressRing: View {
                 ring
             }
         }
+        .alert(
+            title,
+            isPresented: Binding(get: { correction != nil }, set: { if !$0 { correction = nil } }),
+            presenting: correction
+        ) { pending in
+            let adjusted = max(0, pending.saved - pending.step)
+            let next = HabitRingGeometry.formatted(isTimed ? adjusted / 60 : adjusted)
+            Button("Change to \(next)") {
+                guard reading == pending else { return }
+                step(up: false)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            Text(HabitRingGeometry.accessibilityValue(
+                value: pending.saved, target: pending.target, unit: unit, isTimed: isTimed
+            ))
+        }
+        .onChange(of: habitID) { _, _ in correction = nil }
+        .onChange(of: reading) { _, _ in correction = nil }
         .onAppear { completionProgress = value >= target ? 1 : 0 }
         .onReceive(NotificationCenter.default.publisher(for: .lifeboardFirstLightFired)) { notification in
             guard isCommitting, let habitID,
@@ -359,7 +379,12 @@ struct HabitProgressRing: View {
         guard tapIsKeyboardDismissal == false else { return }
         switch tapBehavior {
         case .log:
-            if let change = HabitRingGesture.result(.tap, on: reading).change { commit(change) }
+            guard !isCommitting else { return }
+            if !isCheckIn, value >= target {
+                correction = reading
+            } else if let change = HabitRingGesture.result(.tap, on: reading).change {
+                commit(change)
+            }
         case .perform(let action):
             Haptic.pick.play()
             action()

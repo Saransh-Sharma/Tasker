@@ -100,6 +100,8 @@ extension AppDelegate: AppCommandHandling {
         } else if builder.menu(for: .window) != nil {
             builder.insertSibling(AppCommandMenu.goMenu(), beforeMenu: .window)
         }
+        // The system Settings command competes for ⌘, with the in-app one.
+        if builder.menu(for: .preferences) != nil { builder.remove(menu: .preferences) }
         if builder.menu(for: .about) != nil {
             builder.insertSibling(AppCommandMenu.settingsMenu(), afterMenu: .about)
         } else if builder.menu(for: .application) != nil {

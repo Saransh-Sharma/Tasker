@@ -28,8 +28,16 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
 
     // MARK: - InboxTaskWriting
 
-    public func createTask(_ request: InboxCaptureCommitRequest) async throws -> UUID {
-        let projectID = try await resolveProjectID(named: request.projectName)
+    public func recoverLinks(for existing: TaskDefinition, from request: InboxCaptureCommitRequest) async throws {
+        // The process may have exited between the definition and the sidecar
+        // writes. Preserve later tags and only restore absent links.
+        let incoming = try await tagIDs(for: request)
+        let missing = Set(incoming).subtracting(existing.tagIDs)
+        guard !missing.isEmpty else { return }
+        try await replaceTagLinks(taskID: existing.id, tagIDs: existing.tagIDs + Array(missing))
+    }
+
+    private func tagIDs(for request: InboxCaptureCommitRequest) async throws -> [UUID] {
         let resolvedContext = Self.context(for: request.contextName)
         // An unrecognized "@somewhere" becomes a tag rather than being dropped.
         // The review chips showed it to the user; discarding it at commit time
@@ -39,7 +47,13 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         if let contextName = request.contextName, resolvedContext == nil {
             tagNames.append(contextName)
         }
-        let tagIDs = try await resolveTagIDs(named: tagNames)
+        return try await resolveTagIDs(named: tagNames)
+    }
+
+    public func createTask(_ request: InboxCaptureCommitRequest) async throws -> UUID {
+        let projectID = try await resolveProjectID(named: request.projectName)
+        let resolvedContext = Self.context(for: request.contextName)
+        let tagIDs = try await self.tagIDs(for: request)
 
         let create = Self.createRequest(
             for: request,
@@ -73,7 +87,10 @@ public struct CoreDataInboxTaskWriter: InboxTaskWriting {
         context: TaskContext?
     ) -> CreateTaskDefinitionRequest {
         let slot = scheduledSlot(for: request)
+        // CoreDataTaskDefinitionRepository upserts by this stable ID.
+        // A retry after the save but before queue removal finds the same row.
         var create = CreateTaskDefinitionRequest(
+            id: request.captureID,
             title: request.title,
             details: request.details,
             projectID: projectID,

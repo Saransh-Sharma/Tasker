@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda diária",
+  "subtitle": "Tarefas, calendário e hábitos",
+  "keywords": "lista,rotina,planeamento,lembretes,diário,objetivos,foco,temporizador,semana,organização,notas",
+  "promotional_text": "Uma manhã livre para um passeio com o pai. Veja os compromissos da semana e encontre um dia que dê jeito aos dois.",
+  "description": "A fotografia de que o seu pai tanto gosta ainda está no telemóvel. No sábado vão almoçar juntos. Quando pode passar pela loja para a imprimir?\n\nA interface da app está em inglês.\n\nNo LifeBoard, veja as tarefas ao lado dos compromissos. Escolha os calendários que quer consultar. O acesso é opcional e apenas de leitura.\n\nSe o dia se complicar, passe uma tarefa para amanhã sem alterar o prazo. Pode guardar o tempo que já lhe dedicou e deixar uma nota para quando a retomar.\n\nRegiste os passeios matinais e acompanhe a evolução num gráfico no ecrã principal. O seu companheiro reage a cada registo. Antes de se deitar, escreva no diário o que mais gostou de ouvir ao almoço.",
+  "release_notes": "Escolha uma de 12 disposições para o ecrã principal. Mova os widgets, ajuste o tamanho e personalize o seu companheiro. Compare períodos de 7, 14 ou 28 dias.\n\nCorrigimos uma falha que podia fazer com que a app se fechasse durante a atualização em segundo plano.",
+  "interface": "A interface da app está em inglês.",
+  "screens": [
+    [
+      "O seu dia",
+      "num só ecrã",
+      "Vamos imprimir a fotografia do pai?"
+    ],
+    [
+      "Encontre tempo",
+      "na agenda",
+      "Meia hora livre antes do almoço!"
+    ],
+    [
+      "Os seus hábitos",
+      "semana a semana",
+      "Tantos passeios de manhã!"
+    ],
+    [
+      "Uma tarefa",
+      "de cada vez",
+      "Pode pôr o temporizador em pausa."
+    ],
+    [
+      "Um passeio",
+      "para recordar",
+      "Escreva sobre ele no diário."
+    ],
+    [
+      "Tempo para",
+      "estarem juntos",
+      "Que dia dá jeito aos dois?"
+    ],
+    [
+      "O ecrã inicial",
+      "à sua medida",
+      "Escolha entre 12 disposições."
+    ],
+    [
+      "Escolha quem",
+      "o acompanha",
+      "Escolha a minha forma e textura."
+    ]
+  ]
+}

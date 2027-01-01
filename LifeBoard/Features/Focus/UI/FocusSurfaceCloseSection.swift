@@ -19,6 +19,7 @@ import SwiftUI
 /// thing an interface must say *before* the action, not in a receipt afterwards.
 struct FocusSurfaceCloseSection: View {
     let store: PlanStore
+    let sessionID: UUID
     @Binding var pendingOutcome: FocusCompletionOutcome?
     let onCommitted: (FocusCompletionOutcome) -> Void
 
@@ -32,6 +33,7 @@ struct FocusSurfaceCloseSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     Button("Keep going") { pendingOutcome = nil }
+                        .disabled(isSaving)
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: 44)
                         .buttonStyle(.plain)
@@ -58,14 +60,20 @@ struct FocusSurfaceCloseSection: View {
         }
     }
 
+    private var isSaving: Bool {
+        if case .running = store.focusCommitPhase { return true }
+        return false
+    }
+
     private func commit(_ outcome: FocusCompletionOutcome) async {
-        await store.endFocus(outcome: outcome)
+        guard !isSaving else { return }
+        await store.endFocus(outcome: outcome, expectedSessionID: sessionID)
         // Only a success closes the surface. On a recoverable failure the
         // section stays mounted with the outcome still chosen, so retry costs
         // one tap and no re-decision.
-        if case .success = store.focusCommitPhase {
+        if case .success(let receipt) = store.focusCommitPhase, receipt.sessionID == sessionID {
             pendingOutcome = nil
-            onCommitted(outcome)
+            onCommitted(receipt.outcome)
         } else if case .recoverableFailure = store.focusCommitPhase {
             Haptic.fail.play()
         }

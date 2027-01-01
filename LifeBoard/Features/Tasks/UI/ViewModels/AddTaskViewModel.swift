@@ -54,6 +54,8 @@ public final class AddTaskViewModel: ObservableObject {
     @Published public var selectedProjectID: UUID = ProjectConstants.inboxProjectID
     @Published public var plannedDate: Date? { didSet { moveReminderWithSchedule() } }
     private var creationRequestID = UUID()
+    private var retentionToken = UUID()
+    private(set) var savedObservation: UUID?
     @Published public var dueDate: Date?
     @Published public var scheduledStartAt: Date? { didSet { moveReminderWithSchedule() } }
     @Published public var hasReminder: Bool = false
@@ -319,7 +321,6 @@ public final class AddTaskViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    /// Initializes a new instance.
     init(
         taskReadModelRepository: TaskReadModelRepositoryProtocol? = nil,
         manageProjectsUseCase: ManageProjectsUseCase,
@@ -555,7 +556,6 @@ public final class AddTaskViewModel: ObservableObject {
         estimatedDuration = Self.defaultEstimatedDuration
     }
 
-    /// Create a new task
     public func createTask(onCompletion: (@MainActor (Result<UUID, Error>) -> Void)? = nil) {
         guard !isLoading else { return }
         guard validateInput() else {
@@ -575,6 +575,7 @@ public final class AddTaskViewModel: ObservableObject {
 
         let resolvedTagIDs = selectedTagIDs.isEmpty ? parseImplicitTagIDs(from: taskName) : selectedTagIDs
         let requestID = creationRequestID
+        let operation = retentionToken
         let resolvedScheduledStartAt = scheduledStartAt
         let resolvedScheduledEndAt = scheduledEndAt
         let definitionRequest = CreateTaskDefinitionRequest(
@@ -622,6 +623,8 @@ public final class AddTaskViewModel: ObservableObject {
 
                 switch result {
                 case .success:
+                    let accepted = RetentionPilot.shared.saved(.task, token: operation)
+                    if let accepted { self?.savedObservation = accepted }
                     self?.lastCreatedTaskID = requestID
                     self?.isTaskCreated = true
                     if definitionRequest.alertReminderTime != nil { self?.onReminderSaved() }
@@ -634,7 +637,6 @@ public final class AddTaskViewModel: ObservableObject {
         }
     }
 
-    /// Executes parseImplicitTagIDs.
     private func parseImplicitTagIDs(from title: String) -> Set<UUID> {
         let tokens = title
             .split(whereSeparator: \.isWhitespace)
@@ -648,7 +650,6 @@ public final class AddTaskViewModel: ObservableObject {
         })
     }
 
-    /// Load available projects
     public func loadProjects() {
         manageProjectsUseCase.getAllProjects { [weak self] result in
             Task { @MainActor in
@@ -688,7 +689,6 @@ public final class AddTaskViewModel: ObservableObject {
         }
     }
 
-    /// Create a new project
     public func createProject(name: String) {
         let request = CreateProjectRequest(name: name)
 
@@ -791,8 +791,11 @@ public final class AddTaskViewModel: ObservableObject {
         }
     }
 
-    /// Reset form to initial state
     public func resetForm() {
+        // A new form is a new write. In-form retries keep both nonces.
+        creationRequestID = UUID()
+        savedObservation = nil
+        retentionToken = UUID()
         if aiSuggestion != nil {
             logWarning(
                 event: "assistant_suggestion_dismissed",
@@ -856,7 +859,6 @@ public final class AddTaskViewModel: ObservableObject {
         }
     }
 
-    /// Executes applyAISuggestion.
     func applyAISuggestion(_ suggestion: TaskFieldSuggestion) {
         selectedPriority = suggestion.priority
         selectedEnergy = suggestion.energy
@@ -943,7 +945,6 @@ public final class AddTaskViewModel: ObservableObject {
 extension AddTaskViewModel {
     // MARK: - Private Methods
 
-    /// Executes setupValidation.
     private func setupValidation() {
         // Validate input whenever relevant fields change
         Publishers.CombineLatest4($taskName, $dueDate, $hasReminder, $reminderTime)

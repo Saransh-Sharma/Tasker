@@ -309,6 +309,7 @@ struct TaskEditorNameField: View {
     let failure: String
     let identifier: String
     var takesFocus = false
+    var onFocusChange: (Bool) -> Void = { _ in }
     let onAdd: @MainActor (String) async -> Bool
 
     @State private var name = ""
@@ -321,11 +322,12 @@ struct TaskEditorNameField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                TextField(prompt, text: $name, prompt: Text(prompt).foregroundColor(Color(SemanticColorTokens.inkSecondary)))
+                TextField(prompt, text: $name, prompt: Text(prompt).foregroundColor(Color(SemanticColorTokens.inkSecondary)), axis: .vertical)
+                    .lineLimit(1...4)
                     .textInputAutocapitalization(.sentences)
-                    .submitLabel(.done)
+                    .returnKey(.done, text: $name, perform: add)
                     .focused($isFocused)
-                    .onSubmit(add)
+                    .onChange(of: isFocused) { _, value in onFocusChange(value) }
                     .frame(minHeight: 44)
                     .accessibilityIdentifier(identifier)
                 Button("Add", action: add)
@@ -340,17 +342,19 @@ struct TaskEditorNameField: View {
             }
         }
         .onAppear { if takesFocus { isFocused = true } }
+        .onDisappear { onFocusChange(false) }
     }
 
     private func add() {
         guard isEmpty == false, isAdding == false else { return }
         isAdding = true
         Task {
-            let isSaved = await onAdd(name)
+            let submitted = name
+            let isSaved = await onAdd(submitted)
             isAdding = false
             didFail = isSaved == false
             if isSaved {
-                name = ""
+                if name == submitted { name = "" }
                 isFocused = true
                 Haptic.commit.play()
             } else {

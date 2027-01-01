@@ -135,7 +135,7 @@ enum TrackerDay {
     }
 
     /// Today's value the way the tracker combines its logs.
-    private static func total(_ tracker: TrackerDefinitionValue, _ today: [TrackerEntryValue]) -> Double? {
+    static func total(_ tracker: TrackerDefinitionValue, _ today: [TrackerEntryValue]) -> Double? {
         let numbers = today.compactMap(number)
         guard let latest = numbers.first else { return nil }
         return switch tracker.effectiveAggregation {

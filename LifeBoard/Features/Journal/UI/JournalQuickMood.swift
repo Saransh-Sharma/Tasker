@@ -4,6 +4,7 @@ import SwiftUI
 /// The date line's mood: its name once logged, "Mood" until then.
 struct JournalMoodButton: View {
     let mood: JournalMood?
+    var word: String? = nil
     let isOpen: Bool
     let action: () -> Void
 
@@ -16,7 +17,7 @@ struct JournalMoodButton: View {
                 } else {
                     Image(systemName: "face.smiling").accessibilityHidden(true)
                 }
-                Text(mood?.displayName ?? String(localized: "Mood"))
+                Text(word ?? mood?.displayName ?? String(localized: "Mood"))
             }
             .lifeboardFont(.bodyStrong)
             .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
@@ -25,43 +26,117 @@ struct JournalMoodButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Mood")
-        .accessibilityValue(mood?.displayName ?? String(localized: "Not logged"))
+        .accessibilityValue(word ?? mood?.displayName ?? String(localized: "Not logged"))
         .accessibilityHint(isOpen ? String(localized: "Closes the moods") : String(localized: "Opens the moods"))
         .accessibilityIdentifier("journal.today.mood")
     }
 }
 
-/// Every mood, none preselected. One tap saves.
+/// Track and Journal share the same explicit review. Older mood values remain
+/// available through More feelings, including when editing an existing check-in.
 struct JournalMoodFaces: View {
     let isSaving: Bool
     let onPick: (JournalMood) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 120 : 60), spacing: 4)],
-            spacing: 8
-        ) {
-            ForEach(JournalMood.dialOrder) { mood in
-                Button { onPick(mood) } label: {
-                    VStack(spacing: 4) {
-                        Image(mood.faceAssetName).resizable().scaledToFit().frame(width: 40, height: 40)
-                            .accessibilityHidden(true)
-                        Text(mood.displayName)
-                            .lifeboardFont(.meta)
-                            .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 64)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(mood.displayName)
-                .accessibilityIdentifier("journal.today.mood.\(mood.rawValue)")
+        JournalFeelingPicker(isSaving: isSaving) { mood, _ in onPick(mood) }
+    }
+}
+
+struct JournalFeelingPicker: View {
+    let isSaving: Bool
+    let onPick: (JournalMood, FolioFeeling?) -> Void
+    @State private var feeling = FolioFeeling.fine
+    @State private var specificMood: JournalMood?
+    @State private var review = false
+    @State private var expanded = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var word: String { specificMood?.displayName ?? feeling.word }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("How was it?")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            if let specificMood {
+                Image(specificMood.faceAssetName).resizable().scaledToFit()
+                    .frame(width: 96, height: 96)
+                    .accessibilityHidden(true)
+            } else {
+                FolioSidekick(size: 114, state: feeling.pose, isMood: true)
+                    .accessibilityHidden(true)
+            }
+            Text(word)
+                .font(.title2.bold())
+                .accessibilityIdentifier("journal.mood.word")
+            if review {
+                Button("Save") { onPick(specificMood ?? feeling.mood, specificMood == nil ? feeling : nil) }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityIdentifier("journal.mood.save")
+                Button("Change feeling") { review = false }.frame(minHeight: 44)
+            } else {
+                choices
+                Button("Review") { review = true }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityIdentifier("journal.mood.review")
             }
         }
+        .buttonStyle(.plain)
+        .padding(.vertical, 12)
         .disabled(isSaving)
+        .privacySensitive()
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var choices: some View {
+        if specificMood == nil {
+            Slider(value: Binding(
+                get: { Double(feeling.rawValue) },
+                set: { value in if let stop = FolioFeeling(rawValue: Int(value)) { choose(stop) } }
+            ), in: 0...4, step: 1)
+            .accessibilityLabel("How was it?")
+            .accessibilityValue(feeling.word)
+            .accessibilityIdentifier("journal.mood.slider")
+        }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 150 : 84), spacing: 6)]) {
+            ForEach(FolioFeeling.allCases) { option in
+                chip(option.word, selected: specificMood == nil && option == feeling) { choose(option) }
+                    .accessibilityIdentifier("journal.mood.stop.\(option.rawValue)")
+            }
+        }
+        DisclosureGroup("More feelings", isExpanded: $expanded) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 6)]) {
+                ForEach(JournalMood.dialOrder) { mood in
+                    chip(mood.displayName, selected: specificMood == mood) { specificMood = mood }
+                        .accessibilityIdentifier("journal.today.mood.\(mood.rawValue)")
+                }
+            }
+        }
+        .font(.subheadline)
+    }
+
+    private func chip(_ name: String, selected: Bool, choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            Text(name).font(.subheadline.weight(selected ? .bold : .regular))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(selected ? Color.accentColor.opacity(0.15) : .clear, in: Capsule())
+                .overlay { Capsule().stroke(selected ? Color.accentColor : Color.secondary.opacity(0.25)) }
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func choose(_ next: FolioFeeling) {
+        guard next != feeling || specificMood != nil else { return }
+        specificMood = nil
+        feeling = next
+        Haptic.pick.play()
     }
 }
 

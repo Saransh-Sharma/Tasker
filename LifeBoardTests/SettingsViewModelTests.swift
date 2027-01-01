@@ -19,6 +19,58 @@ final class SettingsViewModelTests: XCTestCase {
         super.tearDown()
     }
 
+    func testQuietHoursRejectSameMinuteAndKeepBothExceptionsOvernight() {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let store = NotificationPreferencesStore(defaults: defaults)
+        let workspace = WorkspacePreferencesStore(defaults: defaults)
+        let model = SettingsViewModel(
+            notificationPreferencesStore: store,
+            workspacePreferencesStore: workspace,
+            calendarIntegrationService: CalendarIntegrationService(provider: nil, workspacePreferencesStore: workspace)
+        )
+        let original = store.load()
+        var draft = QuietHoursDraft(original)
+        draft.start = Date(timeIntervalSinceReferenceDate: 23 * 3600 + 15 * 60)
+        draft.end = draft.start.addingTimeInterval(86401)
+        XCTAssertTrue(draft.sameMinute)
+        XCTAssertFalse(draft.crossesMidnight)
+        draft.holdsTasks = false
+        draft.holdsSummaries = false
+        model.applyQuietHours(draft)
+        XCTAssertEqual(store.load(), original)
+        draft.end = Date(timeIntervalSinceReferenceDate: 6 * 3600 + 45 * 60)
+        XCTAssertFalse(draft.sameMinute)
+        XCTAssertTrue(draft.crossesMidnight)
+        model.applyQuietHours(draft)
+        let saved = store.load()
+        XCTAssertEqual(saved.quietHoursStartHour, 23)
+        XCTAssertEqual(saved.quietHoursStartMinute, 15)
+        XCTAssertEqual(saved.quietHoursEndHour, 6)
+        XCTAssertEqual(saved.quietHoursEndMinute, 45)
+        XCTAssertFalse(saved.quietHoursAppliesToTaskAlerts)
+        XCTAssertFalse(saved.quietHoursAppliesToDailySummaries)
+        model.applyQuietHours(draft)
+        XCTAssertEqual(store.load(), saved)
+    }
+
+    func testMissingNotificationServiceDoesNotAdvertiseAnActiveScheduleOrDeadButton() {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let workspace = WorkspacePreferencesStore(defaults: defaults)
+        let model = SettingsViewModel(
+            notificationPreferencesStore: NotificationPreferencesStore(defaults: defaults),
+            workspacePreferencesStore: workspace,
+            calendarIntegrationService: CalendarIntegrationService(provider: nil, workspacePreferencesStore: workspace),
+            notificationService: nil
+        )
+        XCTAssertEqual(model.notificationAccess, .checking)
+        model.refreshPermissionStatus()
+        XCTAssertEqual(model.notificationAccess, .unavailable)
+        XCTAssertNil(model.notificationAccess.action)
+        XCTAssertEqual(model.notificationStatusLabel, "Unavailable")
+        model.requestNotificationPermission()
+        XCTAssertEqual(model.notificationAccess, .unavailable)
+    }
+
     func testTimelineAnchorTimeBindingsPersistWorkspacePreferences() {
         let defaults = UserDefaults(suiteName: suiteName)!
         let notificationStore = NotificationPreferencesStore(defaults: defaults)
@@ -86,6 +138,41 @@ final class SettingsViewModelTests: XCTestCase {
         let loadedAfterCommit = workspaceStore.load()
         XCTAssertEqual(loadedAfterCommit.timelineRiseAndShineHour, 5)
         XCTAssertEqual(loadedAfterCommit.timelineRiseAndShineMinute, 45)
+    }
+
+    func testReadingEvaRouteDoesNotRewriteModelPreferences() {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let legacy = "unavailable-model"
+        LLMPersistedModelSelection.persistInstalledModels([legacy], defaults: defaults)
+        defaults.set(legacy, forKey: LLMPersistedModelSelection.currentModelKey)
+        let snapshot = AIRuntimeSnapshot.current(defaults: defaults)
+        XCTAssertNil(snapshot.selectedModelName)
+        XCTAssertTrue(snapshot.installedModels.isEmpty)
+        XCTAssertEqual(LLMPersistedModelSelection.loadInstalledModels(defaults: defaults), [legacy])
+        XCTAssertEqual(defaults.string(forKey: LLMPersistedModelSelection.currentModelKey), legacy)
+    }
+
+    func testWorkspaceObserverCanReadOnInsertAndUpdateWithoutBlockingSave() {
+        let store = WorkspacePreferencesStore(defaults: UserDefaults(suiteName: suiteName)!)
+        let finished = expectation(description: "Both synchronous preference callbacks returned")
+        let observed = LockedTestState([Int]())
+        let observer = NotificationCenter.default.addObserver(
+            forName: WorkspacePreferencesStore.didChangeNotification, object: nil, queue: nil
+        ) { notification in
+            guard let expected = notification.object as? WorkspacePreferences else { return }
+            let saved = store.load()
+            XCTAssertEqual(saved, expected)
+            observed.withValue { $0.append(saved.timelineRiseAndShineHour) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        DispatchQueue.global().async {
+            store.save(WorkspacePreferences())
+            store.update { $0.timelineRiseAndShineHour = 6 }
+            store.save(store.load())
+            finished.fulfill()
+        }
+        wait(for: [finished], timeout: 5)
+        XCTAssertEqual(observed.read(), [8, 6])
     }
 
     func testTimelineAnchorDraftSkipsNoopCommitAndDoesNotEmitDidChange() {

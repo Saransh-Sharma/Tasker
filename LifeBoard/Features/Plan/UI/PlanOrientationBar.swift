@@ -209,10 +209,7 @@ struct PlanOrientationBar: View {
             // contrast, so "1h 30m over" was the hardest line to read.
             HStack(spacing: 4) {
                 if isOver {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(Color(SemanticColorTokens.foundationApricotInk))
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
+                    FolioUrgency(overrun: Int(ceil((over ?? capacity?.overloadDuration ?? 0) / 60)), showsLabel: false)
                 }
                 capacityText(full: full, short: short, offersFit: makeItFit != nil)
                     .monospacedDigit()
@@ -297,6 +294,7 @@ struct PlanOrientationBar: View {
 /// on Day, Eva and working hours, which the header has no room for.
 /// They sat in a toolbar nobody could see; they now sit beside the lens picker.
 struct PlanActionsMenu: View {
+    @Environment(\.briefingRouter) private var router
     let onStartFocus: () -> Void
     let onNewProjectFromTemplate: () -> Void
     let onOpenProjects: () -> Void
@@ -331,6 +329,12 @@ struct PlanActionsMenu: View {
             if let onEditWorkingHours {
                 Button("Working hours", systemImage: "clock", action: onEditWorkingHours)
                     .accessibilityIdentifier("plan.workingHours.open")
+            }
+            if let router {
+                Button("Choose calendars", systemImage: "calendar.badge.plus") {
+                    router.push(.settingsDetail(.calendar), in: .plan)
+                }
+                .accessibilityIdentifier("plan.calendar.choose")
             }
             if showsZoom { PlanCanvasZoomButtons() }
         } label: {

@@ -554,6 +554,24 @@ extension AdaptiveAtmosphere {
         .equatable()
     }
 
+    /// The upper plane comes from the approved Folio art. Keep the existing
+    /// orbit, motion budget and water pass visible through its lower edge.
+    @ViewBuilder private func folioHorizon(size:CGSize) -> some View {
+        if !reduceTransparency && accessibilityContrast != .increased && !inset {
+            let strength: Double = placement.suppressesAmbientDetail ? 0.26 : 0.90
+            let height = min(max(size.height*0.54, size.width*0.56),size.height*0.82)
+            FolioHorizon(phase:snapshot.phase)
+                .frame(width:size.width,height:height)
+                .mask(LinearGradient(stops:[
+                    .init(color:.black,location:0),.init(color:.black,location:0.59),
+                    .init(color:.black.opacity(0.8),location:0.75),.init(color:.clear,location:1)
+                ],startPoint:.top,endPoint:.bottom))
+                .opacity(strength)
+                .frame(width:size.width,height:size.height,alignment:.top)
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+
     private func phaseWash(descriptor: AtmosphereDescriptor) -> some View {
         AtmospherePhaseWash(
             usesInverseHeaderInk: descriptor.usesInverseHeaderInk,
@@ -629,6 +647,7 @@ extension AdaptiveAtmosphere {
                     stage
                         .frame(width: layout.width, height: size.height)
                         .id(descriptor.backgroundAsset)
+                    folioHorizon(size: size)
                     atmosphericWash(descriptor)
                     if showsCelestial {
                         ScenicOrb(orbit: orbit, descriptor: descriptor, diameter: rest.diameter,
@@ -709,6 +728,7 @@ extension AdaptiveAtmosphere {
                     }
                     .position(x: layout.midX, y: size.height / 2 - parallax * 0.35)
 
+                folioHorizon(size:size).offset(y:-parallax*0.12)
                 if !quiet && !placement.suppressesAmbientDetail {
                     ScenicReflections(time: time, discX: x, lunar: lunar, translation: -parallax * 0.35)
                         .frame(width: layout.width, height: size.height)
@@ -1284,6 +1304,36 @@ private extension View {
             lifeboardCelestialTide(center: center, trigger: trigger, daypart: daypart)
         } else {
             self
+        }
+    }
+}
+
+private struct FolioHorizon:View {
+    let phase:CelestialPhase
+    private static let planes:[CGImage?] = {
+        guard let image = UIImage(named:"FolioRidge")?.cgImage else { return [] }
+        let w = image.width / 2, h = image.height / 2
+        return (0..<4).map { i in
+            image.cropping(to:CGRect(x:(i%2)*w+2,y:(i/2)*h+2,width:w-4,height:h-4))
+        }
+    }()
+    private var quadrant:Int {
+        switch phase {
+        case .dawn,.morning: return 0
+        case .midday: return 1
+        case .goldenHour: return 2
+        case .twilight,.night: return 3
+        }
+    }
+    var body:some View {
+        if Self.planes.indices.contains(quadrant), let image = Self.planes[quadrant] {
+            GeometryReader { proxy in
+                Image(decorative:image,scale:1)
+                    .resizable().scaledToFill()
+                    .frame(width:proxy.size.width,height:proxy.size.height)
+                    .clipped()
+                    .id(quadrant).transition(.opacity)
+            }
         }
     }
 }

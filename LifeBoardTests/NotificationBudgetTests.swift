@@ -68,6 +68,19 @@ final class NotificationBudgetTests: XCTestCase {
 
     // MARK: Gate
 
+    func testReturningToAppPrunesExpiredAndAlreadyPendingDeferrals() async {
+        let live = "task.reminder.live"
+        let center = FakeGateCenter([notification(live, after: hour)])
+        let saved = SavedRequests()
+        saved.value = [budget("task.reminder.expired", .tasks, after: -hour), budget(live, .tasks, after: day)]
+        let gate = makeGate(center, store: .init(load: { saved.value }, save: { saved.value = $0 }))
+        await gate.appDidBecomeActive()
+        let remaining = await gate.deferredRequests
+        XCTAssertTrue(remaining.isEmpty)
+        XCTAssertTrue(saved.value.isEmpty)
+        XCTAssertEqual(center.ids, [live])
+    }
+
     func testDeferredReturnWhenRoomAppears() async {
         let center = FakeGateCenter()
         let source = RefillSource()

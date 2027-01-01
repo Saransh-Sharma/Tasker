@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda quotidien",
+  "subtitle": "Tâches, habitudes et journal",
+  "keywords": "planning,calendrier,organisation,rappels,liste,routine,minuteur,concentration,objectifs,semaine",
+  "promotional_text": "Une demi-heure avant le déjeuner. Juste assez pour passer chercher la photo de papa. Repérez les moments libres entre deux rendez-vous avec LifeBoard.",
+  "description": "Vous avez pensé à réserver le train pour dimanche. Et si vous preniez aussi le temps de faire tirer la photo que votre père adore ?\n\nL’interface de LifeBoard est en anglais.\n\nConsultez vos tâches à côté de vos rendez-vous. Vous choisissez les calendriers à afficher. L’accès est facultatif et se fait en lecture seule.\n\nUn imprévu ? Décalez une tâche à demain sans changer son échéance. Si le téléphone sonne en pleine séance de concentration, gardez une trace des minutes écoulées et notez où vous en étiez.\n\nVotre compagnon réagit quand vous cochez votre balade du matin. Épinglez le graphique sur l’écran d’accueil pour suivre vos sorties. Le soir, racontez dans votre journal ce qui vous a fait sourire en chemin.",
+  "release_notes": "Choisissez parmi 12 dispositions pour l’accueil. Déplacez et redimensionnez vos widgets. Personnalisez votre compagnon et suivez vos habitudes sur 7, 14 ou 28 jours.\n\nNous avons corrigé un problème qui pouvait entraîner la fermeture de l’app lors de l’actualisation en arrière-plan.",
+  "interface": "L’interface de LifeBoard est en anglais.",
+  "screens": [
+    [
+      "La journée",
+      "en un coup d’œil",
+      "On fait tirer la photo de papa ?"
+    ],
+    [
+      "Trouvez",
+      "un créneau",
+      "Une demi-heure avant le déjeuner !"
+    ],
+    [
+      "Vos habitudes",
+      "au fil des jours",
+      "Que de balades matinales !"
+    ],
+    [
+      "Une tâche",
+      "à la fois",
+      "Mettez le chrono en pause."
+    ],
+    [
+      "Une balade",
+      "à raconter",
+      "Gardez-en un souvenir dans le journal."
+    ],
+    [
+      "Du temps",
+      "à deux",
+      "Quel jour pour voir papa ?"
+    ],
+    [
+      "L’accueil",
+      "à votre façon",
+      "Vous avez le choix entre 12 dispositions."
+    ],
+    [
+      "Votre compagnon",
+      "au quotidien",
+      "Choisissez ma forme et ma texture."
+    ]
+  ]
+}

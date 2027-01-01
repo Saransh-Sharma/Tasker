@@ -64,7 +64,7 @@ struct SettingsHubList: View {
     let selectedRoute: SettingsDetailRoute?
     let onNavigate: (SettingsDetailRoute) -> Void
 
-    @State private var query = ""
+    @Binding var query: String
     @FocusState private var isSearching: Bool
 
     private var isFiltering: Bool {
@@ -451,6 +451,7 @@ struct SettingsEvaRunsOnCard: View {
 }
 
 struct SettingsLookAndFeelView: View {
+    @AppStorage("lifeBoard.folio.solid") private var solidSurfaces = false
     let preferences: PresentationPreferences
     @Binding var decorativeEffectsEnabled: Bool
 
@@ -508,7 +509,7 @@ struct SettingsLookAndFeelView: View {
                 Text("Atmosphere")
                     .lifeboardFont(.headline)
                     .foregroundStyle(Color.lifeboard(.textPrimary))
-                Text("Choose a time of day, or Auto.")
+                Text("Auto follows local time.")
                     .lifeboardFont(.caption1)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
 
@@ -534,10 +535,17 @@ struct SettingsLookAndFeelView: View {
             SettingsCard {
                 SettingsToggleRow(
                     iconName: "figure.walk.motion",
-                    title: "App motion",
-                    subtitle: "iOS Reduce Motion always applies.",
+                    title: "Motion",
+                    subtitle: "Follows Reduce Motion.",
                     isOn: $preferences.fullMotionEnabled,
                     accessibilityIdentifier: "settings.appearance.fullMotion.toggle"
+                )
+                SettingsToggleRow(
+                    iconName: "square.on.square",
+                    title: "Solid surfaces",
+                    subtitle: "Keep the scene behind opaque cards.",
+                    isOn: $solidSurfaces,
+                    accessibilityIdentifier: "settings.appearance.solid.toggle"
                 )
             }
             .settingsRowTarget("settings.appearance.fullMotion.toggle")

@@ -73,7 +73,8 @@ struct HabitBoardMatrixRowView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier(HabitBoardAccessibilityID.dayCell(row.habitID, date: cell.date))
                 .accessibilityLabel("\(row.title), \(cell.date.formatted(date: .complete, time: .omitted))")
-                .accessibilityValue(kinds[index].accessibilityText)
+                .accessibilityValue(kinds[index] == .notStarted
+                    ? String(localized: "Before start") : kinds[index].accessibilityText)
             }
         }
         .frame(height: layoutMetrics.rowHeight, alignment: .center)
@@ -109,6 +110,9 @@ struct HabitBoardLegend: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Legend. Darker means a longer streak.")
             HabitDayMarkLegend(kinds: Self.kinds, tint: HabitEverydayPalette.familyPreview(.green))
+            Text("Blank days are before the habit started.")
+                .font(.lifeboard(.caption2))
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Color.lifeboard.textSecondary)
         .frame(maxWidth: .infinity, alignment: .leading)

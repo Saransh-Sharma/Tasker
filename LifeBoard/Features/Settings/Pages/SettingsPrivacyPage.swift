@@ -85,9 +85,8 @@ struct SettingsPrivacyPage: View {
     /// How many of the optional kinds of data Eva may use, once connected.
     private var sharingFact: String {
         guard account.isAuthenticated, let consent = account.consent else { return String(localized: "Eva is off") }
-        // A locked journal is not read, whatever its switch says.
-        let count = consent.grants.filter { $0 != .journal || journalIsLocked == false }.count
-        return String(localized: "\(count) of \(EvaConsentPolicy.Grant.allCases.count) on")
+        let count = Set(consent.grants).intersection(EvaConsentPolicy.Grant.selectable).count
+        return String(localized: "\(count) of \(EvaConsentPolicy.Grant.selectable.count) on")
     }
 
     private func row(

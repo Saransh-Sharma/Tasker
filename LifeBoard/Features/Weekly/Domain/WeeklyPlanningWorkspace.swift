@@ -1,5 +1,22 @@
 import Foundation
 
+enum WeeklyLinkDate {
+    /// Accept the date either as a path component or a query parameter.
+    /// Reject malformed dates instead of rolling February 30 into March.
+    static func resolve(_ url: URL, timeZone: TimeZone = .current) -> PlanningDay? {
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        let raw = query?.first { ["date", "day", "weekStart"].contains($0.name) }?.value ?? url.lastPathComponent
+        let parts = raw.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.map(\.count) == [4, 2, 2], let year = Int(parts[0]), let month = Int(parts[1]),
+              let day = Int(parts[2]), year > 0 else { return nil }
+        let selected = PlanningDay(year: year, month: month, day: day, timeZoneIdentifier: timeZone.identifier)
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = selected.startDate(calendar: calendar),
+              PlanningDay(date: date, timeZone: timeZone, calendar: calendar) == selected else { return nil }
+        return selected
+    }
+}
+
 // MARK: - Entry
 
 /// How the workspace was opened.

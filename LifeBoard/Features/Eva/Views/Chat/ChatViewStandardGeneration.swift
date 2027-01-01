@@ -26,12 +26,7 @@ extension ChatView {
                 }
             }
         }
-        guard !Task.isCancelled else {
-            await MainActor.run {
-                llm.cancelGeneration(reason: "run_cancelled_before_start")
-            }
-            return
-        }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
 
         await MainActor.run {
             updatePendingResponsePhase(.buildingContext, for: runID)
@@ -40,12 +35,7 @@ extension ChatView {
             _ = sendMessage(role: .user, content: message, threadID: threadID)
             llm.isThinking = true
         }
-        guard !Task.isCancelled else {
-            await MainActor.run {
-                llm.cancelGeneration(reason: "run_cancelled_before_context")
-            }
-            return
-        }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         let tID = threadID
         guard let turnRuntime = EvaTurnRuntime.resolveChat(
             localModelName: appManager.currentModelName,
@@ -67,12 +57,7 @@ extension ChatView {
             contextCharBudgetOverride: contextBudget.taskContextCharacters
         )
         PerformanceTrace.end(contextTrace)
-        guard !Task.isCancelled else {
-            await MainActor.run {
-                llm.cancelGeneration(reason: "run_cancelled_after_context")
-            }
-            return
-        }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         let contextBuildMs = Int(Date().timeIntervalSince(contextStartedAt) * 1_000)
         ChatGenerationLog.contextBuild(
             threadID: tID,
@@ -120,12 +105,7 @@ extension ChatView {
             slashContext: slashCommandContext,
             finalPrompt: dynamicSystemPrompt
         )
-        guard !Task.isCancelled else {
-            await MainActor.run {
-                llm.cancelGeneration(reason: "run_cancelled_before_prepare")
-            }
-            return
-        }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         await MainActor.run {
             updatePendingResponsePhase(.preparingModel, for: runID)
         }
@@ -154,12 +134,7 @@ extension ChatView {
             for: runtimeModelConfiguration,
             requestOptions: chatRequestOptions
         )
-        guard !Task.isCancelled else {
-            await MainActor.run {
-                llm.cancelGeneration(reason: "run_cancelled_before_generate")
-            }
-            return
-        }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         await MainActor.run {
             updatePendingResponsePhase(.generating, for: runID)
         }
@@ -189,6 +164,7 @@ extension ChatView {
             }
             return
         }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         let output = await llm.generate(
             modelName: prepareResult.resolvedModelName,
             promptSnapshot: promptSnapshot,
@@ -205,12 +181,7 @@ extension ChatView {
             rawOutput: output,
             terminationReason: primaryTerminationReason
         )
-        guard !Task.isCancelled else {
-            await MainActor.run {
-                llm.cancelGeneration(reason: "run_cancelled_after_generate")
-            }
-            return
-        }
+        guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
         if turnRuntime.usesCloud {
             guard await MainActor.run(body: { generationRunID == runID && llm.cancelled == false }) else { return }
             // A cloud failure comes back as "Failed: …". It is shown once, with
@@ -228,11 +199,12 @@ extension ChatView {
                 return
             }
             let receipt = EvaContextReceiptSnapshot.make(runtime: turnRuntime, context: cloudContext, question: message, messageCount: promptSnapshot.messages.count)?.encodedData
-            let outcome = await MainActor.run { sendMessage(
+            guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
+            let outcome = sendMessage(
                 role: .assistant, content: deliveredText, threadID: threadID,
                 generatingTime: llm.thinkingTime, sourceModelName: turnRuntime.modelName,
                 contextReceiptData: receipt
-            ) }
+            )
             if outcome.status == .persisted {
                 await attachMemoryCandidate(proposedFrom: message, to: outcome.messageID, threadID: threadID)
             }
@@ -277,12 +249,7 @@ extension ChatView {
                 ),
                 allowCacheReuse: false
             )
-            guard !Task.isCancelled else {
-                await MainActor.run {
-                    llm.cancelGeneration(reason: "run_cancelled_after_retry_context")
-                }
-                return
-            }
+            guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
             let retryExecutiveContext = await ChatContextAssembly.buildExecutiveContextPrompt(
                 tokenBudget: resolvedChatBudget.executiveContextTokens
             )
@@ -310,6 +277,7 @@ extension ChatView {
                 model: runtimeModelConfiguration,
                 systemPrompt: retrySystemPrompt
             )
+            guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
             let retryOutput = await llm.generate(
                 modelName: prepareResult.resolvedModelName,
                 promptSnapshot: retryPrompt.snapshot,
@@ -325,12 +293,7 @@ extension ChatView {
                 rawOutput: retryOutput,
                 terminationReason: retryTerminationReason
             )
-            guard !Task.isCancelled else {
-                await MainActor.run {
-                    llm.cancelGeneration(reason: "run_cancelled_after_retry_generate")
-                }
-                return
-            }
+            guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
 
             let retryOutputAssessment = ChatOutputAssessor.assessChatOutput(
                 rawOutput: retryOutput,
@@ -369,7 +332,7 @@ extension ChatView {
         if templateMismatchDetected {
             if V2FeatureFlags.llmChatTemplateDiagnosticsEnabled {
                 await MainActor.run {
-                    guard generationRunID == runID else { return }
+                    guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
                     guard llm.cancelled == false else { return }
                     sendMessage(
                         role: .assistant,
@@ -385,7 +348,7 @@ extension ChatView {
             }
             if salvageOutput.isEmpty == false {
                 await MainActor.run {
-                    guard generationRunID == runID else { return }
+                    guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
                     guard llm.cancelled == false else { return }
                     sendMessage(
                         role: .assistant,
@@ -406,7 +369,7 @@ extension ChatView {
                 finalOutput: finalOutput
             )
             await MainActor.run {
-                guard generationRunID == runID else { return }
+                guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
                 reportGenerationFailure(
                     String(localized: "Try again, or ask more briefly."),
                     prompt: message,
@@ -417,7 +380,7 @@ extension ChatView {
             return
         }
         await MainActor.run {
-            guard generationRunID == runID else { return }
+            guard acceptsDelivery(runID: runID, threadID: threadID) else { return }
             guard llm.cancelled == false else { return }
             sendMessage(
                 role: .assistant,

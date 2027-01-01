@@ -311,6 +311,7 @@ extension LifeThreadComposerHost {
                 openEditor()
                 return
             }
+            let retentionToken = viewModel.savedObservation
             let title = viewModel.taskName
             let message = QuickCaptureSavePolicy.receiptMessage(
                 title: title,
@@ -335,6 +336,7 @@ extension LifeThreadComposerHost {
                     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                         deleteTask.execute(taskID: taskID, scope: .series) { continuation.resume(with: $0) }
                     }
+                    if let retentionToken { RetentionPilot.shared.undo(retentionToken) }
                 }
             ))
             IntentDonations.taskAdded(title: title)

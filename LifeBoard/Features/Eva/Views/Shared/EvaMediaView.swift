@@ -40,10 +40,12 @@ struct AssistantMascotPersona: Identifiable, Equatable, Sendable {
 struct AssistantIdentitySnapshot: Equatable {
     let mascotID: AssistantMascotID
     let persona: AssistantMascotPersona
+    let sidekick: FolioSidekickIdentity?
 
     init(mascotID: AssistantMascotID) {
         self.mascotID = mascotID
         self.persona = AssistantMascotPersona.persona(for: mascotID)
+        self.sidekick = .confirmed()
     }
 
     /// The persona the person chose, read where no `AssistantIdentityModel`
@@ -52,7 +54,7 @@ struct AssistantIdentitySnapshot: Equatable {
         AssistantIdentitySnapshot(mascotID: WorkspacePreferencesStore.shared.load().chiefOfStaffMascotID)
     }
 
-    var displayName: String { persona.displayName }
+    var displayName: String { sidekick?.name ?? persona.displayName }
     var uppercaseName: String { displayName.uppercased() }
     var askAction: String { "Ask \(displayName)" }
     var openAction: String { "Open \(displayName)" }
@@ -71,6 +73,7 @@ final class AssistantIdentityModel: ObservableObject {
             mascotID: workspacePreferencesStore.load().chiefOfStaffMascotID
         )
         self.cancellable = NotificationCenter.default.publisher(for: WorkspacePreferencesStore.didChangeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: FolioSidekickIdentity.didChange))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] notification in
                 guard let self else { return }
@@ -348,6 +351,7 @@ struct EvaMascotView: View {
     let decorative: Bool
     let accessibilityLabel: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sidekick = FolioSidekickIdentity.confirmed()
     @State private var selectedMascotID = WorkspacePreferencesStore.shared.load().chiefOfStaffMascotID
 
     init(
@@ -385,6 +389,9 @@ struct EvaMascotView: View {
             .frame(width: size.points, height: size.points)
             .accessibilityHidden(decorative)
             .accessibilityLabel(accessibilityLabel)
+            .onReceive(NotificationCenter.default.publisher(for: FolioSidekickIdentity.didChange)) { _ in
+                sidekick = .confirmed()
+            }
             .onReceive(NotificationCenter.default.publisher(for: WorkspacePreferencesStore.didChangeNotification)) { notification in
                 guard mascotID == nil else { return }
                 if let preferences = notification.object as? WorkspacePreferences {
@@ -399,7 +406,10 @@ struct EvaMascotView: View {
     private var mascotBody: some View {
         let resolvedID = mascotID ?? selectedMascotID
         let persona = AssistantMascotPersona.persona(for: resolvedID)
-        if persona.usesSprites, let placement {
+        if sidekick != nil || FolioSidekickIdentity.legacy(resolvedID).name == persona.displayName {
+            FolioSidekick(size: size.points, state: sidekickPose,
+                          preview: sidekick == nil && mascotID != nil ? .legacy(resolvedID) : nil)
+        } else if persona.usesSprites, let placement {
             MascotSpriteAnimationView(
                 persona: persona,
                 animation: EvaMascotPlacementResolver.animation(for: placement),
@@ -413,6 +423,19 @@ struct EvaMascotView: View {
                 .interpolation(.high)
                 .antialiased(true)
                 .scaledToFit()
+        }
+    }
+
+    private var sidekickPose: String {
+        switch placement {
+        case .focusComplete, .focusStart, .focusRationale, .focusNextAction, .restReminder: "sleeping"
+        case .chatThinking, .onboardingProcessing, .calendarRescheduleThinking: "thinking"
+        case .proposalApplied, .habitWin, .weeklyComplete: "success"
+        case .onboardingSuccess, .habitMilestone, .habitStreakWin: "excited"
+        case .calendarConflict, .timelineConflict, .homeOverload: "warning"
+        case .proposalReview, .weeklyChecklist, .taskTriage: "reading"
+        case .taskCapture: "writing"
+        default: "idle"
         }
     }
 

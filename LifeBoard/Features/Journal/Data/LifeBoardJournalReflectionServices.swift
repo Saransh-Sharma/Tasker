@@ -132,6 +132,17 @@ public actor LocalWeeklyReflectionHistoryRepository: WeeklyReflectionHistoryRepo
         try persist(values)
     }
 
+    // Read and merge inside one actor turn so a concurrent takeaway is retained.
+    func insertMissing(_ incoming: [WeeklyReflectionReport]) throws {
+        guard !incoming.isEmpty else { return }
+        var values = try load()
+        var ids = Set(values.map(\.id))
+        let additions = incoming.filter { ids.insert($0.id).inserted }
+        guard !additions.isEmpty else { return }
+        values.append(contentsOf: additions)
+        try persist(values.sorted(by: Self.newestFirst))
+    }
+
     public func replaceAll(_ reports: [WeeklyReflectionReport]) async throws {
         try Task.checkCancellation()
         try persist(reports.sorted(by: Self.newestFirst))
@@ -360,6 +371,21 @@ public actor LocalJournalExportService: JournalExporting {
     }
 }
 
+/// Protected, local recovery metadata. No page text, passphrase or attachment data.
+struct JournalImportResume: Codable, Sendable {
+    let archiveKey: String
+    var copies: [UUID: UUID] = [:]
+    var keepBoth: Set<UUID> = []
+    var audioNames: [UUID: UUID] = [:]
+
+    mutating func copyID(for id: UUID) -> UUID {
+        if let saved = copies[id] { return saved }
+        let newID = UUID()
+        copies[id] = newID
+        return newID
+    }
+}
+
 public actor LocalJournalBackupService: JournalBackupServicing {
     private struct EncryptedEnvelope: Codable {
         var formatVersion: Int
@@ -442,6 +468,17 @@ public actor LocalJournalBackupService: JournalBackupServicing {
         applyingTo applier: any JournalBackupImportApplying,
         reflectionRepository: any WeeklyReflectionHistoryRepository
     ) async throws -> JournalImportReceipt {
+        let archive = try await inspectBackup(from: fileURL, passphrase: passphrase)
+        return try await applyInspected(archive, duplicatePolicy: duplicatePolicy,
+                                         applyingTo: applier, reflectionRepository: reflectionRepository)
+    }
+
+    func inspectBackup(from fileURL: URL, passphrase: String) async throws -> JournalBackupArchive {
+        try await inspectForReview(from: fileURL, passphrase: passphrase).archive
+    }
+
+    func inspectForReview(from fileURL: URL, passphrase: String) async throws
+        -> (archive: JournalBackupArchive, resume: JournalImportResume) {
         try validatePassphrase(passphrase)
         let accessed = fileURL.startAccessingSecurityScopedResource()
         defer { if accessed { fileURL.stopAccessingSecurityScopedResource() } }
@@ -477,8 +514,53 @@ public actor LocalJournalBackupService: JournalBackupServicing {
         try Self.validate(days: archive.days)
         try Self.validate(audioPayloads: archive.audioPayloads, maximumBytes: maximumMediaBytes, maximumTotal: maximumArchiveBytes)
 
+        try Task.checkCancellation()
+        // Bind retries to these authenticated bytes, never the external file name.
+        let key = SHA256.hash(data: envelope.sealedPayload).map { String(format: "%02x", $0) }.joined()
+        let url = recoveryURL(for: key)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return (archive, JournalImportResume(archiveKey: key))
+        }
+        let saved = try JSONDecoder().decode(JournalImportResume.self, from: Data(contentsOf: url))
+        guard saved.archiveKey == key else { throw JournalBackupFailure.invalidIdentity }
+        return (archive, saved)
+    }
+
+    private func recoveryURL(for key: String) -> URL {
+        backupDirectory.appendingPathComponent(".import-" + key + ".json")
+    }
+
+    // A retry after process death must address exactly the same protected files.
+    func checkpoint(_ resume: JournalImportResume) throws {
+        guard resume.archiveKey.count == 64, resume.archiveKey.allSatisfy(\.isHexDigit) else {
+            throw JournalBackupFailure.invalidIdentity
+        }
+        let url = recoveryURL(for: resume.archiveKey)
+        try JSONEncoder().encode(resume).write(to: url, options: [.atomic, .completeFileProtection])
+    }
+
+    private var isImporting = false
+
+    func applyInspected(
+        _ archive: JournalBackupArchive,
+        duplicatePolicy: JournalBackupDuplicatePolicy,
+        applyingTo applier: any JournalBackupImportApplying,
+        reflectionRepository: any WeeklyReflectionHistoryRepository,
+        resume: JournalImportResume? = nil
+    ) async throws -> JournalImportReceipt {
+        guard !isImporting else { throw JournalBackupFailure.protectedFileFailure }
+        isImporting = true
+        defer { isImporting = false }
+        try Task.checkCancellation()
+        if let resume {
+            try Self.validate(days: archive.days)
+            try checkpoint(resume)
+        }
+        let previousReflections = try await reflectionRepository.reports(weekContaining: nil)
+        try Task.checkCancellation()
         var days = archive.days
         var createdAudioURLs: [URL] = []
+        var owners: [URL: UUID] = [:]
         do {
             for dayIndex in days.indices {
                 for mediaIndex in days[dayIndex].media.indices where days[dayIndex].media[mediaIndex].kind == .audio {
@@ -487,12 +569,21 @@ public actor LocalJournalBackupService: JournalBackupServicing {
                         days[dayIndex].media[mediaIndex].relativePath = nil
                         continue
                     }
-                    let name = UUID().uuidString + ".m4a"
+                    let name = (resume?.audioNames[mediaID] ?? UUID()).uuidString + ".m4a"
                     let url = audioDirectory.appendingPathComponent(name, isDirectory: false)
+                    if FileManager.default.fileExists(atPath: url.path) {
+                        guard resume?.audioNames[mediaID] != nil,
+                              try Data(contentsOf: url, options: [.mappedIfSafe]) == payload else {
+                            throw JournalBackupFailure.protectedFileFailure
+                        }
+                        days[dayIndex].media[mediaIndex].relativePath = name
+                        continue
+                    }
                     try payload.write(to: url, options: [.atomic, .completeFileProtection])
+                    createdAudioURLs.append(url)
+                    owners[url] = days[dayIndex].id
                     try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
                     days[dayIndex].media[mediaIndex].relativePath = name
-                    createdAudioURLs.append(url)
                 }
             }
         } catch {
@@ -500,15 +591,40 @@ public actor LocalJournalBackupService: JournalBackupServicing {
             throw JournalBackupFailure.protectedFileFailure
         }
 
-        let previousReflections = try await reflectionRepository.reports(weekContaining: nil)
+        // Reviewed imports only insert. On interruption, the recovery record lets
+        // the next authenticated retry finish missing reports without replacing
+        // changes made locally or removing audio for days already committed.
+        if resume != nil, let local = reflectionRepository as? LocalWeeklyReflectionHistoryRepository {
+            let receipt: JournalImportReceipt
+            do {
+                try Task.checkCancellation()
+                receipt = try await applier.importJournalDays(days, duplicatePolicy: .keepExisting)
+            } catch {
+                createdAudioURLs.forEach { try? FileManager.default.removeItem(at: $0) }
+                throw error
+            }
+            let skipped = Set(receipt.skippedDayIDs)
+            for (url, owner) in owners where skipped.contains(owner) {
+                try? FileManager.default.removeItem(at: url)
+            }
+            try await local.insertMissing(archive.reflectionReports)
+            return receipt
+        }
+
         let mergedReflections = Self.mergeReflections(
             existing: previousReflections,
             imported: archive.reflectionReports,
             duplicatePolicy: duplicatePolicy
         )
         do {
+            try Task.checkCancellation()
             try await reflectionRepository.replaceAll(mergedReflections)
+            try Task.checkCancellation()
             let receipt = try await applier.importJournalDays(days, duplicatePolicy: duplicatePolicy)
+            let skipped = Set(receipt.skippedDayIDs)
+            for (url, owner) in owners where skipped.contains(owner) {
+                try? FileManager.default.removeItem(at: url)
+            }
             return receipt
         } catch {
             try? await reflectionRepository.replaceAll(previousReflections)

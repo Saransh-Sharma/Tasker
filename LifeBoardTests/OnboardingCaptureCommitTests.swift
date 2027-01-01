@@ -20,6 +20,9 @@ final class OnboardingCaptureCommitTests: XCTestCase {
     }
 
     private func makeCoordinator(
+        retention: RetentionPilot = .shared,
+        fetchTask: @escaping (UUID) async throws -> TaskDefinition? = { _ in nil },
+        didWriteLayout: @escaping () -> Void = {},
         createTask: @escaping (CreateTaskDefinitionRequest) async throws -> Void = { _ in },
         appendJournalEntry: @escaping (UUID, String) async throws -> Void = { _, _ in }
     ) -> LifeMapCommitCoordinator {
@@ -28,7 +31,7 @@ final class OnboardingCaptureCommitTests: XCTestCase {
                 fetchLifeAreas: { [] },
                 createLifeArea: { LifeArea(name: $0.name, color: $0.colorHex, icon: $0.icon) },
                 updateLifeArea: { $0 },
-                fetchTask: { _ in nil },
+                fetchTask: fetchTask,
                 createTask: { request in
                     try await createTask(request)
                     return request.toTaskDefinition(projectName: request.projectName)
@@ -36,11 +39,12 @@ final class OnboardingCaptureCommitTests: XCTestCase {
                 appendJournalEntry: appendJournalEntry,
                 saveWorkingHours: { _ in },
                 fetchHomeLayout: { nil },
-                saveHomeLayout: { _ in }
+                saveHomeLayout: { _ in didWriteLayout() }
             ),
             stateStore: AppOnboardingStateStore(userDefaults: defaults),
             profileStore: LifeMapProfileStore(defaults: defaults),
-            preferencesStore: WorkspacePreferencesStore(defaults: defaults)
+            preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            retention: retention
         )
     }
 
@@ -53,6 +57,70 @@ final class OnboardingCaptureCommitTests: XCTestCase {
 
     private func date(_ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
         try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2030, month: 1, day: day, hour: hour, minute: minute)))
+    }
+
+    func testOnboardingRetryPreservesTaskEditsAndExistingPins() async throws {
+        let capture = LifeMapStagedCapture(text: "First draft", kind: .task, isReviewed: true)
+        let draft = makeDraft(capture).makeCommitDraft(moduleIDs: [])
+        var tasks: [UUID: TaskDefinition] = [:]
+        var creates = 0
+        var layouts = 0
+        let pins = FolioPins(defaults: defaults, isolated: true)
+        pins.unpin("habits")
+        pins.unpin("sleep")
+        pins.resize("water", to: "wide", in: "H01")
+        pins.resize("focus", to: "large", in: "H09")
+        let scopes = [FolioPins.base, "H01", "H09"]
+        let arrangement = scopes.map { pins.visible($0) }
+        XCTAssertEqual(arrangement.first?.count, 3)
+        func freshCoordinator() -> LifeMapCommitCoordinator {
+            makeCoordinator(fetchTask: { tasks[$0] }, didWriteLayout: { layouts += 1 }, createTask: {
+                creates += 1
+                tasks[$0.id] = $0.toTaskDefinition(projectName: $0.projectName)
+            })
+        }
+        let completed = try await freshCoordinator().commit(draft)
+        tasks[capture.id]?.title = "Edited after setup"
+        for snapshot in [draft, draft, completed] {
+            let restored = try await freshCoordinator().commit(snapshot)
+            XCTAssertEqual(restored.commitPhase, .captureWritten)
+        }
+        XCTAssertEqual(creates, 1)
+        XCTAssertEqual(tasks[capture.id]?.title, "Edited after setup")
+        XCTAssertEqual(layouts, 1)
+        let restoredPins = FolioPins(defaults: defaults, isolated: true)
+        XCTAssertEqual(scopes.map { restoredPins.visible($0) }, arrangement)
+    }
+
+    func testRetentionCountsOnlyReviewedAndDurablySavedCaptures() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let pilot = RetentionPilot(directory: folder, enabled: true, consent: { true }, now: { start })
+        pilot.begin(eligible: true, build: "12", platform: .iPhone)
+        var draft = makeDraft(LifeMapStagedCapture(text: "Synthetic", kind: .journal, isReviewed: false))
+            .makeCommitDraft(moduleIDs: [])
+        let coordinator = makeCoordinator(retention: pilot)
+        _ = try await coordinator.commit(draft)
+        let unreviewed = draft.stagedCapture
+        draft.stagedCapture = nil
+        _ = try await coordinator.commit(draft)
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+        draft.stagedCapture = unreviewed
+        draft.stagedCapture?.isReviewed = true
+        let refusing = makeCoordinator(retention: pilot, createTask: { _ in throw WriteRefused() },
+                                       appendJournalEntry: { _, _ in throw WriteRefused() })
+        do {
+            _ = try await refusing.commit(draft)
+            XCTFail("Expected failure")
+        } catch is WriteRefused {}
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+        _ = try await coordinator.commit(draft)
+        XCTAssertEqual(Set(pilot.snapshot().map(\.name)), [.start, .activated, .firstMinute, .dayZero])
+        let tomorrow = RetentionPilot(directory: folder, enabled: true, consent: { true },
+                                      now: { start.addingTimeInterval(86_400) })
+        _ = try await makeCoordinator(retention: tomorrow).commit(draft)
+        XCTAssertEqual(pilot.snapshot(), tomorrow.snapshot(), "Replayed commit must not count as a return")
     }
 
     func testDateAndTimeReachTheTask() async throws {

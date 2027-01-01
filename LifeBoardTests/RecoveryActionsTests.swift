@@ -1,8 +1,35 @@
+import CoreData
 import XCTest
 @testable import LifeBoard
 
 @MainActor
 final class RecoveryActionsTests: XCTestCase {
+    func testReadCheckAcceptsEmptyWorkspaceAndRejectsDifferentStore() async throws {
+        let model = NSManagedObjectModel()
+        let entity = NSEntityDescription()
+        entity.name = "TaskDefinition"
+        entity.managedObjectClassName = NSStringFromClass(NSManagedObject.self)
+        model.entities = [entity]
+        let container = NSPersistentContainer(name: "RecoveryProbe", managedObjectModel: model)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Test.sqlite")
+        let coordinator = container.persistentStoreCoordinator
+        let store = try coordinator.addPersistentStore(ofType: NSSQLiteStoreType, configurationName: nil, at: url)
+        defer { try? coordinator.remove(store) }
+        try await StorageVerification.readWorkspace(container.newBackgroundContext(), at: url)
+        let request = NSFetchRequest<NSFetchRequestResult>(entityName: "TaskDefinition")
+        XCTAssertEqual(try container.viewContext.count(for: request), 0)
+        do {
+            let missing = directory.appendingPathComponent("Other.sqlite")
+            try await StorageVerification.readWorkspace(container.newBackgroundContext(), at: missing)
+            XCTFail("An unmounted workspace must never pass the read check")
+        } catch {
+            XCTAssertEqual((error as NSError).code, CocoaError.fileReadUnknown.rawValue)
+        }
+    }
+
     private actor Spy {
         private(set) var ran: [RecoveryStatus.Recovery] = []
         private var failuresLeft: Int

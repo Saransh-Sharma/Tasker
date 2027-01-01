@@ -11799,6 +11799,84 @@ final class TaskNotificationOrchestratorTests: XCTestCase {
         XCTAssertTrue(notificationService.canceledIDs.contains(reminderID))
     }
 
+    func testDueSoonSurvivesDisabledReminderAndDefersWithAccurateTime() throws {
+        let calendar = Calendar(identifier: .gregorian, timeZoneID: "UTC")
+        let now = makeUTCDate(year: 2026, month: 2, day: 24, hour: 6, minute: 30)
+        var task = TaskDefinition(title: "Open studio")
+        let deadline = now.addingTimeInterval(45 * 60)
+        task.dueDate = deadline
+        task.alertReminderTime = now.addingTimeInterval(10 * 60)
+        var stale = TaskDefinition(title: "Too early", priority: .max)
+        stale.dueDate = now.addingTimeInterval(25 * 60)
+        let repository = InMemoryTaskDefinitionRepositoryStub(seed: [stale, task])
+        let service = CapturingNotificationService()
+        let store = makePreferencesStore()
+        store.save(NotificationPreferences(
+            taskRemindersEnabled: false, dueSoonEnabled: true, overdueNudgesEnabled: false,
+            morningAgendaEnabled: false, nightlyRetrospectiveEnabled: false, dueSoonLeadMinutes: 30,
+            quietHoursEnabled: true, quietHoursStartHour: 22, quietHoursStartMinute: 0,
+            quietHoursEndHour: 7, quietHoursEndMinute: 0, quietHoursAppliesToTaskAlerts: true
+        ))
+        let orchestrator = TaskNotificationOrchestrator(
+            taskRepository: repository, notificationService: service, preferencesStore: store,
+            calendar: calendar, now: { now }
+        )
+        reconcileAndWait(orchestrator, service: service, reason: "quiet_delivery")
+        XCTAssertEqual(service.scheduled.count, 1)
+        let request = try XCTUnwrap(service.scheduled.first)
+        XCTAssertEqual(request.kind, .dueSoon)
+        XCTAssertEqual(request.route, .taskDetail(taskID: task.id))
+        XCTAssertEqual(request.fireDate, now.addingTimeInterval(30 * 60))
+        XCTAssertEqual(request.body, "Due in 15 min")
+        XCTAssertEqual(request.userInfo["lifeboard.dueUnix"], String(deadline.timeIntervalSince1970))
+    }
+
+    func testDueSoonExcludesAllDayAndDeadlineBeforeFirstPossibleDelivery() {
+        let now = makeUTCDate(year: 2026, month: 2, day: 24, hour: 23, minute: 20)
+        var allDay = TaskDefinition(title: "Tomorrow")
+        allDay.dueDate = now.addingTimeInterval(40 * 60)
+        var late = TaskDefinition(title: "Now")
+        late.dueDate = now.addingTimeInterval(5)
+        let service = CapturingNotificationService()
+        let store = makePreferencesStore()
+        store.save(NotificationPreferences(
+            taskRemindersEnabled: false, dueSoonEnabled: true, overdueNudgesEnabled: false,
+            morningAgendaEnabled: false, nightlyRetrospectiveEnabled: false, quietHoursEnabled: false
+        ))
+        let orchestrator = TaskNotificationOrchestrator(
+            taskRepository: InMemoryTaskDefinitionRepositoryStub(seed: [allDay, late]),
+            notificationService: service, preferencesStore: store,
+            calendar: Calendar(identifier: .gregorian, timeZoneID: "UTC"), now: { now }
+        )
+        reconcileAndWait(orchestrator, service: service, reason: "midnight")
+        XCTAssertTrue(service.scheduled.isEmpty)
+    }
+
+    func testDelayedTaskRecomputesRelativeDateAndAvoidsDuplicateDueAlert() throws {
+        let now = makeUTCDate(year: 2026, month: 2, day: 24, hour: 22, minute: 30)
+        var task = TaskDefinition(title: "Return keys")
+        task.alertReminderTime = now.addingTimeInterval(15 * 60)
+        task.dueDate = now.addingTimeInterval(110 * 60)
+        let service = CapturingNotificationService()
+        let store = makePreferencesStore()
+        store.save(NotificationPreferences(
+            taskRemindersEnabled: true, dueSoonEnabled: true, overdueNudgesEnabled: false,
+            morningAgendaEnabled: false, nightlyRetrospectiveEnabled: false,
+            quietHoursEnabled: true, quietHoursStartHour: 22, quietHoursStartMinute: 0,
+            quietHoursEndHour: 7, quietHoursEndMinute: 0, quietHoursAppliesToTaskAlerts: true
+        ))
+        let orchestrator = TaskNotificationOrchestrator(
+            taskRepository: InMemoryTaskDefinitionRepositoryStub(seed: [task]), notificationService: service,
+            preferencesStore: store, calendar: Calendar(identifier: .gregorian, timeZoneID: "UTC"), now: { now }
+        )
+        reconcileAndWait(orchestrator, service: service, reason: "overnight")
+        XCTAssertEqual(service.scheduled.count, 1)
+        let reminder = try XCTUnwrap(service.scheduled.first)
+        XCTAssertEqual(reminder.kind, .taskReminder)
+        XCTAssertTrue(reminder.body.hasPrefix("Due at "))
+        XCTAssertEqual(reminder.fireDate, now.addingTimeInterval(510 * 60))
+    }
+
     func testDueSoonUsesConfiguredLeadMinutes() {
         let calendar = Calendar(identifier: .gregorian, timeZoneID: "UTC")
         let nowDate = makeUTCDate(year: 2026, month: 2, day: 24, hour: 8, minute: 30)
@@ -11983,6 +12061,30 @@ final class LifeBoardNotificationRouteTests: XCTestCase {
 
 @MainActor
 final class SceneDelegateNotificationRoutingTests: XCTestCase {
+    func testDismissAndUnknownActionsDoNotNavigate() {
+        let router = FoundationCoordinator.shared.router
+        router.select(.track)
+        let request = makeUNNotificationRequest(id: "daily.morning.test", kind: .morningPlan, route: .weeklyPlanner)
+        let scene = SceneDelegate()
+        scene.handleNotificationLaunch(request: request, actionIdentifier: UNNotificationDismissActionIdentifier)
+        scene.handleNotificationLaunch(request: request, actionIdentifier: "unknown.action")
+        XCTAssertEqual(router.selectedDestination, .track)
+    }
+
+    func testCloseDayActionKeepsOriginalEvening() {
+        let router = FoundationCoordinator.shared.router
+        let stamp = "20260224"
+        SceneDelegate().handleNotificationLaunch(
+            request: makeUNNotificationRequest(
+                id: "daily.nightly.20260224", kind: .nightlyRetrospective,
+                route: .dailySummary(kind: .nightly, dateStamp: stamp)
+            ),
+            actionIdentifier: NotificationActionID.openDone.rawValue
+        )
+        guard case let .dayClose(date)? = router.paths[.home]?.last else { return XCTFail("Missing evening") }
+        XCTAssertTrue(Calendar.current.isDate(date, inSameDayAs: AppRouter.notificationDate(from: stamp)))
+    }
+
     override func tearDown() {
         Self.clearRouteBus()
         NotificationCoordinator.actionHandler = nil
@@ -12282,6 +12384,64 @@ final class DailySummaryModalUseCaseTests: XCTestCase {
 
 @MainActor
 final class LifeBoardNotificationActionHandlerTests: XCTestCase {
+    func testReSnoozingDoesNotStackRemindersAndPreservesDueTime() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let deadline = now.addingTimeInterval(900)
+        let service = CapturingNotificationService()
+        let handler = NotificationActionUseCase(notificationService: service, coordinatorProvider: { nil }, now: { now })
+        let id = UUID()
+        let content = UNMutableNotificationContent()
+        content.title = "Call"
+        content.body = "Due in 15 min"
+        content.userInfo = [
+            LocalNotificationRequest.UserInfoKey.kind: LocalNotificationKind.dueSoon.rawValue,
+            LocalNotificationRequest.UserInfoKey.taskID: id.uuidString,
+            LaterReminder.dueKey: String(deadline.timeIntervalSince1970)
+        ]
+        let original = "task.dueSoon.\(id)"
+        for current in [original, LaterReminder.identifier(for: original)] {
+            handler.handleAction(
+                identifier: NotificationActionID.snooze60m.rawValue,
+                request: UNNotificationRequest(identifier: current, content: content, trigger: nil)
+            )
+        }
+        XCTAssertEqual(service.scheduled.count, 1)
+        let later = try XCTUnwrap(service.scheduled.first)
+        XCTAssertEqual(later.id, LaterReminder.identifier(for: original))
+        XCTAssertEqual(later.taskID, id)
+        XCTAssertTrue(later.body.contains(deadline.formatted(date: .abbreviated, time: .shortened)))
+        XCTAssertEqual(later.userInfo[LaterReminder.dueKey], String(deadline.timeIntervalSince1970))
+    }
+
+    func testFailedCompletionLeavesTaskRemindersIntact() {
+        let taskID = UUID()
+        let coordinator = V3TestHarness.makeCoordinator(
+            taskDefinitionRepository: InMemoryTaskDefinitionRepositoryStub(),
+            projectRepository: MockProjectRepository(projects: [Project.createInbox()])
+        )
+        let service = CapturingNotificationService()
+        let id = "task.reminder.\(taskID)"
+        service.pending = [PendingNotificationRequest(id: id, fireDate: nil, kind: .taskReminder, taskID: taskID)]
+        let handler = NotificationActionUseCase(notificationService: service, coordinatorProvider: { coordinator })
+        handler.handleAction(
+            identifier: NotificationActionID.complete.rawValue,
+            request: makeUNNotificationRequest(id: id, kind: .taskReminder, route: .taskDetail(taskID: taskID), taskID: taskID)
+        )
+        XCTAssertTrue(service.canceledIDs.isEmpty)
+    }
+
+    func testCompletingATaskLeavesItsRunningFocusSessionAlertIntact() {
+        let id = UUID()
+        let service = CapturingNotificationService()
+        service.pending = [
+            PendingNotificationRequest(id: "lifeboard.focus.fallback.1", fireDate: nil, kind: nil, taskID: id),
+            PendingNotificationRequest(id: "task.reminder.\(id)", fireDate: nil, kind: .taskReminder, taskID: id)
+        ]
+        NotificationActionUseCase(notificationService: service, coordinatorProvider: { nil })
+            .cancelTaskBoundNotifications(taskID: id)
+        XCTAssertEqual(service.canceledIDs, ["task.reminder.\(id)"])
+    }
+
     func testCompleteActionMarksTaskDoneAndCancelsTaskBoundNotifications() throws {
         let taskID = UUID()
         let task = TaskDefinition(

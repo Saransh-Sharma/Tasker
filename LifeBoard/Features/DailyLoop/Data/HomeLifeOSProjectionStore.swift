@@ -124,6 +124,7 @@ final class HomeLifeOSProjectionStore {
     @ObservationIgnored var loadedRepairProposals: [PlanRepairProposal] = []
     @ObservationIgnored private var changingTaskIDs: Set<UUID> = []
     @ObservationIgnored private var reversingReceipts: Set<UUID> = []
+    var taskReview: HomeTaskReview?
     @ObservationIgnored var setAsideReceiptID: UUID?
     private let phaseIIRepository: (any PhaseIIRepository)?
     let fastingTimerStore: FastingTimerStore?
@@ -199,8 +200,7 @@ final class HomeLifeOSProjectionStore {
     /// Home reads plan data through a projection, so it has no writer of its
     /// own; this delegates to the same receipted `PlanStore` mutation the Plan
     /// root uses, then rebuilds the projection so the row leaves Today.
-    /// Returns `false` when planning data is unavailable, so the caller can
-    /// leave the control in its previous state rather than lying about a write.
+    /// Leave the control unchanged when planning data is unavailable.
     @discardableResult
     func setTaskCompletion(_ task: PlanningTaskSummary, to isComplete: Bool) async -> Bool {
         guard let planningRepository, changingTaskIDs.insert(task.id).inserted else { return false }
@@ -210,6 +210,7 @@ final class HomeLifeOSProjectionStore {
                 .setTaskCompletion(taskID: task.id, before: !isComplete, after: isComplete),
                 source: "home.task.completion", summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)")
             try await planningRepository.apply(receiptID: receipt.id)
+            if isComplete { RetentionPilot.shared.saved(.completion, token: receipt.id) }
             completedRows.update(task, receiptID: receipt.id, isComplete: isComplete)
             if isComplete {
                 FocusReturn.remember(taskID: task.id, sessionID: nil)
@@ -237,8 +238,7 @@ final class HomeLifeOSProjectionStore {
         await undoTaskCompletion(receiptID)
     }
 
-    /// A newer completion can land between a tap and the beginning of its
-    /// async action. The receipt on the tapped button determines the row.
+    /// Use the tapped receipt even if a newer completion arrived.
     func undoTaskCompletion(_ receiptID: UUID) async {
         guard let planningRepository,
               completedRows.task(for: receiptID) != nil,
@@ -246,6 +246,7 @@ final class HomeLifeOSProjectionStore {
         defer { reversingReceipts.remove(receiptID) }
         do {
             try await planningRepository.undo(receiptID: receiptID)
+            RetentionPilot.shared.undo(receiptID)
             Haptic.decline.play()
             taskMutationError = nil
             mutationRevision &+= 1

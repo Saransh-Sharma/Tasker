@@ -12,7 +12,6 @@
 	<array>
 		<string>com.lifeboard.refresh.occurrences</string>
 		<string>com.lifeboard.refresh.reminders</string>
-		<string>com.lifeboard.refresh.daily_brief</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>

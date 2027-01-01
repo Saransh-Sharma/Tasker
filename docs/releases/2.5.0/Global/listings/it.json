@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda giornaliera",
+  "subtitle": "Attività, abitudini e diario",
+  "keywords": "calendario,promemoria,lista,impegni,organizzazione,timer,routine,obiettivi,settimana,concentrazione",
+  "promotional_text": "Ti avanza mezz’ora prima di pranzo. Ci sta una passeggiata? Apri l’agenda, dai un’occhiata agli impegni e scegli come usare quel tempo.",
+  "description": "«Prima o poi la faccio stampare». Quante volte l’hai detto della foto che piace tanto a papà? Sabato lo vedi. C’è tempo per passare dal fotografo?\n\nL’interfaccia di LifeBoard è in inglese.\n\nGuarda gli impegni della settimana accanto alle cose da fare. Scegli tu se mostrare i tuoi calendari. L’accesso è in sola lettura.\n\nSe salta la pausa pranzo, sposta l’attività a domani senza cambiare la scadenza. Se ti interrompono, salva i minuti che le hai dedicato e lascia una nota per quando la riprenderai.\n\nSegna le mattine in cui esci a camminare. Il tuo piccolo compagno reagisce e tu puoi seguire i progressi dalla schermata iniziale. Nel diario c’è spazio per la storia che ti ha raccontato papà.",
+  "release_notes": "Scegli fra 12 configurazioni della schermata iniziale. Sposta e ridimensiona i widget, personalizza il tuo compagno e confronta periodi di 7, 14 o 28 giorni.\n\nAbbiamo corretto un errore che poteva causare la chiusura dell’app durante l’aggiornamento in background.",
+  "interface": "L’interfaccia di LifeBoard è in inglese.",
+  "screens": [
+    [
+      "La giornata",
+      "a colpo d’occhio",
+      "Stampiamo la foto per papà?"
+    ],
+    [
+      "Trova tempo",
+      "in agenda",
+      "Mezz’ora libera prima di pranzo!"
+    ],
+    [
+      "Segui le tue",
+      "abitudini",
+      "Quante passeggiate al mattino!"
+    ],
+    [
+      "Una cosa",
+      "alla volta",
+      "Puoi mettere in pausa il timer."
+    ],
+    [
+      "Una mattina",
+      "da ricordare",
+      "Racconta la passeggiata nel diario."
+    ],
+    [
+      "Fai spazio",
+      "per stare insieme",
+      "Quando puoi vedere papà?"
+    ],
+    [
+      "La Home",
+      "come piace a te",
+      "Scegli fra 12 disposizioni."
+    ],
+    [
+      "Un compagno",
+      "tutto tuo",
+      "Scegli la mia forma e la finitura."
+    ]
+  ]
+}

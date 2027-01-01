@@ -41,7 +41,7 @@ final class MoodStore {
 
     static func fact(_ checkIn: MoodEnergyCheckInValue, now: Date = Date()) -> String {
         let time = TrackTodayRows.timeText(checkIn.createdAt, now: now, calendar: .current)
-        return "\(checkIn.mood.displayName) · \(time)"
+        return "\(FolioFeeling.word(for: checkIn.mood)) · \(time)"
     }
 
     func load(now: Date = Date()) async {
@@ -63,7 +63,7 @@ final class MoodStore {
         if checkIns != newest { checkIns = newest }
     }
 
-    /// One tap: the mood alone. Energy follows on the receipt.
+    /// The mood is saved after review. Energy follows on the receipt.
     @discardableResult
     func log(_ mood: JournalMood) async -> Bool {
         guard isSaving == false else { return false }
@@ -84,12 +84,30 @@ final class MoodStore {
         return true
     }
 
-    /// Adds energy to the check-in the receipt is about, never a second one.
-    func setEnergy(_ level: Int) async {
-        guard isSaving == false, var checkIn = receipt?.checkIn else { return }
+    struct EnergySelection {
+        fileprivate let receipt: MoodReceipt
+        fileprivate let level: Int
+    }
+
+    /// Accept the tap synchronously while its receipt is still visible.
+    func selectEnergy(_ level: Int, receiptID: UUID) -> EnergySelection? {
+        guard !isSaving, let current = receipt, receiptID == current.id,
+              checkIns.contains(current.checkIn) else { return nil }
+        return EnergySelection(receipt: current, level: min(5, max(1, level)))
+    }
+
+    func setEnergy(_ level: Int, receiptID: UUID? = nil) async {
+        guard let id = receiptID ?? receipt?.id, let selection = selectEnergy(level, receiptID: id) else { return }
+        await saveEnergy(selection)
+    }
+
+    func saveEnergy(_ selection: EnergySelection) async {
+        let current = selection.receipt
+        guard !isSaving, checkIns.contains(current.checkIn) else { return }
+        var checkIn = current.checkIn
         isSaving = true
         defer { isSaving = false }
-        checkIn.energy = min(5, max(1, level))
+        checkIn.energy = selection.level
         do {
             try await write(checkIn)
         } catch {
@@ -97,14 +115,19 @@ final class MoodStore {
             errorMessage = String(localized: "Couldn’t save energy. Try again.")
             return
         }
+        // A later mood owns the receipt and Undo even if this write finished last.
+        if undoable?.id == checkIn.id { undoable = checkIn }
+        guard receipt?.id == current.id else { return }
         Haptic.commit.play()
-        undoable = checkIn
         isAddingEnergy = false
         receipt = MoodReceipt(id: UUID(), checkIn: checkIn)
     }
 
-    func undo() async {
-        guard let checkIn = undoable else { return }
+    func undo(checkInID: UUID? = nil) async {
+        guard !isSaving, let checkIn = undoable, checkInID == nil || checkInID == checkIn.id,
+              checkIns.contains(checkIn) else { return }
+        isSaving = true
+        defer { isSaving = false }
         undoable = nil
         clearReceipt()
         do {
@@ -124,16 +147,20 @@ final class MoodStore {
 
     /// Saves a new or changed check-in, and the entry Journal keeps with it.
     func write(_ checkIn: MoodEnergyCheckInValue) async throws {
-        try await repository.saveMoodCheckIn(checkIn)
         if let (day, index) = try await journalEntry(for: checkIn),
            day.blocks[index].mood != checkIn.mood || day.blocks[index].energy != checkIn.energy {
             var changed = day
             let now = Date()
+            if changed.blocks[index].mood != checkIn.mood, FolioFeeling.read(changed.blocks[index].promptID) != nil {
+                changed.blocks[index].promptID = nil
+            }
             changed.blocks[index].mood = checkIn.mood
             changed.blocks[index].energy = checkIn.energy
             changed.blocks[index].updatedAt = now
             changed.updatedAt = now
-            try await repository.saveJournalDay(changed)
+            try await repository.saveJournalMood(checkIn, day: changed)
+        } else {
+            try await repository.saveMoodCheckIn(checkIn)
         }
         adopt(checkIns.filter { $0.id != checkIn.id } + [checkIn])
     }
@@ -181,9 +208,10 @@ final class MoodStore {
     ) async throws -> (day: JournalDayValue, index: Int)? {
         guard let date = checkIn.representativeDay,
               let day = try await repository.fetchJournalDay(containing: date),
-              let index = day.blocks.firstIndex(where: {
-                  $0.kind == .mood && abs($0.createdAt.timeIntervalSince(checkIn.createdAt)) < 0.5
-              }) else { return nil }
+              let index = day.blocks.indices.filter({ day.blocks[$0].kind == .mood }).min(by: {
+                  abs(day.blocks[$0].createdAt.timeIntervalSince(checkIn.createdAt)) <
+                      abs(day.blocks[$1].createdAt.timeIntervalSince(checkIn.createdAt))
+              }), abs(day.blocks[index].createdAt.timeIntervalSince(checkIn.createdAt)) < 0.5 else { return nil }
         return (day, index)
     }
 }

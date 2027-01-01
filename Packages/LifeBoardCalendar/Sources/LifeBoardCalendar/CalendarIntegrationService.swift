@@ -36,6 +36,7 @@ public final class CalendarIntegrationService: ObservableObject {
     private var contextEvents: [CalendarEventSnapshot] = []
     private var contextEventFetchRange: ClosedRange<Date>?
     private var refreshGeneration: UInt64 = 0
+    private var accessGeneration: UInt64 = 0
     private var projectionRevision: UInt64 = 0
     private var dayProjectionCache: [DayProjectionKey: [CalendarEventSnapshot]] = [:]
     private var weekProjectionCache: [WeekProjectionKey: [CalendarDayAgenda]] = [:]
@@ -102,6 +103,7 @@ public final class CalendarIntegrationService: ObservableObject {
         let status = provider?.authorizationStatus() ?? .denied
         snapshot.authorizationStatus = status
         if status.isAuthorizedForRead == false {
+            _ = beginRefreshGeneration()
             snapshot.isLoading = false
             snapshot.errorMessage = nil
             clearCalendarContext(keepAvailableCalendars: false)
@@ -187,6 +189,8 @@ public final class CalendarIntegrationService: ObservableObject {
             return
         }
 
+        accessGeneration &+= 1
+        let requestGeneration = accessGeneration
         let statusBefore = provider.authorizationStatus()
         recordFullAccessAttempt(
             source: source,
@@ -205,7 +209,10 @@ public final class CalendarIntegrationService: ObservableObject {
 
         provider.requestAccess { [weak self] result in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.accessGeneration == requestGeneration else {
+                    completion?(false)
+                    return
+                }
                 switch result {
                 case .success(let granted):
                     if granted {
@@ -238,10 +245,13 @@ public final class CalendarIntegrationService: ObservableObject {
                         error: nil
                     )
                     self.snapshot.authorizationStatus = statusAfter
-                    if granted {
+                    let canRead = granted && statusAfter.isAuthorizedForRead
+                    if canRead {
                         self.refreshContext(reason: "permission_granted")
+                    } else {
+                        self.refreshAuthorizationStatus()
                     }
-                    completion?(granted)
+                    completion?(canRead)
                 case .failure(let error):
                     let statusAfter = self.provider?.authorizationStatus() ?? .denied
                     let outcome = self.fullAccessFailureOutcome(for: error)
@@ -500,11 +510,24 @@ extension CalendarIntegrationService {
     }
 
     private func isCurrentRefreshGeneration(_ generation: UInt64) -> Bool {
-        generation == refreshGeneration
+        guard generation == refreshGeneration else { return false }
+        // A system permission or another window's preference can change
+        // before its notification reaches the main run loop.
+        guard provider?.authorizationStatus().isAuthorizedForRead == true else {
+            refreshAuthorizationStatus()
+            return false
+        }
+        let selected = WorkspacePreferences.normalizeSelectedCalendarIDs(workspacePreferencesStore.load().selectedCalendarIDs)
+        guard snapshot.selectedCalendarIDs == selected else {
+            replaceSelection(selected)
+            return false
+        }
+        return true
     }
 
     private func replaceSelection(_ ids: [String]) {
         guard snapshot.selectedCalendarIDs != ids else { return }
+        accessGeneration &+= 1
         _ = beginRefreshGeneration()
         clearCalendarContext(keepAvailableCalendars: true)
         snapshot.isLoading = false

@@ -5,7 +5,25 @@ extension StarterPack: Identifiable {
     public var id: String { rawValue }
 }
 
+/// Both lanes stay usable at 440 points. Measure this scene after insets,
+/// including when the app shares the display or is in a resizable window.
+enum TrackColumnPolicy {
+    static func useTwo(width: CGFloat, type: DynamicTypeSize, voiceOver: Bool) -> Bool {
+        width >= 904 && type <= .xLarge && !voiceOver
+    }
+}
+
 struct TrackFoundationRootView: View {
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var contentWidth: CGFloat = 0
+
+    private var todayLayout: AnyLayout {
+        if TrackColumnPolicy.useTwo(width: contentWidth, type: dynamicTypeSize, voiceOver: voiceOver) {
+            return AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+        }
+        return AnyLayout(VStackLayout(spacing: 16))
+    }
+
     @State private var store: TrackFoundationStore
     @State private var healthStore = HealthCoordinator.shared.connectionStore
     private let sourcePickerRepository: any TypedSourcePickerRepository
@@ -133,6 +151,9 @@ struct TrackFoundationRootView: View {
                             .allowsHitTesting(store.isLoading == false)
                     }
                 }
+                .frame(maxWidth: 1080)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 20)
                 .padding(.top, dynamicTypeSize.isAccessibilitySize ? 12 : 0)
                 .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 56 : 36)
@@ -252,26 +273,34 @@ struct TrackFoundationRootView: View {
     @ViewBuilder private var categoryContent: some View {
         switch selectedLens {
         case .today:
-            if let router { TrackHabitsTodaySection(router: router, pinnedReceipt: $habitReceipt) }
-            TrackLogSection(
-                store: store,
-                showsMood: $showsMood,
-                editingMood: $editingMood,
-                showsSleep: $showsSleep,
-                editingSleep: $editingSleep,
-                onOpenSleep: openWellnessSleep
-            )
-            TrackCareRowsSection(
-                store: store,
-                healthStore: healthStore,
-                activeFast: activeFast,
-                lastFast: FastingRepeat.last(in: fastingSessions),
-                fastingError: fastingError,
-                onOpen: { openModule($0) },
-                onRepeatFast: { last in Task { await repeatFast(last) } }
-            )
-            TrackTodayRoutinesSection(store: store) { onOpenRoute(.routine($0)) }
-            TrackAnyTimeRoutinesSection(store: store) { onOpenRoute(.routine($0)) }
+            todayLayout {
+                LazyVStack(spacing: 16) {
+                    if let router { TrackHabitsTodaySection(router: router, pinnedReceipt: $habitReceipt) }
+                    FolioSignalBoard(openSource: openSignalSource)
+                }
+                LazyVStack(spacing: 16) {
+                    TrackLogSection(
+                        store: store,
+                        showsMood: $showsMood,
+                        editingMood: $editingMood,
+                        showsSleep: $showsSleep,
+                        editingSleep: $editingSleep,
+                        onOpenSleep: openWellnessSleep
+                    )
+                    TrackCareRowsSection(
+                        store: store,
+                        healthStore: healthStore,
+                        activeFast: activeFast,
+                        lastFast: FastingRepeat.last(in: fastingSessions),
+                        fastingError: fastingError,
+                        onOpen: { openModule($0) },
+                        onRepeatFast: { last in Task { await repeatFast(last) } }
+                    )
+                    TrackTodayRoutinesSection(store: store) { onOpenRoute(.routine($0)) }
+                    TrackAnyTimeRoutinesSection(store: store) { onOpenRoute(.routine($0)) }
+                    LighterDayPicker()
+                }
+            }
         case .areas:
             // Every area is two taps from Track: this lens, then its tile,
             // which goes through the router like every other screen.
@@ -333,6 +362,21 @@ extension TrackFoundationRootView {
 
     /// A row with nothing recorded yet starts its one action; any other opens
     /// the module.
+    private func openSignalSource(_ id: String) {
+        switch id {
+        case "water": showsWater = true
+        case "sleep": openArea(.sleep)
+        case "mood", "energy": showsMoodCheckIns = true
+        case "weight": openArea(.wellness)
+        case "pulse": onOpenRoute(.wellness(.bodyMetric(.restingHeartRate)))
+        case "steps", "distance": onOpenRoute(.wellness(.movement))
+        case "minutes": onOpenRoute(.wellness(.workouts))
+        case "routine": openArea(.routines)
+        case "habits": onOpenHabitBoard()
+        default: openArea(.behavior)
+        }
+    }
+
     private func openModule(_ row: TrackTodayRow) {
         Haptic.pick.play()
         switch (row.module, row.value) {
@@ -786,7 +830,7 @@ struct GoalsDestinationView: View {
         }
         .sheet(item: $linkingGoal) { goal in
             GoalLinkComposer(goal: goal, sourcePickerRepository: sourcePickerRepository) { source, sourceID in
-                Task { await store.saveGoalLink(goalID: goal.id, source: source, sourceID: sourceID) }
+                await store.saveGoalLink(goalID: goal.id, source: source, sourceID: sourceID)
             }
         }
         .confirmationDialog(

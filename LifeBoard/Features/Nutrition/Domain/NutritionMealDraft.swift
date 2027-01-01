@@ -8,6 +8,8 @@ struct NutritionMealDraft: Equatable, Identifiable, Sendable {
     private static let basisGrams = 100.0
 
     let id = UUID()
+    private let newFoodID = UUID()
+    private let newServingID = UUID()
     var name: String
     var amounts: [NutritionField: String]
     /// Blank when the serving was never weighed.
@@ -68,12 +70,12 @@ struct NutritionMealDraft: Equatable, Identifiable, Sendable {
         let grams = weighed ?? Self.basisGrams
         guard grams > 0 else { throw NutritionError.invalidServing }
         let serving = try FoodServingDefinition(
-            id: food?.servings.first?.id ?? UUID(),
+            id: food?.servings.first?.id ?? newServingID,
             name: weighed.map { "\(Self.text($0)) g" } ?? Self.unweighedServing,
             grams: grams
         )
         let item = try FoodItem(
-            id: food?.id ?? UUID(),
+            id: food?.id ?? newFoodID,
             name: name,
             brand: food?.brand,
             barcode: barcode,

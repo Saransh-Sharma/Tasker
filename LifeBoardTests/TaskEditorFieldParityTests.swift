@@ -37,6 +37,63 @@ final class TaskEditorFieldParityTests: XCTestCase {
         )
     }
 
+    func testEvaStepApprovalRejectsChangedChecklistAndDeduplicatesRetry() async throws {
+        let id = try await makeTask("Archive brief")
+        let editor = try await open(id)
+        guard case .review(let original) = try await editor.evaChecklist(.review(id)) else {
+            return XCTFail("Expected a review")
+        }
+        let otherWindow = try await open(id)
+        let inserted = await otherWindow.addStep(titled: "Save original")
+        XCTAssertTrue(inserted)
+        let externalID = try XCTUnwrap(otherWindow.steps.first?.id)
+        let words = "Check the meeting time"
+        guard case .changed(let fresh) = try await editor.evaChecklist(.approve(original, title: words)) else {
+            return XCTFail("A changed checklist must require another review")
+        }
+        XCTAssertEqual(fresh.steps.map(\.id), [externalID])
+        XCTAssertNotEqual(original.id, fresh.id)
+        guard case .added(_, let approval) = try await editor.evaChecklist(.approve(fresh, title: words)) else {
+            return XCTFail("Expected one approved step")
+        }
+        let reopened = try await open(id)
+        guard case .added(let replay, let sameID) = try await reopened.evaChecklist(.approve(fresh, title: words)) else {
+            return XCTFail("Lost acknowledgment should return the committed receipt")
+        }
+        XCTAssertEqual(sameID, approval)
+        XCTAssertEqual(replay.steps.filter { $0.title == words }.map(\.id), [approval])
+        let addedLater = await otherWindow.addStep(titled: "Keep the copy")
+        XCTAssertTrue(addedLater)
+        let surviving = Set(otherWindow.steps.map(\.id))
+        guard case .undone(let result) = try await reopened.evaChecklist(.undo(taskID: id, approvalID: approval)) else {
+            return XCTFail("Undo should remove only Eva’s step")
+        }
+        XCTAssertEqual(Set(result.steps.map(\.id)), surviving)
+        XCTAssertEqual(surviving.count, 2)
+        do {
+            _ = try await reopened.evaChecklist(.approve(fresh, title: words))
+            XCTFail("An undone approval must not replay")
+        } catch EvaChecklistFailure.changed {}
+    }
+
+    func testEvaStepUndoDefersToLaterChangesToTheApprovedStep() async throws {
+        let id = try await makeTask("Write the brief")
+        let editor = try await open(id)
+        guard case .review(let review) = try await editor.evaChecklist(.review(id)),
+              case .added(_, let step) = try await editor.evaChecklist(.approve(review, title: "Outline the brief")) else {
+            return XCTFail("Expected an approved step")
+        }
+        let completed = await editor.setStep(step, isComplete: true)
+        XCTAssertTrue(completed)
+        do {
+            _ = try await editor.evaChecklist(.undo(taskID: id, approvalID: step))
+            XCTFail("Undo must preserve the other edit")
+        } catch EvaChecklistFailure.changed {}
+        let result = try await open(id)
+        XCTAssertEqual(result.steps.map(\.id), [step])
+        XCTAssertEqual(result.steps.first?.isComplete, true)
+    }
+
     func testEveryFieldSurvivesSaveAndUndo() async throws {
         let id = try await makeTask("Pay rent")
         let step = try await makeTask("Find the bill")

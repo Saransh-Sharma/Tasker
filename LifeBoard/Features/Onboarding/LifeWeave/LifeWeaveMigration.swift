@@ -82,7 +82,7 @@ enum LifeWeaveMigration {
         var migrated = snapshot
         migrated.schemaVersion = LifeWeaveDraft.currentSchemaVersion
         if migrated.evaSelectedGrantIDs == nil {
-            migrated.evaSelectedGrantIDs = EvaConsentPolicy.Grant.allCases.map(\.rawValue)
+            migrated.evaSelectedGrantIDs = EvaConsentPolicy.Grant.selectable.map(\.rawValue)
         }
         if migrated.evaActivationPending == nil {
             migrated.evaActivationPending = false

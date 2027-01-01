@@ -43,6 +43,39 @@ final class TaskBreakdownService {
         self.resolveRoute = resolveRoute
     }
 
+    /// Title-only starting point for the checklist. This path requires no
+    /// model, network, chat history, project details or Journal access.
+    static func firstStep(for title: String) -> String {
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = name.split(separator: " ", maxSplits: 1)
+        guard parts.count == 2 else { return String(localized: "List what you need for \(name)") }
+        let subject = String(parts[1])
+        switch parts[0].lowercased() {
+        case "archive", "file": return String(localized: "Find the latest version of \(subject)")
+        case "write", "draft": return String(localized: "Outline three points for \(subject)")
+        case "call", "phone": return String(localized: "Find the number for \(subject)")
+        case "email", "message": return String(localized: "Draft an opening line for \(subject)")
+        case "review", "read": return String(localized: "Open \(subject) and flag the first question")
+        case "pay": return String(localized: "Check the amount due for \(subject)")
+        case "book", "schedule": return String(localized: "Find two times for \(subject)")
+        case "buy", "order": return String(localized: "Compare two prices for \(subject)")
+        default: return String(localized: "List what you need for \(subject)")
+        }
+    }
+
+    /// Use an installed model only on explicit request. Capture the resolved
+    /// local route so a preference change cannot send this title to the cloud.
+    func localStep(for title: String) async -> String? {
+        let route = resolveRoute()
+        guard !llm.running, let name = route.modelName, !EvaModelSelection.isCloud(name),
+              let model = ModelConfiguration.getModelByName(name) else { return nil }
+        let local = TaskBreakdownService(llm: llm, resolveRoute: { route })
+        let result = await local.refine(taskTitle: title, taskDetails: nil, projectName: nil,
+                                        turnRuntime: .offline(model: model, route: LLMGenerationProfile.breakdown.cloudRoute))
+        guard !Task.isCancelled, resolveRoute().modelName == name else { return nil }
+        return result.steps.first
+    }
+
     /// Executes generateSteps.
     func generateSteps(
         taskTitle: String,
@@ -88,7 +121,8 @@ final class TaskBreakdownService {
     func refine(
         taskTitle: String,
         taskDetails: String?,
-        projectName: String?
+        projectName: String?,
+        turnRuntime: EvaTurnRuntime? = nil
     ) async -> TaskBreakdownOutput {
         let trimmedTitle = taskTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedTitle.isEmpty == false else {
@@ -127,7 +161,8 @@ final class TaskBreakdownService {
             thread: thread,
             systemPrompt: breakdownSystemPrompt,
             profile: .breakdown,
-            requestOptions: .structuredOutput(for: ModelConfiguration.getModelByName(modelName) ?? .defaultModel)
+            requestOptions: .structuredOutput(for: ModelConfiguration.getModelByName(modelName) ?? .defaultModel),
+            turnRuntime: turnRuntime
         )
 
         let parsed = decodeSteps(from: output) ?? []

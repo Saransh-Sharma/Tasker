@@ -155,13 +155,16 @@ public final class LiveHealthMetricsReader: HealthMetricsReading, @unchecked Sen
     public func currentSnapshot(now: Date = Date()) async -> HealthMetricsSnapshot {
         async let aggregates = coordinator.cachedCurrentAggregates(now: now)
         async let lastSync = coordinator.lastSuccessfulSync()
-        let statuses = await MainActor.run { connectionStore.statuses }
         let (resolvedAggregates, resolvedLastSync) = await (aggregates, lastSync)
-        return HealthMetricsSnapshot(
-            aggregates: resolvedAggregates,
-            statuses: statuses,
-            lastSuccessfulSync: resolvedLastSync
-        )
+        return await MainActor.run {
+            let locked = connectionStore.clearIfProtected()
+                || connectionStore.statuses.values.contains { $0.signal == .protectedDataLocked }
+            return HealthMetricsSnapshot(
+                aggregates: locked ? [:] : resolvedAggregates.filter { $0.value.hasReading },
+                statuses: connectionStore.statuses,
+                lastSuccessfulSync: resolvedLastSync
+            )
+        }
     }
 
     public func cachedHistory(
@@ -169,7 +172,11 @@ public final class LiveHealthMetricsReader: HealthMetricsReading, @unchecked Sen
         range: HealthHistoryRange,
         now: Date = Date()
     ) async -> [HealthMetric: [HealthAggregateValue]] {
-        await coordinator.cachedHistory(domain: domain, range: range, now: now)
+        let values = await coordinator.cachedHistory(domain: domain, range: range, now: now)
+        let locked = await MainActor.run {
+            connectionStore.clearIfProtected() || connectionStore.statuses[domain.healthDomain]?.signal == .protectedDataLocked
+        }
+        return locked ? [:] : values.mapValues { $0.filter(\.hasReading) }
     }
 
     public func requestAutomaticRefresh() async {

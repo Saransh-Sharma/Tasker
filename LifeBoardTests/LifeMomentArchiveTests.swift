@@ -3,6 +3,42 @@ import XCTest
 
 @MainActor
 final class LifeMomentArchiveTests: XCTestCase {
+    func testMomentArchivePreservesConcurrentCaptionAndMediaLink() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let photos = MomentPhotos(root: folder)
+        let bytes = Data([15, 20, 26, 31])
+        let moment = try LifeMoment(
+            title: "Trip", kind: .milestone, eventDate: Date(timeIntervalSince1970: 1_798_761_600),
+            capturedTimeZone: XCTUnwrap(TimeZone(identifier: "Asia/Kolkata")), note: "First"
+        )
+        let repository = InMemoryLifeMomentRepository()
+        let store = LifeMomentsStore(repository: repository, photos: photos)
+        let saved = await store.save(moment, image: bytes, changedPhoto: true)
+        XCTAssertTrue(saved)
+        var revised = moment
+        revised.note = "Revised"
+        revised.updatedAt = moment.updatedAt.addingTimeInterval(1)
+        await repository.save(revised)
+        let stale = await store.archive(moment)
+        XCTAssertFalse(stale)
+        XCTAssertNil(store.archiveReceipt.shown)
+        XCTAssertEqual(store.moments.first?.note, "Revised")
+        let current = try XCTUnwrap(store.moments.first)
+        await store.archive(current)
+        let reopened = LifeMomentsStore(repository: repository, photos: photos)
+        await reopened.load()
+        await reopened.restore(try XCTUnwrap(reopened.archivedMoments.first))
+        XCTAssertEqual(reopened.moments.map(\.id), [moment.id])
+        XCTAssertEqual(reopened.moments.first?.capturedTimeZoneIdentifier, "Asia/Kolkata")
+        XCTAssertEqual(reopened.moments.first?.eventDate, moment.eventDate)
+        XCTAssertEqual(reopened.moments.first?.note, "Revised")
+        XCTAssertTrue(reopened.archivedMoments.isEmpty)
+        let restored = try await photos.read(moment.id)
+        XCTAssertEqual(restored, bytes)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 1)
+    }
+
     func testArchivedMomentsAreListedAndRestorable() async throws {
         let moment = try LifeMoment(title: "Trip", kind: .countdown, eventDate: Date(), note: "Pack light")
         let store = LifeMomentsStore(repository: InMemoryLifeMomentRepository(values: [moment]))

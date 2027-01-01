@@ -14,8 +14,15 @@ protocol EvaInferenceProviding: Sendable {
 struct EvaCloudProvider: EvaInferenceProviding {
     let transport: EvaCloudTransport
 
-    init(transport: EvaCloudTransport = .shared) {
+    /// An isolated turn can withdraw its one-use permission during attestation.
+    let beforeSend: (@MainActor @Sendable () async throws -> Void)?
+
+    init(
+        transport: EvaCloudTransport = .shared,
+        beforeSend: (@MainActor @Sendable () async throws -> Void)? = nil
+    ) {
         self.transport = transport
+        self.beforeSend = beforeSend
     }
 
     let runtime = EvaRuntimeDescriptor(
@@ -35,7 +42,7 @@ struct EvaCloudProvider: EvaInferenceProviding {
         }
         let events: AsyncThrowingStream<EvaStreamEvent, Error>
         do {
-            events = try await transport.inference(request)
+            events = try await transport.inference(request, beforeSend: beforeSend)
         } catch let error as EvaErrorEnvelope where error.code == "daily_quota_exhausted" {
             await ProductTelemetry.shared.record(.evaQuotaExhausted)
             throw error
@@ -280,7 +287,8 @@ extension EvaCloudAccountState {
     /// retrying after a stalled network hop picks up where it stopped instead of
     /// re-presenting the Apple sheet and spending another of the five exchanges
     /// the server allows per minute.
-    func activateCloud(grants: [EvaConsentPolicy.Grant] = EvaConsentPolicy.Grant.allCases, preserveExistingGrants: Bool = false) async throws {
+    func activateCloud(grants: [EvaConsentPolicy.Grant] = EvaConsentPolicy.Grant.selectable, preserveExistingGrants: Bool = false) async throws {
+        let grants = grants.filter { $0 != .journal }
         lastError = nil
         activationStage = .creatingGuest
         defer { activationStage = .idle }
@@ -299,7 +307,7 @@ extension EvaCloudAccountState {
             } else {
                 consent = try await transport.updateConsent(
                     expectedRevision: currentConsent.revision,
-                    grants: preserveExistingGrants ? currentConsent.grants : grants
+                    grants: preserveExistingGrants ? currentConsent.grants.filter { $0 != .journal } : grants
                 )
             }
         } else {
@@ -433,7 +441,7 @@ extension EvaCloudAccountState {
         guard let policy = consent else { throw EvaProviderError.consentRequired }
         let updated = try await transport.updateConsent(
             expectedRevision: policy.revision,
-            grants: grants
+            grants: grants.filter { $0 != .journal }
         )
         consent = updated
         lastError = nil

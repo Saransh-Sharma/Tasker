@@ -78,7 +78,10 @@ public struct AddHabitSheetView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 32)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .scrollDismissesKeyboard(.immediately)
+            .onChange(of: viewModel.draft.amountChoice) { _, _ in nameIsFocused = false }
+            .onChange(of: viewModel.draft.hasReminder) { _, _ in nameIsFocused = false }
+            .onChange(of: viewModel.draft.frequency.choice) { _, _ in nameIsFocused = false }
         }
         .lifeboardReadableContent(maxWidth: layoutClass.isPad ? 680 : .infinity, alignment: .center)
         .background(Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea())
@@ -110,7 +113,7 @@ extension AddHabitSheetView {
     private func start() {
         viewModel.loadIfNeeded()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            guard layoutClass == .phone else { return }
+            guard layoutClass == .phone, selectedTemplateID == nil, viewModel.habitName.isEmpty else { return }
             nameIsFocused = true
         }
     }
@@ -160,7 +163,7 @@ extension AddHabitSheetView {
 
     /// The habit is saved; its days off follow, then the sheet closes.
     private func finish(_ habitID: UUID) async {
-        guard isFinishing == false else { return }
+        guard !isFinishing, !didReport else { return }
         isFinishing = true
         defer { isFinishing = false }
         do {

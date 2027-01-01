@@ -1,0 +1,117 @@
+[
+  {
+    "id": "today",
+    "scene": "home",
+    "time": "dawn",
+    "title": [
+      "Plan your day",
+      "with Eva"
+    ],
+    "say": "Let’s start with Dad’s photo.",
+    "mood": "happy",
+    "gesture": "hop",
+    "frame": 215,
+    "angle": -7
+  },
+  {
+    "id": "day",
+    "scene": "planDay",
+    "time": "day",
+    "title": [
+      "Spot a gap",
+      "in your day"
+    ],
+    "say": "A free half hour before lunch!",
+    "mood": "thinking",
+    "gesture": "nod",
+    "frame": 260,
+    "angle": 7
+  },
+  {
+    "id": "habits",
+    "scene": "habitBoard",
+    "time": "dusk",
+    "title": [
+      "Small habits",
+      "add up"
+    ],
+    "say": "Seven morning walks in a row!",
+    "mood": "success",
+    "gesture": "hop",
+    "frame": 240,
+    "angle": -10,
+    "badge": "success"
+  },
+  {
+    "id": "focus",
+    "scene": "activeFocus",
+    "time": "night",
+    "title": [
+      "One task",
+      "at a time"
+    ],
+    "say": "Start a timer. Pause anytime.",
+    "mood": "sleeping",
+    "gesture": "sigh",
+    "frame": 330,
+    "angle": 10
+  },
+  {
+    "id": "journal",
+    "scene": "journal",
+    "time": "dawn",
+    "title": [
+      "A morning to",
+      "remember"
+    ],
+    "say": "Save that walk in your journal.",
+    "mood": "love",
+    "gesture": "hop",
+    "frame": 300,
+    "angle": -7
+  },
+  {
+    "id": "week",
+    "scene": "weekView",
+    "time": "day",
+    "title": [
+      "Make room for",
+      "what matters"
+    ],
+    "say": "Let’s plan the week together.",
+    "mood": "listening",
+    "gesture": "gasp",
+    "frame": 230,
+    "angle": 8,
+    "badge": "question"
+  },
+  {
+    "id": "layouts",
+    "scene": "layouts",
+    "time": "dusk",
+    "title": [
+      "Home, just",
+      "how you like it"
+    ],
+    "say": "Pick from 12 Home layouts.",
+    "mood": "excited",
+    "gesture": "hop",
+    "frame": 300,
+    "angle": -9,
+    "badge": "info"
+  },
+  {
+    "id": "sidekick",
+    "scene": "sidekick",
+    "time": "night",
+    "title": [
+      "A companion",
+      "of your own"
+    ],
+    "say": "Choose my shape and finish.",
+    "mood": "idle",
+    "gesture": "wink",
+    "frame": 128,
+    "angle": 8
+  }
+]

@@ -122,7 +122,7 @@ final class LifeWeaveOnboardingTests: XCTestCase {
 
         XCTAssertEqual(migrated.schemaVersion, LifeWeaveDraft.currentSchemaVersion)
         XCTAssertEqual(migrated.intent, .reduceMentalLoad)
-        XCTAssertEqual(migrated.resolvedEvaGrants, Set(EvaConsentPolicy.Grant.allCases))
+        XCTAssertEqual(migrated.resolvedEvaGrants, Set(EvaConsentPolicy.Grant.selectable))
         XCTAssertEqual(migrated.evaActivationPending, false)
     }
 
@@ -550,7 +550,7 @@ final class SeamlessOnboardingTests: XCTestCase {
 
     func testNewEvaCategoriesDefaultOnButExplicitEmptySelectionStaysEmpty() {
         var draft = LifeWeaveDraft()
-        XCTAssertEqual(draft.resolvedEvaGrants, Set(EvaConsentPolicy.Grant.allCases))
+        XCTAssertEqual(draft.resolvedEvaGrants, Set(EvaConsentPolicy.Grant.selectable))
         draft.evaSelectedGrantIDs = []
         XCTAssertTrue(LifeWeaveMigration.draft(fromEarlierSchema: draft).resolvedEvaGrants.isEmpty)
     }

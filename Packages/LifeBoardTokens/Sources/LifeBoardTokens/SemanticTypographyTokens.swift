@@ -189,6 +189,9 @@ public struct SemanticTypographyTokens: TokenGroup {
         let baseFont: UIFont
         if spec.monospaced {
             baseFont = UIFont.monospacedSystemFont(ofSize: spec.pointSize, weight: spec.weight)
+        } else if [.largeTitle, .title1, .title2].contains(spec.textStyle) {
+            let base = UIFont.systemFont(ofSize: spec.pointSize, weight: .semibold).fontDescriptor
+            baseFont = UIFont(descriptor: base.withDesign(.serif) ?? base, size: spec.pointSize)
         } else if spec.rounded {
             let descriptor = UIFont.systemFont(ofSize: spec.pointSize, weight: spec.weight).fontDescriptor
             let roundedDescriptor = descriptor.withDesign(.rounded) ?? descriptor

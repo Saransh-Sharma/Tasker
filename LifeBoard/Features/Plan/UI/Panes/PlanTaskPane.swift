@@ -1,5 +1,14 @@
 import SwiftUI
 
+@MainActor
+final class PlanPaneEditor {
+    weak var store: TaskEditorStore?
+}
+
+extension EnvironmentValues {
+    @Entry var planPaneEditor: PlanPaneEditor? = nil
+}
+
 /// The task editor beside the day. The editor is the shell's own task screen;
 /// this adds only what that screen's navigation bar holds when it is pushed.
 struct PlanTaskPane: View {
@@ -7,6 +16,8 @@ struct PlanTaskPane: View {
     let selection: PlanPaneSelection
     let editor: @MainActor (UUID) -> AnyView
     let onOpenFull: (UUID) -> Void
+    @State private var attached = PlanPaneEditor()
+    @State private var expanding = false
     @AccessibilityFocusState private var titleHasFocus: Bool
 
     /// A new edition is a new editor, which reads the task again.
@@ -19,8 +30,10 @@ struct PlanTaskPane: View {
         VStack(spacing: 0) {
             header
             editor(taskID)
+                .environment(\.planPaneEditor, attached)
                 .id(Edition(taskID: taskID, number: selection.edition))
         }
+        .disabled(expanding)
         .planPane(String(localized: "Task"), identifier: "plan.pane.task")
         .task(id: taskID) { titleHasFocus = true }
     }
@@ -66,17 +79,19 @@ struct PlanTaskPane: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// Tomorrow, Archive and Delete live in the full screen's bar. The pane
-    /// closes first: leaving it saves what is being typed, and two open editors
-    /// of one task would write over each other.
+    /// The pushed editor reads from storage. Keep a failed save in the pane for retry.
     private func openFull() {
+        guard !expanding, let store = attached.store, store.taskID == taskID else { return }
         Haptic.pick.play()
-        let id = taskID
-        let open = onOpenFull
-        selection.close()
-        Task {
-            try? await Task.sleep(for: .milliseconds(150))
-            open(id)
+        expanding = true
+        Task { @MainActor in
+            defer { expanding = false }
+            let saved = await selection.closeAfterSaving(taskID) {
+                await store.flushAutosave()
+                if case .failed = store.mutationState { return false }
+                return attached.store === store && !store.hasUnsavedChanges
+            }
+            if saved { onOpenFull(taskID) }
         }
     }
 }

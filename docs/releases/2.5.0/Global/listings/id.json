@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda Harian",
+  "subtitle": "Daftar tugas, kebiasaan, fokus",
+  "keywords": "jadwal,kalender,pengingat,jurnal,target,rutinitas,rencana,catatan,pewaktu,mingguan,produktivitas",
+  "promotional_text": "Ada waktu setengah jam sebelum makan siang? Pilih foto yang mau kamu cetak untuk Ayah, lalu cari waktu di sela jadwalmu untuk mampir ke tempat cetak.",
+  "description": "Sudah tiga kali kamu bilang ke adik, “Nanti kita latihan naik sepeda, ya.” Coba buka jadwal minggu ini. Kapan kalian bisa ke taman?\n\nAntarmuka LifeBoard menggunakan bahasa Inggris.\n\nLihat tugas dan acara di kalender dalam satu tampilan. Sabtu pagi ada acara keluarga, tapi Minggu sore masih kosong. Sisihkan waktu untuk latihan. Urusan memompa ban bisa kamu selipkan sepulang kerja. Akses kalender bersifat opsional dan hanya untuk membaca jadwal.\n\nKalau laporan kantor belum selesai, simpan dulu waktu yang sudah kamu habiskan dengan timer fokus. Tulis bagian mana yang perlu kamu lanjutkan, lalu geser tugas itu ke besok tanpa mengubah tenggatnya.\n\nSaat adik akhirnya bisa mengayuh sendiri, catat di jurnal bagaimana dia menoleh ke belakang untuk memastikan kamu masih di sana.",
+  "release_notes": "Pilih satu dari 12 tata letak beranda. Tekan dan tahan widget untuk memindahkan atau mengubah ukurannya. Kamu juga bisa memilih bentuk dan tekstur teman animasimu.\n\nKami memperbaiki masalah yang bisa membuat aplikasi tiba-tiba tertutup saat memperbarui data di latar belakang.",
+  "interface": "Antarmuka LifeBoard menggunakan bahasa Inggris.",
+  "screens": [
+    [
+      "Atur rencana",
+      "hari ini",
+      "Yuk, cetak foto untuk Ayah."
+    ],
+    [
+      "Cari waktu",
+      "senggang",
+      "Ada 30 menit sebelum makan siang!"
+    ],
+    [
+      "Lihat kebiasaan",
+      "minggu ini",
+      "Kapan saja kamu jalan pagi?"
+    ],
+    [
+      "Fokus pada",
+      "satu tugas",
+      "Timer bisa dijeda kapan saja."
+    ],
+    [
+      "Kenang pagi",
+      "yang berkesan",
+      "Yuk, tulis cerita jalan pagi itu."
+    ],
+    [
+      "Luangkan waktu",
+      "untuk bertemu",
+      "Minggu ini kita bisa kapan?"
+    ],
+    [
+      "Atur beranda",
+      "sesukamu",
+      "Pilih dari 12 tata letak."
+    ],
+    [
+      "Teman kecil",
+      "pilihanmu",
+      "Pilih bentuk dan teksturku, ya!"
+    ]
+  ]
+}

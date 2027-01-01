@@ -69,7 +69,7 @@ struct EvaTurnRuntime: Sendable {
                     advertised: configuration.contractVersions
                 ),
                 consentRevision: consent.revision,
-                grants: Set(consent.grants),
+                grants: Set(consent.grants).subtracting([.journal]),
                 creditReady: creditReady,
                 contextBudget: .cloud(
                     inputTokenCap: policy.inputTokenCap,
@@ -132,7 +132,7 @@ struct EvaTurnRuntime: Sendable {
         let account = EvaCloudAccountState.shared
         guard account.configuration?.version == configurationVersion,
               account.consent?.revision == consentRevision,
-              account.consent.map({ Set($0.grants) }) == grants else {
+              account.consent.map({ Set($0.grants).subtracting([.journal]) }) == grants else {
             throw EvaProviderError.unavailable(
                 String(localized: "Eva settings changed. Send the message again.")
             )
@@ -175,7 +175,7 @@ struct EvaTurnRuntime: Sendable {
 
     /// Adds the route's adaptive baseline around any caller-supplied section.
     /// Explicit context wins per category (for example a planner's exact task
-    /// roster or Journal's already-authorized evidence), while the shared path
+    /// roster), while the shared path
     /// contributes capacity, calendar, goals, and habits where the route allows.
     func enrichedContextSections(
         explicit: [EvaCloudContextSection],
@@ -191,7 +191,7 @@ struct EvaTurnRuntime: Sendable {
         )
         var byCategory = Dictionary(uniqueKeysWithValues: adaptive.sections.map { ($0.category, $0) })
         let exclusions = EvaContextExclusionStore.load()
-        for section in explicit {
+        for section in explicit where section.category != .journal {
             byCategory[section.category] = exclusions.filtering(section.forContract(contractVersion))
         }
         return EvaContextEnvelope(sections: Array(byCategory.values)).ordered()

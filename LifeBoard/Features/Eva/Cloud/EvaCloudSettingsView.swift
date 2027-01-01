@@ -4,7 +4,7 @@ struct EvaCloudSettingsView: View {
     @Environment(\.lifeboardTokens) private var tokens
     @State private var account = EvaCloudAccountState.shared
     @AppStorage("eva.provider.preference.v1") private var providerPreference = EvaProviderRouter.Preference.cloud.rawValue
-    @State private var selectedGrants = Set(EvaConsentPolicy.Grant.allCases)
+    @State private var selectedGrants = Set(EvaConsentPolicy.Grant.selectable)
     @State private var isWorking = false
     @State private var errorMessage: String?
     @State private var confirmsAccountDeletion = false

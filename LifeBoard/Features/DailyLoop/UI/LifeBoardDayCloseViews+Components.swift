@@ -49,6 +49,7 @@ struct DayRitualPinnedAction<Action: View>: ViewModifier {
 struct DayCloseCard: View {
     let task: PlanningTaskSummary
     let armedDirection: DeckDirection?
+    var carryLabel = String(localized: "Tomorrow")
 
     private var armed: DayCloseDirection? {
         armedDirection.flatMap {
@@ -67,7 +68,7 @@ struct DayCloseCard: View {
             // gesture that mutates the plan and cannot be seen resolving is a
             // guess, not a decision.
             if let armed {
-                Label(armed.title, systemImage: armed.symbolName)
+                Label(armed == .tomorrow ? carryLabel : armed.title, systemImage: armed.symbolName)
                     .lifeboardFont(.support)
                     .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             } else if let fact = RowFact.text(for: task) {
@@ -130,6 +131,7 @@ struct DayCloseCard: View {
 /// The deck's flick is an accelerator. This is the equal path, and it is what
 /// makes the gesture legible in the first place.
 struct DayCloseDirectionPad: View {
+    var carryLabel = String(localized: "Tomorrow")
     let onSelect: (DayCloseDirection) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -172,7 +174,7 @@ struct DayCloseDirectionPad: View {
             VStack(spacing: 4) {
                 Image(systemName: direction.symbolName)
                     .accessibilityHidden(true)
-                Text(direction.title)
+                Text(direction == .tomorrow ? carryLabel : direction.title)
                     .lifeboardFont(.meta)
                     .fixedSize(horizontal: isFixed, vertical: true)
             }

@@ -10,6 +10,29 @@ final class JournalQuickMoodTests: XCTestCase {
         scratch = nil
     }
 
+    func testMoodWriteRollsBackWithoutChangingLegacyCheckIns() async throws {
+        let repository = try await TrackTestRepository.make()
+        let store = try makeStore(repository)
+        await store.load()
+        let saved = await store.appendMood(.anxious, energy: 2)
+        let legacy = try XCTUnwrap(saved)
+        let token = UUID()
+        store.setSearchAccess(false)
+        let blocked = await store.appendMood(.happy, energy: nil, feeling: .good, submissionID: token)
+        XCTAssertNil(blocked)
+        store.setSearchAccess(true)
+        let first = await store.appendMood(.happy, energy: nil, feeling: .good, submissionID: token)
+        let second = await store.appendMood(.happy, energy: nil, feeling: .good, submissionID: token)
+        XCTAssertEqual(first?.checkInID, second?.checkInID)
+        XCTAssertEqual(store.today?.blocks.map(\.mood), [.anxious, .happy])
+        XCTAssertEqual(store.today?.blocks.last?.promptID, FolioFeeling.good.promptID)
+        let records = try await repository.fetchMoodCheckIns(from: nil, to: nil)
+        XCTAssertEqual(records.count, 2)
+        XCTAssertEqual(records.first(where: { $0.id == legacy.checkInID })?.energy, 2)
+        XCTAssertEqual(records.filter { $0.mood == .happy }.map(\.id), [try XCTUnwrap(first).checkInID])
+        XCTAssertEqual(FolioFeeling.allCases.map(\.pose), ["angry", "sad", "idle", "happy", "love"])
+    }
+
     func testFollowUpUpdatesSameCheckIn() async throws {
         let repository = try await TrackTestRepository.make()
         let store = try makeStore(repository)

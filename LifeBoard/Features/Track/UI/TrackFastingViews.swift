@@ -60,7 +60,7 @@ struct FastingDestinationView: View {
         .sheet(item: $editingTimesSession) { session in
             FastingTimesEditor(session: session) { startedAt, endedAt in
                 // A running fast has no end, and stays running.
-                Task { await correct(session, startedAt: startedAt, endedAt: endedAt) }
+                try await correct(session, startedAt: startedAt, endedAt: endedAt)
             }
         }
         .confirmationDialog("Cancel fast?", isPresented: $confirmsCancellation) {
@@ -168,7 +168,7 @@ struct FastingDestinationView: View {
             if let endReceipt {
                 ReceiptBar(
                     endReceipt.presentation,
-                    undo: { Task { await undoFinish(endReceipt.before) } },
+                    undo: { Task { await undoFinish(endReceipt) } },
                     onDismiss: { self.endReceipt = nil }
                 )
                 .accessibilityIdentifier("fasting.finishReceipt")
@@ -190,19 +190,7 @@ struct FastingDestinationView: View {
                         }
                         Spacer(minLength: 8)
                         Menu {
-                            // The 15-minute steps only reach a time that is a
-                            // multiple of 15 away — a fast started at 7:40 PM
-                            // could never be recorded as 7:40. The editor sets
-                            // the exact time through the same correction.
                             Button("Edit times…", systemImage: "clock") { editingTimesSession = session }
-                            Section("Start") {
-                                Button("15 min earlier") { Task { await correct(session, startDelta: -900, endDelta: 0) } }
-                                Button("15 min later") { Task { await correct(session, startDelta: 900, endDelta: 0) } }
-                            }
-                            Section("End") {
-                                Button("15 min earlier") { Task { await correct(session, startDelta: 0, endDelta: -900) } }
-                                Button("15 min later") { Task { await correct(session, startDelta: 0, endDelta: 900) } }
-                            }
                             if correctionReceipts[session.id] != nil {
                                 Button("Undo correction", systemImage: "arrow.uturn.backward") { Task { await undoCorrection(for: session.id) } }
                             }
@@ -254,45 +242,29 @@ struct FastingDestinationView: View {
         } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
     }
 
-    private func undoFinish(_ session: FastingSessionValue) async {
+    private func undoFinish(_ receipt: FastingEndReceipt) async {
+        let session = receipt.before
         do {
             _ = try await store.correct(
                 sessionID: session.id,
                 startedAt: session.startedAt,
                 endedAt: nil,
                 targetDuration: session.targetDuration,
-                note: session.note
+                note: session.note,
+                expected: receipt.ended
             )
             endReceipt = nil
             await reload()
         } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
     }
 
-    private func correct(_ session: FastingSessionValue, startDelta: TimeInterval, endDelta: TimeInterval) async {
-        guard let endedAt = session.endedAt else { return }
-        await correct(
-            session,
-            startedAt: session.startedAt.addingTimeInterval(startDelta),
-            endedAt: endedAt.addingTimeInterval(endDelta)
+    private func correct(_ session: FastingSessionValue, startedAt: Date, endedAt: Date?) async throws {
+        let receipt = try await store.correctWithReceipt(
+            sessionID: session.id, startedAt: startedAt, endedAt: endedAt,
+            targetDuration: session.targetDuration, note: session.note, expected: session
         )
-    }
-
-    /// The one write path for both the 15-minute steps and the exact-time
-    /// editor, so either leaves an undoable receipt and the same validation
-    /// (end after start) runs in the store.
-    private func correct(_ session: FastingSessionValue, startedAt: Date, endedAt: Date?) async {
-        do {
-            let receipt = try await store.correctWithReceipt(
-                sessionID: session.id,
-                startedAt: startedAt,
-                endedAt: endedAt,
-                targetDuration: session.targetDuration,
-                note: session.note
-            )
-            // Undoing this after the fast ended would start it again.
-            correctionReceipts[session.id] = endedAt == nil ? nil : receipt
-            await reload()
-        } catch { errorMessage = TrackSectionCopy.fastingFailure(error) }
+        correctionReceipts[session.id] = endedAt == nil ? nil : receipt
+        await reload()
     }
 
     private func undoCorrection(for sessionID: UUID) async {
@@ -327,12 +299,14 @@ struct FastingDestinationView: View {
 /// reject that interval anyway, but an alert after dismissal loses the edit.
 struct FastingTimesEditor: View {
     let session: FastingSessionValue
-    let onSave: (Date, Date?) -> Void
+    let onSave: (Date, Date?) async throws -> Void
+    @State private var saving = false
+    @State private var problem: String?
     @Environment(\.dismiss) private var dismiss
     @State private var startedAt: Date
     @State private var endedAt: Date
 
-    init(session: FastingSessionValue, onSave: @escaping (Date, Date?) -> Void) {
+    init(session: FastingSessionValue, onSave: @escaping (Date, Date?) async throws -> Void) {
         self.session = session
         self.onSave = onSave
         _startedAt = State(initialValue: session.startedAt)
@@ -347,13 +321,20 @@ struct FastingTimesEditor: View {
         ComposerScaffold(
             title: String(localized: "Edit times"),
             confirmTitle: String(localized: "Save"),
-            isConfirmEnabled: isValid,
+            isConfirmEnabled: isValid && !saving,
             titleDisplayMode: .inline,
             detents: [.medium, .large],
             identifier: "fasting.editTimes",
             onConfirm: {
-                onSave(startedAt, hasEnded ? endedAt : nil)
-                dismiss()
+                guard !saving else { return }
+                saving = true
+                Task {
+                    defer { saving = false }
+                    do {
+                        try await onSave(startedAt, hasEnded ? endedAt : nil)
+                        dismiss()
+                    } catch { problem = TrackSectionCopy.fastingFailure(error) }
+                }
             }
         ) {
             FastingTimesSection(
@@ -362,7 +343,10 @@ struct FastingTimesEditor: View {
                 hasEnded: hasEnded,
                 isValid: isValid
             )
+            if let problem { Text(problem).font(.footnote).foregroundStyle(.secondary) }
         }
+        .disabled(saving)
+        .interactiveDismissDisabled(saving)
     }
 }
 
@@ -381,7 +365,10 @@ private struct FastingTimesSection: View {
             if hasEnded {
                 DatePicker("Ended", selection: $endedAt, in: ...Date.now)
                     .accessibilityIdentifier("fasting.editTimes.end")
-                if isValid == false {
+                if isValid {
+                    LabeledContent("Duration", value: LifeBoardDuration.text(seconds: endedAt.timeIntervalSince(startedAt)))
+                        .accessibilityIdentifier("fasting.editTimes.duration")
+                } else {
                     Text("End time must be after start.")
                         .font(.caption)
                         .foregroundStyle(Color(SemanticColorTokens.foundationDanger))

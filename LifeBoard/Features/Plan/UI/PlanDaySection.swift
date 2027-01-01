@@ -121,7 +121,10 @@ struct PlanDaySection: View {
                     // One list for the chips, the tray and the pane, so their
                     // counts agree however many chips fit.
                     let anytime = anytimeToday(snapshot)
-                    if anytime.isEmpty == false {
+                    // The compact shelf opens the same tray. There is no
+                    // second collapsed handle when the shelf is visible.
+                    let showsShelf = !anytime.isEmpty && (sidePane != nil || !showsUnscheduled)
+                    if showsShelf {
                         PlanAnytimeChips(tasks: anytime, onOpenTask: onOpenTask) {
                             showUnscheduled()
                         }
@@ -168,11 +171,11 @@ struct PlanDaySection: View {
                             )
                             .contentShape(Rectangle())
                             .clipped()
-                            if sidePane == nil, PlanDrawerGeometry.isVisible(anytimeCount: anytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
+                            if sidePane == nil, !showsShelf, PlanDrawerGeometry.isVisible(anytimeCount: anytime.count, unscheduledCount: snapshot.unscheduledTasks.count) {
                                 Color.clear.frame(height: PlanDrawerGeometry.lipHeight + 8)
                             }
                         }
-                        if sidePane == nil {
+                        if sidePane == nil, !showsShelf {
                             PlanUnscheduledDrawer(
                                 isExpanded: $showsUnscheduled,
                                 anytime: anytime,
@@ -343,7 +346,7 @@ extension PlanDaySection {
             isOverCapacityToday: V2FeatureFlags.evaMakeItFitTodayV1Enabled
                 && isToday(snapshot.day)
                 && snapshot.capacity.overloadDuration > 0,
-            calendarNotRequested: snapshot.calendarState == .notRequested,
+            calendarNotRequested: false,
             rescueCount: isToday(snapshot.day) ? PlanRescuePool.count(store.tasks) : 0
         )
         switch kind {
@@ -402,7 +405,8 @@ extension PlanDaySection {
         case .rescue(let count):
             rescueLine(count)
         case .calendarPrompt:
-            FeatureHintRow(location: .plan)
+            // Calendar setup lives under More, leaving this lane for today's work.
+            EmptyView()
         case .none:
             if store.canSuggestFocus, isToday(snapshot.day), !snapshot.plannedTasks.isEmpty {
                 FeatureHintRow(location: .focus)
@@ -688,7 +692,10 @@ enum PlanAnytimeRow {
     /// today yet drawn nowhere.
     static func tasks(from snapshot: PlanDaySnapshot, calendar: Calendar = .current) -> [PlanningTaskSummary] {
         let dayStart = snapshot.day.startDate(calendar: calendar)
+        // A manual block may own a task without writing a second time on it.
+        var placed = Set(snapshot.blocks.compactMap(\.taskID))
         return snapshot.plannedTasks.filter { task in
+            guard placed.insert(task.id).inserted else { return false }
             guard let start = task.scheduledStartAt, let dayStart else { return true }
             return calendar.isDate(start, inSameDayAs: dayStart) == false
         }

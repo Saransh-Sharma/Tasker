@@ -72,8 +72,9 @@ extension PlanDayTimeCanvas {
     }
 
     private func openSheet(for window: FreeWindow, atY y: CGFloat) {
-        let minutes = Int(max(0, yPosition(window.startAt) + y) / hourHeight * 60)
-        let tapped = PlanCanvasGeometry.date(atWallClockMinutes: minutes, after: timelineStart)
+        let tapped = PlanCanvasGeometry.openTimeTap(
+            y: yPosition(window.startAt) + y, hourHeight: hourHeight, after: timelineStart
+        )
         guard let draft = PlanOpenTimeDraft(tapped: tapped, in: window, now: Date()) else { return }
         Haptic.pick.play()
         openTime = draft

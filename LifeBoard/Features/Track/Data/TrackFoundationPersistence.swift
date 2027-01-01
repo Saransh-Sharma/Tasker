@@ -134,6 +134,115 @@ public extension TrackCorrectionReceipt {
     }
 }
 
+/// A goal owns only dates and amounts from retired links. No tracker labels, notes,
+/// permissions or relationships are copied. The record uses the same goal-owned
+/// entry store as typed progress and is deleted together with the goal.
+struct GoalTrackerHistory: Codable, Sendable {
+    struct Contribution: Codable, Equatable, Sendable {
+        let date: Date
+        var amount: Double
+    }
+
+    let from: Date
+    let prior: [Contribution]
+
+    private static func entry(for link: GoalLink, in context: NSManagedObjectContext) throws -> NSManagedObject? {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "TrackerEntry")
+        request.predicate = NSPredicate(format: "id == %@ AND trackerID == %@ AND note == %@",
+                                        link.id as CVarArg, link.goalID as CVarArg, GoalManualProgress.entryMark)
+        request.fetchLimit = 1
+        return try context.fetch(request).first
+    }
+
+    static func isHistory(_ row: NSManagedObject) -> Bool {
+        row.value(forKey: "note") as? String == GoalManualProgress.entryMark
+            && row.value(forKey: "numericValue") == nil && row.value(forKey: "valueData") != nil
+    }
+
+    static func contributions(for link: GoalLink, through date: Date, startingAt start: Date? = nil,
+                              in context: NSManagedObjectContext) throws -> [Contribution] {
+        let data = start == nil ? try entry(for: link, in: context)?.value(forKey: "valueData") as? Data : nil
+        let history = try data.map { try JSONDecoder().decode(Self.self, from: $0) }
+        var result = history?.prior.filter { $0.date <= date } ?? []
+        if let from = history?.from, date < from { return result }
+        let request = NSFetchRequest<NSManagedObject>(entityName: "TrackerEntry")
+        request.predicate = NSPredicate(format: "trackerID == %@ AND timestamp >= %@ AND timestamp <= %@",
+                                        link.sourceID as CVarArg, (start ?? history?.from ?? .distantPast) as NSDate, date as NSDate)
+        request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: true)]
+        for row in try context.fetch(request) where !isHistory(row) {
+            guard let timestamp = row.value(forKey: "timestamp") as? Date else { continue }
+            let amount = (row.value(forKey: "numericValue") as? NSNumber)?.doubleValue
+                ?? ((row.value(forKey: "booleanValue") as? NSNumber)?.boolValue == true ? 1.0 : 0.0)
+            result.append(.init(date: timestamp, amount: amount))
+        }
+        return result
+    }
+
+    func save(for link: GoalLink, in context: NSManagedObjectContext) throws {
+        let row = try Self.entry(for: link, in: context)
+            ?? NSEntityDescription.insertNewObject(forEntityName: "TrackerEntry", into: context)
+        row.setValue(link.id, forKey: "id")
+        row.setValue(link.goalID, forKey: "trackerID")
+        row.setValue(GoalManualProgress.entryMark, forKey: "note")
+        row.setValue(from, forKey: "timestamp")
+        row.setValue(try JSONEncoder().encode(self), forKey: "valueData")
+        row.setValue(Date(), forKey: "createdAt")
+    }
+
+    static func retainProgress(beforeDeleting trackerID: UUID, in context: NSManagedObjectContext) throws {
+        guard context.persistentStoreCoordinator?.managedObjectModel.entitiesByName["GoalLink"] != nil else { return }
+        let request = NSFetchRequest<NSManagedObject>(entityName: "GoalLink")
+        request.predicate = NSPredicate(format: "sourceTypeRaw == %@ AND sourceID == %@",
+                                        GoalLinkSource.trackerMeasure.rawValue, trackerID as CVarArg)
+        let now = Date()
+        for row in try context.fetch(request) {
+            guard let link = CoreDataTrackFoundationRepository.goalLink(row),
+                  !GoalManualProgress.isManual(link) else { continue }
+            let prior = try contributions(for: link, through: now, in: context)
+            if !prior.isEmpty { try Self(from: now, prior: prior).save(for: link, in: context) }
+        }
+    }
+}
+
+struct GoalTrackerRepair: Sendable, Equatable {
+    let link: GoalLink
+    let replacement: TypedSourcePickerItem
+    let effective: Date
+    let goal: GoalDefinition
+    let previous: Double?
+    let scale: Double
+    let projected: Double?
+    fileprivate let prior: [GoalTrackerHistory.Contribution]
+
+    var converted: GoalDefinition {
+        var result = goal
+        result.targetValue = goal.targetValue.map { $0 * scale }
+        result.baselineValue = goal.baselineValue.map { $0 * scale }
+        result.unitLabel = replacement.subtitle ?? goal.unitLabel
+        return result
+    }
+
+    static func multiplier(from oldUnit: String?, to newUnit: String?) -> Double? {
+        func name(_ value: String?) -> String {
+            (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        let old = name(oldUnit)
+        let new = name(newUnit)
+        if old == new || old.isEmpty { return 1 }
+        func metres(_ unit: String) -> Double? {
+            switch unit {
+            case "km", "kilometer", "kilometers", "kilometre", "kilometres": return 1_000
+            case "m", "meter", "meters", "metre", "metres": return 1
+            case "mi", "mile", "miles": return 1_609.344
+            case "ft", "foot", "feet": return 0.3048
+            default: return nil
+            }
+        }
+        guard let source = metres(old), let destination = metres(new) else { return nil }
+        return source / destination
+    }
+}
+
 public final class CoreDataGoalSampleRepository: GoalSampleRepository, @unchecked Sendable {
     private let container: NSPersistentContainer
 
@@ -147,7 +256,7 @@ public final class CoreDataGoalSampleRepository: GoalSampleRepository, @unchecke
         }
     }
 
-    private static func sample(for link: GoalLink, asOf date: Date, in context: NSManagedObjectContext) throws -> GoalProgressSample? {
+    fileprivate static func sample(for link: GoalLink, asOf date: Date, in context: NSManagedObjectContext) throws -> GoalProgressSample? {
         switch link.source {
         case .task:
             let request = NSFetchRequest<NSManagedObject>(entityName: "TaskDefinition")
@@ -185,20 +294,10 @@ public final class CoreDataGoalSampleRepository: GoalSampleRepository, @unchecke
             let count = try context.count(for: request)
             return .init(linkID: link.id, value: Double(count), isComplete: nil, measuredAt: date)
         case .trackerMeasure:
-            let request = NSFetchRequest<NSManagedObject>(entityName: "TrackerEntry")
-            request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-                NSPredicate(format: "trackerID == %@", link.sourceID as CVarArg),
-                NSPredicate(format: "timestamp <= %@", date as NSDate)
-            ])
-            let entries = try context.fetch(request)
-            guard !entries.isEmpty else { return nil }
-            let total = entries.reduce(0.0) { partial, value in
-                if let numeric = value.value(forKey: "numericValue") as? NSNumber { return partial + numeric.doubleValue }
-                if (value.value(forKey: "booleanValue") as? NSNumber)?.boolValue == true { return partial + 1 }
-                return partial
-            }
-            let measuredAt = entries.compactMap { $0.value(forKey: "timestamp") as? Date }.max() ?? date
-            return .init(linkID: link.id, value: total, isComplete: nil, measuredAt: measuredAt)
+            let contributions = try GoalTrackerHistory.contributions(for: link, through: date, in: context)
+            guard let last = contributions.last else { return nil }
+            return .init(linkID: link.id, value: contributions.reduce(0) { $0 + $1.amount },
+                         isComplete: nil, measuredAt: last.date)
         }
     }
 }
@@ -285,6 +384,112 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
             if let goalID { request.predicate = NSPredicate(format: "goalID == %@", goalID as CVarArg) }
             request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: true)]
             return try context.fetch(request).compactMap(Self.goalLink)
+        }
+    }
+
+    enum RepairError: LocalizedError {
+        case changed, duplicate, unavailable, units, date
+
+        var errorDescription: String? {
+            switch self {
+            case .changed: return String(localized: "This goal changed. Review its sources again.")
+            case .duplicate: return String(localized: "This source is already linked.")
+            case .unavailable: return String(localized: "Source unavailable. Choose another tracker.")
+            case .units: return String(localized: "Choose a tracker with compatible units.")
+            case .date: return String(localized: "Choose a time after the last recorded entry and no later than now.")
+            }
+        }
+    }
+
+    func previewGoalRepair(_ original: GoalLink, with replacement: TypedSourcePickerItem,
+                           effective: Date) async throws -> GoalTrackerRepair {
+        try await read { context in
+            try Self.trackerRepair(original, with: replacement, effective: effective, in: context)
+        }
+    }
+
+    private static func trackerRepair(_ link: GoalLink, with replacement: TypedSourcePickerItem,
+                                      effective: Date, in context: NSManagedObjectContext) throws -> GoalTrackerRepair {
+        guard link.source == .trackerMeasure, !GoalManualProgress.isManual(link),
+              let row = try fetchOne(entity: "GoalDefinition", id: link.goalID, in: context),
+              let goal = Self.goal(row), !goal.isArchived,
+              let original = try fetchOne(entity: "GoalLink", id: link.id, in: context),
+              goalLink(original) == link else { throw RepairError.changed }
+        let request = NSFetchRequest<NSManagedObject>(entityName: "GoalLink")
+        request.predicate = NSPredicate(format: "goalID == %@", link.goalID as CVarArg)
+        let links = try context.fetch(request).compactMap(goalLink)
+        guard !links.contains(where: { $0.source == link.source && $0.sourceID == replacement.id }) else {
+            throw RepairError.duplicate
+        }
+        guard replacement.kind == .trackerMeasure, replacement.id != link.goalID,
+              let source = try fetchOne(entity: "TrackerDefinition", id: replacement.id, in: context),
+              (source.value(forKey: "isArchived") as? NSNumber)?.boolValue != true,
+              source.value(forKey: "unitLabel") as? String == replacement.subtitle,
+              source.value(forKey: "title") as? String == replacement.title else { throw RepairError.unavailable }
+        guard let scale = GoalTrackerRepair.multiplier(from: goal.unitLabel, to: replacement.subtitle),
+              scale == 1 || (goal.type != .duration && links.allSatisfy({ $0.id == link.id || GoalManualProgress.isManual($0) }))
+              else { throw RepairError.units }
+        let now = Date()
+        let prior = try GoalTrackerHistory.contributions(for: link, through: now, in: context)
+        guard effective <= now, prior.last.map({ $0.date < effective }) ?? true else { throw RepairError.date }
+        let samples = try links.compactMap { try CoreDataGoalSampleRepository.sample(for: $0, asOf: now, in: context) }
+        let previous = DefaultGoalProgressService().progress(for: goal, links: links, samples: samples).currentValue
+        var candidate = link
+        candidate.sourceID = replacement.id
+        let additions = try GoalTrackerHistory.contributions(for: candidate, through: now, startingAt: effective, in: context)
+        let projected = previous == nil && additions.isEmpty ? nil
+            : (previous ?? 0) * scale + additions.reduce(0.0) { $0 + $1.amount }
+        return GoalTrackerRepair(link: link, replacement: replacement, effective: effective, goal: goal,
+                                 previous: previous, scale: scale, projected: projected, prior: prior)
+    }
+
+    func commitGoalRepair(_ preview: GoalTrackerRepair) async throws {
+        try await write { context in
+            context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+            let check = try Self.trackerRepair(preview.link, with: preview.replacement,
+                                               effective: preview.effective, in: context)
+            guard check == preview,
+                  let goal = try Self.fetchOne(entity: "GoalDefinition", id: preview.goal.id, in: context),
+                  let link = try Self.fetchOne(entity: "GoalLink", id: preview.link.id, in: context)
+                  else { throw RepairError.changed }
+            let converted = preview.converted
+            goal.setValue(converted.targetValue, forKey: "targetValue")
+            goal.setValue(converted.baselineValue, forKey: "baselineValue")
+            goal.setValue(converted.unitLabel, forKey: "unitLabel")
+            goal.setValue(Date(), forKey: "updatedAt")
+            if preview.scale != 1 {
+                let manual = NSFetchRequest<NSManagedObject>(entityName: "TrackerEntry")
+                manual.predicate = NSPredicate(format: "trackerID == %@ AND note == %@ AND numericValue != nil",
+                                               converted.id as CVarArg, GoalManualProgress.entryMark)
+                for entry in try context.fetch(manual) {
+                    if let number = entry.value(forKey: "numericValue") as? NSNumber {
+                        entry.setValue(number.doubleValue * preview.scale, forKey: "numericValue")
+                    }
+                }
+            }
+            let prior = preview.prior.map {
+                GoalTrackerHistory.Contribution(date: $0.date, amount: $0.amount * preview.scale)
+            }
+            try GoalTrackerHistory(from: preview.effective, prior: prior).save(for: preview.link, in: context)
+            link.setValue(preview.replacement.id, forKey: "sourceID")
+        }
+    }
+
+    func replaceGoalSource(_ original: GoalLink, with sourceID: UUID) async throws {
+        guard original.source != .trackerMeasure else { throw RepairError.changed }
+        try await write { context in
+            context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+            guard let goal = try Self.fetchOne(entity: "GoalDefinition", id: original.goalID, in: context),
+                  Self.goal(goal)?.isArchived == false,
+                  let object = try Self.fetchOne(entity: "GoalLink", id: original.id, in: context),
+                  Self.goalLink(object) == original else { throw RepairError.changed }
+            let request = NSFetchRequest<NSManagedObject>(entityName: "GoalLink")
+            request.predicate = NSPredicate(format: "goalID == %@", original.goalID as CVarArg)
+            let links = try context.fetch(request).compactMap(Self.goalLink)
+            guard !links.contains(where: { $0.source == original.source && $0.sourceID == sourceID }) else {
+                throw RepairError.duplicate
+            }
+            object.setValue(sourceID, forKey: "sourceID")
         }
     }
 
@@ -378,8 +583,48 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
     }
 
     public func saveRoutine(_ value: RoutineDefinition) async throws {
+        try await persistRoutine(value, schedule: nil)
+    }
+
+    public func saveRoutine(_ value: RoutineDefinition, schedule: RoutineSchedule) async throws {
+        try await persistRoutine(value, schedule: schedule)
+    }
+
+    enum RoutineEditError: LocalizedError {
+        case staleVersion, invalidSchedule
+
+        var errorDescription: String? {
+            switch self {
+            case .staleVersion: return String(localized: "This routine changed. Reopen it before editing.")
+            case .invalidSchedule: return String(localized: "Check the selected days and reminder time.")
+            }
+        }
+    }
+
+    /// One context save. A failed schedule leaves the prior template and every running snapshot intact.
+    private func persistRoutine(_ value: RoutineDefinition, schedule: RoutineSchedule?) async throws {
         try await write { context in
             let object = try Self.upsert(entity: "RoutineDefinition", id: value.id, in: context)
+            if let schedule {
+                context.mergePolicy = NSMergePolicy(merge: .errorMergePolicyType)
+                let version = (object.value(forKey: "version") as? NSNumber)?.intValue ?? 0
+                if object.isInserted {
+                    guard value.version == 1 else { throw RoutineEditError.staleVersion }
+                } else if value.version == version {
+                    // Retry after a lost acknowledgement. Require the same steps and schedule.
+                    let steps = try Self.fetchRoutineSteps(routineID: value.id, context: context)
+                    guard let existing = Self.routine(object, steps: steps),
+                          existing.title == value.title, existing.steps == value.steps,
+                          existing.isArchived == value.isArchived,
+                          let stored = try Self.fetchOne(entity: "RoutineSchedule", id: schedule.id, in: context),
+                          var old = Self.routineSchedule(stored) else { throw RoutineEditError.staleVersion }
+                    old.updatedAt = schedule.updatedAt
+                    guard old == schedule else { throw RoutineEditError.staleVersion }
+                    return
+                } else if value.version != version + 1 {
+                    throw RoutineEditError.staleVersion
+                }
+            }
             object.setValue(value.id, forKey: "id")
             object.setValue(value.title, forKey: "title")
             object.setValue(value.version, forKey: "version")
@@ -401,6 +646,18 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
                 stepObject.setValue(step.isRequired, forKey: "isRequired")
                 stepObject.setValue(step.isSkippable, forKey: "isSkippable")
                 stepObject.setValue(try Self.encode(step), forKey: "configurationData")
+            }
+            if let schedule {
+                guard schedule.routineID == value.id, !schedule.weekdays.isEmpty,
+                      schedule.weekdays.allSatisfy({ (1...7).contains($0) }),
+                      schedule.reminderTimeMinutes.map({ (0..<1440).contains($0) }) ?? true else {
+                    throw RoutineEditError.invalidSchedule
+                }
+                if let stored = try Self.fetchOne(entity: "RoutineSchedule", id: schedule.id, in: context),
+                   stored.value(forKey: "routineID") as? UUID != value.id {
+                    throw RoutineEditError.invalidSchedule
+                }
+                try Self.putSchedule(schedule, in: context)
             }
         }
     }
@@ -471,17 +728,19 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
     }
 
     public func saveRoutineSchedule(_ value: RoutineSchedule) async throws {
-        try await write { context in
-            let object = try Self.upsert(entity: "RoutineSchedule", id: value.id, in: context)
-            object.setValue(value.id, forKey: "id")
-            object.setValue(value.routineID, forKey: "routineID")
-            object.setValue(try Self.encode(value.weekdays), forKey: "weekdaysData")
-            object.setValue(value.daypart?.rawValue, forKey: "daypartRaw")
-            object.setValue(value.reminderTimeMinutes, forKey: "reminderTimeMinutes")
-            object.setValue(value.timeZoneIdentifier, forKey: "timeZoneIdentifier")
-            object.setValue(value.isEnabled, forKey: "isEnabled")
-            object.setValue(value.updatedAt, forKey: "updatedAt")
-        }
+        try await write { context in try Self.putSchedule(value, in: context) }
+    }
+
+    private static func putSchedule(_ value: RoutineSchedule, in context: NSManagedObjectContext) throws {
+        let object = try Self.upsert(entity: "RoutineSchedule", id: value.id, in: context)
+        object.setValue(value.id, forKey: "id")
+        object.setValue(value.routineID, forKey: "routineID")
+        object.setValue(try Self.encode(value.weekdays), forKey: "weekdaysData")
+        object.setValue(value.daypart?.rawValue, forKey: "daypartRaw")
+        object.setValue(value.reminderTimeMinutes, forKey: "reminderTimeMinutes")
+        object.setValue(value.timeZoneIdentifier, forKey: "timeZoneIdentifier")
+        object.setValue(value.isEnabled, forKey: "isEnabled")
+        object.setValue(value.updatedAt, forKey: "updatedAt")
     }
 
     public func fetchRoutineLinkedMutationReceipt(idempotencyKey: String) async throws -> RoutineLinkedMutationReceipt? {
@@ -788,7 +1047,7 @@ public final class CoreDataTrackFoundationRepository: TrackFoundationRepository,
         )
     }
 
-    private static func goalLink(_ object: NSManagedObject) -> GoalLink? {
+    fileprivate static func goalLink(_ object: NSManagedObject) -> GoalLink? {
         guard let id = object.value(forKey: "id") as? UUID,
               let goalID = object.value(forKey: "goalID") as? UUID,
               let sourceID = object.value(forKey: "sourceID") as? UUID,

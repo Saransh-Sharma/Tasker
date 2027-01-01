@@ -18,6 +18,7 @@ final class RoutineReminderTests: XCTestCase {
         XCTAssertEqual(center.ids, ["lifeboard.routine.\(timed.id.uuidString).daily"])
         let request = try XCTUnwrap(center.notifications.first?.request)
         XCTAssertEqual(request.content.title, "Morning")
+        XCTAssertEqual(request.content.threadIdentifier, "lifeboard.routines")
         XCTAssertEqual(request.content.body, "3 steps · \(LifeBoardDuration.text(minutes: 12))")
         let trigger = try XCTUnwrap(request.trigger as? UNCalendarNotificationTrigger)
         XCTAssertTrue(trigger.repeats)

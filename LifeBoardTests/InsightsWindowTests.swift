@@ -20,6 +20,10 @@ final class InsightsWindowTests: XCTestCase {
         XCTAssertEqual(window.days, (0...6).reversed().map(Support.day))
         XCTAssertEqual(window.comparisonDays, (7...13).reversed().map(Support.day))
 
+        XCTAssertEqual(snapshot.coverage.map(\.count), [6, 3])
+        XCTAssertEqual(snapshot.coverage.map { $0.missing.count }, [1, 4])
+        XCTAssertEqual(snapshot.coverage.map(\.days), [window.days, window.comparisonDays])
+
         // Details lists the records the claim counted, and no others.
         XCTAssertEqual(snapshot.events, window.records)
         XCTAssertEqual(Set(snapshot.events.map(\.id)), Set(habits.map(\.id)))

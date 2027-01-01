@@ -36,6 +36,7 @@ final class WeeklyFlowStore {
     private(set) var saved: WeeklyReviewSaved?
     /// Set when the last save did not take; the decisions are all still there.
     private(set) var couldNotSave = false
+    private(set) var refreshedTasks = false
     var wins = ""
     var blockers = ""
     var lessons = ""
@@ -64,6 +65,7 @@ final class WeeklyFlowStore {
 
     func load() async {
         phase = .loading
+        refreshedTasks = false
         do {
             let facts = try await repository.facts(for: weeks)
             tasks = facts.unfinished
@@ -117,7 +119,7 @@ final class WeeklyFlowStore {
             if let count = initialMoves[id]?.state.moveCount, ThirdMove.asks(moveCount: count) {
                 return String(localized: "Moved \(count) times · Needs a choice")
             }
-            return String(localized: "Deadline · Needs a choice")
+            return String(localized: "Review this task")
         }
         guard let decision = decision(for: id), clearsDeadline(id, decision) else { return nil }
         return String(localized: "Deadline clears")
@@ -154,14 +156,16 @@ final class WeeklyFlowStore {
     @discardableResult
     func commit(now: Date = Date()) async -> Bool {
         guard flow.step == .sort else { return false }
+        // Freeze choices before any refresh awaits, even at midnight.
+        flow.handle(.commit)
+        refreshedTasks = false
         // Crossing midnight can turn a retained deadline into a removal.
         guard !flow.decisions.contains(where: { id, destination in
             clearsDeadline(id, destination, now: now) && !confirmedRemovals.contains(id)
         }) else {
-            await refreshSort()
+            await refreshSort(now: now)
             return false
         }
-        flow.handle(.commit)
         couldNotSave = false
         let entry = WeeklyReviewEntry(
             wins: WeeklyFocusNote.text(wins),
@@ -183,17 +187,41 @@ final class WeeklyFlowStore {
         } catch {
             logError(event: "weekly_review_unsaved", message: "Could not save the weekly review", fields: ["error": String(describing: error)])
             couldNotSave = true
-            flow.handle(.couldNotSave)
-            if error is WeeklySortConflict { await refreshSort() }
+            if error is WeeklySortConflict {
+                await refreshSort(now: now)
+            } else {
+                flow.handle(.couldNotSave)
+            }
             return false
         }
     }
 
-    private func refreshSort() async {
-        await keepDraft()
-        await load()
-        if phase == .ready { next() }
+    /// Refresh only the task snapshot. An out-of-date draft from disk must
+    /// never replace the person's current notes, goals or unaffected choices.
+    private func refreshSort(now: Date) async {
         couldNotSave = true
+        do {
+            let facts = try await repository.facts(for: weeks)
+            var held = flow.exceptions
+            for (id, choice) in flow.decisions {
+                if facts.openMoves[id] != initialMoves[id]
+                    || (clearsDeadline(id, choice, now: now) && !confirmedRemovals.contains(id)) {
+                    held.insert(id)
+                }
+            }
+            initialMoves = facts.openMoves
+            tasks = facts.unfinished
+            flow = WeeklyFlow(
+                unfinished: tasks.map(\.id), decisions: flow.decisions,
+                exceptions: held, focus: flow.focus
+            )
+            confirmedRemovals.formIntersection(flow.decisions.keys)
+            refreshedTasks = true
+            next()
+            await keepDraft()
+        } catch {
+            flow.handle(.couldNotSave)
+        }
     }
 
     /// Puts the moves, the focus and the review back, and returns to Sort with

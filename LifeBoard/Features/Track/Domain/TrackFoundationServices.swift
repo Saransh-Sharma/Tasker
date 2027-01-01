@@ -470,6 +470,18 @@ public enum RoutineTemplateCatalog {
     }
 }
 
+extension RoutineStep {
+    var needsAnswer: Bool { kind == .choice || (kind == .checkIn && isRequired) }
+
+    func acceptsAnswer(_ response: String?) -> Bool {
+        guard needsAnswer else { return true }
+        guard let value = response?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
+            return false
+        }
+        return choices.isEmpty || choices.contains(value)
+    }
+}
+
 public struct RoutineValidator: Sendable {
     public init() {}
 
@@ -501,6 +513,12 @@ public struct RoutineValidator: Sendable {
         for (index, step) in steps.enumerated() {
             if step.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 issues.append(.emptyTitle(stepID: step.id))
+            }
+            if step.kind == .timer, !(step.duration.map { $0.isFinite && $0 > 0 } ?? false) {
+                issues.append(.invalidDuration(stepID: step.id))
+            }
+            if step.kind == .choice && step.choices.isEmpty {
+                issues.append(.invalidChoice(stepID: step.id, choice: ""))
             }
             let normalizedChoices = step.choices.map {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -681,7 +699,7 @@ public struct DefaultRoutineExecutionService: RoutineExecutionService {
               run.events.contains(where: { $0.idempotencyKey == idempotencyKey }) == false,
               let stepID = run.currentStepID,
               let step = run.versionSnapshot.steps.first(where: { $0.id == stepID }),
-              skip == false || step.isSkippable else {
+              (skip ? step.isSkippable : step.acceptsAnswer(response)) else {
             return RoutineTransition(run: run, linkedMutation: nil, linkedEntityID: nil, didApplyEvent: false)
         }
 

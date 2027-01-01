@@ -1,4 +1,6 @@
 import Charts
+import ImageIO
+import PhotosUI
 import Observation
 import SwiftUI
 
@@ -13,6 +15,54 @@ extension LifeMomentKind {
     }
 }
 
+/// The relation is the moment ID. Only the focused detail and the editor
+/// read this device-local photo. No thumbnail or path enters the synced model.
+actor MomentPhotos {
+    static let shared = MomentPhotos()
+    private let root: URL
+
+    init(root: URL = URL.applicationSupportDirectory.appending(path: "LifeBoard/MomentPhotos")) {
+        self.root = root
+    }
+
+    private func file(_ id: UUID) -> URL { root.appendingPathComponent(id.uuidString + ".jpg") }
+
+    func read(_ id: UUID) throws -> Data? {
+        do { return try Data(contentsOf: file(id)) }
+        catch CocoaError.fileReadNoSuchFile { return nil }
+    }
+
+    func write(_ data: Data?, for id: UUID) throws {
+        guard let data else {
+            do { try FileManager.default.removeItem(at: file(id)) }
+            catch CocoaError.fileNoSuchFile { }
+            return
+        }
+        var folder = root
+        try FileManager.default.createDirectory(
+            at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.complete]
+        )
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        try data.write(to: file(id), options: [.atomic, .completeFileProtection])
+    }
+
+    /// Make a small display image without copying the original EXIF or GPS.
+    func prepared(_ input: Data) throws -> Data {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1920
+        ]
+        guard let source = CGImageSourceCreateWithData(input as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              let bytes = UIImage(cgImage: image).jpegData(compressionQuality: 0.87)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        return bytes
+    }
+}
+
 @MainActor @Observable
 final class LifeMomentsStore {
     private(set) var moments: [LifeMoment] = []
@@ -20,7 +70,11 @@ final class LifeMomentsStore {
     private(set) var isLoading = false
     var errorMessage: String?
     let repository: any LifeMomentRepository
-    init(repository: any LifeMomentRepository) { self.repository = repository }
+    private let photos: MomentPhotos
+    init(repository: any LifeMomentRepository, photos: MomentPhotos = .shared) {
+        self.repository = repository
+        self.photos = photos
+    }
     func load() async {
         isLoading = true
         defer { isLoading = false }
@@ -36,22 +90,32 @@ final class LifeMomentsStore {
     /// The last archive or restore, with the moment as it was before.
     private(set) var archiveReceipt = ArchiveReceiptSlot<LifeMoment>()
 
-    func save(_ value: LifeMoment) async {
+    @discardableResult
+    func save(_ value: LifeMoment, image: Data? = nil, changedPhoto: Bool = false) async -> Bool {
         do {
-            try await repository.save(value)
+            let previous = changedPhoto ? try await photos.read(value.id) : nil
+            if changedPhoto { try await photos.write(image, for: value.id) }
+            do {
+                try await repository.save(value)
+            } catch {
+                if changedPhoto { try await photos.write(previous, for: value.id) }
+                throw error
+            }
             await load()
             SystemSurfaceRefresher.requestRefreshSoon()
+            return true
         } catch {
             Haptic.fail.play()
             errorMessage = String(localized: "Couldn’t save moment")
+            return false
         }
     }
 
-    /// Archiving is reversible, so it runs at once and offers Undo.
+    /// Only offer Undo after the confirmed revision is durable.
     @discardableResult
     func archive(_ value: LifeMoment) async -> Bool {
         guard await setArchived(true, value) else {
-            errorMessage = String(localized: "Couldn’t archive moment")
+            if errorMessage == nil { errorMessage = String(localized: "Couldn’t archive moment") }
             return false
         }
         archiveReceipt.offer(value, message: String(localized: "Moment archived"))
@@ -61,7 +125,7 @@ final class LifeMomentsStore {
     @discardableResult
     func restore(_ value: LifeMoment) async -> Bool {
         guard await setArchived(false, value) else {
-            errorMessage = String(localized: "Couldn’t restore moment")
+            if errorMessage == nil { errorMessage = String(localized: "Couldn’t restore moment") }
             return false
         }
         archiveReceipt.offer(value, message: String(localized: "Moment restored"))
@@ -84,11 +148,12 @@ final class LifeMomentsStore {
     func dismissArchiveReceipt() { archiveReceipt.hide() }
 
     private func setArchived(_ isArchived: Bool, _ value: LifeMoment) async -> Bool {
-        var updated = value
-        updated.isArchived = isArchived
-        updated.updatedAt = max(Date(), value.updatedAt)
         do {
-            try await repository.save(updated)
+            guard try await repository.setArchived(isArchived, matching: value, at: Date()) else {
+                await load()
+                errorMessage = String(localized: "This moment changed. Review the latest version and try again.")
+                return false
+            }
         } catch {
             Haptic.fail.play()
             return false
@@ -105,6 +170,7 @@ final class LifeMomentsStore {
     func delete(_ value: LifeMoment, reloads: Bool = true) async -> Bool {
         do {
             try await repository.delete(id: value.id)
+            try? await photos.write(nil, for: value.id)
             Haptic.commit.play()
             if reloads { await load() }
             SystemSurfaceRefresher.requestRefreshSoon()
@@ -125,6 +191,7 @@ struct LifeMomentsView: View {
     @State private var searchText = ""
     @State private var didApplyInitialFocus = false
     @State private var showsArchived = false
+    @State private var pendingArchive: LifeMoment?
 
     init(
         repository: any LifeMomentRepository,
@@ -192,7 +259,7 @@ struct LifeMomentsView: View {
                             showsComposer = true
                         },
                         archive: {
-                            Task { if await store.archive(moment) { focus = .overview } }
+                            pendingArchive = moment
                         },
                         delete: {
                             Task { if await store.delete(moment) { focus = .overview } }
@@ -257,12 +324,30 @@ struct LifeMomentsView: View {
                 showsComposer = true
             }
         }
-        .sheet(isPresented: $showsComposer) { LifeMomentComposer(existing: editing) { value in Task { await store.save(value) } } }
+        .confirmationDialog(
+            "Archive moment?",
+            isPresented: Binding(get: { pendingArchive != nil }, set: { if !$0 { pendingArchive = nil } }),
+            titleVisibility: .visible, presenting: pendingArchive
+        ) { value in
+            Button("Archive") {
+                Task {
+                    if await store.archive(value), focus == .moment(value.id) { focus = .overview }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { value in
+            Text("\(value.title) · \(value.eventDate.formatted(date: .abbreviated, time: .omitted))")
+        }
+        .sheet(isPresented: $showsComposer) {
+            LifeMomentComposer(existing: editing) { value, image, changed in
+                await store.save(value, image: image, changedPhoto: changed)
+            }
+        }
         .sheet(isPresented: $showsArchived, onDismiss: { store.errorMessage = nil }) {
             ArchivedMomentsSheet(store: store)
         }
         .alert(store.errorMessage ?? String(localized: "Couldn’t update moments"), isPresented: Binding(
-            get: { store.errorMessage != nil && store.moments.isEmpty == false && showsArchived == false },
+            get: { store.errorMessage != nil && !store.moments.isEmpty && !showsArchived && !showsComposer },
             set: { if $0 == false { store.errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { store.errorMessage = nil }
@@ -284,7 +369,7 @@ struct LifeMomentsView: View {
             LifeMomentCard(moment: moment) {
                 focus = .moment(moment.id)
             } archive: {
-                Task { await store.archive(moment) }
+                pendingArchive = moment
             } delete: {
                 await store.delete(moment, reloads: false)
             } didDissolve: {
@@ -350,6 +435,8 @@ private struct LifeMomentFocusedDetail: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            MomentDetailPhoto(moment: moment)
+                .id(moment.updatedAt)
             Text(countdown)
                 .font(Typography.screenTitle())
             Text(moment.title)
@@ -539,9 +626,41 @@ private struct LifeMomentCard: View {
     }
 }
 
+private struct MomentDetailPhoto: View {
+    let moment: LifeMoment
+    @Environment(\.scenePhase) private var phase
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if phase == .active, let image {
+                Image(uiImage: image)
+                    .resizable().scaledToFit()
+                    .frame(maxHeight: 300)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .accessibilityLabel("Moment photo")
+                    .privacySensitive()
+            }
+        }
+        .task(id: phase) {
+            image = nil
+            guard phase == .active, let data = try? await MomentPhotos.shared.read(moment.id),
+                  !Task.isCancelled else { return }
+            image = UIImage(data: data)
+        }
+    }
+}
+
 private struct LifeMomentComposer: View {
     let existing: LifeMoment?
-    let onSave: (LifeMoment) -> Void
+    let onSave: (LifeMoment, Data?, Bool) async -> Bool
+    @State private var identifier = UUID()
+    @State private var image: Data?
+    @State private var selection: PhotosPickerItem?
+    @State private var changedPhoto = false
+    @State private var loadingPhoto = false
+    @State private var saving = false
+    @State private var issue: String?
     @Environment(\.dismiss) private var dismiss
     @State private var title: String
     @State private var date: Date
@@ -550,7 +669,7 @@ private struct LifeMomentComposer: View {
     @State private var note: String
     @State private var homeDisplay: Bool
     @State private var successTrigger = 0
-    init(existing: LifeMoment?, onSave: @escaping (LifeMoment) -> Void) {
+    init(existing: LifeMoment?, onSave: @escaping (LifeMoment, Data?, Bool) async -> Bool) {
         self.existing = existing; self.onSave = onSave
         _title = State(initialValue: existing?.title ?? ""); _date = State(initialValue: existing?.eventDate ?? Date())
         _kind = State(initialValue: existing?.kind ?? .countdown); _recurrence = State(initialValue: existing?.recurrenceRule ?? .none)
@@ -560,34 +679,88 @@ private struct LifeMomentComposer: View {
         ComposerScaffold(
             title: existing == nil ? String(localized: "New moment") : String(localized: "Edit moment"),
             confirmTitle: String(localized: "Save"),
-            isConfirmEnabled: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
+            isConfirmEnabled: !saving && !loadingPhoto && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             identifier: "lifeMoment.composer",
             onConfirm: save
         ) {
+            ComposerSection("Photo", footer: String(localized: "Only on this device.")) {
+                if let image, let preview = UIImage(data: image) {
+                    Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 190)
+                        .privacySensitive()
+                        .accessibilityLabel("Moment photo")
+                }
+                HStack {
+                    PhotosPicker(selection: $selection, matching: .images) {
+                        Label(image == nil ? "Add photo" : "Change photo", systemImage: "photo")
+                    }
+                    if loadingPhoto { ProgressView() }
+                    if image != nil {
+                        Button("Remove", role: .destructive) {
+                            image = nil
+                            changedPhoto = true
+                            selection = nil
+                        }
+                    }
+                }
+                .disabled(loadingPhoto)
+                if let issue { Text(issue).font(.footnote) }
+            }
             MomentDetailSection(title: $title, date: $date, kind: $kind)
             MomentRepeatSection(recurrence: $recurrence)
             MomentPrivacySection(homeDisplay: $homeDisplay)
             MomentNoteSection(note: $note)
+        }
+        .disabled(saving)
+        .interactiveDismissDisabled(saving)
+        .task(id: selection) {
+            loadingPhoto = true
+            defer { if !Task.isCancelled { loadingPhoto = false } }
+            do {
+                if let selection {
+                    guard let data = try await selection.loadTransferable(type: Data.self) else {
+                        throw CocoaError(.fileReadUnknown)
+                    }
+                    let prepared = try await MomentPhotos.shared.prepared(data)
+                    guard !Task.isCancelled else { return }
+                    image = prepared
+                    changedPhoto = true
+                    issue = nil
+                } else if !changedPhoto, let existing {
+                    let data = try await MomentPhotos.shared.read(existing.id)
+                    if !Task.isCancelled { image = data }
+                }
+            } catch {
+                if !Task.isCancelled { issue = String(localized: "Couldn’t open photo. Your draft is unchanged.") }
+            }
         }
         .lifeboardCompletionBurst(trigger: successTrigger)
     }
 
     private func save() {
         guard let value = try? LifeMoment(
-            id: existing?.id ?? UUID(),
+            id: existing?.id ?? identifier,
             title: title,
             kind: kind,
             eventDate: date,
             recurrenceRule: recurrence,
+            capturedTimeZone: existing?.capturedTimeZone ?? .autoupdatingCurrent,
             note: note,
             sensitivity: existing?.sensitivity ?? .privateStandard,
             permitsHomeDisplay: homeDisplay,
             createdAt: existing?.createdAt ?? Date(),
             updatedAt: Date()
         ) else { return }
-        onSave(value)
-        successTrigger &+= 1
-        dismiss()
+        guard !saving, !loadingPhoto else { return }
+        saving = true
+        Task {
+            defer { saving = false }
+            guard await onSave(value, image, changedPhoto) else {
+                issue = String(localized: "Couldn’t save. Try again.")
+                return
+            }
+            successTrigger &+= 1
+            dismiss()
+        }
     }
 }
 

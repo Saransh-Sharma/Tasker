@@ -16,6 +16,7 @@ extension LifeWeaveOnboardingModel {
     /// `commitPhase` recording how far it got, so the primary action resumes
     /// rather than restarts. Nothing is cleared until the commit reports success.
     func assemble() async {
+        guard !isCommitting else { return }
         isCommitting = true
         defer { isCommitting = false }
         let startedAt = Date()

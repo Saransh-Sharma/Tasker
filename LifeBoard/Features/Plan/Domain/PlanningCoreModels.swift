@@ -27,6 +27,10 @@ public struct PlanningDay: Codable, Hashable, Sendable, Comparable {
         )
     }
 
+    func inTimeZone(_ zone: TimeZone) -> PlanningDay {
+        PlanningDay(year: year, month: month, day: day, timeZoneIdentifier: zone.identifier)
+    }
+
     public func startDate(calendar: Calendar = .current) -> Date? {
         var calendar = calendar
         calendar.timeZone = TimeZone(identifier: timeZoneIdentifier) ?? .current
@@ -217,6 +221,7 @@ public struct WorkingHoursProfile: Codable, Hashable, Identifiable, Sendable {
     public let id: UUID
     public var name: String
     public var intervalsByWeekday: [Int: [WorkingHoursInterval]]
+    var datedHours: [DatedPlanningHours]?
     public var bufferDuration: TimeInterval
     public var isDefault: Bool
     public var updatedAt: Date
@@ -235,6 +240,99 @@ public struct WorkingHoursProfile: Codable, Hashable, Identifiable, Sendable {
         self.bufferDuration = max(0, bufferDuration)
         self.isDefault = isDefault
         self.updatedAt = updatedAt
+    }
+}
+
+/// A shift belongs to its selected local date. Its elapsed duration is
+/// derived from the calendar rather than assuming every day is 24 hours.
+struct DatedPlanningHours: Codable, Hashable, Sendable {
+    let day: PlanningDay
+    let startMinute: Int
+    let endMinute: Int
+    let buffer: TimeInterval
+
+    func interval(calendar: Calendar) -> DateInterval? {
+        var local = calendar
+        guard let zone = TimeZone(identifier: day.timeZoneIdentifier),
+              (0..<1440).contains(startMinute), (0...1440).contains(endMinute),
+              endMinute != startMinute else { return nil }
+        local.timeZone = zone
+        guard let base = day.startDate(calendar: local),
+              let next = local.date(byAdding: .day, value: 1, to: base) else { return nil }
+        func instant(_ minutes: Int, on date: Date) -> Date? {
+            if minutes == 1440 { return next }
+            if minutes == 0 { return date }
+            return local.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: date)
+        }
+        guard let start = instant(startMinute, on: base),
+              let end = instant(endMinute, on: endMinute < startMinute ? next : base),
+              end > start else { return nil }
+        return DateInterval(start: start, end: end)
+    }
+}
+
+extension WorkingHoursProfile {
+    /// The existing payload is a dictionary indexed by weekday 1 through 7.
+    /// Key 0 is reserved for dated rows, which also carry start and end
+    /// minutes so previous readers can still decode the ordinary week.
+    func encodedHours() throws -> Data {
+        let encoder = JSONEncoder()
+        let weekly = try encoder.encode(intervalsByWeekday)
+        guard let datedHours, !datedHours.isEmpty else { return weekly }
+        var payload = try JSONSerialization.jsonObject(with: weekly) as? [String: Any] ?? [:]
+        payload["0"] = try JSONSerialization.jsonObject(with: encoder.encode(datedHours))
+        return try JSONSerialization.data(withJSONObject: payload)
+    }
+
+    mutating func restoreHours(_ data: Data) throws {
+        var weekly = try JSONDecoder().decode([Int: [WorkingHoursInterval]].self, from: data)
+        if weekly.removeValue(forKey: 0) != nil {
+            struct Exceptions: Decodable {
+                enum CodingKeys: String, CodingKey { case dated = "0" }
+                let dated: [DatedPlanningHours]
+            }
+            datedHours = try JSONDecoder().decode(Exceptions.self, from: data).dated
+        } else {
+            datedHours = nil
+        }
+        intervalsByWeekday = weekly
+    }
+
+    func hours(on day: PlanningDay) -> DatedPlanningHours? {
+        datedHours?.last { $0.day == day }
+    }
+
+    func intervals(on day: PlanningDay, calendar: Calendar) -> [DateInterval] {
+        guard let start = day.startDate(calendar: calendar),
+              let end = calendar.date(byAdding: .day, value: 1, to: start),
+              let prior = calendar.date(byAdding: .day, value: -1, to: start) else { return [] }
+        let previous = PlanningDay(date: prior, timeZone: calendar.timeZone, calendar: calendar)
+        var periods: [DateInterval] = []
+        if let shift = hours(on: day) {
+            if let interval = shift.interval(calendar: calendar) { periods.append(interval) }
+        } else {
+            let weekday = calendar.component(.weekday, from: start)
+            periods = (intervalsByWeekday[weekday] ?? []).compactMap {
+                DatedPlanningHours(day: day, startMinute: $0.startMinute, endMinute: $0.endMinute, buffer: 0)
+                    .interval(calendar: calendar)
+            }
+        }
+        if let carry = hours(on: previous)?.interval(calendar: calendar), carry.end > start {
+            periods.append(carry)
+        }
+        // Clip overnight shifts per calendar date. Coalesce an overlap with
+        // the next morning's ordinary hours before computing capacity.
+        var result: [DateInterval] = []
+        for interval in periods.sorted(by: { $0.start < $1.start }) {
+            let lower = max(start, interval.start), upper = min(end, interval.end)
+            guard lower < upper else { continue }
+            if let last = result.last, last.end >= lower {
+                result[result.count - 1] = DateInterval(start: last.start, end: max(last.end, upper))
+            } else {
+                result.append(DateInterval(start: lower, end: upper))
+            }
+        }
+        return result
     }
 }
 

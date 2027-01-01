@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// The default wide preview does not count as a visit. Only a category the
+/// person picked should take over the screen when the sidebar disappears.
+struct SettingsBrowserState {
+    var query = ""
+    var selection: SettingsDetailRoute?
+
+    struct Panes {
+        let sidebarWidth: CGFloat?
+        let detail: SettingsDetailRoute?
+    }
+
+    func panes(for layout: LayoutClass, accessibilitySize: Bool) -> Panes {
+        guard !accessibilitySize, layout == .padRegular || layout == .padExpanded else {
+            return Panes(sidebarWidth: nil, detail: selection)
+        }
+        return Panes(sidebarWidth: layout == .padExpanded ? 390 : 320, detail: selection ?? .eva)
+    }
+}
+
 /// Settings, in two levels: nine rows, each opening one page.
 ///
 /// With a `destination` it shows that page alone; without one it shows the
@@ -12,13 +31,18 @@ struct SettingsRootView: View {
     @Environment(\.lifeboardTokens) private var tokens
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lifeboardLayoutClass) private var layoutClass
-    @State private var selectedPadCategory: SettingsDetailRoute = .eva
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var browser = SettingsBrowserState()
     @State private var healthStore = HealthCoordinator.shared.connectionStore
     @State private var evaAccount = EvaCloudAccountState.shared
     @State private var journalIsLocked = false
     @AppStorage("eva.provider.preference.v1") private var evaPreference = EvaProviderRouter.Preference.cloud.rawValue
     @AppStorage("healthPrivacyLocalOnlyNoticeAcknowledged") private var didAcknowledgeHealthPrivacyNotice = false
     @AppStorage(ProductTelemetry.enabledKey) private var productTelemetryEnabled = true
+    #if targetEnvironment(macCatalyst)
+    @AppStorage("LifeBoard.mac.showMenuBar") private var showMenuBar = true
+    #endif
     @State private var showsHealthPrivacyNotice = false
     /// The row a search just opened, marked for a moment.
     @State private var markedRow: String?
@@ -39,12 +63,6 @@ struct SettingsRootView: View {
 
     private var spacing: SemanticSpacingTokens {
         tokens.spacing
-    }
-    /// The two-pane layout needs room for both panes. The layout class now
-    /// follows the window's width, so a ½ Split View or a narrow window gets
-    /// the single-column hub instead of a 390-point sidebar beside a sliver.
-    private var isPadLayout: Bool {
-        layoutClass == .padRegular || layoutClass == .padExpanded
     }
     /// A deliberate tail below the last setting.
     ///
@@ -67,6 +85,9 @@ struct SettingsRootView: View {
                 recoveryStatus = await SearchRecovery.status()
             }
             .onAppear(perform: refresh)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { viewModel.refreshPermissionStatus() }
+            }
             .accessibilityIdentifier("settings.root")
             .alert("Health data stays on this device", isPresented: $showsHealthPrivacyNotice) {
                 Button("Got it") {
@@ -99,8 +120,6 @@ struct SettingsRootView: View {
         if V2FeatureFlags.lifeBoardPremiumIAV5Enabled {
             if let destination {
                 premiumDestination(destination)
-            } else if isPadLayout {
-                premiumPadExperience
             } else {
                 premiumHub
             }
@@ -112,43 +131,51 @@ struct SettingsRootView: View {
     // MARK: First level
 
     private var premiumHub: some View {
-        ScreenScaffold(mode: .utility, placement: .focusedPresentation, readableWidth: 720) {
-            ScrollView {
-                SettingsHubList(facts: facts, selectedRoute: nil, onNavigate: navigate)
-                    .padding(.horizontal, spacing.screenHorizontal)
-                    .padding(.top, spacing.s12)
-                    .padding(.bottom, premiumBottomClearance)
-            }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-        }
-    }
-
-    private var premiumPadExperience: some View {
-        ScreenScaffold(mode: .utility, placement: .focusedPresentation, readableWidth: 1180) {
+        let panes = browser.panes(for: layoutClass, accessibilitySize: dynamicTypeSize.isAccessibilitySize)
+        let split = panes.sidebarWidth != nil
+        return ScreenScaffold(mode: .utility, placement: .focusedPresentation, readableWidth: split ? 1180 : 720) {
             HStack(spacing: 0) {
-                ScrollView {
-                    SettingsHubList(
-                        facts: facts,
-                        selectedRoute: selectedPadCategory,
-                        onNavigate: selectPadCategory
-                    )
-                    .padding(spacing.s20)
+                if split || panes.detail == nil {
+                    ScrollView {
+                        SettingsHubList(
+                            facts: facts,
+                            selectedRoute: panes.detail,
+                            onNavigate: split ? selectPadCategory : navigate,
+                            query: $browser.query
+                        )
+                        .padding(.horizontal, split ? spacing.s20 : spacing.screenHorizontal)
+                        .padding(.top, split ? spacing.s20 : spacing.s12)
+                        .padding(.bottom, premiumBottomClearance)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
+                    .frame(width: panes.sidebarWidth)
                 }
-                .scrollIndicators(.hidden)
-                .scrollDismissesKeyboard(.interactively)
-                .frame(width: layoutClass == .padExpanded ? 390 : 320)
+                if split { Divider().overlay(Color.lifeboard(.borderSubtle)) }
 
-                Divider()
-                    .overlay(Color.lifeboard(.borderSubtle))
-
-                premiumCategoryScroll(selectedPadCategory)
-                    .id(selectedPadCategory)
-                    .transition(.opacity)
+                // Keep the same page and scroll position while resizing. A
+                // compact launch still opens categories on the native stack.
+                if let route = panes.detail {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !split {
+                            Button {
+                                browser.selection = nil
+                            } label: {
+                                Label("All settings", systemImage: "chevron.backward")
+                                    .frame(minHeight: 44)
+                            }
+                            .padding(.horizontal, spacing.screenHorizontal)
+                            .accessibilityIdentifier("settings.showCategories")
+                        }
+                        premiumCategoryScroll(route)
+                            .id(route)
+                            .transition(.opacity)
+                    }
+                }
             }
             .animation(
                 LifeBoardAnimation.animationsDisabled(reduceMotion: reduceMotion) ? nil : LifeBoardAnimation.roleLocalState,
-                value: selectedPadCategory
+                value: browser.selection
             )
         }
     }
@@ -166,6 +193,9 @@ struct SettingsRootView: View {
         facts["settings.eva.runsOn"] = facts["settings.category.\(SettingsDetailRoute.eva.rawValue)"]
         facts["settings.health.sync"] = facts["settings.category.\(SettingsDetailRoute.health.rawValue)"]
         facts["settings.appearance.atmosphere.preview"] = presentationPreferences?.daypartSelection.title
+        #if targetEnvironment(macCatalyst)
+        facts["settings.appearance.menuBar.toggle"] = showMenuBar ? String(localized: "On") : String(localized: "Off")
+        #endif
         return facts
     }
 
@@ -179,10 +209,7 @@ struct SettingsRootView: View {
                 device: DeviceNoun.current
             )
         case .reminders:
-            SettingsFacts.notifications(
-                status: viewModel.permissionStatus,
-                enabledCount: viewModel.enabledNotificationCount
-            )
+            viewModel.notificationStatusLabel
         case .calendar:
             viewModel.calendarStatusSummary
         case .health:
@@ -337,6 +364,20 @@ struct SettingsRootView: View {
 
     @ViewBuilder
     private var lookAndFeelPage: some View {
+        #if targetEnvironment(macCatalyst)
+        SettingsPageStack {
+            SettingsCard {
+                SettingsToggleRow(
+                    iconName: "menubar.rectangle",
+                    title: String(localized: "Show LifeBoard in the menu bar"),
+                    subtitle: String(localized: "Add a task or check today’s plan while LifeBoard is running."),
+                    isOn: $showMenuBar,
+                    accessibilityIdentifier: "settings.appearance.menuBar.toggle"
+                )
+            }
+            .settingsRowTarget("settings.appearance.menuBar.toggle")
+        }
+        #endif
         let shimmer = Binding(
             get: { viewModel.decorativeButtonEffectsEnabled },
             set: { viewModel.setDecorativeButtonEffectsEnabled($0) }
@@ -386,7 +427,7 @@ struct SettingsRootView: View {
     /// Opens a page beside the list; anything deeper is pushed.
     private func selectPadCategory(_ route: SettingsDetailRoute) {
         if route.isCategory {
-            selectedPadCategory = route
+            browser.selection = route
         } else {
             navigate(route)
         }

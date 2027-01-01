@@ -148,7 +148,7 @@ enum EvaProposalDiff {
         EvaTaskCardSnapshot(
             taskID: task.id, title: task.title, iconSymbolName: task.iconSymbolName, placement: "Task",
             dueDate: task.dueDate, scheduledStartAt: task.scheduledStartAt, scheduledEndAt: task.scheduledEndAt,
-            estimatedDuration: task.estimatedDuration, updatedAt: task.updatedAt
+            estimatedDuration: task.estimatedDuration, updatedAt: task.updatedAt, stepIDs: task.subtasks
         )
     }
 

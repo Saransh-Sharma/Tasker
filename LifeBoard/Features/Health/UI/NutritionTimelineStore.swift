@@ -111,23 +111,50 @@ final class NutritionTimelineStore {
         } catch { report(String(localized: "Couldn’t save meal.")) }
     }
 
-    /// Saves what the composer holds: a new meal, or a correction to a saved one.
+    /// Validate all servings before committing. A retry reuses each draft ID.
     @discardableResult
-    func save(_ draft: NutritionMealDraft) async -> Bool {
+    func saveMeal(_ drafts: [NutritionMealDraft]) async -> Bool {
+        guard let first = drafts.first else { return false }
+        if first.entry != nil { return drafts.count == 1 ? await save(first) : false }
         do {
-            guard let before = draft.entry else {
-                let meal = try draft.meal()
-                try await repository.save(meal.food)
-                try await add(NutritionLogEntry(
-                    food: meal.food,
-                    mealSlot: draft.slot,
-                    quantity: draft.quantity,
-                    serving: meal.serving,
-                    provenance: draft.provenance,
-                    sourceReference: draft.barcode
-                ))
+            let reference = drafts.count > 1 ? "lifeboard.meal.v1/\(first.id.uuidString)" : nil
+            let items = try drafts.map { draft -> NutritionMealItem in
+                guard draft.entry == nil else { throw NutritionError.invalidFood }
+                let meal = try draft.meal(at: first.loggedAt)
+                let entry = try NutritionLogEntry(
+                    id: draft.id, food: meal.food, mealSlot: first.slot, quantity: draft.quantity,
+                    serving: meal.serving, loggedAt: first.loggedAt, provenance: draft.provenance,
+                    sourceReference: draft.barcode ?? reference
+                )
+                return NutritionMealItem(food: meal.food, entry: entry)
+            }
+            try await repository.saveMeal(items)
+            isUpdatingAppleHealth = healthSnapshot?.statuses[.nutrition]?.writeEnabled == true
+            await settle()
+            let ids = items.map(\.entry.id)
+            let title = ids.count == 1
+                ? String(localized: "\(items[0].entry.foodNameSnapshot) added to \(first.slot.displayName)")
+                : String(localized: "\(ids.count) items added to \(first.slot.displayName)")
+            receipts.offer(title) { [self] in
+                do { try await repository.deleteLogs(ids: ids) } catch {
+                    report(String(localized: "Couldn’t remove meal."))
+                    return false
+                }
+                await load()
+                SystemSurfaceRefresher.requestRefreshSoon()
                 return true
             }
+            return true
+        } catch {
+            report(String(localized: "Couldn’t save meal."))
+            return false
+        }
+    }
+
+    @discardableResult
+    func save(_ draft: NutritionMealDraft) async -> Bool {
+        guard let before = draft.entry else { return await saveMeal([draft]) }
+        do {
             let edited = try draft.edited()
             try await repository.save(edited)
             await settle()

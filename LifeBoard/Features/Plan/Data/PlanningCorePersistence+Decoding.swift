@@ -51,22 +51,17 @@ extension CoreDataPlanningRepository {
         )
     }
 
-    static func workingHoursProfile(_ object: NSManagedObject) -> WorkingHoursProfile? {
+    static func workingHoursProfile(_ object: NSManagedObject) throws -> WorkingHoursProfile? {
         guard let id = object.value(forKey: "id") as? UUID,
               let name = object.value(forKey: "name") as? String else { return nil }
-        let intervals: [Int: [WorkingHoursInterval]]
-        if let data = object.value(forKey: "intervalsData") as? Data {
-            intervals = (try? JSONDecoder().decode([Int: [WorkingHoursInterval]].self, from: data)) ?? [:]
-        } else {
-            intervals = [:]
-        }
-        return WorkingHoursProfile(
+        var profile = WorkingHoursProfile(
             id: id,
             name: name,
-            intervalsByWeekday: intervals,
             bufferDuration: (object.value(forKey: "bufferDuration") as? NSNumber)?.doubleValue ?? 0,
             isDefault: (object.value(forKey: "isDefault") as? NSNumber)?.boolValue ?? false,
             updatedAt: object.value(forKey: "updatedAt") as? Date ?? .distantPast
         )
+        if let data = object.value(forKey: "intervalsData") as? Data { try profile.restoreHours(data) }
+        return profile
     }
 }

@@ -19,6 +19,15 @@ final class PlanPaneSelection {
         closesIfGone = false
     }
 
+    /// Don't close a newly selected task when the previous editor finishes saving.
+    func closeAfterSaving(_ id: UUID, save: @MainActor () async -> Bool) async -> Bool {
+        guard taskID == id else { return false }
+        let start = edition
+        guard await save(), !Task.isCancelled, taskID == id, edition == start else { return false }
+        close()
+        return true
+    }
+
     func close() {
         returnTaskID = taskID
         taskID = nil

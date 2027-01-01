@@ -7,9 +7,11 @@ struct TaskRouteView: View {
     let id: UUID
     let dependencies: PlanFeatureDependencies
     let router: AppRouter
+    @Environment(\.planPaneEditor) private var planPaneEditor
     @State private var store: TaskEditorStore
     @State private var confirmsDelete = false
     @State private var showsMove = false
+    @State private var editingStep = false
     @State private var dismissedReceiptID: UUID?
     /// Title and notes each get their own focus value — they shared one `Bool`,
     /// which gave "focus the notes" no defined target — so Return on the title
@@ -128,7 +130,11 @@ struct TaskRouteView: View {
         .onChange(of: textFocus) { _, focus in
             if focus == nil { Task { await store.flushAutosave() } }
         }
-        .onDisappear { Task { await store.flushAutosave() } }
+        .onAppear { planPaneEditor?.store = store }
+        .onDisappear {
+            if planPaneEditor?.store === store { planPaneEditor?.store = nil }
+            Task { await store.flushAutosave() }
+        }
         .safeAreaInset(edge: .bottom) {
             if store.loadState == .ready {
                 VStack(spacing: 8) {
@@ -147,7 +153,8 @@ struct TaskRouteView: View {
                         .padding(.horizontal, 16)
                         .lifeBoardClaySurface(.floating, cornerRadius: Radius.card)
                     }
-                    if let receipt = store.activeReceipt, receipt.id != dismissedReceiptID {
+                    if !editingStep, textFocus == nil,
+                       let receipt = store.activeReceipt, receipt.id != dismissedReceiptID {
                         // One bar that updates in place as edits save, on the
                         // shared receipt so Undo behaves as it does everywhere.
                         ReceiptBar(
@@ -199,6 +206,10 @@ extension TaskRouteView {
         Haptic.pick.play()
         Task {
             await store.flushAutosave()
+            if case .failed = store.mutationState {
+                Haptic.fail.play()
+                return
+            }
             PlanDayHandoff.request(day)
             router.popToRoot(in: .plan)
             router.select(.plan)
@@ -257,15 +268,40 @@ extension TaskRouteView {
 
     private var editor: some View {
         @Bindable var editor = store
-        return ScrollView {
-            VStack(spacing: 16) {
-                titleField(editor: $editor)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                editorContent(editor: $editor)
+            }
+            .onChange(of: editingStep) { _, active in
+                if active { proxy.scrollTo("task.editor.newStep", anchor: .center) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                if editingStep { proxy.scrollTo("task.editor.newStep", anchor: .center) }
+            }
+            .onChange(of: editor.draft.task.subtasks) { _, _ in
+                if editingStep { proxy.scrollTo("task.editor.newStep", anchor: .center) }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background { FeatureScenicCanvas(.tasks) }
+        .environment(\.projectDoor, ProjectDoor(router: router) { await store.flushAutosave() })
+    }
+
+    private func editorContent(editor binding: Bindable<TaskEditorStore>) -> some View {
+        let editor = binding.wrappedValue
+        return VStack(spacing: 14) {
+                titleField(editor: binding)
                     .taskEditorSurface()
 
+                if !editor.draft.isComplete, let due = FolioUrgency.timedDeadline(editor.draft.dueDate) {
+                    FolioUrgency(due: due)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 TaskEditorChips(editor: editor, fields: TaskEditorChipCopy.fields)
-                notesField(editor: $editor)
+                notesField(editor: binding)
                     .taskEditorSurface()
-                TaskEditorRelationsSection(editor: editor, content: .steps) { openStep($0) }
+                TaskEditorRelationsSection(editor: editor, content: .steps, onOpenStep: openStep,
+                                           onEditingStep: { editingStep = $0 })
                 TaskEditorMoreSection(editor: editor)
 
                 // Commit-first: the switch moves at once, the write follows, and a
@@ -289,10 +325,7 @@ extension TaskRouteView {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
-            .padding(.bottom, 70)
-        }
-        .background { FeatureScenicCanvas(.tasks) }
-        .environment(\.projectDoor, ProjectDoor(router: router) { await store.flushAutosave() })
+            .padding(.bottom, editingStep ? 24 : 70)
     }
 
     private func commitCompletion(_ isComplete: Bool) {
@@ -349,6 +382,10 @@ extension TaskRouteView {
         Haptic.pick.play()
         Task {
             await store.flushAutosave()
+            if case .failed = store.mutationState {
+                Haptic.fail.play()
+                return
+            }
             router.push(.taskDetail(stepID))
         }
     }

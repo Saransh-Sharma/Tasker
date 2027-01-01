@@ -306,6 +306,7 @@ extension PlanStore {
             return nil
         }
 
+        RetentionPilot.shared.saved(.task)
         if let day {
             do {
                 var metadata = PlanningTaskMetadata(taskID: created.id)

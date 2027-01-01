@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Dagplanner",
+  "subtitle": "Taken, agenda en gewoontes",
+  "keywords": "weekplanning,schema,planning,focus,timer,dagboek,doelen,lijst,routine,herinneringen,tijd,stemming",
+  "promotional_text": "Nog twintig minuten tot je volgende afspraak? Kies een taak die past. Je kunt de gewerkte tijd bewaren en de taak later afmaken.",
+  "description": "Het fotolijstje staat al op de kast. Nu alleen die foto voor je vader nog laten afdrukken. Zou dat voor de lunch lukken? De interface is in het Engels.\n\nIn LifeBoard zie je waar je tussen twee afspraken tijd hebt. Schat in hoeveel minuten je nodig hebt en plan de taak in. Je kiest zelf of je je agenda wilt tonen. LifeBoard kan je afspraken alleen lezen.\n\nLoopt je dag anders? Schuif het werk door naar morgen zonder de deadline te verplaatsen. Ook als je halverwege stopt, kun je de gewerkte minuten opslaan.\n\nVink je ochtendwandeling af en schrijf in je dagboek wat je onderweg opviel.",
+  "release_notes": "Kies uit 12 indelingen voor je startscherm en maak je favoriete widgets groter. Bekijk je voortgang over 7, 14 of 28 dagen. We hebben een fout verholpen waardoor de app onverwacht kon stoppen bij het verversen op de achtergrond.",
+  "interface": "De interface is in het Engels.",
+  "screens": [
+    [
+      "Plan je dag",
+      "samen met Eva",
+      "Zullen we de foto voor pap afdrukken?"
+    ],
+    [
+      "Vind een gaatje",
+      "in je agenda",
+      "Een halfuur vrij voor de lunch!"
+    ],
+    [
+      "Volg je gewoontes",
+      "week na week",
+      "Een week vol ochtendwandelingen."
+    ],
+    [
+      "Eén taak",
+      "tegelijk",
+      "Je kunt de timer altijd pauzeren."
+    ],
+    [
+      "Bewaar een",
+      "mooie herinnering",
+      "Schrijf over je wandeling."
+    ],
+    [
+      "Maak tijd",
+      "voor elkaar",
+      "Wanneer kunnen jullie afspreken?"
+    ],
+    [
+      "Kies je eigen",
+      "startscherm",
+      "Je hebt keuze uit 12 indelingen."
+    ],
+    [
+      "Jouw eigen",
+      "maatje",
+      "Kies mijn vorm en afwerking."
+    ]
+  ]
+}

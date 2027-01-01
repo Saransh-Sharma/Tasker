@@ -201,6 +201,9 @@ public struct HealthAggregateValue: Codable, Hashable, Sendable, Identifiable {
     public let lastSampleAt: Date?
     public let sourceLabel: String
 
+    /// HealthKit can return a zero sum when no sample was available.
+    var hasReading: Bool { value.isFinite && value >= 0 && (value != 0 || lastSampleAt != nil) }
+
     public init(
         metric: HealthMetric,
         value: Double,

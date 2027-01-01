@@ -1,4 +1,6 @@
+import CoreData
 import Foundation
+import UIKit
 import Observation
 import os
 
@@ -55,6 +57,38 @@ final class RecoveryRunner {
     }
 
     private(set) var phase: Phase = .idle
+    private(set) var checkingStorage = false
+    private(set) var storageResult: String?
+
+    /// Check both the volume and an uncached read from the current store.
+    /// Only the persistence bootstrap can authorize writes to the workspace.
+    func checkStorage() async {
+        guard !isRunning else { return }
+        checkingStorage = true
+        storageResult = nil
+        defer { checkingStorage = false }
+        guard let delegate = UIApplication.shared.delegate as? AppDelegate,
+              let container = delegate.persistentContainer,
+              let url = container.persistentStoreCoordinator.persistentStores.compactMap({ $0.url }).first(where: { $0.isFileURL })
+        else {
+            storageResult = String(localized: "Workspace unavailable. Reopen LifeBoard and retry.")
+            return
+        }
+        do {
+            try await StorageVerification.probe(directory: url.deletingLastPathComponent())
+            try await StorageVerification.readWorkspace(container.newBackgroundContext(), at: url)
+            guard delegate.persistentContainer === container,
+                  container.persistentStoreCoordinator.persistentStore(for: url) != nil else {
+                storageResult = String(localized: "Workspace changed. Check again.")
+                return
+            }
+            storageResult = AppDelegate.isWriteClosed
+                ? String(localized: "Storage responded. This workspace is still read only.")
+                : String(localized: "Storage responded. Retry your edit.")
+        } catch {
+            storageResult = String(localized: "Couldn’t verify storage. Check free space and retry.")
+        }
+    }
     private let actions: RecoveryActions
 
     init(actions: RecoveryActions) {
@@ -62,6 +96,7 @@ final class RecoveryRunner {
     }
 
     var isRunning: Bool {
+        if checkingStorage { return true }
         if case .running = phase { return true }
         return false
     }
@@ -82,6 +117,42 @@ final class RecoveryRunner {
         } catch {
             phase = .failed(recovery, RecoveryActions.failure(for: recovery))
             return false
+        }
+    }
+}
+
+enum StorageVerification {
+    /// Isolate this query from edited objects and from other attached stores.
+    /// An empty workspace is a successful read. Never commit a diagnostic task.
+    static func readWorkspace(_ context: NSManagedObjectContext, at url: URL) async throws {
+        try await context.perform {
+            guard let store = context.persistentStoreCoordinator?.persistentStore(for: url),
+                  NSEntityDescription.entity(forEntityName: "TaskDefinition", in: context) != nil else {
+                throw CocoaError(.fileReadUnknown)
+            }
+            let request = NSFetchRequest<NSManagedObjectID>(entityName: "TaskDefinition")
+            request.resultType = .managedObjectIDResultType
+            request.affectedStores = [store]
+            request.fetchLimit = 1
+            request.includesPendingChanges = false
+            _ = try context.fetch(request)
+        }
+    }
+
+    nonisolated static func probe(directory: URL) async throws {
+        let file = directory.appendingPathComponent(".lifeboard-check-" + UUID().uuidString)
+        let marker = Data(UUID().uuidString.utf8)
+        try Task.checkCancellation()
+        try marker.write(to: file, options: [.withoutOverwriting, .completeFileProtection])
+        do {
+            try Task.checkCancellation()
+            guard try Data(contentsOf: file, options: [.uncached]) == marker else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try FileManager.default.removeItem(at: file)
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            throw error
         }
     }
 }

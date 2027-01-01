@@ -58,6 +58,9 @@ final class ReminderPauseTests: XCTestCase {
 
         let note = try XCTUnwrap(plan.note)
         XCTAssertEqual(note.request.content.title, "Reminders paused")
+        XCTAssertEqual(note.request.content.interruptionLevel, .passive)
+        XCTAssertNil(note.request.content.sound)
+        XCTAssertTrue(note.request.content.body.contains("habit and tracker"))
         XCTAssertEqual(firingDays([note]), [5])
     }
 

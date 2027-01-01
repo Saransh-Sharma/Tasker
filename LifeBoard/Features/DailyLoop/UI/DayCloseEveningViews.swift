@@ -11,7 +11,13 @@ extension DayCloseRoute {
             leftovers
             if store.anchorCandidates.isEmpty == false { firstTomorrow }
         }
-        reflection
+        if canWriteReflection {
+            reflection
+        } else {
+            Label("Private note locked", systemImage: "lock")
+                .lifeboardFont(.support)
+                .accessibilityIdentifier("dayClose.reflection.locked")
+        }
     }
 
     // MARK: - Facts
@@ -43,6 +49,8 @@ extension DayCloseRoute {
 
     // MARK: - What is left
 
+    private var carryLabel: String { store.carryLabel(now: HomeReferenceClock.now) }
+
     /// No outer card: the deck's own card is the raised object here.
     @ViewBuilder
     private var leftovers: some View {
@@ -50,7 +58,7 @@ extension DayCloseRoute {
             if let card = store.currentCard {
                 deck(front: card)
                 if store.isAskingThirdMove(card.id) == false {
-                    DayCloseDirectionPad { decide($0, for: card.id) }
+                    DayCloseDirectionPad(carryLabel: carryLabel) { decide($0, for: card.id) }
                 }
             }
             DayCloseThirdMove(store: store, onOpenFocus: onOpenFocus)
@@ -66,9 +74,13 @@ extension DayCloseRoute {
             // draws one card but sizes its stack from the count.
             items: store.remainingCards,
             candidates: { _ in DayCloseDirection.allCases },
-            actionLabel: { $0.accessibilityLabel(for: front.title) },
+            actionLabel: { direction in
+                direction == .tomorrow
+                    ? String(localized: "Move \(front.title) to \(carryLabel)")
+                    : direction.accessibilityLabel(for: front.title)
+            },
             onCommit: { task, direction in decide(direction, for: task.id) },
-            card: { task, armed in DayCloseCard(task: task, armedDirection: armed) }
+            card: { task, armed in DayCloseCard(task: task, armedDirection: armed, carryLabel: carryLabel) }
         )
         .accessibilityIdentifier("dayClose.deck")
     }
@@ -98,7 +110,7 @@ extension DayCloseRoute {
                 .accessibilityIdentifier("dayClose.deck.bringBack")
             }
             if store.canMoveAllToTomorrow {
-                Button("All to Tomorrow") {
+                Button("All to \(carryLabel)") {
                     store.moveAllToTomorrow()
                     Haptic.pick.play()
                 }
@@ -110,7 +122,11 @@ extension DayCloseRoute {
 
     private var deckText: String {
         guard store.remainingCount == 0 else { return String(localized: "\(store.remainingCount) left") }
-        return store.summaryLines.joined(separator: RowFact.separator)
+        return store.summary.map { row in
+            guard row.direction == .tomorrow else { return row.text }
+            let count = store.decisions.values.filter { $0 == .tomorrow }.count
+            return String(localized: "\(count) moved to \(carryLabel)")
+        }.joined(separator: RowFact.separator)
     }
 
     /// A close was refused because tasks changed elsewhere, and nobody has
@@ -134,7 +150,7 @@ extension DayCloseRoute {
 
     private var firstTomorrow: some View {
         AdaptiveStack(spacing: 12, stackedSpacing: 4) {
-            Text("First tomorrow")
+            Text("First \(carryLabel.lowercased())")
                 .lifeboardFont(.body)
                 .foregroundStyle(Color(SemanticColorTokens.inkPrimary))
             Spacer(minLength: 8)
@@ -155,7 +171,7 @@ extension DayCloseRoute {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel("First tomorrow")
+            .accessibilityLabel("First \(carryLabel.lowercased())")
             .accessibilityValue(firstTomorrowText)
             .accessibilityIdentifier("dayClose.anchor")
         }
@@ -220,7 +236,7 @@ extension DayCloseRoute {
             }
             reflectionStatus
         }
-        .disabled(reflections == nil)
+        .disabled(reflections == nil || savingReflection || reflectionSaved)
         .dayCloseCard()
     }
 
@@ -305,7 +321,8 @@ extension DayCloseRoute {
     private func closeTheDay() async {
         // Saving the line is part of closing. If it does not take, the day stays
         // open and the card says why, with the words still in the field.
-        if needsReflectionSave {
+        guard !savingReflection else { return }
+        if needsReflectionSave && canWriteReflection {
             await saveReflection()
             guard reflectionSaved else { return Haptic.fail.play() }
         }

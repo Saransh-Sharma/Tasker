@@ -56,7 +56,7 @@ struct TrackMoodCheckInsSheet: View {
     private func row(_ checkIn: MoodEnergyCheckInValue) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(checkIn.mood.displayName).lifeboardFont(.bodyEmphasis)
+                Text(FolioFeeling.word(for: checkIn.mood)).lifeboardFont(.bodyEmphasis)
                 Text(TrackSectionCopy.moodCheckInDetail(checkIn))
                     .lifeboardFont(.caption1)
                     .foregroundStyle(Color(SemanticColorTokens.inkSecondary))
@@ -77,7 +77,7 @@ struct TrackMoodCheckInsSheet: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Actions for \(checkIn.mood.displayName) check-in")
+            .accessibilityLabel("Actions for \(FolioFeeling.word(for: checkIn.mood)) check-in")
         }
         .privacySensitive()
     }

@@ -81,6 +81,7 @@ struct ProjectTemplateUseCase: Sendable {
             }
         )
         try await write(record)
+        ProjectTemplateOrigins.copied(from: source.id, to: templateID, tasks: taskIDs, sections: sectionIDs)
         return record
     }
 
@@ -245,5 +246,209 @@ struct ProjectTemplateUseCase: Sendable {
             createdAt: now,
             updatedAt: now
         )
+    }
+}
+
+
+/// Local IDs keyed by the original step or section, across multiple template
+/// versions. No names or content go into preferences. Older projects without
+/// a mapping never merge two tasks merely because their titles are equal.
+struct ProjectTemplateOrigins: Codable, Equatable, Sendable {
+    var tasks = [UUID: UUID]()
+    var sections = [UUID: UUID]()
+    var versions = [UUID: Date]()
+    var pendingLinks = Set<UUID>()
+    var pendingCreates = Set<UUID>()
+
+    private static func key(_ id: UUID) -> String { "lifeboard.project.origins.v1.\(id.uuidString)" }
+
+    static func load(_ id: UUID) throws -> Self {
+        guard let data = UserDefaults.standard.data(forKey: key(id)) else { return Self() }
+        return try JSONDecoder().decode(Self.self, from: data)
+    }
+
+    func store(_ id: UUID) throws {
+        let data = try JSONEncoder().encode(self)
+        UserDefaults.standard.set(data, forKey: Self.key(id))
+    }
+
+    static func copied(from source: UUID, to target: UUID, tasks: [UUID: UUID], sections: [UUID: UUID]) {
+        let parent = (try? load(source)) ?? Self()
+        var next = Self()
+        for (old, new) in tasks {
+            let root = parent.tasks.first { $0.value == old }?.key ?? old
+            next.tasks[root] = new
+        }
+        for (old, new) in sections {
+            let root = parent.sections.first { $0.value == old }?.key ?? old
+            next.sections[root] = new
+        }
+        try? next.store(target)
+    }
+}
+
+struct ProjectTemplateChanges: Sendable {
+    let source: Project
+    let target: Project
+    let sourceTasks: [TaskDefinition]
+    let sourceSections: [ProjectSectionDefinition]
+    let kept: [TaskDefinition]
+    let currentSections: [ProjectSectionDefinition]
+    let additions: [TaskDefinition]
+    let newSections: [ProjectSectionDefinition]
+    let taskIDs: [UUID: UUID]
+    let sectionIDs: [UUID: UUID]
+    let before: ProjectTemplateOrigins
+    let after: ProjectTemplateOrigins
+    let linkRepairs: [TaskDefinition]
+
+    var isEmpty: Bool { additions.isEmpty && newSections.isEmpty && linkRepairs.isEmpty }
+}
+
+extension ProjectTemplateUseCase {
+    @MainActor private static var changing = Set<UUID>()
+
+    func previewChanges(templateID: UUID, projectID: UUID) async throws -> ProjectTemplateChanges {
+        let all = try await allProjects()
+        guard let source = all.first(where: { $0.id == templateID && Self.isTemplate($0) }),
+              let target = all.first(where: { $0.id == projectID && !$0.isArchived }) else {
+            throw ProjectOrganizeError.notFound
+        }
+        let sourceTasks = try await taskList(projectID: templateID).sorted { $0.id.uuidString < $1.id.uuidString }
+        let sourceSections = try await sectionList(projectID: templateID).sorted { $0.sortOrder < $1.sortOrder }
+        let kept = try await taskList(projectID: projectID).sorted { $0.id.uuidString < $1.id.uuidString }
+        let current = try await sectionList(projectID: projectID).sorted { $0.sortOrder < $1.sortOrder }
+        let lineage = try ProjectTemplateOrigins.load(templateID)
+        let before = try ProjectTemplateOrigins.load(projectID)
+        var after = before
+        var sectionIDs = [UUID: UUID]()
+        var taskIDs = [UUID: UUID]()
+        var additions = [TaskDefinition]()
+        var linkRepairs = [TaskDefinition]()
+        var newSections = [ProjectSectionDefinition]()
+        for row in sourceSections {
+            let root = lineage.sections.first { $0.value == row.id }?.key ?? row.id
+            let known = before.sections[root] ?? root
+            let matched = current.first { $0.id == known } ?? current.first { ProjectNames.matches($0.name, row.name) }
+            let id = matched?.id ?? UUID()
+            sectionIDs[row.id] = id
+            after.sections[root] = id
+            if matched == nil { newSections.append(row) }
+        }
+        for row in sourceTasks {
+            let root = lineage.tasks.first { $0.value == row.id }?.key ?? row.id
+            let known = before.tasks[root] ?? root
+            if let task = kept.first(where: { $0.id == known }) {
+                taskIDs[row.id] = known
+                if before.pendingLinks.contains(known), !row.dependencies.isEmpty,
+                   task.dependencies.isEmpty, !task.isComplete { linkRepairs.append(row) }
+                continue
+            }
+            // A previously copied step might have moved to another project.
+            // Never upsert its ID in a different project or revive deleted work.
+            if before.tasks[root] != nil {
+                guard before.pendingCreates.contains(known) else { continue }
+                let moved: TaskDefinition? = try await repositoryValue {
+                    tasks.fetchTaskDefinition(id: known, completion: $0)
+                }
+                guard moved == nil else { throw ProjectOrganizeError.unavailable }
+            }
+            let id = before.tasks[root] ?? UUID()
+            taskIDs[row.id] = id
+            after.tasks[root] = id
+            if !row.dependencies.isEmpty { after.pendingLinks.insert(id) }
+            additions.append(row)
+        }
+        for task in additions + linkRepairs {
+            guard task.parentTaskID.map({ taskIDs[$0] != nil }) ?? true,
+                  task.dependencies.allSatisfy({ taskIDs[$0.dependsOnTaskID] != nil }),
+                  task.dependencies.isEmpty || dependencyLinks != nil else {
+                throw ProjectOrganizeError.unavailable
+            }
+        }
+        return ProjectTemplateChanges(
+            source: source, target: target, sourceTasks: sourceTasks, sourceSections: sourceSections,
+            kept: kept, currentSections: current, additions: additions, newSections: newSections,
+            taskIDs: taskIDs, sectionIDs: sectionIDs, before: before, after: after, linkRepairs: linkRepairs
+        )
+    }
+
+    /// Add only. The upsert repositories must never receive a retained step.
+    /// Re-read before the first write and serialize applies across windows.
+    @MainActor
+    func applyChanges(_ review: ProjectTemplateChanges) async throws {
+        let projectID = review.target.id
+        guard Self.changing.insert(projectID).inserted else { throw ProjectOrganizeError.unavailable }
+        defer { Self.changing.remove(projectID) }
+        let live = try await previewChanges(templateID: review.source.id, projectID: projectID)
+        guard live.sourceTasks == review.sourceTasks, live.sourceSections == review.sourceSections,
+              live.source.name == review.source.name, live.target.name == review.target.name else {
+            throw ProjectOrganizeError.unavailable
+        }
+        if live.isEmpty { return }
+        guard live.before == review.before, live.kept == review.kept,
+              live.currentSections == review.currentSections else { throw ProjectOrganizeError.unavailable }
+        try Task.checkCancellation()
+        var origins = review.before
+        origins.pendingCreates.subtract(review.kept.map(\.id))
+        let now = Date()
+        var order = (review.currentSections.map(\.sortOrder).max() ?? -1) + 1
+        for row in review.newSections {
+            guard let sections, let id = review.sectionIDs[row.id] else { throw ProjectOrganizeError.unavailable }
+            let section = ProjectSectionDefinition(
+                id: id, projectID: projectID, name: row.name, sortOrder: order, createdAt: now, updatedAt: now
+            )
+            let _: ProjectSectionDefinition = try await repositoryValue { sections.create(section, completion: $0) }
+            order += 1
+        }
+        // Reserve the entire graph before writing the first row. Otherwise
+        // an interrupted child could refer to a new parent ID on retry.
+        origins.sections = review.after.sections
+        origins.tasks = review.after.tasks
+        origins.pendingLinks = review.after.pendingLinks
+        origins.pendingCreates.formUnion(review.additions.compactMap { review.taskIDs[$0.id] })
+        try origins.store(projectID)
+        var copies = [TaskDefinition]()
+        var pending = review.additions
+        while !pending.isEmpty {
+            let waiting = Set(pending.map(\.id))
+            guard let index = pending.firstIndex(where: { row in
+                row.parentTaskID.map { !waiting.contains($0) } ?? true
+            }) else { throw ProjectOrganizeError.unavailable }
+            let row = pending.remove(at: index)
+            guard let id = review.taskIDs[row.id] else { throw ProjectOrganizeError.unavailable }
+            let task = Self.copy(row, id: id, into: review.target, sectionIDs: review.sectionIDs,
+                                 taskIDs: review.taskIDs, at: now)
+            let existing: TaskDefinition? = try await repositoryValue {
+                tasks.fetchTaskDefinition(id: id, completion: $0)
+            }
+            guard existing == nil else { throw ProjectOrganizeError.unavailable }
+            let created: TaskDefinition = try await repositoryValue { tasks.create(task, completion: $0) }
+            origins.pendingCreates.remove(id)
+            try origins.store(projectID)
+            copies.append(task)
+            CreateTaskDefinitionUseCase.announce(created)
+        }
+        for row in review.linkRepairs {
+            guard let id = review.taskIDs[row.id] else { throw ProjectOrganizeError.unavailable }
+            copies.append(Self.copy(row, id: id, into: review.target, sectionIDs: review.sectionIDs,
+                                    taskIDs: review.taskIDs, at: now))
+        }
+        if let dependencyLinks {
+            for task in copies where !task.dependencies.isEmpty {
+                let current: TaskDefinition? = try await repositoryValue {
+                    tasks.fetchTaskDefinition(id: task.id, completion: $0)
+                }
+                guard let current, current.projectID == projectID, !current.isComplete,
+                      current.dependencies.isEmpty else { throw ProjectOrganizeError.unavailable }
+                let _: Void = try await repositoryValue {
+                    dependencyLinks.replaceDependencies(taskID: task.id, dependencies: task.dependencies, completion: $0)
+                }
+                origins.pendingLinks.remove(task.id)
+                try origins.store(projectID)
+            }
+        }
+        origins.versions[review.source.id] = review.source.modifiedDate
+        try origins.store(projectID)
     }
 }

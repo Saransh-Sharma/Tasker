@@ -35,8 +35,10 @@ extension JournalStore {
         return true
     }
 
-    func leaveSavedReceipt(for entry: JournalTextEntry, in receipts: DurableReceiptStore) {
-        leaveReceipt(
+    func leaveSavedReceipt(
+        for entry: JournalTextEntry, in receipts: DurableReceiptStore, pilot: RetentionPilot = .shared
+    ) {
+        let action = leaveReceipt(
             ReceiptCopy.journalEntrySaved,
             token: JournalUndoToken(
                 change: .savedEntry, dayID: entry.dayID, blockID: entry.blockID,
@@ -44,6 +46,7 @@ extension JournalStore {
             ),
             in: receipts
         )
+        pilot.saved(.journal, token: action)
     }
 
     func deleteEntry(dayID: UUID, blockID: UUID, receipts: DurableReceiptStore) async {
@@ -79,28 +82,36 @@ extension JournalStore {
         )
     }
 
-    func leaveReceipt(_ message: String, token: JournalUndoToken, in receipts: DurableReceiptStore) {
-        receipts.add(DurableReceipt(
+    /// Return only the fresh receipt nonce. Day and block IDs stay in the journal.
+    @discardableResult
+    func leaveReceipt(_ message: String, token: JournalUndoToken, in receipts: DurableReceiptStore) -> UUID {
+        let receipt = DurableReceipt(
             source: .journal,
             message: message,
             appliedAt: receipts.now,
             undoToken: DurableReceipt.encodeToken(token)
-        ))
+        )
+        receipts.add(receipt)
+        return receipt.id
     }
 
     // MARK: Undo
 
-    func undo(_ receipt: DurableReceipt, receipts: DurableReceiptStore) async -> DurableReceiptUndoOutcome {
+    func undo(
+        _ receipt: DurableReceipt, receipts: DurableReceiptStore, pilot: RetentionPilot = .shared
+    ) async -> DurableReceiptUndoOutcome {
         // The screen may have just come back, or another screen may have
         // written since, so read the journal before judging or changing it.
         errorMessage = nil
         await load()
         guard errorMessage == nil else { return .failed }
-        return await receipts.undo(
+        let outcome = await receipts.undo(
             receipt.id,
             stillCurrent: { self.canUndo(receipt) },
             perform: { await self.takeBack(receipt) }
         )
+        if outcome == .undone { pilot.undo(receipt.id) }
+        return outcome
     }
 
     /// For a receipt with no durable twin (mood, title): only one shows at a

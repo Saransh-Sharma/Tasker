@@ -117,7 +117,8 @@ public final class LogHabitAmountUseCase: @unchecked Sendable {
         occurrenceID: UUID? = nil,
         change: HabitAmountChange,
         on date: Date = Date(),
-        mutationContext: HabitMutationContext? = nil
+        mutationContext: HabitMutationContext? = nil,
+        expectedAmount: Double? = nil
     ) async throws -> HabitAmountReceipt {
         let habit = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<HabitDefinitionRecord?, Error>) in
             habitRepository.fetchByID(id: habitID) { continuation.resume(with: $0) }
@@ -136,6 +137,9 @@ public final class LogHabitAmountUseCase: @unchecked Sendable {
         guard let occurrence else { throw HabitRuntimeError.occurrenceNotFound }
 
         let before = occurrence.recordedValue ?? 0
+        if let expectedAmount, expectedAmount != before {
+            throw HabitRuntimeError.occurrenceNotFound
+        }
         let after = HabitAmountRule.apply(change, to: before, target: target)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             occurrenceRepository.setRecordedValue(occurrenceID: resolvedID, value: after, updatedAt: date) { continuation.resume(with: $0) }

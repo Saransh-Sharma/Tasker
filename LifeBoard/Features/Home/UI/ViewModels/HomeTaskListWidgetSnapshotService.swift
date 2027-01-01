@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import CoreData
 import Combine
 #if canImport(UIKit)
 import UIKit
@@ -573,6 +574,24 @@ enum TaskListWidgetTimelineProjection {
     }
 }
 
+enum BehaviorOccurrenceWorkspace {
+    static func id(in container: NSPersistentContainer) -> UUID? {
+        let coordinator = container.persistentStoreCoordinator
+        guard let store = coordinator.persistentStores.first,
+              let raw = coordinator.metadata(for: store)[NSStoreUUIDKey] as? String else { return nil }
+        return UUID(uuidString: raw)
+    }
+
+    @MainActor static var current: UUID? {
+        #if canImport(UIKit)
+        guard let container = (UIApplication.shared.delegate as? AppDelegate)?.persistentContainer else { return nil }
+        return id(in: container)
+        #else
+        return nil
+        #endif
+    }
+}
+
 enum BehaviorOccurrenceSurfaceProjection {
     static func make(
         occurrences: [OccurrenceDefinition],
@@ -714,6 +733,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                         weekStartsOn: coordinator.calendarIntegrationService.weekStartsOn
                     )
                     let (workspacePreferences, now) = (WorkspacePreferencesStore.shared.load(), Date())
+                    let workspaceID = BehaviorOccurrenceWorkspace.current
                     let plans = await FromEarlier.openPlans() ?? []
                     let tasks = SetAsideTasks.removing(from: tasks, plans: plans, now: now)
                     self.loadHabitRows(coordinator: coordinator, on: now) { [weak self] habitRows, habitAmounts in
@@ -722,7 +742,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                             guard let self else { return }
                             self.loadActiveSessionSurfaces { [weak self] activeSessions in
                                 guard let self else { return }
-                                let snapshot = self.buildSnapshot(
+                                var snapshot = self.buildSnapshot(
                                     tasks: tasks,
                                     plans: plans,
                                     now: now,
@@ -733,6 +753,7 @@ final class TaskListWidgetSnapshotService: @unchecked Sendable {
                                     calendarSnapshot: calendarSnapshot,
                                     workspacePreferences: workspacePreferences
                                 )
+                                snapshot.behaviorWorkspaceID = workspaceID
                                 self.persistIfChanged(snapshot: self.publishingDayPlan(snapshot, plans: plans, now: now), reason: reason)
                                 self.finishRefresh()
                             }

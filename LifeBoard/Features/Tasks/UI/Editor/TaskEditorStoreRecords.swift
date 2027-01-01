@@ -30,6 +30,14 @@ extension TaskEditorStore {
     }
 
     func addStep(titled title: String) async -> Bool {
+        // Flush text first, then share the parent write queue so a late
+        // autosave cannot drop the new step or a cleared note.
+        await flushAutosave()
+        if case .failed = mutationState { return false }
+        return await saveQueue.run { await insertStep(titled: title) }
+    }
+
+    private func insertStep(titled title: String) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.isEmpty == false else { return false }
         let parent = draft.task
@@ -135,5 +143,42 @@ extension TaskEditorStore {
 
     private func logEditorError(_ event: String, _ error: any Error) {
         logError(event: event, message: "Could not save from the task editor", fields: ["error": String(describing: error)])
+    }
+}
+
+
+extension TaskEditorStore {
+    /// Serialize approvals with editor saves. A preview reads the persisted
+    /// parent and its steps without starting an assistant request.
+    func evaChecklist(_ request: EvaChecklistRequest) async throws -> EvaChecklistResult {
+        guard let writer = dependencies.taskDefinitionRepository as? any EvaChecklistWriting else {
+            throw EvaChecklistFailure.unavailable
+        }
+        let result: Result<EvaChecklistResult, Error> = await saveQueue.run {
+            guard !hasUnsavedChanges, !Task.isCancelled else { return .failure(EvaChecklistFailure.changed) }
+            let response: Result<EvaChecklistResult, Error> = await withCheckedContinuation { continuation in
+                writer.performChecklist(request) { continuation.resume(returning: $0) }
+            }
+            guard case .success(let outcome) = response else { return response }
+            let snapshot: EvaChecklistReview
+            switch outcome {
+            case .added(let latest, _), .changed(let latest), .undone(let latest), .review(let latest):
+                snapshot = latest
+            }
+            guard snapshot.task.id == taskID else { return .failure(EvaChecklistFailure.changed) }
+            let ids = snapshot.steps.map(\.id)
+            let changed = ids != draft.task.subtasks || persistedTask?.updatedAt != snapshot.task.updatedAt
+            if changed { activeReceipt = nil }
+            taskCandidates.removeAll { $0.parentTaskID == taskID || ids.contains($0.id) }
+            taskCandidates.append(contentsOf: snapshot.steps)
+            if !hasUnsavedChanges {
+                draft.task = snapshot.task
+                persistedTask = snapshot.task
+            }
+            draft.task.subtasks = ids
+            persistedTask?.subtasks = ids
+            return response
+        }
+        return try result.get()
     }
 }

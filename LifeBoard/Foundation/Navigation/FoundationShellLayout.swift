@@ -10,6 +10,39 @@ import VisionKit
 /// dependencies and its `@State` directly, and rehousing them would mean
 /// duplicating that list rather than separating anything.
 extension FoundationShell {
+    /// A draft, receipt or in-flight request always retains the full composer.
+    private var folioCompactCapture: Bool {
+        chromeStyle == .dock && !dynamicTypeSize.isAccessibilitySize
+            && !lifeThreadComposerIsFocused && lifeThreadComposer.state == .resting
+            && !lifeThreadComposer.hasDraft && !lifeThreadComposer.hasPendingFocusRequest
+            && lifeThreadComposer.preview == nil && lifeBoardActionReceipt == nil
+            && runtime.router.shellReceipt == nil
+            && runtime.router.selectedDestination != .eva
+    }
+
+    private var folioCaptureButton: some View {
+        Button {
+            lifeThreadComposer.focus()
+            lifeThreadComposer.requestFocus()
+        } label: {
+            Image(systemName:"plus")
+                .font(.system(size:21,weight:.medium))
+                .frame(width:46,height:46)
+                .foregroundStyle(Color.lifeboard(.bgElevated))
+                .background(Color(SemanticColorTokens.inkPrimary),in:Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.45),lineWidth:1))
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .help("Capture or ask")
+        .accessibilityLabel("Capture or ask")
+        .accessibilityIdentifier("folio.dock.capture")
+        .contextMenu {
+            Button("Quick add",systemImage:"plus") { lifeThreadComposer.showTools() }
+            Button("Ask Eva",systemImage:"bubble.left") { runtime.router.activateRoot(.eva) }
+        }
+    }
+
     /// The single shell tree.
     ///
     /// `chromeStyle` only changes values — insets, caps, whether the dock row is
@@ -117,7 +150,7 @@ extension FoundationShell {
                 if showsShellChrome(for: router.selectedDestination) {
                     GlassEffectContainer(spacing: 12) {
                         VStack(spacing: 12) {
-                            if showsFloatingComposer(for: router.selectedDestination) {
+                            if showsFloatingComposer(for: router.selectedDestination) && !folioCompactCapture {
                                 LifeThreadComposerHost(
                                     router: router,
                                     composer: lifeThreadComposer,
@@ -237,6 +270,9 @@ extension FoundationShell {
             ZStack {
                 HStack(spacing: 0) {
                     ForEach(Destination.dock, id: \.self) { destination in
+                        if destination == .track && folioCompactCapture && showsFloatingComposer(for: router.selectedDestination) {
+                            folioCaptureButton
+                        }
                         Button {
                             router.activateRoot(destination)
                             // Intent-named rather than engine-named: this is a
@@ -314,7 +350,7 @@ extension FoundationShell {
                 // over its title ("Pıan") in every appearance. The system glass
                 // below already refracts what is behind the dock.
                 .lifeBoardGlassSurface(cornerRadius: Radius.dock, interactive: true)
-                .background(Color.lifeboard(.bgElevated).opacity(0.92),
+                .background(Color.lifeboard(.bgElevated).opacity(0.72),
                             in: RoundedRectangle(cornerRadius: Radius.dock, style: .continuous))
                 .lifeBoardGlassIdentity(.dockSelection)
                 .overlay {
@@ -462,6 +498,7 @@ extension FoundationShell {
                 // focus, and root shortcuts are part of the design." The
                 // shortcuts were here; the pointer treatment was not.
                 .hoverEffect(.highlight)
+                .help(destination.title)
                 .accessibilityIdentifier("foundation.expanded.destination.\(destination.rawValue)")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>LifeBoard 2.5</title>
+<style>
+* { box-sizing:border-box }
+html,body { margin:0; height:100%; overflow:hidden; }
+body { color:var(--ink); background:linear-gradient(161deg,var(--sky) 0%,var(--sun) 49%,var(--base) 91%); }
+.dawn { --sky:#e1eff1; --sun:#fce3c9; --base:#376667; --ink:#12382f; --x:0%;--y:0%}
+.day { --sky:#c2ecff; --sun:#edfcf2; --base:#287a7c; --ink:#103a46; --x:100%;--y:0% }
+.dusk { --sky:#f8d9cc; --sun:#ffdcaa; --base:#813c50; --ink:#48243c; --x:0%;--y:100% }
+.night { --sky:#061428; --sun:#153966; --base:#081d3a; --ink:#fff5df; --x:100%;--y:100% }
+.sunlight {position:absolute;inset:0;background:radial-gradient(ellipse at 90% 16%,#fff8e1a3,transparent 58%); }
+.night .sunlight{opacity:.12}
+.terrain { position:absolute;bottom:0;left:0;right:0;height:82%;background-image:var(--image);background-size:auto 199.75%;background-position:var(--x) var(--y);mask-image:linear-gradient(transparent 0%,black 23%); }
+h1 {margin:0;position:absolute;display:flex;flex-direction:column; justify-content:center; align-items:center;left:0;right:0;top:1.3vh;height:15.6vh; font: 700 10.6vw/1.015 Georgia,serif; letter-spacing:-.051em; text-align:center;}
+h1 span{display:block;white-space:nowrap;padding-right:.04em;}
+article {position:absolute;inset:18.7% 10.5% auto;background:#101719; border-radius:12.7vw; padding:1.28vw; box-shadow:inset 0 1px 3px 3px #dee7ef90,0 0 0 2px #f9f5ebad, 0 4vh 6vh #142f404a,0 1.2vh 2vh #14283435;}
+img {display:block; width:100%;height:auto; border-radius:11.55vw}
+.tablet h1 {top:0.2vh;height:12vh;font-size:6.25vw;line-height:1.1;display:flex;flex-direction:row;gap:.23em}
+.tablet article {inset:12.7% 7.2% auto;padding:1.35vw;border-radius:4vw}
+.tablet img {border-radius:2.67vw}
+h1 {height:11.6vh;top:1.92vh;font-size:9.5vw;line-height:1.04;letter-spacing:-.052em}
+.tablet h1{top:1.25vh;height:7.8vh;font-size:5.84vw}
+article{inset:24.25% 12.4% auto;border-radius:12vw;padding:1.18vw}
+img{border-radius:10.9vw}
+.tablet article{inset:22.1% 11.45% auto;border-radius:3.7vw;padding:1.35vw}
+.tablet img{border-radius:2.46vw}
+aside{position:absolute;display:flex;align-items:center;justify-content:center;top:13.8vh;height:9.25vh;gap:1.2vw;left:2%;right:2%;z-index:2}
+figure{margin:0;flex:none;display:grid;place-items:center;height:23.5vw;width:23.5vw;filter:drop-shadow(0 .8vw 1vw #673d3428);transform:rotate(var(--angle))}
+figure svg{overflow:visible;width:100%;height:100%}
+p{position:relative;margin:0;background:#fffdf6;color:#193832;box-shadow:0 6px 18px #1a352112,inset 0 0 0 3px #fffffff5;font:550 3.6vw/1.19 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;padding:2.65vw 3.7vw 2.95vw;border-radius:5.1vw;letter-spacing:-.024em;white-space:nowrap}
+p::before{content:"";width:2.2vw;height:3.3vw;background:#fffdf6;position:absolute;left:-.95vw;top:44%;clip-path:polygon(100% 0,100% 100%,0 85%)}
+.tablet aside{top:9.64%;height:11.6vh;gap:1vw}
+.tablet figure{height:16.35vw;width:16.35vw}
+.tablet p{font-size:2.86vw;padding:1.9vw 3vw 2.16vw}
+</style>
+<style>
+body.native h1{font-family:system-ui,sans-serif;letter-spacing:0;line-height:1.25;font-weight:660;}
+body.native p{letter-spacing:0;line-height:1.3}
+body.native:not(.tablet) h1{font-size:8.55vw}
+body.native.tablet h1{font-size:5.35vw}
+body:not(.tablet) h1{top:1.76vh}
+aside.rtl{flex-direction:row-reverse}
+aside.rtl p::before{right:-.95vw;left:auto;transform:scaleX(-1)}
+p{max-width:63.5vw;white-space:normal;text-align:center;text-wrap:balance}
+.tablet p{max-width:71.5vw}
+</style>
+<body>
+<div class="sunlight"></div><div class="terrain"></div>
+<h1></h1><aside><figure></figure><p></p></aside><article><img alt="LifeBoard"></article>
+</body>
+</html>

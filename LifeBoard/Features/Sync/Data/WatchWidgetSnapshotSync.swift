@@ -213,6 +213,8 @@ final class WatchConnectivityCoordinator: NSObject, WCSessionDelegate, @unchecke
     private var pendingAudioEnvelopes: [UUID: WatchCaptureEnvelope] = [:]
     private let lock = NSLock()
     private var importer: WatchCaptureImporter?
+    private var behaviorWorkspaceID: UUID?
+    private var inFlightBehaviors = Set<UUID>()
     private var resolveBehaviorOccurrence: (
         @Sendable (
             BehaviorOccurrenceActionCommand,
@@ -253,6 +255,7 @@ final class WatchConnectivityCoordinator: NSObject, WCSessionDelegate, @unchecke
     ) {
         lock.lock()
         importer = WatchCaptureImporter(repository: repository, container: container)
+        behaviorWorkspaceID = BehaviorOccurrenceWorkspace.id(in: container)
         self.resolveBehaviorOccurrence = resolveBehaviorOccurrence
         self.resolveFasting = resolveFasting
         self.resolveRoutine = resolveRoutine
@@ -369,16 +372,38 @@ final class WatchConnectivityCoordinator: NSObject, WCSessionDelegate, @unchecke
     }
 
     private func acceptBehaviorOccurrence(_ command: BehaviorOccurrenceActionCommand) {
-        guard command.isWorthApplying(given: TaskListWidgetSnapshot.load().behaviorOccurrences) else { return }
         lock.lock()
-        let resolver = resolveBehaviorOccurrence
+        guard let resolver = resolveBehaviorOccurrence,
+              command.origin == nil || command.origin?.workspaceID == behaviorWorkspaceID,
+              inFlightBehaviors.insert(command.commandID).inserted else {
+            lock.unlock()
+            return
+        }
         lock.unlock()
-        guard let resolver else { return }
-        resolver(command) { result in
-            guard case .success = result else { return }
-            TaskListWidgetSnapshotService.shared.scheduleRefresh(
-                reason: "behavior_watch_resolution"
-            )
+        resolver(command) { [weak self] result in
+            guard let self else { return }
+            self.lock.lock()
+            self.inFlightBehaviors.remove(command.commandID)
+            let active = self.behaviorWorkspaceID
+            self.lock.unlock()
+            let state: BehaviorOccurrenceAcknowledgement.State
+            switch result {
+            case .success: state = .saved
+            case .failure(let error):
+                switch error as? HabitRuntimeError {
+                case .habitNotFound?, .occurrenceNotFound?, .scheduleTemplateNotFound?: state = .unavailable
+                default: return
+                }
+            }
+            if let origin = command.origin, origin.workspaceID == active {
+                let receipt = BehaviorOccurrenceAcknowledgement(
+                    commandID: command.commandID, workspaceID: origin.workspaceID, state: state
+                )
+                if let data = try? JSONEncoder().encode(receipt) {
+                    WCSession.default.transferUserInfo([BehaviorOccurrenceAcknowledgement.key: data])
+                }
+            }
+            TaskListWidgetSnapshotService.shared.scheduleRefresh(reason: "behavior_watch_resolution")
         }
     }
 

@@ -87,6 +87,7 @@ final class EvaActivationCoordinator: ObservableObject {
             mascotID: workspacePreferencesStore.load().chiefOfStaffMascotID
         )
         self.identityCancellable = NotificationCenter.default.publisher(for: WorkspacePreferencesStore.didChangeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: FolioSidekickIdentity.didChange))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] notification in
                 guard let self else { return }

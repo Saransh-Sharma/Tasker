@@ -355,7 +355,13 @@ struct LLMPersonalMemorySettingsView: View {
     @State private var store = EvaMemoryDefaultsStoreV3.load()
     @State private var candidateInbox = EvaMemoryCandidateDefaultsStore.load()
     @State private var excludedEvidence = EvaEvidenceExclusionStore.all()
-    @Environment(\.lifeboardLayoutClass) private var layoutClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var adding = false
+    @State private var category: EvaMemoryStatement.Section = .preferences
+    @State private var words = ""
+    @State private var clearing = false
+    @State private var saveFailed = false
+    @FocusState private var editingWords: Bool
     @Environment(\.lifeboardTokens) private var tokens
     @StateObject private var assistantIdentity = AssistantIdentityModel()
 
@@ -363,59 +369,165 @@ struct LLMPersonalMemorySettingsView: View {
         tokens.spacing
     }
 
+    private var hasSpace: Bool {
+        store.statements.count < EvaMemoryStoreV3.maxStatements
+    }
+
+    private var savedSections: [EvaMemoryStatement.Section] {
+        EvaMemoryStatement.Section.allCases.filter { !store.statements(in: $0).isEmpty }
+    }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: spacing.cardStackVertical) {
                 SettingsSectionHeader(
-                    title: String(localized: "Memories"),
-                    subtitle: ""
+                    title: String(localized: "What \(assistantIdentity.snapshot.displayName) remembers"),
+                    includeHorizontalPadding: false
                 )
-                .padding(.top, spacing.s16)
-
-                VStack(spacing: spacing.cardStackVertical) {
-                    helperCopy
-
-                    if excludedEvidence.isEmpty == false {
-                        excludedEvidenceCard
+                memoryOverview
+                if !candidateInbox.pending.isEmpty { pendingMemoryCard }
+                ForEach(savedSections, id: \.self) { section in
+                    memorySectionCard(section)
+                }
+                if !excludedEvidence.isEmpty { excludedEvidenceCard }
+                if !store.isEmpty {
+                    Button(role: .destructive) {
+                        clearing = true
+                    } label: {
+                        Label("Clear memory", systemImage: "trash")
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
-
-                    if candidateInbox.pending.isEmpty == false {
-                        pendingMemoryCard
-                    }
-
-                    ForEach(EvaMemoryStatement.Section.allCases, id: \.self) { section in
-                        memorySectionCard(section)
-                    }
-
-                    SettingsDangerZoneCard(
-                        title: String(localized: "Clear memory"),
-                        subtitle: String(localized: "Removes every saved memory."),
-                        buttonTitle: String(localized: "Clear memory"),
-                        confirmationMessage: String(localized: "Every saved memory is removed. This can’t be undone.")
-                    ) {
-                        store = EvaMemoryStoreV3()
-                        persist()
+                    .buttonStyle(.bordered)
+                    .confirmationDialog("Clear memory?", isPresented: $clearing, titleVisibility: .visible) {
+                        Button("Clear memory", role: .destructive) {
+                            store = EvaMemoryStoreV3()
+                            persist()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Every saved memory will be removed. Your chats will stay.")
                     }
                 }
-                .padding(.horizontal, spacing.screenHorizontal)
-                .padding(.top, spacing.s12)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, spacing.screenHorizontal)
+            .padding(.top, spacing.s16)
             .padding(.bottom, spacing.s24)
+            .privacySensitive()
         }
         .background { FeatureScenicCanvas(.evaConversation) }
-        .navigationTitle("What \(assistantIdentity.snapshot.displayName) knows about you")
+        .navigationTitle("Personal memory")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .sheet(isPresented: $adding) { memoryEditor }
     }
 
-    private var helperCopy: some View {
+    private var memoryOverview: some View {
         SettingsCard {
-            Text("Edit or delete any memory.")
-                .font(.lifeboard(.caption1))
-                .foregroundStyle(Color.lifeboard(.textSecondary))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: spacing.s12) {
+                if store.isEmpty {
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 16))
+                    layout {
+                        FolioSidekick(size: 76).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: spacing.s4) {
+                            Text("No saved memories")
+                                .font(.lifeboard(.headline))
+                            Text("Try “Keep my mornings free for writing.”")
+                                .font(.lifeboard(.callout))
+                                .foregroundStyle(Color.lifeboard(.textSecondary))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                if hasSpace {
+                    Button {
+                        words = ""
+                        category = .preferences
+                        saveFailed = false
+                        adding = true
+                    } label: {
+                        Label("Add memory", systemImage: "plus")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.lifeBoardPrimaryCompact)
+                    .accessibilityIdentifier("eva.memory.add")
+                } else {
+                    Text("Remove a memory to add another.")
+                        .font(.lifeboard(.callout))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var memoryEditor: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Category", selection: $category) {
+                        ForEach(EvaMemoryStatement.Section.allCases, id: \.self) { section in
+                            Text(section.displayTitle).tag(section)
+                        }
+                    }
+                    .accessibilityIdentifier("eva.memory.category")
+                    TextField("What should I remember?", text: $words, axis: .vertical)
+                        .lineLimit(3...8)
+                        .focused($editingWords)
+                        .accessibilityIdentifier("eva.memory.draft")
+                } footer: {
+                    Text(category.supportingCopy)
+                }
+                if saveFailed {
+                    Text("Couldn’t save this memory. Try again.")
+                        .foregroundStyle(Color.lifeboard(.statusDanger))
+                }
+            }
+            .privacySensitive()
+            .navigationTitle("Add memory")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { adding = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { saveNewMemory() }
+                        .disabled(!hasSpace || words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("eva.memory.save")
+                }
+            }
+            .onAppear { editingWords = true }
+            .onChange(of: words) { _, newValue in
+                saveFailed = false
+                if newValue.count > EvaMemoryStoreV3.maxStatementCharacters {
+                    words = String(newValue.prefix(EvaMemoryStoreV3.maxStatementCharacters))
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func saveNewMemory() {
+        let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        var next = EvaMemoryDefaultsStoreV3.load()
+        let value = EvaMemoryStatement(section: category, text: text, provenance: .userStated)
+        next.upsert(value)
+        guard next.statements.contains(where: { $0.id == value.id }) else {
+            saveFailed = true
+            return
+        }
+        EvaMemoryDefaultsStoreV3.save(next)
+        let saved = EvaMemoryDefaultsStoreV3.load()
+        guard saved.statements.contains(where: { $0.id == value.id }) else {
+            saveFailed = true
+            return
+        }
+        store = saved
+        words = ""
+        adding = false
     }
 
     private var excludedEvidenceCard: some View {
@@ -459,6 +571,7 @@ struct LLMPersonalMemorySettingsView: View {
                         HStack {
                             Button("Save") { saveCandidate(candidate.id) }
                                 .buttonStyle(.lifeBoardPrimaryCompact)
+                                .disabled(!hasSpace || candidate.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             Button("Later") { deferCandidate(candidate.id) }
                                 .buttonStyle(.bordered)
                             Button("Dismiss", role: .destructive) { dismissCandidate(candidate.id) }
@@ -485,11 +598,7 @@ struct LLMPersonalMemorySettingsView: View {
 
     private func saveCandidate(_ id: UUID) {
         guard let candidate = candidateInbox.pending.first(where: { $0.id == id }) else { return }
-        if store.statements.count >= EvaMemoryStoreV3.maxStatements,
-           let replaceID = store.statements.last(where: { $0.provenance != .userStated })?.id
-            ?? store.statements.last?.id {
-            store.remove(id: replaceID)
-        }
+        guard hasSpace, !candidate.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         store.upsert(EvaMemoryStatement(
             section: candidate.section,
             text: candidate.text,
@@ -516,34 +625,19 @@ struct LLMPersonalMemorySettingsView: View {
             subtitle: section.supportingCopy
         ) {
             VStack(alignment: .leading, spacing: spacing.s12) {
-                if store.statements(in: section).isEmpty {
-                    Text("No memories")
-                        .font(.lifeboard(.caption1))
-                        .foregroundStyle(Color.lifeboard(.textTertiary))
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(store.statements(in: section)) { entry in
-                        EvaMemoryRow(
-                            entry: entry,
-                            text: binding(for: section, entryID: entry.id),
-                            onForgetAfter: { choice in
-                                store.setForgetAfter(choice, id: entry.id)
-                                persist()
-                            },
-                            onDelete: { deleteEntry(for: section, entryID: entry.id) }
-                        )
-                    }
-                }
-
-                if store.statements.count < EvaMemoryStoreV3.maxStatements {
-                    Button("Add memory") {
-                        addEntry(to: section)
-                    }
-                    .font(.lifeboard(.buttonSmall))
-                    .buttonStyle(.bordered)
-                    .tint(Color.lifeboard(.accentPrimary))
+                ForEach(store.statements(in: section)) { entry in
+                    EvaMemoryRow(
+                        entry: entry,
+                        text: binding(for: section, entryID: entry.id),
+                        onForgetAfter: { choice in
+                            store.setForgetAfter(choice, id: entry.id)
+                            persist()
+                        },
+                        onDelete: { deleteEntry(for: section, entryID: entry.id) }
+                    )
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -557,15 +651,6 @@ struct LLMPersonalMemorySettingsView: View {
                 persist()
             }
         )
-    }
-
-    private func addEntry(to section: EvaMemoryStatement.Section) {
-        store.upsert(EvaMemoryStatement(
-            section: section,
-            text: "New memory",
-            provenance: .userStated
-        ))
-        persist()
     }
 
     private func deleteEntry(for section: EvaMemoryStatement.Section, entryID: UUID) {

@@ -11,6 +11,7 @@ struct SetupCenterView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var healthStore = HealthCoordinator.shared.connectionStore
     @StateObject private var evaAccess = EvaCloudAccessCoordinator.shared
+    @State private var choseSection = false
     @State private var expandedIntegration: SetupCenterIntegration?
     @State private var scrollTarget: String?
     @State private var showsHealthPrompt = false
@@ -266,7 +267,11 @@ private extension SetupCenterView {
                 .buttonStyle(.lifeBoardChip)
                 .accessibilityIdentifier("setupCenter.eva.provider.offline")
             if evaAccess.state == .needsActivation {
-                Button("Not now") { expandedIntegration = nil }
+                Button("Not now") {
+                    choseSection = true
+                    expandedIntegration = nil
+                    ConnectionResumeStore.setPending(.eva, false)
+                }
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.lifeboard(.textSecondary))
                     .frame(minHeight: 44)
@@ -283,6 +288,7 @@ private extension SetupCenterView {
     }
 
     func toggle(_ integration: SetupCenterIntegration) {
+        choseSection = true
         withAnimation(MotionProfile.contentInsertion.animation(reduceMotion: reduceMotion)) {
             expandedIntegration = expandedIntegration == integration ? nil : integration
             if expandedIntegration != nil {
@@ -290,6 +296,7 @@ private extension SetupCenterView {
                 Task { @MainActor in
                     await Task.yield()
                     await Task.yield()
+                    guard expandedIntegration == integration else { return }
                     scrollTarget = "\(integration.rawValue).action"
                 }
             }
@@ -373,7 +380,7 @@ private extension SetupCenterView {
     }
 
     var grantBindings: [(grant: EvaConsentPolicy.Grant, title: String, isOn: Binding<Bool>)] {
-        EvaConsentPolicy.Grant.allCases.map { grant in
+        EvaConsentPolicy.Grant.selectable.map { grant in
             (grant, grantTitle(grant), Binding(
                 get: { evaAccess.selectedGrants.contains(grant) },
                 set: { enabled in
@@ -395,15 +402,17 @@ private extension SetupCenterView {
         settingsViewModel.reload()
         providerPreference = EvaProviderRouter.Preference.resolvedStoredPreference()
         await healthStore.bootstrap()
-        _ = await evaAccess.ensureActivated(source: .setupCenter)
-        if selectRecommended && expandedIntegration == nil {
+        // Opening Settings is a status read. Only an explicit connection
+        // action may create an assistant session or present consent.
+        if selectRecommended && context == nil && !choseSection && expandedIntegration == nil {
             expandedIntegration = status.recommendedNextAction
             scrollTarget = status.recommendedNextAction?.rawValue
             if let recommendation = status.recommendedNextAction {
                 Task { @MainActor in
                     await Task.yield()
                     await Task.yield()
-                    scrollTarget = "\(recommendation.rawValue).action"
+                    guard expandedIntegration == recommendation else { return }
+                scrollTarget = "\(recommendation.rawValue).action"
                 }
             }
         }

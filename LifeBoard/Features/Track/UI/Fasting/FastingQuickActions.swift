@@ -86,7 +86,7 @@ extension FastingTimerStore {
     /// Ends the running fast and keeps both sides for the receipt.
     func finishWithReceipt(at endDate: Date? = nil) async throws -> FastingEndReceipt {
         guard let before = try await activeSession() else { throw FastingTimerStoreError.noActiveSession }
-        return FastingEndReceipt(before: before, ended: try await finish(at: endDate))
+        return FastingEndReceipt(before: before, ended: try await finish(at: endDate, expected: before))
     }
 
     func start(_ repeated: FastingRepeat) async throws {
@@ -101,7 +101,8 @@ extension FastingTimerStore {
             startedAt: startedAt,
             endedAt: nil,
             targetDuration: session.targetDuration,
-            note: session.note
+            note: session.note,
+            expected: session
         )
     }
 }

@@ -229,6 +229,7 @@ struct SettingsToggleSummaryRow<ExpandedContent: View>: View {
                 } label: {
                     HStack(alignment: .center, spacing: SwiftUITokens.spacing.s12) {
                         SettingsRowIcon(iconName: descriptor.iconName, tone: descriptor.tone)
+                            .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: SwiftUITokens.spacing.s4) {
                             Text(descriptor.title)
@@ -252,11 +253,15 @@ struct SettingsToggleSummaryRow<ExpandedContent: View>: View {
 
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                             .font(.lifeboard(.caption2))
-                            .foregroundStyle(Color.lifeboard(.textQuaternary))
+                            .foregroundStyle(Color.lifeboard(.textSecondary))
+                            .accessibilityHidden(true)
                     }
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+                .accessibilityHint(isExpanded ? Text("Hides options.") : Text("Shows options."))
 
                 Toggle("", isOn: $isOn)
                     .labelsHidden()

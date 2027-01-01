@@ -21,6 +21,7 @@ struct HomeNowCard: View {
     @Environment(\.dynamicTypeSize) private var type
     /// Set for a task that can be completed and opened from here.
     var taskID: UUID?
+    var deadline: Date?
     var onComplete: () async -> Bool = { false }
     var onOpenTask: () -> Void = {}
     /// Offered for a dose only.
@@ -32,8 +33,9 @@ struct HomeNowCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 4) {
-                AdaptiveStack(spacing: 8) {
+                VStack(alignment:.leading,spacing:12) {
                     copy
+                    if let deadline { FolioUrgency(due:deadline) }
                     action
                 }
                 // Drop the gesture recognizers with the record. A press that
@@ -105,6 +107,7 @@ struct HomeNowCard: View {
         Button(action: onAction) {
             // The title keeps the capsule's width while progress shows.
             Text(actionTitle)
+                .frame(maxWidth:.infinity)
                 .opacity(isBusy ? 0 : 1)
                 .overlay { if isBusy { ProgressView() } }
         }
@@ -121,7 +124,7 @@ struct HomeNowCard: View {
                 .lifeboardFont(.meta)
                 .foregroundStyle(palette.color(for: .foregroundSecondary))
             Text(title)
-                .lifeboardFont(.headline)
+                .font(.system(.title2,design:.serif,weight:.medium))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             if let taskID {

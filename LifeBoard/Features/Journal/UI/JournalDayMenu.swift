@@ -35,26 +35,16 @@ enum JournalDayMenu {
         if canSetExclusion {
             items.append(evaCanRead ? .keepFromEva : .evaCannotRead)
             // The stricter choice, once the day is already kept from Eva.
-            if exclusion != .included { items.append(.hideFromSummaries) }
+            if !evaCanRead || exclusion != .included { items.append(.hideFromSummaries) }
         }
         items.append(.star)
-        if canAskEva, exclusion == .included { items.append(.askEva) }
+        if evaCanRead, canAskEva, exclusion == .included { items.append(.askEva) }
         items.append(.delete)
         return items
     }
 
-    /// The same gate Eva's own reads go through. Until the account has loaded,
-    /// the choice stored on this device answers for the cloud.
-    @MainActor
-    static var evaCanRead: Bool {
-        let access = EvaCloudAccessCoordinator.shared
-        let hasGrant = EvaCloudAccountState.shared.consent?.grants.contains(.journal)
-            ?? (access.hasConfirmedCloudConsent && access.selectedGrants.contains(.journal))
-        return JournalEvaGate.resolve(
-            policy: JournalPrivacyPolicyPersistence.load(from: JournalPrivacyPolicyPersistence.sharedDefaults),
-            hasCloudJournalGrant: hasGrant
-        ) == .open
-    }
+    /// A legacy grant never makes a day readable by the assistant.
+    static var evaCanRead: Bool { false }
 
     static func receipt(from previous: JournalAIExclusion, to exclusion: JournalAIExclusion) -> String {
         switch exclusion {

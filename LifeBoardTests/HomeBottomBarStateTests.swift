@@ -67,6 +67,14 @@ final class HomeBottomBarStateTests: XCTestCase {
         XCTAssertEqual(FoundationShellChromePolicy.style(layoutClass: .padExpanded, isAccessibilitySize: true), .dock)
     }
 
+    func testEditingAndFocusReserveTheFullWindow() {
+        for mode in [ScreenMode.editor, .focused] {
+            XCTAssertFalse(FoundationCompactChromeVisibilityPolicy.isVisible(
+                destination:.plan, screenMode:mode, usesDockChrome:true,
+                isEvaComposerFocused:false, showsGlobalChrome:true))
+        }
+    }
+
     func testFoundationCompactChromeVisibilityTracksOnlyPhoneEvaComposerFocus() {
         XCTAssertTrue(FoundationCompactChromeVisibilityPolicy.isVisible(
             destination: .eva,

@@ -1,3 +1,4 @@
+import LifeBoardDomain
 import UserNotifications
 import XCTest
 @testable import LifeBoard
@@ -39,6 +40,21 @@ final class HabitIntervalReminderTests: XCTestCase {
         XCTAssertTrue(requests.allSatisfy { known.contains($0.identifier) })
     }
 
+    func testAnsweredRepeatingHabitWaitsUntilTheNextDueDay() throws {
+        for state: HabitDayState in [.success, .skipped, .failure] {
+            let mark = HabitDayMark(date: day(4), state: state)
+            let daily = row(today: mark, cadence: .daily())
+            let next = try XCTUnwrap(dates(daily, now: day(4, hour: 8)).first)
+            XCTAssertEqual(next, day(5, hour: 9, minute: 30))
+            let tomorrow = HabitReminderPolicy.requests(for: daily, now: day(5, hour: 8), calendar: calendar)
+            XCTAssertEqual(tomorrow.count, 1)
+            XCTAssertTrue(tomorrow[0].trigger(calendar: calendar).repeats)
+            let weekly = row(today: mark, cadence: .weekly(daysOfWeek: [calendar.component(.weekday, from: day(4))]))
+            XCTAssertEqual(dates(weekly, now: day(4, hour: 8)).first, day(11, hour: 9, minute: 30))
+        }
+        XCTAssertNil(HabitReminderPolicy.parseTime("9::30"))
+    }
+
     func testWithoutAnAnchorNothingIsGuessed() {
         XCTAssertTrue(dates(row(anchored: false), now: day(4, hour: 8)).isEmpty)
     }
@@ -47,10 +63,12 @@ final class HabitIntervalReminderTests: XCTestCase {
         HabitReminderPolicy.requests(for: row, now: now, calendar: calendar).compactMap(\.date)
     }
 
-    private func row(today: HabitDayMark? = nil, anchored: Bool = true) -> HabitLibraryRow {
+    private func row(
+        today: HabitDayMark? = nil, anchored: Bool = true, cadence: HabitCadenceDraft = .interval(days: 3)
+    ) -> HabitLibraryRow {
         HabitLibraryRow(
             habitID: UUID(), title: "Water the plants", kind: .positive, trackingMode: .dailyCheckIn,
-            cadence: .interval(days: 3), lifeAreaID: nil, lifeAreaName: "Home", isPaused: false, isArchived: false,
+            cadence: cadence, lifeAreaID: nil, lifeAreaName: "Home", isPaused: false, isArchived: false,
             currentStreak: 0, bestStreak: 0, last14Days: today.map { [$0] } ?? [],
             reminderWindowStart: "09:30", scheduleAnchor: anchored ? day(1, hour: 18) : nil
         )

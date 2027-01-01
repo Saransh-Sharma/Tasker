@@ -135,6 +135,15 @@ struct DayCloseRouteView: View {
     }
 }
 
+/// A dated session link is read-only, including when that record is gone.
+/// Only the generic Focus entry follows the latest live session.
+enum FocusSessionLink {
+    static func resolve(_ id: UUID?, in repository: any FocusExecutionCoordinator) async throws -> FocusSessionV2? {
+        if let id { return try await repository.session(id: id) }
+        return try await repository.activeSession()
+    }
+}
+
 struct FocusSessionRouteView: View {
     let sessionID: UUID?
     let dependencies: PlanFeatureDependencies
@@ -142,6 +151,7 @@ struct FocusSessionRouteView: View {
     let onOpenOverdueRescue: (OverdueRescueLaunchContext) -> Void
     @State private var state: RouteLoadState<FocusSessionV2> = .loading
     @State private var startFailed = false
+    @State private var lookupRevision = 0
     /// The surface's own store, built exactly as `PlanRootView` builds its own
     /// (`PlanRootView.swift:63`). Focus is no longer a lens inside Plan, so it
     /// cannot borrow Plan's — and a session surface that outlived its store
@@ -199,7 +209,7 @@ struct FocusSessionRouteView: View {
                     onOpenHistory: { router.push(.focusHistory, in: .plan) },
                     onReturn: { router.popToRoot(in: .plan); router.select($0) }
                 )
-                .task { await focusStore.load() }
+                .id(session.id)
                 .accessibilityIdentifier("focus.session.\(session.id.uuidString)")
             case let .loaded(session):
                 focusUnavailable(
@@ -243,7 +253,9 @@ struct FocusSessionRouteView: View {
                 focusUnavailable(
                     state: .noRecord,
                     title: String(localized: "Focus session not found"),
-                    detail: String(localized: "It may have been deleted.")
+                    detail: "",
+                    actionTitle: String(localized: "Focus history"),
+                    action: { router.push(.focusHistory, in: .plan) }
                 )
             case let .failed(message):
                 // Distinct from the two above: this one is retryable, and the
@@ -284,6 +296,11 @@ struct FocusSessionRouteView: View {
                 actionTitle: actionTitle,
                 action: action ?? { router.popToRoot(in: .plan) }
             )
+            if sessionID != nil, case .noRecord = state {
+                Button("Retry") { Task { await load() } }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("focus.session.retry")
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
@@ -292,16 +309,23 @@ struct FocusSessionRouteView: View {
     }
 
     private func load() async {
-        guard let sessionID else {
-            do {
-                if let active = try await repository.activeSession() { state = .loaded(active) }
-                else { state = .missing }
-            } catch { state = .failed(error.localizedDescription) }
-            return
-        }
+        lookupRevision &+= 1
+        let request = lookupRevision
+        state = .loading
         do {
-            state = try await repository.session(id: sessionID).map(RouteLoadState.loaded) ?? .missing
+            // Read the exact record after restoring the store. A link to an
+            // old session must never offer controls for a newer one.
+            await focusStore.load()
+            guard request == lookupRevision, !Task.isCancelled else { return }
+            let resolved = try await FocusSessionLink.resolve(sessionID, in: repository)
+            guard request == lookupRevision, !Task.isCancelled else { return }
+            if let resolved, resolved.state != .ended, focusStore.activeFocusSession?.id != resolved.id {
+                state = .failed(String(localized: "Focus changed. Check the current session."))
+            } else {
+                state = resolved.map(RouteLoadState.loaded) ?? .missing
+            }
         } catch {
+            guard request == lookupRevision, !Task.isCancelled else { return }
             state = .failed(error.localizedDescription)
         }
     }
@@ -315,6 +339,7 @@ struct FocusSessionRouteView: View {
 /// the two surfaces are deliberately allowed to sit on different days.
 @MainActor
 struct WeeklyPlanningWorkspaceRoute: View {
+    @Environment(\.briefingRouter) private var router
     let entry: WeeklyPlanningEntry
     let onClose: () -> Void
     @State private var store: PlanStore
@@ -338,7 +363,9 @@ struct WeeklyPlanningWorkspaceRoute: View {
 
     var body: some View {
         // Loads the store itself, then opens the week being planned.
-        WeeklyPlanWeekView(store: store, entry: entry, onClose: onClose)
+        let link = entry == .week ? router?.weeklyLinkDay : nil
+        WeeklyPlanWeekView(store: store, entry: entry, linkDay: link, onClose: onClose)
+            .id(link)
             .accessibilityIdentifier("plan.weeklyPlanningWorkspace.route")
     }
 }

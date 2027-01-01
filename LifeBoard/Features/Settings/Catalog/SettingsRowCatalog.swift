@@ -78,11 +78,14 @@ private extension SettingsRowCatalog {
     ]
 
     static let notifications: [SettingsRowEntry] = [
+        .init(id: "settings.notifications.access", title: String(localized: "Notification access"), page: .reminders,
+              words: [String(localized: "permission allow blocked off system settings")]),
         .init(id: "settings.notifications.taskReminders.row", title: String(localized: "Task reminders"), page: .reminders,
               words: [String(localized: "alerts")]),
         .init(id: "settings.notifications.dueSoon.row", title: String(localized: "Due soon reminders"), page: .reminders,
               words: [String(localized: "lead time alerts")]),
-        .init(id: "settings.notifications.overdue.row", title: String(localized: "Tasks from earlier"), page: .reminders),
+        .init(id: "settings.notifications.overdue.row", title: String(localized: "Tasks from earlier"), page: .reminders,
+              words: [String(localized: "overdue late digest")]),
         .init(id: "settings.notifications.morningAgenda.row", title: String(localized: "Morning agenda"), page: .reminders),
         .init(id: "settings.notifications.nightly.row", title: String(localized: "Close the day"), page: .reminders,
               words: [String(localized: "evening night")]),
@@ -118,7 +121,16 @@ private extension SettingsRowCatalog {
               words: [String(localized: "rise and shine wind down wake sleep")])
     ]
 
-    static let lookAndFeel: [SettingsRowEntry] = [
+    #if targetEnvironment(macCatalyst)
+    static let menuBar: [SettingsRowEntry] = [
+        .init(id: "settings.appearance.menuBar.toggle", title: String(localized: "Show LifeBoard in the menu bar"),
+              page: .lookAndFeel, words: [String(localized: "Mac menubar status item quick capture")])
+    ]
+    #else
+    static let menuBar: [SettingsRowEntry] = []
+    #endif
+
+    static let lookAndFeel: [SettingsRowEntry] = menuBar + [
         .init(id: "settings.appearance.atmosphere.preview", title: String(localized: "Atmosphere"), page: .lookAndFeel,
               words: [String(localized: "background daypart morning night theme")]),
         .init(id: "settings.appearance.fullMotion.toggle", title: String(localized: "App motion"), page: .lookAndFeel,

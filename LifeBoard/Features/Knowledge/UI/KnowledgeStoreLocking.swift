@@ -2,14 +2,25 @@ import LifeBoardContracts
 import LifeBoardDomain
 import LifeBoardPersistence
 import Foundation
+import Observation
 
 extension KnowledgeStore {
+    /// A removed lock intentionally retains the sealed copy. The current
+    /// library row, rather than the existence of old ciphertext, controls access.
+    static func mayInspect(_ note: KnowledgeNoteValue, in repository: any KnowledgeRepository) async throws -> Bool {
+        guard note.resolvedLockPolicy == .unlocked else { return false }
+        guard try await repository.fetchKnowledgeSecurePayload(noteID: note.id) != nil else { return true }
+        let latest = try await repository.fetchKnowledgeNotes(search: nil, spaceID: note.spaceID)
+        return latest.first(where: { $0.id == note.id })?.resolvedLockPolicy == .unlocked
+    }
+
     func lock(_ note: KnowledgeNoteValue) async {
         guard let secureNotes else {
             errorMessage = String(localized: "Locked notes aren’t available.")
             return
         }
         do {
+            guard try await Self.mayInspect(note, in: repository) else { throw CocoaError(.fileWriteNoPermission) }
             let attachments = try await repository.fetchKnowledgeAttachments(noteID: note.id)
             let encryptedLinks = links.filter {
                 $0.sourceNoteID == note.id || $0.destinationNoteID == note.id
@@ -43,6 +54,12 @@ extension KnowledgeStore {
                     byteCount: attachment.byteCount ?? Int64(attachment.payload.count)
                 )
             }
+            guard secureAttachments.count == attachments.count,
+                  envelope.noteID == note.id else { throw CocoaError(.fileWriteUnknown) }
+            let latest = try await repository.fetchKnowledgeNotes(search: nil, spaceID: note.spaceID)
+            guard let current = latest.first(where: { $0.id == note.id }),
+                  current.resolvedLockPolicy == .unlocked,
+                  current.updatedAt == note.updatedAt else { throw CocoaError(.fileWriteNoPermission) }
             try await repository.lockKnowledgeNote(
                 redacted: redacted,
                 payload: payload,
@@ -79,6 +96,11 @@ extension KnowledgeStore {
 
     func saveLocked(_ session: KnowledgeUnlockedNoteSession) async throws {
         guard let secureNotes else { throw CocoaError(.featureUnsupported) }
+        guard let (stored, _) = try await repository.fetchKnowledgeSecurePayload(noteID: session.note.id),
+              stored.keyIdentifier == session.keyIdentifier,
+              stored.contentVersion == (session.note.contentVersion ?? 1) else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
         var note = session.note
         note.lockPolicy = .deviceAuthentication
         note.updatedAt = Date()
@@ -110,6 +132,57 @@ extension KnowledgeStore {
                 byteCount: attachment.byteCount ?? Int64(attachment.payload.count)
             )
         }
+        guard secureAttachments.count == session.attachments.count,
+              envelope.contentVersion == note.contentVersion else { throw CocoaError(.fileWriteUnknown) }
+        let latest = try await repository.fetchKnowledgeNotes(search: nil, spaceID: session.note.spaceID)
+        guard latest.first(where: { $0.id == note.id })?.resolvedLockPolicy == .deviceAuthentication else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
         try await repository.lockKnowledgeNote(redacted: redacted, payload: payload, attachments: secureAttachments)
+    }
+}
+
+
+/// One writer per open protected note. A debounce can be cancelled without
+/// cancelling a seal that is already in progress. Close joins the same write.
+@MainActor
+@Observable
+final class LockedNoteWrites {
+    private(set) var revision = 0
+    private(set) var saved = 0
+    private(set) var failure: String?
+    private(set) var writing = false
+    @ObservationIgnored private var active: Task<Bool, Never>?
+    var dirty: Bool { revision != saved }
+
+    func edited() {
+        revision += 1
+        failure = nil
+    }
+
+    func flush(_ persist: @escaping @MainActor () async throws -> Void) async -> Bool {
+        if let active { return await active.value }
+        guard dirty else { return true }
+        writing = true
+        failure = nil
+        let task = Task { @MainActor in
+            defer {
+                self.active = nil
+                self.writing = false
+            }
+            while self.dirty {
+                let version = self.revision
+                do {
+                    try await persist()
+                    self.saved = version
+                } catch {
+                    self.failure = String(localized: "Couldn’t save. Your edits are still here.")
+                    return false
+                }
+            }
+            return true
+        }
+        active = task
+        return await task.value
     }
 }

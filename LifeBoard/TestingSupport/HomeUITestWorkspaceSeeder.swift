@@ -11,7 +11,17 @@ import SwiftUI
 /// Fixed time is available only to explicit DEBUG production evidence runs.
 /// Normal app and UI-test launches keep the system clock.
 enum HomeReferenceClock {
-    static let productionEvidenceDate = Date(timeIntervalSince1970: 1_789_462_800)
+    static let productionEvidenceDate: Date = {
+        #if DEBUG && targetEnvironment(simulator)
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-UI_TESTING"), args.contains("-DISABLE_CLOUD_SYNC"),
+           args.contains("-LIFEBOARD_REVIEW_TODAY"), args.contains(where: { $0.hasPrefix("-LIFEBOARD_REVIEW=") }) {
+            // Use the simulator's local day for journeys that include live daily trackers.
+            return Date()
+        }
+        #endif
+        return Date(timeIntervalSince1970: 1_789_462_800)
+    }()
     static var isProductionEvidenceEnabled: Bool {
         #if DEBUG
         return ProcessInfo.processInfo.arguments.contains("-LIFEBOARD_PRODUCTION_EVIDENCE")

@@ -6,6 +6,49 @@ final class TrackingJourneyUITests: XCTestCase {
     private let breakfast = "Drink water after breakfast"
     private let ringPrefix = "home.habitsToday.ring."
 
+    func testTabletRotationKeepsTrackAndOpensAdjacentDestinations() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Requires iPad")
+        let device = XCUIDevice.shared
+        defer {
+            device.orientation = .portrait
+            app.terminate()
+        }
+        device.orientation = .portrait
+        try launchTrack(amounts: true)
+        let signal = try required(id("track.signals.add"), "Track signal controls")
+        let habits = try required(ring(breakfast), "Habit before rotation")
+        device.orientation = .landscapeLeft
+        try eventually("Track stays visible in landscape", limit: 30) {
+            self.app.frame.width > self.app.frame.height && signal.exists && habits.exists
+        }
+        capture("Tablet-Track")
+        try tap("foundation.expanded.destination.home")
+        try required(id("home.header"), "Home after rotating")
+        capture("Tablet-Home")
+        try tap("foundation.expanded.destination.plan")
+        try required(id("plan.header"), "Plan after rotating")
+        capture("Tablet-Plan")
+        try tap("foundation.expanded.destination.journal")
+        try tap("journal.section.Calendar")
+        try required(id("journal.calendar.grid"), "Selected month")
+        capture("Tablet-Calendar")
+        device.orientation = .portrait
+        try eventually("Calendar remains selected in portrait", limit: 30) {
+            self.app.frame.width < self.app.frame.height && self.id("journal.calendar.grid").exists
+        }
+        capture("Tablet-Calendar-Portrait")
+    }
+
+    func testTrackSignalCanBeAddedAndInspected() throws {
+        try launchTrack()
+        try reveal(id("track.signals.add"), "Add signal").tap()
+        try tap("track.signals.add.steps")
+        try reveal(id("track.signal.steps"), "Steps").tap()
+        try required(id("track.signals.pin"), "Pin to Home")
+        try tap("track.signals.save")
+        try required(id("track.signal.steps"), "Steps stays on Track")
+    }
+
     func testF01() throws {
         try launchTrack(amounts: true)
         let check = ring(breakfast)
@@ -47,8 +90,12 @@ final class TrackingJourneyUITests: XCTestCase {
             try expectValue(water, "\(count) of 8 glasses")
         }
         capture("F01 Eight glasses at target")
-        // At target another tap undoes a step instead of recording a ninth glass.
+        // A stray tap at target cannot add or undo a glass.
         water.tap()
+        try tapButton("Cancel")
+        try expectValue(water, "8 of 8 glasses")
+        water.tap()
+        try tapButton("Change to 7")
         try expectValue(water, "7 of 8 glasses")
         XCTAssertFalse(textContaining("9 of 8").exists)
     }
@@ -97,8 +144,12 @@ final class TrackingJourneyUITests: XCTestCase {
 
     func testF03() throws {
         try launchTrack()
-        try tap("track.habits.new")
-        let name = try required(id("addHabit.nameField"), "Name")
+        let create = try required(id("track.habits.new"), "New habit on Track")
+        try eventually("Track finished loading the empty habit card") {
+            self.id("track.habits.empty").exists && create.isHittable && self.app.frame.contains(create.frame)
+        }
+        create.tap()
+        let name = try required(self.app.textFields["addHabit.nameField"], "Name")
         XCTAssertGreaterThan(prefixed("addHabit.template.").count, 1)
         XCTAssertTrue(app.staticTexts["How often"].exists)
         for option in ["Every day", "Some days", "A week", "A month", "Every few days"] {
@@ -124,11 +175,11 @@ final class TrackingJourneyUITests: XCTestCase {
         name.typeText("Walk")
         try tap("addHabit.createButton")
         let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.matching(
-            NSPredicate(format: "label CONTAINS[c] %@", "Allow")
+            NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])
         ).firstMatch
-        if permission.exists && permission.label.contains("Don") { permission.tap() }
+        if permission.waitForExistence(timeout: 2) { permission.tap() }
         try required(ring("Walk"), "Saved Walk")
-        let walk = try reveal(habitName("Walk"), "Walk row")
+        let walk = try loadedHabitName("Walk")
         XCTAssertTrue(walk.label.contains("0 of 3 this week"), walk.label)
         capture("F03 Walk saved with weekly progress")
     }
@@ -166,11 +217,10 @@ final class TrackingJourneyUITests: XCTestCase {
         try eventually("Current month") { month.label == thisMonth }
         try tap("habitDetail.detailsDisclosure")
         let reminder = try reveal(id("habitDetail.reminder"), "Reminder switch")
-        let composer = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier IN %@", ["lifeThread.composer.orb", "home.lifeThread.composer"])
-        ).firstMatch
-        try required(composer, "Compact or expanded capture bar")
-        XCTAssertLessThanOrEqual(reminder.frame.maxY, composer.frame.minY, "Reminder must sit above Add")
+        let captureButton = try required(id("folio.dock.capture"), "Compact capture button")
+        let dock = try required(id("LifeBoardCompactChrome"), "Bottom dock")
+        XCTAssertTrue(captureButton.isHittable && dock.frame.contains(captureButton.frame))
+        XCTAssertLessThanOrEqual(reminder.frame.maxY, dock.frame.minY, "Reminder must sit above Add")
         reminder.tap()
         let clock = try required(id("habitDetail.reminder.time"), "Single reminder time")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "habitDetail.reminder.time").count, 1)
@@ -248,13 +298,14 @@ final class TrackingJourneyUITests: XCTestCase {
 
         try tap("track.areas.mood")
         try tap("track.mood.checkIns.log")
-        try required(prefixed("journal.today.mood.").firstMatch, "Mood picker")
-        let moods = prefixed("journal.today.mood.").allElementsBoundByIndex
-        XCTAssertGreaterThan(moods.count, 1)
-        XCTAssertTrue(moods.allSatisfy { !$0.isSelected })
-        let mood = try XCTUnwrap(moods.first)
+        try required(id("journal.mood.slider"), "Mood picker")
+        try reveal(textContaining("More feelings"), "More feelings").tap()
+        let mood = try reveal(id("journal.today.mood.tired"), "Tired")
         let moodName = mood.label
         mood.tap()
+        try tap("journal.mood.review")
+        XCTAssertFalse(id("track.mood.receipt").exists)
+        try tap("journal.mood.save")
         try required(textContaining("\(moodName) · "), "Saved mood and time")
         try required(id("lifeboard.receipt.undo"), "Mood Undo")
         let energy = try required(button("Add energy"), "Energy follow-up")
@@ -363,6 +414,11 @@ final class TrackingJourneyUITests: XCTestCase {
         XCTAssertFalse(id("track.routine.skip").exists)
         XCTAssertFalse(id("track.routine.addMinute").exists)
         capture("F06 Required untimed step")
+        XCTAssertFalse(id("track.routine.done").isEnabled)
+        let answer = try required(id("track.routine.answer"), "Required answer")
+        try reveal(answer, "Required answer").tap()
+        answer.typeText("Write the brief")
+        try eventually("Answer enables Finish step") { self.id("track.routine.done").isEnabled }
         try tap("track.routine.done")
         try eventually("Last step") { header.label.contains("3 of 3") }
         XCTAssertTrue(step.label.contains("Start focus"))
@@ -471,10 +527,17 @@ private extension TrackingJourneyUITests {
         try required(app.navigationBars.buttons.firstMatch, "Back").tap()
     }
 
+    // The ring and its adjacent name can appear in separate accessibility
+    // snapshots. Swiping before the name arrives scrolls the row behind the header.
+    func loadedHabitName(_ title: String) throws -> XCUIElement {
+        let name = try required(habitName(title), "\(title) habit name")
+        return try reveal(name, "\(title) habit name")
+    }
+
     func openWaterHabit() throws {
         let progress = ring("Water")
         try expectValue(progress, "0 of 8 glasses")
-        let name = try reveal(habitName("Water"), "Water habit name")
+        let name = try loadedHabitName("Water")
         // The shortcut above the habit list also says Water. Verify the name
         // we tap actually sits beside the seeded habit ring.
         XCTAssertLessThan(abs(name.frame.midY - progress.frame.midY), 24)

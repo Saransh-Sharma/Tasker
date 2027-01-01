@@ -35,6 +35,18 @@ final class CaptureSplitterTests: XCTestCase {
         XCTAssertTrue(review.entries.isEmpty)
     }
 
+    func testBatchRetriesKeepIdentityWithoutCombiningMatchingTitles() throws {
+        let review = CaptureBatchReview(["Review brief", "Review brief"])
+        let first = review.entries.map { $0.request(projects: [], tagIDs: [:]).id }
+        XCTAssertEqual(Set(first).count, 2)
+        review.rows[1].text = "Review brief tomorrow"
+        let second = review.entries.map { $0.request(projects: [], tagIDs: [:]) }
+        XCTAssertEqual(second.map(\.id), first)
+        XCTAssertNil(second[0].plannedDate)
+        XCTAssertNotNil(second[1].plannedDate)
+        XCTAssertNil(second[1].alertReminderTime)
+    }
+
     func testARowBecomesTheTaskItSays() throws {
         let raw = "Pay rent by tomorrow #home +Nowhere"
         let tag = UUID()
@@ -69,6 +81,111 @@ final class CaptureSplitterTests: XCTestCase {
 
         try await CreateTaskDefinitionUseCase.undoBatch(receipt, using: DeleteTaskDefinitionUseCase(repository: repository))
         XCTAssertEqual(Array(repository.byID.keys), [kept.id])
+    }
+
+    func testBatchUndoReopensOnDiskAndRefusesANewerTaskRevision() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let workspace = UUID()
+        let a = TaskDefinition(title: "Private brief")
+        let b = TaskDefinition(title: "Private follow-up")
+        let tasks = InMemoryTaskDefinitionRepositoryStub(seed: [a, b])
+        let delete = DeleteTaskDefinitionUseCase(repository: tasks)
+        let receipt = TaskBatchCreateReceipt(id: UUID(), taskIDs: [a.id, b.id])
+        let remembered = await CaptureBatchUndo.remember(
+            receipt, message: "Added 2 tasks", store: DurableReceiptStore(directory: folder),
+            tasks: tasks, currentWorkspace: { workspace }
+        )
+        XCTAssertTrue(remembered)
+        let reopened = DurableReceiptStore(directory: folder)
+        XCTAssertEqual(reopened.latest(for: .tasks)?.id, receipt.id)
+        XCTAssertFalse(try String(contentsOf: reopened.fileURL, encoding: .utf8).contains("Private"))
+        tasks.byID[b.id]?.updatedAt = b.updatedAt.addingTimeInterval(1)
+        do {
+            try await CaptureBatchUndo.undo(receipt.id, store: reopened, tasks: tasks, delete: delete,
+                                            currentWorkspace: { workspace })
+            XCTFail("A newer version must block the entire batch")
+        } catch {
+            XCTAssertEqual(tasks.byID.count, 2)
+        }
+        tasks.byID[b.id] = b
+        let child = TaskDefinition(parentTaskID: a.id, title: "New step")
+        tasks.byID[child.id] = child
+        do {
+            try await CaptureBatchUndo.undo(receipt.id, store: reopened, tasks: tasks, delete: delete,
+                                            currentWorkspace: { workspace })
+            XCTFail("Child rows can change independently of the parent")
+        } catch {
+            XCTAssertEqual(tasks.byID.count, 3)
+        }
+        tasks.byID.removeValue(forKey: child.id)
+        try await CaptureBatchUndo.undo(receipt.id, store: reopened, tasks: tasks, delete: delete,
+                                        currentWorkspace: { workspace })
+        XCTAssertTrue(tasks.byID.isEmpty)
+        XCTAssertNil(DurableReceiptStore(directory: folder).latest(for: .tasks))
+    }
+
+    func testCaptureBatchRollsBackSecondInsertAndRetainsOriginalText() async throws {
+        let calendar = Calendar.current
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 10)))
+        let friday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 15)))
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 4)))
+        let original = ["Call Mum Friday 3pm", "Submit report by Monday"]
+        let entries = original.map { text in
+            CaptureBatchEntry(rawText: text, parsed: TaskCaptureParser.parse(text, now: now, calendar: calendar))
+        }
+        let requests = entries.map { $0.request(projects: [], tagIDs: [:], now: now, calendar: calendar) }
+        XCTAssertEqual(requests.map(\.scheduledStartAt), [friday, nil])
+        XCTAssertEqual(requests.map(\.dueDate), [nil, monday])
+        XCTAssertNil(requests[1].plannedDate)
+        XCTAssertTrue(requests.allSatisfy { $0.alertReminderTime == nil })
+        let failing = RejectingTaskRepository(rejectedTitle: requests[1].title)
+        do {
+            _ = try await CreateTaskDefinitionUseCase(repository: failing).executeBatch(requests)
+            XCTFail("The second insert should fail")
+        } catch {
+            XCTAssertTrue(failing.base.byID.isEmpty)
+            XCTAssertEqual(entries.map(\.rawText), original)
+        }
+        let tasks = InMemoryTaskDefinitionRepositoryStub()
+        let receipt = try await CreateTaskDefinitionUseCase(repository: tasks).executeBatch(requests)
+        XCTAssertEqual(receipt.taskIDs, entries.map(\.taskID))
+        XCTAssertEqual(tasks.byID.count, 2)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let workspace = UUID()
+        let stored = await CaptureBatchUndo.remember(
+            receipt, message: "Added 2 tasks", store: DurableReceiptStore(directory: folder),
+            tasks: tasks, currentWorkspace: { workspace }
+        )
+        XCTAssertTrue(stored)
+        // Simulate termination between the two single-row deletions.
+        tasks.byID.removeValue(forKey: requests[0].id)
+        let relaunched = DurableReceiptStore(directory: folder)
+        try await CaptureBatchUndo.undo(
+            receipt.id, store: relaunched, tasks: tasks, delete: DeleteTaskDefinitionUseCase(repository: tasks),
+            currentWorkspace: { workspace }
+        )
+        XCTAssertTrue(tasks.byID.isEmpty)
+        XCTAssertNil(DurableReceiptStore(directory: folder).latest(for: .tasks))
+    }
+
+    func testBatchUndoCannotAdoptAnEditBetweenInsertAndReceipt() async throws {
+        let tasks = InMemoryTaskDefinitionRepositoryStub()
+        let receipt = try await CreateTaskDefinitionUseCase(repository: tasks).executeBatch([request("A"), request("B")])
+        let id = try XCTUnwrap(receipt.taskIDs.first)
+        let inserted = try XCTUnwrap(tasks.byID[id])
+        tasks.byID[id]?.updatedAt = inserted.updatedAt.addingTimeInterval(10)
+        let workspace = UUID()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let ledger = DurableReceiptStore(directory: directory)
+        let stored = await CaptureBatchUndo.remember(
+            receipt, message: "Added 2 tasks", store: ledger, tasks: tasks, currentWorkspace: { workspace }
+        )
+        XCTAssertFalse(stored)
+        XCTAssertNil(ledger.latest(for: .tasks))
+        XCTAssertEqual(tasks.byID.count, 2)
     }
 
     func testAFailedBatchAddsNothing() async {

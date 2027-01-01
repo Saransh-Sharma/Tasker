@@ -34,10 +34,10 @@ struct RoutineReminder: Equatable, Sendable {
             guard routine.isArchived == false,
                   let schedule = schedules.first(where: { $0.routineID == routine.id }),
                   schedule.isEnabled, schedule.daypart != nil,
-                  let minutes = schedule.reminderTimeMinutes else { return [] }
+                  let minutes = schedule.reminderTimeMinutes, (0..<1_440).contains(minutes) else { return [] }
             // Pending notifications are limited: one daily trigger, not seven.
-            let isDaily = schedule.weekdays.isSuperset(of: 1...7)
-            let weekdays: [Int?] = isDaily ? [nil] : schedule.weekdays.sorted()
+            let days = schedule.weekdays.intersection(1...7)
+            let weekdays: [Int?] = days.count == 7 ? [nil] : days.sorted()
             func reminder(weekday: Int?, date: Date? = nil) -> RoutineReminder {
                 RoutineReminder(
                     routineID: routine.id, title: routine.title, body: routine.factLine,
@@ -45,20 +45,22 @@ struct RoutineReminder: Equatable, Sendable {
                 )
             }
             let today = calendar.component(.weekday, from: now)
-            guard schedule.weekdays.contains(today),
+            guard days.contains(today),
                   runs.contains(where: { $0.routineID == routine.id && $0.counts(on: now, calendar: calendar) }),
                   let time = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: now),
                   time > now,
                   let next = calendar.date(byAdding: .day, value: 7, to: time)
             else { return weekdays.map { reminder(weekday: $0) } }
-            return schedule.weekdays.subtracting([today]).sorted().map { reminder(weekday: $0) }
+            return days.subtracting([today]).sorted().map { reminder(weekday: $0) }
                 + [reminder(weekday: today, date: next)]
         }
     }
 
     var notification: GatedNotification {
         let content = UNMutableNotificationContent()
-        content.title = title
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        content.title = name.isEmpty ? String(localized: "Routine") : name
+        content.threadIdentifier = "lifeboard.routines"
         content.body = body
         content.sound = .default
         content.userInfo = ["routineID": routineID.uuidString]

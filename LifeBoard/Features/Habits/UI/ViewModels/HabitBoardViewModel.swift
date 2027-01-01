@@ -114,6 +114,7 @@ public final class HabitBoardViewModel: ObservableObject {
             return nil
         }
         if undone {
+            if let token = receipt.actionID { RetentionPilot.shared.undo(token) }
             logReceipt = nil
             todayAmounts[receipt.habitID] = receipt.before.amount
         } else {
@@ -145,6 +146,7 @@ public final class HabitBoardViewModel: ObservableObject {
         do {
             let receipt = try await write(logger, row)
             if let receipt {
+                receipt.recordManualCheckIn()
                 logReceipt = receipt
                 if amountTarget(for: habitID) != nil { todayAmounts[habitID] = receipt.amount }
             }

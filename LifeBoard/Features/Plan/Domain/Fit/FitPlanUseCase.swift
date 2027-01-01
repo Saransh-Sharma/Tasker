@@ -21,7 +21,8 @@ struct FitPlanUseCase: Sendable {
     func apply(
         _ decisions: [FitDecision],
         source: String = MoveTaskUseCase.receiptSource,
-        now: Date = Date()
+        now: Date = Date(),
+        recheck: (@Sendable () async throws -> Void)? = nil
     ) async throws -> MoveResult {
         let byID = Dictionary(decisions.map { ($0.taskID, $0) }, uniquingKeysWith: { _, last in last })
         let rule = TaskMoveRule(now: now, calendar: moves.calendar)
@@ -45,12 +46,27 @@ struct FitPlanUseCase: Sendable {
             mutations += changes
             changed.append(decision)
         }
-        guard changed.isEmpty == false else { return .unchanged }
+        guard changed.isEmpty == false else {
+            try await recheck?()
+            return .unchanged
+        }
 
         let text = receiptText(for: changed, now: now)
         mutations += try await moves.blocksFollowing(mutations, now: now)
+        // Check after reading the tasks and the blocks that would follow
+        // them. A stale preview cannot prepare or apply a partial batch.
+        try await recheck?()
         let receipt = try await ledger.prepare(.batch(mutations), source: source, summary: text)
-        try await ledger.apply(receiptID: receipt.id)
+        do {
+            try await ledger.apply(receiptID: receipt.id)
+        } catch {
+            // A lost acknowledgement is recoverable only when this exact
+            // operation is recorded as applied. Never send the batch twice.
+            let committed = try? await ledger.fetchMutationReceipts(since: nil).contains {
+                $0.id == receipt.id && $0.state == .applied && $0.receipt.forwardData == receipt.forwardData
+            }
+            guard committed == true else { throw error }
+        }
         let taskIDs = changed.map(\.taskID)
         announce(taskIDs)
         return MoveResult(receiptID: receipt.id, receiptText: text, taskIDs: taskIDs)

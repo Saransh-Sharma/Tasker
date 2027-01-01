@@ -99,7 +99,9 @@ struct HomeFocusNowWidget: View {
                 if let now {
                     // Once a minute: "in 12 min" and "12 min left" keep time.
                     ActiveVisibleTimeline(every: 60) { _ in
-                        card(now, at: lifeOSStore.presentationDate)
+                        FolioDeck(now:now,pager:pager) {
+                            card(now, at: lifeOSStore.presentationDate)
+                        }
                             .lifeBoardMotion(.cardReflow, value: now.pageID)
                     }
                 } else {
@@ -129,6 +131,7 @@ struct HomeFocusNowWidget: View {
             pager: pager,
             stacks: stacks,
             taskID: V2FeatureFlags.lifeBoardDailyLoopV1Enabled ? task?.id : nil,
+            deadline: FolioUrgency.timedDeadline(task?.dueDate),
             onComplete: {
                 guard let task, canAct(now.pageID) else { return false }
                 return await lifeOSStore.setTaskCompletion(task, to: true)
@@ -164,6 +167,15 @@ struct HomeFocusNowWidget: View {
     }
 
     private func perform(_ now: HomeNow) {
+        if case .nothingPlanned = now.choice {
+            if lifeOSStore.isNothingPlannedToday(hasFinishedTasks: false) {
+                lifeOSStore.taskReview = .anytime
+            } else {
+                router.openLeaf(.backlog, in: .plan)
+            }
+            Haptic.pick.play()
+            return
+        }
         switch HomeNowAction.resolve(now.hero) {
         case .pick:
             captureRouter.request(kind: .task, source: .shell)

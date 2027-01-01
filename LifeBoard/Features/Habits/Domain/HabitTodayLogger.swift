@@ -18,10 +18,15 @@ struct HabitLogReceipt: Identifiable, Equatable, Sendable {
     let amount: Double
     /// The day counts now and did not before.
     let countsNow: Bool
+    /// A manual check-in may be partial or backdated, independently of today's streak.
+    let isCheckIn: Bool
+    /// An undo retry gets a new presentation ID but still reverses the original action.
+    private var retryingReceiptID: UUID?
+    var actionID: UUID? { retryingReceiptID ?? (isCheckIn ? id : nil) }
 
     init(
         id: UUID = UUID(), habitID: UUID, message: String,
-        before: HabitLogSnapshot, amount: Double, countsNow: Bool
+        before: HabitLogSnapshot, amount: Double, countsNow: Bool, isCheckIn: Bool? = nil
     ) {
         self.id = id
         self.habitID = habitID
@@ -29,14 +34,22 @@ struct HabitLogReceipt: Identifiable, Equatable, Sendable {
         self.before = before
         self.amount = amount
         self.countsNow = countsNow
+        self.isCheckIn = isCheckIn ?? (countsNow || (amount.isFinite && amount > before.amount))
+    }
+
+    /// Only screen-initiated writes call this. Background replay also uses the logger.
+    func recordManualCheckIn(pilot: RetentionPilot = .shared) {
+        if isCheckIn { pilot.saved(.habit, token: id) }
     }
 
     /// The same way back, under words that say the last try did not save.
     var undoFailed: HabitLogReceipt {
-        HabitLogReceipt(
+        var copy = HabitLogReceipt(
             habitID: habitID, message: String(localized: "Couldn’t undo. Try again."),
-            before: before, amount: amount, countsNow: false
+            before: before, amount: amount, countsNow: false, isCheckIn: false
         )
+        copy.retryingReceiptID = actionID
+        return copy
     }
 }
 

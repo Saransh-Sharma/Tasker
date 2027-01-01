@@ -266,12 +266,12 @@ extension SemanticColorTokens {
             }
         }
 
-        let ink = adaptive(light: "#2B2118", dark: "#F4EBDD")
+        let ink = adaptive(light: "#183B35", dark: "#F4EBDD")
         // Keep legacy SwiftUI and UIKit roles on the same contrast contract.
         let inkSecondary = Self.inkSecondary
         let inkTertiary = Self.inkTertiary
         let inkQuaternary = Self.inkTertiary
-        let sun = adaptive(light: "#F0CD87", dark: "#E7BB7E")
+        let sun = adaptive(light: "#B4DFCC", dark: "#E7BB7E")
         let apricot = adaptive(light: "#E7BB7E", dark: "#D9A85C")
         let sage = adaptive(light: "#536348", dark: "#B4C998")
         let clayWarning = adaptive(light: "#76561E", dark: "#E7BB7E")
@@ -279,7 +279,7 @@ extension SemanticColorTokens {
         let slate = adaptive(light: "#52616F", dark: "#C8D2DE")
         let assistantViolet = adaptive(light: "#6842FF", dark: "#A890FF")
 
-        let bgCanvas = adaptive(light: "#FFF7D8", dark: "#151B2D")
+        let bgCanvas = adaptive(light: "#F4F4EC", dark: "#101F25")
         let bgCanvasSecondary = adaptive(light: "#FAF2DA", dark: "#111624")
         // These four are the same physical planes as the `foundation*` surface
         // statics and must resolve to the same colours, because both
@@ -293,7 +293,7 @@ extension SemanticColorTokens {
         // colour from whatever is behind it, so the same card was a different
         // colour over the canvas, over a scenic backdrop, and over another card.
         // Translucency is the property of glass in this system; clay is a solid.
-        let bgElevated = adaptive(light: "#FDF7E9", dark: "#2F3150")
+        let bgElevated = adaptive(light: "#F8F8F1", dark: "#24383F")
 
         let surfacePrimary = adaptive(light: "#FBF3E2", dark: "#282A44")
         let surfaceSecondary = adaptive(light: "#F2E6C4", dark: "#20233A")
@@ -318,20 +318,20 @@ extension SemanticColorTokens {
 
         // Primary action is cocoa ink on paper; in the dark treatment the
         // action surface flips to warm sun so labels keep 4.5:1 contrast.
-        let actionPrimary = adaptive(light: "#2B2118", dark: "#F0CD87")
+        let actionPrimary = adaptive(light: "#183B35", dark: "#B4DFCC")
         let actionPrimaryPressed = adaptive(light: "#4A3A2A", dark: "#E7BB7E")
         let accentMuted = adaptive(light: "#F2E7C2", dark: "#2E3652", lightAlpha: 0.8, darkAlpha: 0.88)
         let accentWash = adaptive(light: "#F5EBCB", dark: "#232B45", lightAlpha: 0.72, darkAlpha: 0.84)
-        let accentRing = adaptive(light: "#5A3D1E", dark: "#F0CD87", lightAlpha: 0.42, darkAlpha: 0.46)
+        let accentRing = adaptive(light: "#5A3D1E", dark: "#B4DFCC", lightAlpha: 0.42, darkAlpha: 0.46)
         // `actionFocus` used to reuse `accentRing`, which is a decorative wash at
         // 42% alpha. A focus ring is an accessibility affordance and has to hold
         // 3:1 against whatever it lands on, so it gets its own opaque value —
         // the same one `foundationFocusRing` already used. `accentRing` keeps
         // its translucency for the decorative accents that want it.
         let focusRing = adaptive(light: "#5A3D1E", dark: "#F3E6C8")
-        let textInverse = adaptive(light: "#FFFDF7", dark: "#2B2118")
+        let textInverse = adaptive(light: "#FFFDF7", dark: "#183B35")
 
-        let overlayScrim = adaptive(light: "#2B2118", dark: "#000000", lightAlpha: 0.16, darkAlpha: 0.52)
+        let overlayScrim = adaptive(light: "#183B35", dark: "#000000", lightAlpha: 0.16, darkAlpha: 0.52)
         let overlayGlassTint = adaptive(light: "#FFFDF7", dark: "#1C2338", lightAlpha: 0.86, darkAlpha: 0.86)
 
         return SemanticColorTokens(

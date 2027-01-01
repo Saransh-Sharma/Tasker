@@ -56,12 +56,36 @@ struct ChatComposerView: View {
 
     @State var structuredDeferredFeedback: String?
     @State var dictationController = UniversalDictationController()
+    @State var dictationSelection: TextSelection?
+    @State private var reviewingTask = false
+    @AppStorage("eva.provider.preference.v1") private var taskProvider = "cloud"
+
+    @ViewBuilder
+    var taskScopeButton: some View {
+        if !isActivationPresentation, !isGenerationInFlight, slashDraft == nil, !isStructuredDictationActive {
+            let local = taskProvider == "offline"
+            Button {
+                isPromptFocused = false
+                reviewingTask = true
+            } label: {
+                Image(systemName: local ? "iphone" : "checklist")
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("eva.scope.oneTask")
+            .accessibilityLabel(local ? "This device · Ask about one task" : "Cloud · Ask about one task")
+            .help("Ask about one task")
+        }
+    }
 
     var body: some View {
         // Was gated on `#available(iOS 26.0, *)`; the deployment target is
         // 26.0, so the ungrouped fallback was unreachable.
         GlassEffectContainer(spacing: Theme.Spacing.xs) {
             composerContent
+        }
+        .sheet(isPresented: $reviewingTask) {
+            EvaTaskPermissionSheet(draft: prompt)
         }
     }
 
@@ -130,6 +154,7 @@ struct ChatComposerView: View {
                     .frame(minHeight: 32)
                 #endif
 
+                taskScopeButton
                 if isGenerationInFlight {
                     stopButton
                 } else {
@@ -385,5 +410,195 @@ extension ChatComposerView {
         .buttonStyle(.plain)
         #endif
         .lifeboardPressFeedback()
+    }
+}
+
+/// Review happens in a separate draft. Closing the sheet leaves both the
+/// composer and the conversation untouched, even after a failed request.
+private struct EvaTaskPermissionSheet: View {
+    typealias Source = EvaSingleTaskQuestion.Source
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scene
+    @AppStorage("currentModelName") private var modelName: String?
+    @AppStorage("eva.provider.preference.v1") private var providerName = "cloud"
+    @State private var sources: [Source]?
+    @State private var search = ""
+    @State private var selected: Source?
+    @State private var question: String
+    @State private var preview: EvaSingleTaskQuestion?
+    @State private var result: String?
+    @State private var failure: String?
+    @State private var running: Task<Void, Never>?
+    @State private var run = UUID()
+    @State private var refresh = UUID()
+
+    init(draft: String) {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        _question = State(initialValue: trimmed.isEmpty ? String(localized: "What’s one useful next step?") : trimmed)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let selected {
+                    review(selected)
+                } else {
+                    sourceList
+                }
+            }
+            .navigationTitle("Ask about one task")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(result == nil ? "Cancel" : "Done") {
+                        stop()
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .privacySensitive()
+        .onChange(of: providerName) { _, _ in invalidate() }
+        .onChange(of: modelName) { _, _ in invalidate() }
+        .onChange(of: EvaDeliveryAuthority.current) { _, _ in invalidate() }
+        .onChange(of: scene) { _, phase in
+            guard phase != .active else { return }
+            stop()
+            selected = nil
+            sources = nil
+        }
+        .onDisappear { stop() }
+        .task(id: refresh) {
+            do {
+                let rows = try await Source.openTasks()
+                try Task.checkCancellation()
+                sources = rows
+            } catch is CancellationError {
+                return
+            } catch {
+                sources = []
+                failure = String(localized: "Couldn’t read tasks.")
+            }
+        }
+        .onChange(of: scene) { _, phase in
+            if phase == .active { refresh = UUID() }
+        }
+    }
+
+    private var sourceList: some View {
+        List {
+            if let failure {
+                Section {
+                    Text(failure)
+                    Button("Try again") {
+                        self.failure = nil
+                        sources = nil
+                        refresh = UUID()
+                    }
+                }
+            }
+            if let sources {
+                let filtered = sources.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
+                if filtered.isEmpty, failure == nil {
+                    Text(search.isEmpty ? "No open tasks" : "No matching tasks")
+                }
+                ForEach(filtered) { task in
+                    Button {
+                        failure = nil
+                        selected = task
+                    } label: {
+                        Text(task.title).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                }
+            } else {
+                ProgressView("Reading tasks")
+            }
+        }
+        .searchable(text: $search, prompt: "Search open tasks")
+    }
+
+    private func review(_ task: Source) -> some View {
+        Form {
+            Section("Task") {
+                Text(task.title)
+                if running == nil {
+                    Button("Choose another task") {
+                        stop()
+                        failure = nil
+                        selected = nil
+                        refresh = UUID()
+                    }
+                }
+            }
+            if let result {
+                Section("Eva") {
+                    Text(verbatim: result).textSelection(.enabled)
+                }
+            } else if let preview {
+                Section(providerName == "offline" ? "This device" : "Cloud message") {
+                    Text(verbatim: preview.reviewedText)
+                    Text("Other tasks, notes, Journal, saved memory and chat history stay out.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if running != nil {
+                        ProgressView("Asking Eva")
+                        Button("Stop") { stop() }
+                    } else {
+                        Button(providerName == "offline" ? "Ask on this device" : "Send to cloud") {
+                            ask(preview)
+                        }
+                        .accessibilityIdentifier("eva.scope.confirm")
+                        Button("Edit question") { stop() }
+                    }
+                }
+            } else {
+                Section("Question") {
+                    TextField("Ask Eva", text: $question, axis: .vertical).lineLimit(1...6)
+                    Button(providerName == "offline" ? "Review on this device" : "Review cloud message") {
+                        failure = nil
+                        preview = EvaSingleTaskQuestion(
+                            source: task, question: question.trimmingCharacters(in: .whitespacesAndNewlines),
+                            authority: .current
+                        )
+                    }
+                    .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("eva.scope.review")
+                }
+            }
+            if let failure {
+                Text(failure).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func ask(_ request: EvaSingleTaskQuestion) {
+        guard running == nil else { return }
+        let token = UUID()
+        run = token
+        failure = nil
+        running = Task { @MainActor in
+            defer { if token == run { running = nil } }
+            do {
+                let answer = try await request.ask(localModel: modelName)
+                guard token == run, !Task.isCancelled, request.authority == .current else { return }
+                result = answer
+            } catch {
+                guard token == run, !Task.isCancelled else { return }
+                preview = nil
+                failure = String(localized: "Couldn’t answer. Check the selected task and Eva access.")
+            }
+        }
+    }
+
+    private func stop() {
+        run = UUID()
+        running?.cancel()
+        running = nil
+        preview = nil
+        result = nil
+    }
+
+    private func invalidate() {
+        stop()
+        failure = String(localized: "Eva access changed. Review again.")
     }
 }

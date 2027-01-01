@@ -15,6 +15,7 @@ enum AppRuntimeConfigurationStore {
     static func accept(_ configuration: EvaCloudRuntimeConfiguration.AppRuntimeConfiguration) {
         guard let data = try? JSONEncoder().encode(configuration) else { return }
         UserDefaults.standard.set(data, forKey: key)
+        if !configuration.productEventsEnabled { RetentionPilot.shared.revoke() }
     }
 }
 

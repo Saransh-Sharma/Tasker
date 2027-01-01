@@ -19,6 +19,8 @@ struct TaskExecutionLibraryView: View {
     @State private var sectionsByProjectID: [UUID: [ProjectSectionDefinition]] = [:]
     @State private var tags: [TagDefinition] = []
     @State private var isApplyingBatch = false
+    @State private var revision = 0
+    @State private var change = FolioListSidekick.Change.updated
     @State private var batchReceipt: TaskBatchReceipt?
     @State private var batchError: String?
     @State private var destructiveMutation: TaskBatchMutation?
@@ -30,14 +32,23 @@ struct TaskExecutionLibraryView: View {
     var body: some View {
         List(selection: $selectedTaskIDs) {
             Section {
-                Picker("Task view", selection: $store.query.scope) {
-                    ForEach(TaskExecutionQuery.Scope.allCases, id: \.self) { scope in
-                        Text(scope.titleWithCount(store.counts[scope]))
-                            .tag(scope)
+                HStack(spacing: 12) {
+                    if let total = store.counts[.all], let completed = store.counts[.completed] {
+                        FolioListSidekick(
+                            size: 40, openCount: max(0, total - completed), totalCount: total,
+                            revision: revision, change: change
+                        )
+                        .accessibilityHidden(true)
                     }
+                    Picker("Task view", selection: $store.query.scope) {
+                        ForEach(TaskExecutionQuery.Scope.allCases, id: \.self) { scope in
+                            Text(scope.titleWithCount(store.counts[scope]))
+                                .tag(scope)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("plan.taskLibrary.scope")
                 }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("plan.taskLibrary.scope")
                 .listRowBackground(Color(SemanticColorTokens.foundationSurfaceSolid))
             }
 
@@ -145,6 +156,17 @@ struct TaskExecutionLibraryView: View {
             Task { await store.load() }
         }
         .refreshable { await store.load() }
+        .onReceive(NotificationCenter.default.publisher(for: .homeTaskMutation).receive(on: RunLoop.main)) { event in
+            guard !isApplyingBatch, let payload = HomeTaskMutationPayload(notification: event) else { return }
+            let reason: FolioListSidekick.Change = switch payload.reason {
+            case .created: .created
+            case .completed: .completed
+            case .reopened: .reopened
+            case .deleted: .removed
+            default: .updated
+            }
+            Task { await reloadAfterChange(reason) }
+        }
         .alert(
             "Couldn’t update tasks",
             isPresented: Binding(
@@ -265,6 +287,19 @@ struct TaskExecutionLibraryView: View {
         }
     }
 
+    private func reloadAfterChange(_ reason: FolioListSidekick.Change) async {
+        let previous = store.lastUpdatedAt
+        await store.load()
+        guard previous != store.lastUpdatedAt else { return }
+        switch store.state {
+        case .loaded, .empty:
+            change = reason
+            revision &+= 1
+        default:
+            break
+        }
+    }
+
     private func applyBatch(_ mutation: TaskBatchMutation) {
         let taskIDs = selectedTaskIDs
         guard taskIDs.isEmpty == false, isApplyingBatch == false else { return }
@@ -281,7 +316,12 @@ struct TaskExecutionLibraryView: View {
                 batchReceipt = receipt
                 moveResult = nil
                 selectedTaskIDs.removeAll()
-                await store.load()
+                let reason: FolioListSidekick.Change = switch mutation {
+                case .setCompletion(let completed): completed ? .completed : .reopened
+                case .archive, .delete: .removed
+                default: .updated
+                }
+                await reloadAfterChange(reason)
             } catch {
                 batchError = error.localizedDescription
             }
@@ -296,7 +336,7 @@ struct TaskExecutionLibraryView: View {
             do {
                 try await batchCoordinator.undo(receipt)
                 batchReceipt = nil
-                await store.load()
+                await reloadAfterChange(.updated)
             } catch {
                 batchError = error.localizedDescription
             }

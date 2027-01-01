@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 public struct AddTaskSheetView: View {
     @StateObject private var viewModel: AddTaskViewModel
@@ -32,6 +33,11 @@ public struct AddTaskSheetView: View {
     @State private var previewPopTask: Task<Void, Never>?
 
     private var spacing: SemanticSpacingTokens { tokens.spacing }
+    // The iPad form sheet is 580 points wide and resolves to the phone
+    // layout. Its medium height cuts through the first row of date controls.
+    private var needsFullHeight: Bool {
+        UIDevice.current.userInterfaceIdiom != .phone
+    }
     private var canCreate: Bool {
         viewModel.viewState.canSubmit && !viewModel.isLoading
     }
@@ -160,6 +166,7 @@ public struct AddTaskSheetView: View {
                 onAddAnotherAction: handleAddAnother
             )
             .accessibilityIdentifier("addTask.createButton")
+            .padding(.top, needsFullHeight ? spacing.s8 : 0)
             .padding(.horizontal, spacing.s16)
             .padding(.bottom, spacing.s16)
         }
@@ -177,7 +184,10 @@ public struct AddTaskSheetView: View {
         // Esc with the title field focused: same path as Cancel, so unsaved
         // changes still ask first.
         .escapeCancels(perform: handleCancel)
-        .presentationDetents([.medium, .large], selection: $selectedDetent)
+        .presentationDetents(
+            needsFullHeight ? [.large] : [.medium, .large],
+            selection: needsFullHeight ? .constant(.large) : $selectedDetent
+        )
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Radius.modal)
         .presentationBackground(.clear)

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import LifeBoard
 
@@ -15,6 +16,19 @@ final class JournalVoiceEntryTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
         for url in createdFiles { try? FileManager.default.removeItem(at: url) }
         createdFiles = []
+    }
+
+    func testDictationFinalResultPreservesManualCorrection() throws {
+        let original = "Call Dad Friday at three"
+        let selected = try XCTUnwrap(original.range(of: "Dad"))
+        var edit = DictationInsertion(original, selection: TextSelection(range: selected))
+        XCTAssertEqual(edit.replacingSpeech(with: "Mom"), "Call Mom Friday at three")
+        XCTAssertEqual(edit.caret, 8)
+        edit.corrected("Call Mom Friday at 3 PM")
+        XCTAssertEqual(edit.replacingSpeech(with: "Dad"), "Call Mom Friday at 3 PM")
+        XCTAssertEqual(edit.replacingSpeech(with: ""), "Call Mom Friday at 3 PM")
+        XCTAssertNil(edit.caret)
+        XCTAssertEqual(edit.original, original)
     }
 
     func testAddToEntryKeepsAudio() async throws {

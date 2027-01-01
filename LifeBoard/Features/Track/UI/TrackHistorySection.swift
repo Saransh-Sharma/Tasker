@@ -253,7 +253,7 @@ private struct TrackTimelineRow: View {
         case .habit(_, let title, _), .routine(_, let title), .task(_, let title),
              .medication(let title, _), .tracker(let title, _, _):
             title
-        case .mood(let checkIn): checkIn.mood.displayName
+        case .mood(let checkIn): FolioFeeling.word(for: checkIn.mood)
         case .fast(let duration): LifeBoardDuration.text(seconds: duration)
         // Drawn by their own rows, which can also edit them.
         case .water: String(localized: "Water")

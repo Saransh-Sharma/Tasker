@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda et tâches",
+  "subtitle": "Calendrier, habitudes, journal",
+  "keywords": "horaire,rappels,liste,planification,objectifs,marche,concentration,minuterie,notes,routine,semaine",
+  "promotional_text": "Une marche après le souper, un café avec papa. Faites une place aux petits rendez-vous qui vous font du bien, même quand la semaine est chargée.",
+  "description": "Il vous reste une demi-heure avant le dîner. Avez-vous le temps de passer chercher la photo à offrir à votre père ?\n\nL’application est en anglais.\n\nDans LifeBoard, vos tâches côtoient les rendez-vous de votre calendrier. C’est vous qui décidez de lui en donner l’accès, en lecture seule.\n\nSi un appel se prolonge, déplacez votre course à demain. La date limite reste la même. Pour un projet, démarrez la minuterie et notez le temps que vous y avez consacré, même si vous devez y revenir.\n\nCochez votre marche du matin et voyez votre compagnon réagir. Affichez vos progrès sur l’écran d’accueil. Dans le journal, gardez une trace de ce que papa vous a raconté en chemin.",
+  "release_notes": "Essayez les 12 dispositions de l’écran d’accueil. Déplacez vos widgets et ajustez leur taille. Donnez à votre compagnon l’allure qui vous plaît.\n\nSur iPad, consultez les dates et les notes du journal côte à côte quand l’espace le permet. Nous avons corrigé une fermeture inattendue pendant l’actualisation en arrière-plan.",
+  "interface": "L’application est en anglais.",
+  "screens": [
+    [
+      "Votre journée",
+      "en un coup d’œil",
+      "On fait imprimer la photo pour papa ?"
+    ],
+    [
+      "Un trou",
+      "dans l’horaire",
+      "Une demi-heure avant le dîner !"
+    ],
+    [
+      "Suivez vos",
+      "habitudes",
+      "Bravo pour les marches du matin !"
+    ],
+    [
+      "Une tâche",
+      "à la fois",
+      "Mettez la minuterie sur pause."
+    ],
+    [
+      "Un souvenir",
+      "à garder",
+      "Racontez la marche dans votre journal."
+    ],
+    [
+      "Du temps",
+      "ensemble",
+      "Quel jour irait bien à papa ?"
+    ],
+    [
+      "L’accueil",
+      "à votre goût",
+      "Essayez les 12 dispositions."
+    ],
+    [
+      "Choisissez votre",
+      "compagnon",
+      "À vous de choisir ma forme et ma texture."
+    ]
+  ]
+}

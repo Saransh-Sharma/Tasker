@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Tagesplaner",
+  "subtitle": "Aufgaben, Kalender und Fokus",
+  "keywords": "todo,wochenplan,termine,zeitplan,gewohnheiten,tagebuch,timer,erinnerungen,routine,liste,ziele",
+  "promotional_text": "Noch eine halbe Stunde bis zum Mittagessen. Such das Foto für Papa aus und schau gleich nach, wann ihr diese Woche zusammen einen Kaffee trinken könnt.",
+  "description": "Seit Tagen liegt das Paket direkt neben der Wohnungstür. Du willst es zurückschicken, doch auf dem Heimweg ist die Post schon zu.\n\nDie Benutzeroberfläche von LifeBoard ist auf Englisch.\n\nNeben deinen Aufgaben siehst du die Termine aus deinem Kalender. Morgen vor dem ersten Gespräch hast du zwanzig Minuten Zeit. Perfekt für den Weg zur Post. Verschiebe die Aufgabe auf morgen, die Rücksendefrist bleibt gleich. Den Kalenderzugriff gibst du nur frei, wenn du möchtest. LifeBoard kann Termine ausschließlich lesen.\n\nKlingelt mitten beim Schreiben das Telefon, hältst du den Fokus-Timer an. Speichere die bisherigen Minuten und notiere, an welcher Stelle du weitermachen möchtest. Die Aufgabe bleibt offen.\n\nUnd der Spaziergang auf dem Rückweg? Halte im Tagebuch fest, wo du die ersten Krokusse entdeckt hast.",
+  "release_notes": "Wähle aus 12 Layouts für die Startseite. Halte ein Widget gedrückt, um es zu verschieben oder seine Größe zu ändern. Auch Form und Oberfläche deines animierten Begleiters kannst du selbst bestimmen.\n\nWir haben einen Fehler behoben, durch den die App bei der Hintergrundaktualisierung abstürzen konnte.",
+  "interface": "Die Benutzeroberfläche von LifeBoard ist auf Englisch.",
+  "screens": [
+    [
+      "Dein Plan",
+      "für heute",
+      "Druck das Foto für Papa aus."
+    ],
+    [
+      "Finde Zeit",
+      "zwischen Terminen",
+      "Noch 30 Minuten bis zur Mittagspause!"
+    ],
+    [
+      "Gewohnheiten",
+      "im Überblick",
+      "An welchen Morgen warst du spazieren?"
+    ],
+    [
+      "Eins nach",
+      "dem anderen",
+      "Du kannst den Timer pausieren."
+    ],
+    [
+      "So bleibt dir",
+      "der Morgen im Sinn",
+      "Schreib über den Spaziergang."
+    ],
+    [
+      "Zeit für",
+      "euch beide",
+      "Wann habt ihr diese Woche Zeit?"
+    ],
+    [
+      "Die Startseite,",
+      "wie du sie magst",
+      "Wähle aus 12 Layouts."
+    ],
+    [
+      "Dein eigener",
+      "Begleiter",
+      "Such meine Form und Oberfläche aus."
+    ]
+  ]
+}

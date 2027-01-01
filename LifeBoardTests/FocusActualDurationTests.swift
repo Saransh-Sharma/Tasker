@@ -52,6 +52,69 @@ final class FocusActualDurationTests: XCTestCase {
         }
     }
 
+    func testPilotRequiresANewEndAndOneMinuteOfActiveFocus() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let pilot = RetentionPilot(directory: directory, enabled: true, consent: { true })
+        pilot.begin(eligible: true, build: "12", platform: .iPhone)
+        let end = start.addingTimeInterval(120)
+        var session = FocusSessionV2(targetDuration: 1_500, startedAt: start)
+        session.recordManualFocusCompletion(at: end, pilot: pilot)
+        session.state = .ended
+        session.endedAt = end
+        session.outcome = .completed
+        session.accumulatedPauseDuration = 61
+        session.recordManualFocusCompletion(at: end, pilot: pilot)
+        session.accumulatedPauseDuration = 60
+        session.recordManualFocusCompletion(at: end.addingTimeInterval(1), pilot: pilot)
+        XCTAssertEqual(pilot.snapshot().map(\.name), [.start])
+
+        session.recordManualFocusCompletion(at: end, pilot: pilot)
+        XCTAssertTrue(pilot.snapshot().contains { $0.name == .dayZero })
+    }
+
+    func testConcurrentFocusFinishSavesActiveSecondsOnce() async throws {
+        let task = try await makeTask()
+        let session = try await planning.start(taskID: task, timeBlockID: nil, targetDuration: 1800, at: start)
+        _ = try await planning.handle(.init(sessionID: session.id, kind: .pause, occurredAt: start.addingTimeInterval(120)))
+        _ = try await planning.handle(.init(sessionID: session.id, kind: .resume, occurredAt: start.addingTimeInterval(180)))
+        let owner = FocusSessionCommands(repository: planning)
+        let end = start.addingTimeInterval(360)
+        async let first = owner.end(sessionID: session.id, outcome: .completed, at: end)
+        async let second = owner.end(sessionID: session.id, outcome: .completed, at: end)
+        let results = try await [first, second]
+        XCTAssertEqual(results.map(\.actualFocusedDuration), [300, 300])
+        let history = try await planning.sessions(since: start.addingTimeInterval(-1))
+        XCTAssertEqual(history.map(\.id), [session.id])
+        let minutes = try await storedMinutes(task)
+        XCTAssertEqual(minutes, 5, accuracy: 0.001)
+    }
+
+    func testRestoredFocusLinkDoesNotRestartAnEndedSession() async throws {
+        let id = try await makeTask()
+        let running = try await planning.start(taskID: id, timeBlockID: nil, targetDuration: 1800, at: start)
+        let pause = start.addingTimeInterval(720)
+        _ = try await planning.handle(.init(sessionID: running.id, kind: .pause, occurredAt: pause))
+        let reopened = CoreDataPlanningRepository(container: container)
+        let found = try await FocusSessionLink.resolve(running.id, in: reopened)
+        let paused = try XCTUnwrap(found)
+        let later = pause.addingTimeInterval(3600)
+        XCTAssertEqual(paused.id, running.id)
+        XCTAssertEqual(paused.state, .paused)
+        XCTAssertEqual(paused.targetDuration - paused.focusedDuration(at: later), 1080)
+        _ = try await planning.handle(.init(sessionID: running.id, kind: .end(.completed), occurredAt: later))
+        let ended = try await FocusSessionLink.resolve(running.id, in: reopened)
+        let missing = try await FocusSessionLink.resolve(UUID(), in: reopened)
+        let active = try await FocusSessionLink.resolve(nil, in: reopened)
+        XCTAssertEqual(ended?.state, .ended)
+        XCTAssertNil(missing)
+        XCTAssertNil(active)
+        let history = try await planning.sessions(since: nil)
+        XCTAssertEqual(history.map(\.id), [running.id])
+        let minutes = try await storedMinutes(id)
+        XCTAssertEqual(minutes, 12, accuracy: 0.001)
+    }
+
     func testEndedSessionsSumOntoTask() async throws {
         let taskID = try await makeTask()
         let otherID = try await makeTask()

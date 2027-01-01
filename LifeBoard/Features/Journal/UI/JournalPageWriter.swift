@@ -17,10 +17,28 @@ final class JournalPageWriter {
     private var isSaving = false
     /// The last draft sent, so its echo is not taken for a new one.
     private var lastSent: String?
+    private var editPosition: Int?
+    private var startedOn: Date?
+
+    /// Freeze the page when editing begins, before the debounce or an import.
+    private func pageDate(in store: JournalStore) -> Date {
+        if let startedOn { return startedOn }
+        let date = store.draft?.day ?? Date()
+        startedOn = date
+        return date
+    }
+
+    func movedCursor(to offset: Int, text: String, promptID: String?, store: JournalStore) {
+        guard !isSaving, !text.isEmpty, offset != editPosition else { return }
+        editPosition = offset
+        schedule(text, promptID: promptID, to: store)
+    }
+
 
     func schedule(_ text: String, promptID: String?, to store: JournalStore) {
         waiting?.cancel()
         guard isSaving == false else { return }
+        if !text.isEmpty { _ = pageDate(in: store) }
         waiting = Task {
             try? await Task.sleep(for: Self.pause)
             guard Task.isCancelled == false else { return }
@@ -31,13 +49,21 @@ final class JournalPageWriter {
     func flush(_ text: String, promptID: String?, to store: JournalStore) {
         waiting?.cancel()
         waiting = nil
-        guard isSaving == false, writesInFlight > 0 || text != (store.draft?.text ?? "") else { return }
+        guard !isSaving else { return }
+        let position = editPosition ?? store.draft?.editPosition
+        guard writesInFlight > 0 || text != (store.draft?.text ?? "") ||
+                (!text.isEmpty && position != store.draft?.editPosition) else { return }
+        let date = pageDate(in: store)
+        if text.isEmpty {
+            startedOn = nil
+            editPosition = nil
+        }
         lastSent = text
         writesInFlight += 1
         let previous = writing
         writing = Task {
             await previous?.value
-            await store.saveDraftText(text, promptID: promptID)
+            await store.saveDraftText(text, promptID: promptID, editPosition: position, for: date)
             writesInFlight -= 1
         }
     }
@@ -49,8 +75,15 @@ final class JournalPageWriter {
         isSaving = true
         waiting?.cancel()
         waiting = nil
+        let date = pageDate(in: store)
         await writing?.value
-        let saved = await store.saveEntry(text, promptID: promptID, receipts: receipts)
+        let saved = await store.saveEntry(
+            text, promptID: promptID, on: date, receipts: receipts, fromTodayPage: true
+        )
+        if saved {
+            startedOn = nil
+            editPosition = nil
+        }
         isSaving = false
         lastSent = nil
         // The words are still on the page, so keep them safe there.
@@ -63,6 +96,8 @@ final class JournalPageWriter {
     func takes(_ incoming: String) -> Bool {
         guard isSaving == false, writesInFlight == 0, incoming != lastSent else { return false }
         lastSent = nil
+        startedOn = nil
+        editPosition = nil
         return true
     }
 }

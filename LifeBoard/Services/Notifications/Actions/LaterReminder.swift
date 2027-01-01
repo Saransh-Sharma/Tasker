@@ -7,6 +7,7 @@ import UserNotifications
 enum LaterReminder {
     private static let prefix = "task.snooze."
     private static let aboutKey = "lifeboard.reply.about"
+    static let dueKey = "lifeboard.dueUnix"
 
     /// One per reminder: putting it off twice moves it, and never adds another.
     static func identifier(for identifier: String) -> String { prefix + original(identifier) }
@@ -18,7 +19,39 @@ enum LaterReminder {
     }
 
     static func about(_ info: [AnyHashable: Any]) -> Date? {
-        (info[aboutKey] as? String).flatMap(TimeInterval.init).map(Date.init(timeIntervalSince1970:))
+        timestamp(info[aboutKey])
+    }
+
+    private static func timestamp(_ raw: Any?) -> Date? {
+        guard let value = raw as? String, let seconds = TimeInterval(value), seconds.isFinite else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    /// "Due in 15 min" is already wrong by the next delivery. Older reminders
+    /// lack a deadline, so keep their task title and leave the interval out.
+    static func body(for request: UNNotificationRequest) -> String {
+        let info = request.content.userInfo
+        let kind = info[LocalNotificationRequest.UserInfoKey.kind] as? String
+        let identifier = original(request.identifier)
+        let isDueSoon = kind == LocalNotificationKind.dueSoon.rawValue || identifier.hasPrefix("task.dueSoon.")
+        let isReminder = kind == LocalNotificationKind.taskReminder.rawValue || identifier.hasPrefix("task.reminder.")
+        guard isDueSoon || isReminder else { return request.content.body }
+        guard let due = timestamp(info[dueKey]) else { return isDueSoon ? "" : request.content.body }
+        let allDay = isReminder && Calendar.current.startOfDay(for: due) == due
+        let deadline = due.formatted(date: .abbreviated, time: allDay ? .omitted : .shortened)
+        return String(localized: "Due \(deadline)")
+    }
+
+    /// A second snooze changes delivery time, never the deadline or the
+    /// original evening that the Move action refers to.
+    static func carriedInfo(from info: [AnyHashable: Any], now: Date) -> [String: String] {
+        var carried = EveningReminder.carriedInfo(from: info)
+        if let due = timestamp(info[dueKey]) { carried[dueKey] = String(due.timeIntervalSince1970) }
+        if !EveningReminder.taskIDs(in: info).isEmpty {
+            let evening = about(info) ?? timestamp(info[LocalNotificationRequest.UserInfoKey.fireDateUnix]) ?? now
+            carried[aboutKey] = String(evening.timeIntervalSince1970)
+        }
+        return carried
     }
 
     static func request(
@@ -27,6 +60,7 @@ enum LaterReminder {
         after interval: TimeInterval
     ) -> UNNotificationRequest {
         let content = (request.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
+        content.body = body(for: request)
         // The day it was first about, so "Done" after midnight logs that day.
         content.userInfo[aboutKey] = String((about(request.content.userInfo) ?? deliveredAt).timeIntervalSince1970)
         // The old fire date, which the gate would believe.

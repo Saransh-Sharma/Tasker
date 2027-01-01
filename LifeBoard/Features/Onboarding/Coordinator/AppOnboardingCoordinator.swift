@@ -198,8 +198,13 @@ final class AppOnboardingCoordinator: NSObject {
                 calendarService.snapshot.selectedCalendarIDs.isEmpty
                     ? nil : calendarService.snapshot.eventsInRange.count
             },
+            notificationStatus: {
+                guard let service = CompositionRoot.shared.notificationService else { return nil }
+                return await service.fetchAuthorizationStatusAsync()
+            },
             requestNotificationAccess: {
                 guard let service = CompositionRoot.shared.notificationService else { return false }
+                PermissionPromptState.recordRequested(.notifications)
                 return await service.requestPermissionAsync()
             },
             // `false` routes to the genuinely read-only request rather than to

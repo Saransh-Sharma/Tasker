@@ -27,7 +27,7 @@ extension DayCloseRoute {
 
     private var mustDo: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(String(localized: "Must do")) {
+            SectionHeader(String(localized: "What comes first?")) {
                 if store.openProposal.isEmpty == false {
                     Text("\(store.openSelection.count) of \(store.openProposal.count)")
                         .lifeboardFont(.support)
@@ -233,7 +233,7 @@ extension DayCloseRoute {
     private func startTheDay() async {
         // The same change would conflict again; read what moved first.
         if case .recoverableFailure = store.openCommitPhase { await store.load() }
-        await store.commitOpen()
+        await store.commitToday()
         // The sweep and the haptic wait for the saved receipt, not for the tap.
         guard store.alreadyCommitted else { return Haptic.fail.play() }
         firstLightTrigger += 1

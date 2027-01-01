@@ -42,6 +42,20 @@ final class NewTaskSheetTests: XCTestCase {
         XCTAssertFalse(viewModel.hasUnsavedChanges)
     }
 
+    func testAddAnotherCreatesADistinctTask() async throws {
+        let viewModel = makeViewModel()
+        func save(_ name: String) async throws -> UUID {
+            viewModel.taskName = name
+            return try await withCheckedThrowingContinuation { continuation in
+                viewModel.createTask { continuation.resume(with: $0) }
+            }
+        }
+        let first = try await save("Make tea")
+        viewModel.resetForm()
+        let second = try await save("Pack lunch")
+        XCTAssertNotEqual(first, second)
+    }
+
     private func makeViewModel() -> AddTaskViewModel {
         let now = now
         return AddTaskViewModel(

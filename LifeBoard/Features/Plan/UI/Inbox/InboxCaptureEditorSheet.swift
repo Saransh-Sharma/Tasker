@@ -19,7 +19,8 @@ struct InboxCaptureEditorSheet: View {
     var body: some View {
         AddTaskSheetView(viewModel: viewModel, onTaskCreated: { taskID in
             let summary = InboxFilingReceipt.message(planned: viewModel.plannedDate, due: viewModel.dueDate)
-            Task { await store.consumeCapture(item, intoTask: taskID, summary: summary) }
+            let observation = viewModel.savedObservation
+            Task { await store.consumeCapture(item, intoTask: taskID, summary: summary, observation: observation) }
         })
     }
 

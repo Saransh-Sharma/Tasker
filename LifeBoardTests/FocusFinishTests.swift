@@ -87,6 +87,22 @@ final class FocusFinishTests: XCTestCase {
         XCTAssertEqual(repository.byID[taskID]?.isComplete, false)
     }
 
+    func testRetryAfterMissingTaskDoesNotResaveReflection() async throws {
+        var saves = 0
+        let model = try makeModel(InMemoryTaskDefinitionRepositoryStub()) { _ in
+            saves += 1
+            return true
+        }
+        let first = await model.markDone(note: "Saved")
+        let retry = await model.markDone(note: "Saved")
+        XCTAssertFalse(first)
+        XCTAssertFalse(retry)
+        XCTAssertEqual(saves, 1)
+        let kept = await model.keepOpen(note: "Saved")
+        XCTAssertTrue(kept)
+        XCTAssertEqual(saves, 1)
+    }
+
     func testAnUnsavedAnswerAsksAgain() async throws {
         let model = try makeModel(InMemoryTaskDefinitionRepositoryStub())
         let marked = await model.markDone()

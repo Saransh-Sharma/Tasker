@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Denný plánovač",
+  "subtitle": "Úlohy, kalendár a návyky",
+  "keywords": "zoznam,diár,rozvrh,týždeň,ciele,pripomienky,denník,časovač,sústredenie,rutina,termíny",
+  "promotional_text": "Zazvonil telefón uprostred práce? Ulož si odpracované minúty a nechaj úlohu otvorenú. Neskôr si porovnaj plánovaný čas so skutočným.",
+  "description": "Na výlet s otcom už máte trasu aj lístky. Ešte vybrať fotky z minula a dať ich vytlačiť. Kedy sa to dá stihnúť? Rozhranie aplikácie je v angličtine.\n\nV aplikácii LifeBoard vidíš svoje úlohy vedľa stretnutí. Hneď zistíš, či máš pred obedom voľnú polhodinu. Prístup ku kalendáru je voliteľný a aplikácia môže udalosti iba čítať.\n\nVýber fotiek si môžeš presunúť na zajtra bez zmeny termínu. Ak ťa niečo vyruší, ulož si čas strávený nad fotkami a pokračuj neskôr.\n\nPo výlete pridaj do denníka novú fotku a zopár slov o tom, čo vás cestou prekvapilo.",
+  "release_notes": "Vyber si z 12 rozložení úvodnej obrazovky a uprav si veľkosť widgetov. Pozri si svoj pokrok za 7, 14 alebo 28 dní. Opravili sme chybu, ktorá mohla spôsobiť pád aplikácie pri obnovovaní na pozadí.",
+  "interface": "Rozhranie aplikácie je v angličtine.",
+  "screens": [
+    [
+      "Naplánuj si deň",
+      "s Evou",
+      "Vytlačíme fotku pre otca?"
+    ],
+    [
+      "Nájdi si čas",
+      "v kalendári",
+      "Pred obedom máš voľnú polhodinu!"
+    ],
+    [
+      "Sleduj svoje",
+      "návyky",
+      "Týždeň ranných prechádzok."
+    ],
+    [
+      "Sústreď sa",
+      "na jednu úlohu",
+      "Časovač môžeš kedykoľvek pozastaviť."
+    ],
+    [
+      "Uchovaj si",
+      "spomienku",
+      "Napíš si o prechádzke do denníka."
+    ],
+    [
+      "Nájdite si čas",
+      "jeden na druhého",
+      "Kedy sa tento týždeň uvidíte?"
+    ],
+    [
+      "Úvodná obrazovka",
+      "podľa teba",
+      "Vyber si z 12 rozložení."
+    ],
+    [
+      "Tvoj vlastný",
+      "spoločník",
+      "Vyber mi tvar a povrch."
+    ]
+  ]
+}

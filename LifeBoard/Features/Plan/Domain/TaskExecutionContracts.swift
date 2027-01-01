@@ -458,6 +458,7 @@ public actor ProjectTemplateInstantiationService {
             )
         }
 
+        ProjectTemplateOrigins.copied(from: source.id, to: projectID, tasks: taskIDs, sections: sectionIDs)
         return ProjectTemplateCreationReceipt(
             id: UUID(),
             sourceProjectID: source.id,
@@ -910,6 +911,8 @@ public struct TaskExecutionProjection: Sendable {
         }
         if projectTasks.isEmpty, project.isArchived { projectTasks = try await templateTasks(projectID) }
         let tasks = projectTasks.filter { definitions[$0.id]?.isComplete != true }
+        // The repository-backed projection includes completed rows. Count
+        // only visible project rows so deleted definitions cannot inflate it.
         let derivedCompletedCount = projectTasks.count { definitions[$0.id]?.isComplete == true }
         let sectionIDs: [UUID: UUID] = Dictionary(
             uniqueKeysWithValues: definitions.values.compactMap { definition -> (UUID, UUID)? in
@@ -958,6 +961,7 @@ public final class TaskExecutionStore {
     public var query: TaskExecutionQuery
 
     private let projection: TaskExecutionProjection
+    @ObservationIgnored private var loadGeneration = 0
 
     public init(
         query: TaskExecutionQuery = .init(),
@@ -968,15 +972,22 @@ public final class TaskExecutionStore {
     }
 
     public func load() async {
+        loadGeneration &+= 1
+        let generation = loadGeneration
+        let requested = query
         state = .loading
         do {
-            async let projectedTasks = projection.tasks(for: query)
+            async let projectedTasks = projection.tasks(for: requested)
             async let projectedCounts = projection.counts()
-            tasks = try await projectedTasks
-            counts = try await projectedCounts
+            let (rows, totals) = try await (projectedTasks, projectedCounts)
+            // Ignore a slow completion read that arrives after an Undo.
+            guard generation == loadGeneration, requested == query else { return }
+            tasks = rows
+            counts = totals
             lastUpdatedAt = Date()
             state = tasks.isEmpty ? .empty : .loaded
         } catch {
+            guard generation == loadGeneration, requested == query else { return }
             state = .failed(message: error.localizedDescription)
         }
     }
@@ -1165,7 +1176,7 @@ public final class TaskEditorStore {
     var persistedTask: TaskDefinition?
     private var persistedPlanning: PlanningTaskMetadata?
     private var autosaveTask: Task<Void, Never>?
-    private let saveQueue = SerializedWork()
+    let saveQueue = SerializedWork()
     private var saveIsRunning = false
     private var undoAfterSave = false
 

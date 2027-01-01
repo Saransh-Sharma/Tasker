@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Dnevni planer",
+  "subtitle": "Opravila, koledar in navade",
+  "keywords": "urnik,seznam,naloge,dnevnik,cilji,opomniki,teden,časovnik,zbranost,rutina,načrtovanje",
+  "promotional_text": "Med dvema sestankoma je ravno dovolj časa za sprehod. V koledarju poišči proste minute, po vrnitvi pa označi, da je sprehod za tabo.",
+  "description": "»Kdaj greva spet ob reko?« Oče čaka na odgovor, ti pa iščeš prosto popoldne. Uporabniški vmesnik je v angleščini.\n\nV aplikaciji LifeBoard vidiš opravila in dogovorjene termine na enem mestu. Dostop do koledarja je tvoja izbira. Aplikacija lahko dogodke le bere.\n\nPripravo poročila lahko prestaviš na jutri, rok za oddajo pa ostane v petek. Če te sredi dela kaj zmoti, shrani čas, ki ga je vzelo pisanje, in pusti opravilo odprto.\n\nPo sprehodu v dnevnik zapiši, česa se želiš spomniti, ko bosta naslednjič šla ob reko.",
+  "release_notes": "Za začetni zaslon lahko izbiraš med 12 postavitvami in spreminjaš velikost gradnikov. Spremljaj napredek v zadnjih 7, 14 ali 28 dneh. Odpravili smo napako, zaradi katere se je aplikacija med osveževanjem v ozadju lahko nepričakovano zaprla.",
+  "interface": "Uporabniški vmesnik je v angleščini.",
+  "screens": [
+    [
+      "Načrtuj dan",
+      "z Evo",
+      "Natisneva fotografijo za očeta?"
+    ],
+    [
+      "Poišči čas",
+      "v koledarju",
+      "Pred kosilom imaš pol ure!"
+    ],
+    [
+      "Spremljaj",
+      "svoje navade",
+      "Teden jutranjih sprehodov."
+    ],
+    [
+      "Osredotoči se",
+      "na eno opravilo",
+      "Časovnik lahko začasno ustaviš."
+    ],
+    [
+      "Shrani spomin",
+      "na jutro",
+      "V dnevniku opiši sprehod."
+    ],
+    [
+      "Vzemita si čas",
+      "drug za drugega",
+      "Kdaj se lahko ta teden vidita?"
+    ],
+    [
+      "Začetni zaslon",
+      "po tvoje",
+      "Izberi med 12 postavitvami."
+    ],
+    [
+      "Tvoj mali",
+      "spremljevalec",
+      "Izberi mojo obliko in površino."
+    ]
+  ]
+}

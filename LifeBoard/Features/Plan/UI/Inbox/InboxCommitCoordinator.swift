@@ -397,6 +397,7 @@ public protocol InboxTaskWriting: Sendable {
     /// Moves a task between projects. `nil` means no project.
     func moveTask(id: UUID, toProject projectID: UUID?) async throws
     func task(id: UUID) async throws -> TaskDefinition?
+    func recoverLinks(for existing: TaskDefinition, from request: InboxCaptureCommitRequest) async throws
     func mergeDestination(id: UUID) async throws -> InboxMergeDestinationSnapshot?
     func mergeTask(id: UUID, request: InboxCaptureCommitRequest) async throws -> TaskDefinition
     func restoreTask(_ snapshot: TaskDefinition) async throws
@@ -406,6 +407,7 @@ public protocol InboxTaskWriting: Sendable {
 public extension InboxTaskWriting {
     func knowsProject(named name: String) async throws -> Bool { true }
     func task(id: UUID) async throws -> TaskDefinition? { nil }
+    func recoverLinks(for existing: TaskDefinition, from request: InboxCaptureCommitRequest) async throws {}
     func mergeDestination(id: UUID) async throws -> InboxMergeDestinationSnapshot? {
         guard let task = try await task(id: id) else { return nil }
         return InboxMergeDestinationSnapshot(
@@ -474,10 +476,33 @@ public enum InboxMergeReceipt: Equatable, Sendable {
     case updated(before: TaskDefinition, after: TaskDefinition, captures: [PendingCapture])
 }
 
+/// A second presentation of the same capture joins the filing in progress.
+/// A changed draft cannot take ownership of the first draft's receipt.
+private actor InboxFiling {
+    private var running: [UUID: (InboxCaptureCommitRequest, Task<InboxTriageMutation, Error>)] = [:]
+
+    func run(
+        _ request: InboxCaptureCommitRequest,
+        save: @Sendable @escaping () async throws -> InboxTriageMutation
+    ) async throws -> InboxTriageMutation {
+        if let (draft, task) = running[request.captureID] {
+            guard draft == request else {
+                throw InboxCommitFailure.taskWriteFailed("This capture is already being filed.")
+            }
+            return try await task.value
+        }
+        let task = Task { try await save() }
+        running[request.captureID] = (request, task)
+        defer { running[request.captureID] = nil }
+        return try await task.value
+    }
+}
+
 /// Performs the two triage decisions the planning ledger cannot express.
 public struct InboxCommitCoordinator: Sendable {
     let writer: any InboxTaskWriting
     private let queue: InboxCaptureQueueAccess
+    private let filing = InboxFiling()
 
     public init(writer: any InboxTaskWriting, queue: InboxCaptureQueueAccess = InboxCaptureQueueAccess()) {
         self.writer = writer
@@ -492,12 +517,25 @@ public struct InboxCommitCoordinator: Sendable {
     /// item simply stays in the Inbox and can be reviewed again.
     @discardableResult
     public func commit(_ request: InboxCaptureCommitRequest) async throws -> InboxTriageMutation {
+        try await filing.run(request) { try await self.file(request) }
+    }
+
+    private func file(_ request: InboxCaptureCommitRequest) async throws -> InboxTriageMutation {
         guard queue.read().contains(where: { $0.id == request.captureID }) else {
             throw InboxCommitFailure.captureNotFound(request.captureID)
         }
 
         let taskID: UUID
         do {
+            if let existing = try await writer.task(id: request.captureID) {
+                // Never upsert a retry over a subsequent edit, or compensate
+                // by deleting an already committed task on a queue failure.
+                guard existing.title == request.title, existing.dueDate == request.dueDate else {
+                    throw InboxCommitFailure.taskWriteFailed("The filed task changed. Review it before filing again.")
+                }
+                try await writer.recoverLinks(for: existing, from: request)
+                return try consume(captureID: request.captureID, intoTask: existing.id)
+            }
             taskID = try await writer.createTask(request)
         } catch {
             throw InboxCommitFailure.taskWriteFailed(String(describing: error))
@@ -547,15 +585,23 @@ public struct InboxCommitCoordinator: Sendable {
         guard captureID == capture.id else {
             throw InboxCommitFailure.captureNotFound(captureID)
         }
+        // Restore the queue before deleting the only durable copy. A retry
+        // after termination reuses the same ID and keeps a newer draft intact.
+        let existing = queue.read().first { $0.id == capture.id }
+        guard existing == nil || existing == capture else {
+            throw InboxCommitFailure.taskWriteFailed("This capture changed.")
+        }
+        if existing == nil {
+            do { try queue.restore([capture]) }
+            catch { throw InboxCommitFailure.taskWriteFailed("Capture queue restoration failed") }
+        }
         do {
             try await writer.deleteTask(id: createdTaskID)
         } catch {
+            if existing == nil, queue.read().first(where: { $0.id == capture.id }) == capture {
+                try? queue.remove([capture.id])
+            }
             throw InboxCommitFailure.taskWriteFailed(String(describing: error))
-        }
-        do {
-            try queue.restore([capture])
-        } catch {
-            throw InboxCommitFailure.taskWriteFailed("Capture queue restoration failed")
         }
     }
 

@@ -138,8 +138,15 @@ final class PlanStore {
         let wasOnToday = selectedDay == anchoredToday
         calendar = current
         anchoredToday = today
-        guard wasOnToday else { return }
-        selectedDay = today
+        if wasOnToday {
+            selectedDay = today
+        } else if selectedDay.timeZoneIdentifier != today.timeZoneIdentifier {
+            // Preserve the selected civil day across a flight. Reusing the
+            // old midnight instant can jump to the previous week.
+            selectedDay = selectedDay.inTimeZone(current.timeZone)
+        } else {
+            return
+        }
         await load()
     }
 
@@ -411,13 +418,14 @@ final class PlanStore {
     @discardableResult
     func setCompletion(_ task: PlanningTaskSummary, to isComplete: Bool) async -> Bool {
         do {
-            _ = try await commit(
+            let completionID = try await commit(
                 .setTaskCompletion(taskID: task.id, before: !isComplete, after: isComplete),
                 source: "plan.task.completion",
                 summary: isComplete ? "Completed \(task.title)" : "Reopened \(task.title)",
                 says: .taskCompletion(task.title, isComplete: isComplete)
             )
             if isComplete {
+                RetentionPilot.shared.saved(.completion, token: completionID)
                 FocusReturn.remember(taskID: task.id, sessionID: nil)
                 FirstLightCommitment.record(.task, taskID: task.id)
             }
@@ -493,27 +501,52 @@ final class PlanStore {
         }
     }
 
+    @discardableResult
     func saveWorkingHours(
         activeWeekdays: Set<Int>,
         startMinute: Int,
         endMinute: Int,
-        bufferDuration: TimeInterval
-    ) async {
-        guard endMinute > startMinute else {
-            errorMessage = String(localized: "End time must be after start time.")
-            return
-        }
+        bufferDuration: TimeInterval,
+        on date: PlanningDay? = nil,
+        restoreDefault: Bool = false
+    ) async -> Bool {
         var value = workingProfile ?? Self.defaultWorkingProfile()
-        value.intervalsByWeekday = Dictionary(uniqueKeysWithValues: activeWeekdays.map {
-            ($0, [WorkingHoursInterval(startMinute: startMinute, endMinute: endMinute)])
-        })
-        value.bufferDuration = max(0, bufferDuration)
+        if let date {
+            guard date == selectedDay, date.timeZoneIdentifier == calendar.timeZone.identifier else { return false }
+            var exceptions = (value.datedHours ?? []).filter { $0.day != date }
+            if !restoreDefault {
+                let hours = DatedPlanningHours(day: date, startMinute: startMinute, endMinute: endMinute,
+                                               buffer: max(0, bufferDuration))
+                guard hours.interval(calendar: calendar) != nil else { return false }
+                exceptions.append(hours)
+            }
+            value.datedHours = exceptions.isEmpty ? nil : exceptions
+        } else {
+            guard !activeWeekdays.isEmpty, endMinute > startMinute else { return false }
+            value.intervalsByWeekday = Dictionary(uniqueKeysWithValues: activeWeekdays.map {
+                ($0, [WorkingHoursInterval(startMinute: startMinute, endMinute: endMinute)])
+            })
+            value.bufferDuration = max(0, bufferDuration)
+        }
         value.updatedAt = Date()
         do {
             try await blockRepository.saveWorkingHoursProfile(value)
             workingProfile = value
             await load()
-        } catch { errorMessage = error.localizedDescription }
+            return true
+        } catch { return false }
+    }
+
+    func previewHours(_ hours: DatedPlanningHours) -> CapacityBudget? {
+        guard let interval = hours.interval(calendar: calendar) else { return nil }
+        let fixed = allBlocks.filter { $0.isFixed && $0.endAt > $0.startAt }
+            .map { DateInterval(start: $0.startAt, end: $0.endAt) }
+        let events = externalCommitments(for: (start: interval.start, end: interval.end))
+            .map { DateInterval(start: $0.startAt, end: $0.endAt) }
+        return CapacityBudgetService.calculate(
+            workingIntervals: [interval], fixedCalendarCommitments: events, internalFixedBlocks: fixed,
+            userBuffer: hours.buffer, plannedEstimates: []
+        )
     }
 
     func previewRepair(_ proposal: PlanRepairProposal, action: PlanRepairAction) {
@@ -720,7 +753,7 @@ final class PlanStore {
             workingIntervals: workingIntervals(for: day),
             fixedCalendarCommitments: commitments.map { DateInterval(start: $0.startAt, end: $0.endAt) },
             internalFixedBlocks: blocks.filter(\.isFixed).map { DateInterval(start: $0.startAt, end: $0.endAt) },
-            userBuffer: workingProfile?.bufferDuration ?? 30 * 60,
+            userBuffer: workingProfile?.hours(on: day)?.buffer ?? workingProfile?.bufferDuration ?? 30 * 60,
             plannedEstimates: planned.map(\.estimatedDuration)
         )
     }
@@ -754,6 +787,7 @@ final class PlanStore {
         }
         do {
             try await planningRepository.undo(receiptID: receiptID)
+            RetentionPilot.shared.undo(receiptID)
             normalizedEvents = normalizedEvents.map { event in
                 guard event.receipt?.receiptID == receiptID else { return event }
                 var reversed = event
@@ -856,17 +890,23 @@ extension PlanStore {
     func pauseFocus() async -> Bool { await sendFocusCommand(.pause) }
     @discardableResult
     func resumeFocus() async -> Bool { await sendFocusCommand(.resume) }
-    func endFocus(outcome: FocusCompletionOutcome) async {
-        guard activeFocusSession != nil else { return }
+    func endFocus(outcome: FocusCompletionOutcome, expectedSessionID: UUID? = nil, userInitiated: Bool = true) async {
+        if case .running = focusCommitPhase { return }
+        guard let sessionID = activeFocusSession?.id, expectedSessionID == nil || expectedSessionID == sessionID else {
+            focusCommitPhase = .recoverableFailure(.init(
+                message: String(localized: "This session is no longer active."),
+                recovery: .retry
+            ))
+            return
+        }
         focusCommitPhase = .running(progress: nil)
-        let sessionID = activeFocusSession?.id
-        let succeeded = await sendFocusCommand(.end(outcome))
-        if succeeded, let sessionID {
+        let succeeded = await sendFocusCommand(.end(outcome), userInitiated: userInitiated)
+        if succeeded, focusCommands == nil {
             try? await focusCompanionStore.markCompleted(sessionID: sessionID)
         }
-        if succeeded, let receipt = pendingFocusReflection {
+        if succeeded, let receipt = pendingFocusReflection, receipt.sessionID == sessionID {
             focusCommitPhase = .success(receipt: receipt)
-        } else if succeeded == false {
+        } else {
             focusCommitPhase = .recoverableFailure(.init(
                 message: errorMessage ?? String(localized: "Couldn’t end focus."),
                 recovery: .retry
@@ -912,12 +952,12 @@ extension PlanStore {
         pendingFocusReflection = nil
     }
 
-    func advancePomodoro() async {
+    func advancePomodoro(userInitiated: Bool = true) async {
         guard let sessionID = activeFocusSession?.id, let focusCommands else { return }
         do {
             focusCompanion = try await focusCommands.advancePomodoro(sessionID: sessionID)
         } catch FocusSessionCommandError.pomodoroComplete {
-            await endFocus(outcome: .completed)
+            await endFocus(outcome: .completed, userInitiated: userInitiated)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -956,7 +996,7 @@ extension PlanStore {
     }
 
     @discardableResult
-    private func sendFocusCommand(_ kind: FocusSessionCommandKind) async -> Bool {
+    private func sendFocusCommand(_ kind: FocusSessionCommandKind, userInitiated: Bool = true) async -> Bool {
         guard let session = activeFocusSession else { return false }
         do {
             let occurredAt = Date()
@@ -977,7 +1017,8 @@ extension PlanStore {
                         sessionID: session.id,
                         outcome: outcome,
                         at: occurredAt,
-                        commandID: commandID
+                        commandID: commandID,
+                        userInitiated: userInitiated
                     )
                     guard let ended = try await planningRepository.session(id: session.id) else {
                         throw FocusSessionCommandError.sessionNotFound(session.id)
@@ -994,6 +1035,7 @@ extension PlanStore {
                     occurredAt: occurredAt
                 ))
                 if case .end = kind, let endedAt = updated.endedAt, let outcome = updated.outcome {
+                    if userInitiated, session.state != .ended { updated.recordManualFocusCompletion(at: occurredAt) }
                     pendingFocusReflection = .init(
                         id: commandID,
                         sessionID: updated.id,
@@ -1016,8 +1058,10 @@ extension PlanStore {
                 commandID: commandID,
                 occurredAt: occurredAt
             )
-            await synchronizeFocusPresentation(updated)
-            activeFocusSession = updated.state == .ended ? nil : updated
+            if focusCommands == nil { await synchronizeFocusPresentation(updated) }
+            if activeFocusSession?.id == session.id {
+                activeFocusSession = updated.state == .ended ? nil : updated
+            }
             await load()
             return true
         } catch {
@@ -1138,14 +1182,7 @@ extension PlanStore {
     }
 
     private func workingIntervals(for day: PlanningDay) -> [DateInterval] {
-        guard let start = day.startDate(calendar: calendar) else { return [] }
-        let weekday = calendar.component(.weekday, from: start)
-        return (workingProfile?.intervalsByWeekday[weekday] ?? []).compactMap { interval in
-            guard let intervalStart = calendar.date(byAdding: .minute, value: interval.startMinute, to: start),
-                  let intervalEnd = calendar.date(byAdding: .minute, value: interval.endMinute, to: start),
-                  intervalEnd > intervalStart else { return nil }
-            return DateInterval(start: intervalStart, end: intervalEnd)
-        }
+        workingProfile?.intervals(on: day, calendar: calendar) ?? []
     }
 
     private struct CalendarLoadResult: Sendable {
@@ -1444,7 +1481,8 @@ extension PlanStore {
 
     private func externalCommitments(for bounds: (start: Date, end: Date)) -> [CalendarCommitment] {
         calendarContext.commitments.filter {
-            $0.isAllDay == false && $0.startAt < bounds.end && $0.endAt > bounds.start && $0.availability != "1"
+            !$0.isAllDay && $0.startAt < bounds.end && $0.endAt > bounds.start && $0.endAt > $0.startAt
+                && $0.availability != "1" && $0.participation != .declined && $0.eventState != .cancelled
         }
     }
 

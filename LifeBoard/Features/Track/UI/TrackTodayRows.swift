@@ -157,7 +157,7 @@ enum TrackTodayRows {
         guard let latest = checkIns.max(by: { $0.createdAt < $1.createdAt }),
               calendar.isDate(latest.createdAt, inSameDayAs: now) else { return nil }
         let time = timeText(latest.createdAt, now: now, calendar: calendar)
-        return .init(module: .mood, value: .fact("\(latest.mood.displayName) · \(time)"))
+        return .init(module: .mood, value: .fact("\(FolioFeeling.word(for: latest.mood)) · \(time)"))
     }
 
     static func health(_ outcome: HealthFirstSyncOutcome, now: Date, calendar: Calendar = .current) -> TrackTodayRow {

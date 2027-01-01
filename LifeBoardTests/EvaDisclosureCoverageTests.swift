@@ -30,7 +30,7 @@ final class EvaDisclosureCoverageTests: XCTestCase {
         let emitted = Set(sections.map(\.category))
         let listed = Set(EvaDisclosure.categories.map(\.id))
 
-        XCTAssertEqual(emitted, Set(EvaCloudContextSection.Category.allCases))
+        XCTAssertEqual(emitted, Set(EvaCloudContextSection.Category.allCases).subtracting([.journal]))
         XCTAssertTrue(emitted.map(EvaDisclosure.categoryID(for:)).allSatisfy(listed.contains))
     }
 
@@ -46,9 +46,9 @@ final class EvaDisclosureCoverageTests: XCTestCase {
             "Weekly reviews and day closes"
         ])
         XCTAssertEqual(EvaDisclosure.choices.map(\.title), [
-            "Journal, matching excerpts", "Health, daily summaries", "Life moments", "Memories"
+            "Health, daily summaries", "Life moments", "Memories"
         ])
-        XCTAssertEqual(Set(EvaDisclosure.choices.compactMap(\.grant)), Set(EvaConsentPolicy.Grant.allCases))
+        XCTAssertEqual(Set(EvaDisclosure.choices.compactMap(\.grant)), Set(EvaConsentPolicy.Grant.selectable))
     }
 
     func testALockedJournalHasNoSwitchAndGivesNoGrant() {
@@ -57,16 +57,16 @@ final class EvaDisclosureCoverageTests: XCTestCase {
 
         let all = Set(EvaConsentPolicy.Grant.allCases)
         XCTAssertFalse(EvaDisclosure.grantsToConfirm(all, isJournalLocked: true).contains(.journal))
-        XCTAssertEqual(EvaDisclosure.grantsToConfirm(all, isJournalLocked: false), all)
+        XCTAssertEqual(EvaDisclosure.grantsToConfirm(all, isJournalLocked: false), all.subtracting([.journal]))
     }
 
-    func testAClosedJournalGateKeepsEvidenceOut() {
-        let sections = fullRequest()
+    func testEvenAnOpenLegacyJournalGateKeepsEvidenceOut() {
+        let sections = fullRequest() + [EvaCloudContextSection(category: .journal, payload: .string("old context"))]
         for gate in [JournalEvaGate.locked, .switchOff, .cloudGrantOff] {
             let sent = EvaTurnContextAssembler.permitted(sections, route: .chat, journalGate: gate)
             XCTAssertFalse(sent.contains { $0.category == .journal }, gate.rawValue)
         }
-        XCTAssertTrue(EvaTurnContextAssembler.permitted(sections, route: .chat, journalGate: .open)
+        XCTAssertFalse(EvaTurnContextAssembler.permitted(sections, route: .chat, journalGate: .open)
             .contains { $0.category == .journal })
         XCTAssertTrue(EvaTurnContextAssembler.permitted(sections, route: .debugSmoke, journalGate: nil).isEmpty)
     }

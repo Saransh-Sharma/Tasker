@@ -8,6 +8,29 @@ import XCTest
 final class SharedCaptureCommitTests: XCTestCase {
     private let link = URL(string: "https://example.com/guides/desk?ref=1")!
 
+    func testShareRetryFindsExistingCaptureAfterLostAcknowledgement() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("Inbox.json")
+        let id = UUID()
+        let time = Date(timeIntervalSince1970: 1_801_000_000)
+        let capture = try XCTUnwrap(PendingCapture.shared(
+            title: "Corrected caption", text: "Source", url: link, sourceTitle: nil,
+            id: id, createdAt: time
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(PendingCaptureInbox.upsert([capture], at: file))
+        let next = try XCTUnwrap(PendingCapture.shared(title: "Second", text: nil, url: nil, sourceTitle: nil))
+        XCTAssertTrue(PendingCaptureInbox.upsert([next], at: file))
+        XCTAssertTrue(PendingCaptureInbox.upsert([capture], at: file))
+        let reopened = PendingCaptureInbox.read(from: file)
+        XCTAssertEqual(reopened.map(\.id), [id, next.id])
+        XCTAssertEqual(reopened.first?.createdAt, time)
+        XCTAssertEqual(reopened.first?.rawText, "Corrected caption")
+        XCTAssertEqual(reopened.first?.taskNotes, "Source\n" + link.absoluteString)
+    }
+
     func testLinkGoesToNotes() async throws {
         let capture = try XCTUnwrap(PendingCapture.shared(
             title: PendingCapture.sharedTitle(sourceTitle: "Desk guide", text: nil, url: link),

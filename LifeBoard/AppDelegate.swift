@@ -209,6 +209,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
     private let v3StoreEpoch = 4
     private let orientationPolicyResolver = DeviceOrientationPolicyResolver()
     var notificationOrchestrator: TaskNotificationOrchestrator?
+    var savedReminderObserver: NSObjectProtocol?
     var notificationActionHandler: NotificationActionUseCase?
     private var gamificationRemoteChangeCoordinator: GamificationRemoteChangeCoordinator?
     private var persistentStoreRemoteChangeObserver: NSObjectProtocol?
@@ -325,6 +326,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, @MainActor UNUserNotifica
         PerformanceTrace.end(bootstrapInterval)
         registerPerformanceTelemetryIfNeeded()
         scheduleDeferredLaunchServices(application: application)
+        #if targetEnvironment(macCatalyst)
+        LifeBoardMenuBarBridge.shared.start()
+        #endif
         
         return true
     }

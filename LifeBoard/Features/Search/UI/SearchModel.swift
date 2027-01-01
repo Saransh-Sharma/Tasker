@@ -20,6 +20,9 @@ final class SearchModel {
     @ObservationIgnored private let typingPause: Duration
     @ObservationIgnored private let isJournalLocked: @MainActor () -> Bool
     @ObservationIgnored private let unlock: @MainActor () async -> Bool
+    @ObservationIgnored private var generation = UUID()
+    @ObservationIgnored private var completed: UUID?
+    @ObservationIgnored private var submitted: UUID?
     @ObservationIgnored private(set) var running: Task<Void, Never>?
 
     init(
@@ -64,16 +67,31 @@ final class SearchModel {
     /// Return on the keyboard. A search that found journal text is not kept:
     /// its words would still show after the journal locks.
     func submit() {
-        guard results?.hasJournal != true else { return }
-        remember()
+        let searchesJournal = scope.includes(.journal) && service?.sources.contains { $0.kind == .journal } == true
+        if !searchesJournal {
+            remember()
+        } else if completed == generation {
+            rememberIfPublic()
+        } else {
+            submitted = generation
+        }
     }
 
-    func didOpen(_ hit: SearchHit) {
-        guard hit.kind != .journal else { return }
+    @discardableResult
+    func didOpen(_ hit: SearchHit) -> Bool {
+        guard results?.hits.contains(hit) == true else { return false }
+        if hit.kind == .journal { return !isJournalLocked() && completed == generation }
+        if completed == generation { rememberIfPublic() }
+        return true
+    }
+
+    private func rememberIfPublic() {
+        guard let results, !results.hasJournal, !results.isIncomplete, !results.showsLockedJournal else { return }
         remember()
     }
 
     func clearRecents() {
+        submitted = nil
         recents = []
         store.clear()
     }
@@ -102,6 +120,10 @@ final class SearchModel {
 
     private func search(after pause: Duration) {
         running?.cancel()
+        let token = UUID()
+        generation = token
+        submitted = nil
+        showsProgress = false
         guard let query = SearchQuery(text) else {
             results = nil
             showsProgress = false
@@ -110,14 +132,14 @@ final class SearchModel {
         running = Task { [weak self] in
             try? await Task.sleep(for: pause)
             guard Task.isCancelled == false else { return }
-            await self?.run(query)
+            await self?.run(query, token: token)
         }
     }
 
-    private func run(_ query: SearchQuery) async {
+    private func run(_ query: SearchQuery, token: UUID) async {
         let slow = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
-            guard Task.isCancelled == false else { return }
+            guard !Task.isCancelled, self?.generation == token else { return }
             self?.showsProgress = true
         }
         defer { slow.cancel() }
@@ -125,8 +147,11 @@ final class SearchModel {
         if let service {
             found = await service.results(for: query, in: scope, isJournalLocked: isJournalLocked)
         }
-        guard Task.isCancelled == false else { return }
+        guard !Task.isCancelled, generation == token else { return }
         showsProgress = false
+        completed = token
         results = found
+        if submitted == token { rememberIfPublic() }
+        submitted = nil
     }
 }

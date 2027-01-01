@@ -10,7 +10,7 @@ struct MoodEdit {
     let delete: () -> Void
 }
 
-/// The mood picker: nothing chosen until a tap, and the tap saves.
+/// A choice stays local until the person reviews and saves it.
 struct MoodSheet: View {
     let store: MoodStore
     var edit: MoodEdit?
@@ -93,15 +93,15 @@ struct MoodReceiptBar: View {
     var body: some View {
         Group {
             if store.isAddingEnergy {
-                energy
+                if let id = store.receipt?.id { energy(id) }
             } else if let receipt = store.receipt {
                 ReceiptBar(
                     receipt.presentation,
-                    undo: { Task { await store.undo() } },
+                    undo: { Task { await store.undo(checkInID: receipt.checkIn.id) } },
                     destination: receipt.checkIn.energy == nil ? addEnergy : nil,
                     onDismiss: {
                         // The bar also closes itself after Add energy.
-                        if store.isAddingEnergy == false { store.clearReceipt() }
+                        if !store.isAddingEnergy, store.receipt?.id == receipt.id { store.clearReceipt() }
                     }
                 )
                 .id(receipt.id)
@@ -116,7 +116,7 @@ struct MoodReceiptBar: View {
         .init(title: String(localized: "Add energy")) { store.isAddingEnergy = true }
     }
 
-    private var energy: some View {
+    private func energy(_ receiptID: UUID) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Energy").lifeboardFont(.bodyStrong)
@@ -136,7 +136,10 @@ struct MoodReceiptBar: View {
                 selected: nil,
                 identifierPrefix: "track.mood.energy",
                 spoken: { String(localized: "Energy \($0) of 5") },
-                onPick: { level in Task { await store.setEnergy(level) } }
+                onPick: { level in
+                    guard let selection = store.selectEnergy(level, receiptID: receiptID) else { return }
+                    Task { await store.saveEnergy(selection) }
+                }
             )
             .disabled(store.isSaving)
         }

@@ -11,8 +11,10 @@ struct BodyMetricDraft: Equatable {
     /// False for a first entry, which is typed rather than nudged.
     let hasStart: Bool
     private(set) var unit: WellnessDisplayUnit
-    var number: Double
-    var text = ""
+    var number: Double { didSet { conversion = nil } }
+    var text = "" { didSet { conversion = nil } }
+    private var conversion: Double?
+    private let draftID = UUID()
 
     init(
         kind: BodyMetricKind,
@@ -29,6 +31,7 @@ struct BodyMetricDraft: Equatable {
     }
 
     var value: Double? {
+        if let conversion { return conversion }
         let entered = hasStart ? number : Double(
             text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
         )
@@ -49,10 +52,29 @@ struct BodyMetricDraft: Equatable {
         unit = newUnit
     }
 
+    /// A unit switch in the editor converts the entered measurement. Keep
+    /// full precision behind the rounded display until the person edits it.
+    mutating func convert(to newUnit: WellnessDisplayUnit) {
+        guard newUnit != unit, units.contains(newUnit) else { return }
+        guard let value, let converted = try? BodyMetricSample(
+            kind: kind, value: value, unit: unit
+        ).value(in: newUnit) else {
+            unit = newUnit
+            return
+        }
+        let digits = Self.tape(for: kind, unit: newUnit).digits
+        unit = newUnit
+        number = Self.rounded(converted, digits: digits)
+        if !hasStart {
+            text = converted.formatted(.number.grouping(.never).precision(.fractionLength(0...digits)))
+        }
+        conversion = converted
+    }
+
     func sample(replacing existing: BodyMetricSample? = nil, at date: Date = Date()) throws -> BodyMetricSample {
         guard let value else { throw WellnessRepositoryError.invalidValue }
         return try BodyMetricSample(
-            id: existing?.id ?? UUID(),
+            id: existing?.id ?? draftID,
             kind: kind,
             value: value,
             unit: unit,
@@ -113,7 +135,7 @@ struct BodyMetricValueSection: View {
             if draft.units.count > 1 {
                 OptionRail(
                     "Unit",
-                    selection: Binding(get: { draft.unit }, set: { draft.use($0) }),
+                    selection: Binding(get: { draft.unit }, set: { draft.convert(to: $0) }),
                     values: draft.units,
                     identifierPrefix: "wellness.capture.unit",
                     title: \.symbol
@@ -144,7 +166,9 @@ private struct BodyMetricTape: View {
 
 struct BodyMetricCapture: View {
     let existing: BodyMetricSample?
-    let onSave: (BodyMetricSample) -> Void
+    let onSave: (BodyMetricSample) async -> Bool
+    @State private var isSaving = false
+    @State private var failed = false
     @Environment(\.dismiss) private var dismiss
     @State private var draft: BodyMetricDraft
     @State private var pending: BodyMetricSample?
@@ -156,7 +180,7 @@ struct BodyMetricCapture: View {
         existing: BodyMetricSample? = nil,
         last: BodyMetricSample? = nil,
         unit: WellnessDisplayUnit? = nil,
-        onSave: @escaping (BodyMetricSample) -> Void
+        onSave: @escaping (BodyMetricSample) async -> Bool
     ) {
         self.existing = existing
         self.onSave = onSave
@@ -169,14 +193,22 @@ struct BodyMetricCapture: View {
         ComposerScaffold(
             title: draft.kind.title,
             confirmTitle: String(localized: "Save"),
-            isConfirmEnabled: draft.canSave,
+            isConfirmEnabled: draft.canSave && !isSaving && existing?.source.permitsManualCorrection != false,
             identifier: "wellness.capture",
             onConfirm: prepare
         ) {
             BodyMetricValueSection(draft: $draft, identifier: "wellness.capture.value")
+            if failed { Text("Couldn’t save measurement. Try again.").foregroundStyle(.secondary) }
             BodyMetricReviewSection(message: reviewMessage) {
                 if let pending { save(pending) }
             }
+        }
+        .disabled(isSaving)
+        .interactiveDismissDisabled(isSaving)
+        .onChange(of: draft) { _, _ in
+            failed = false
+            reviewMessage = nil
+            pending = nil
         }
         .lifeboardCompletionBurst(trigger: successTrigger)
         .lifeboardHealthSyncPulse(trigger: successTrigger)
@@ -195,9 +227,15 @@ struct BodyMetricCapture: View {
     }
 
     private func save(_ sample: BodyMetricSample) {
-        onSave(sample)
-        successTrigger &+= 1
-        dismiss()
+        guard !isSaving, sample.source.permitsManualCorrection else { return }
+        isSaving = true
+        Task {
+            failed = !(await onSave(sample))
+            isSaving = false
+            guard !failed else { return }
+            successTrigger &+= 1
+            dismiss()
+        }
     }
 }
 

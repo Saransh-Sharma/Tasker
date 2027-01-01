@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Planificador",
+  "subtitle": "Agenda, tareas y hábitos",
+  "keywords": "calendario,recordatorios,lista,rutina,diario,temporizador,objetivos,horario,semana,concentración",
+  "promotional_text": "¿Y si ese hueco antes de comer te da para recoger la foto de papá? Consulta tu agenda y elige qué hacer con el tiempo que tienes.",
+  "description": "Has apuntado la cita del viernes, la reunión e incluso la revisión del coche. ¿Y ese paseo con tu padre que llevas semanas posponiendo?\n\nLa aplicación está en inglés.\n\nAbre la vista semanal de LifeBoard y buscad una tarde libre. Si te apetece, consulta tus calendarios junto a tu lista de tareas. El acceso es opcional y de solo lectura.\n\nCambia de día lo que ibas a hacer sin tocar la fecha de entrega. Si te interrumpen, guarda el tiempo que le has dedicado y deja la tarea pendiente. Una nota te ayudará a retomarla.\n\nMarca los días que sales a andar y sigue tu progreso desde la pantalla de inicio. En el diario puedes guardar lo mejor del paseo, como esa historia que tu padre nunca te había contado.",
+  "release_notes": "Estrena uno de los 12 diseños de inicio. Mantén pulsado un widget para moverlo o cambiar su tamaño. Elige la forma y el acabado de tu acompañante.\n\nEn el iPad, consulta el calendario junto a las entradas del diario si hay espacio. Hemos corregido un cierre inesperado al actualizar en segundo plano.",
+  "interface": "La aplicación está en inglés.",
+  "screens": [
+    [
+      "Organiza",
+      "tu día",
+      "¿Imprimimos la foto de papá?"
+    ],
+    [
+      "Encuentra",
+      "un hueco",
+      "Media hora antes de comer."
+    ],
+    [
+      "Tus hábitos,",
+      "semana a semana",
+      "¡Cuántos paseos por la mañana!"
+    ],
+    [
+      "Concéntrate",
+      "en una tarea",
+      "Puedes pausar el temporizador."
+    ],
+    [
+      "Un paseo para",
+      "el recuerdo",
+      "Cuéntalo en tu diario."
+    ],
+    [
+      "Reserva tiempo",
+      "para los dos",
+      "¿Qué día os viene bien?"
+    ],
+    [
+      "El inicio,",
+      "a tu manera",
+      "Tienes 12 diseños para elegir."
+    ],
+    [
+      "Siempre",
+      "en compañía",
+      "Elige mi forma y mi acabado."
+    ]
+  ]
+}

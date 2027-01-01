@@ -37,6 +37,8 @@ extension View {
 
 /// How far over today is, one destination per task, one button.
 struct MakeItFitView: View {
+    private struct ChangedDay: Error { let day: FitDay }
+
     private enum Failure: Equatable {
         case load, save, focus, refreshed
         case estimate(UUID, TimeInterval)
@@ -129,7 +131,15 @@ struct MakeItFitView: View {
     }
 
     private func remainder(_ draft: FitDraft) -> some View {
-        FitBar(fit: draft.fit, openingWork: draft.day.tasks.compactMap(FitDraft.estimate).reduce(0, +))
+        VStack(alignment: .leading, spacing: 6) {
+            FitBar(fit: draft.fit, openingWork: draft.day.tasks.compactMap(FitDraft.estimate).reduce(0, +))
+            if draft.freedTime > 0 {
+                Text("\(LifeBoardDuration.text(seconds: draft.freedTime)) freed")
+                    .lifeboardFont(.support)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .accessibilityIdentifier("plan.fit.relief")
+            }
+        }
     }
 
     private var empty: some View {
@@ -141,7 +151,17 @@ struct MakeItFitView: View {
 
     private func rows(_ draft: FitDraft) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(draft.day.tasks) { task in
+            let fixed = draft.day.tasks.filter { draft.isFixed($0.id) }
+            let movable = draft.day.tasks.filter { !draft.isFixed($0.id) }
+            let known = movable.filter { !draft.offersEstimate($0) }
+            let unknown = movable.filter { draft.offersEstimate($0) }
+            ForEach(known + unknown) { task in
+                if unknown.first?.id == task.id {
+                    Text("Set time")
+                        .lifeboardFont(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 8)
+                }
                 FitTaskRow(
                     task: task,
                     destination: draft.destination(of: task.id),
@@ -153,6 +173,12 @@ struct MakeItFitView: View {
                     onPickDay: { pickDay(for: task.id) }
                 )
                 if draft.asks(task.id) { thirdMove(task, in: draft) }
+            }
+            ForEach(fixed) { task in
+                Label(task.title, systemImage: "lock")
+                    .lifeboardFont(.body)
+                    .foregroundStyle(Color.lifeboard(.textSecondary))
+                    .accessibilityLabel("Fixed · \(task.title)")
             }
         }
         .disabled(isSaving)
@@ -315,18 +341,19 @@ struct MakeItFitView: View {
         _Concurrency.Task {
             defer { isSaving = false }
             do {
-                let latest = try await capability.load(Date())
-                guard draft.matches(latest) else {
-                    self.draft = FitDraft(day: latest)
-                    failure = .refreshed
-                    return
-                }
-                let result = try await capability.plan.apply(draft.changes)
+                let result = try await capability.plan.apply(draft.changes, recheck: {
+                    let latest = try await capability.load(Date())
+                    guard draft.matches(latest) else { throw ChangedDay(day: latest) }
+                })
                 failure = nil
                 if result.receiptID != nil {
                     Haptic.commit.play()
                     onApplied(result)
                 }
+            } catch let changed as ChangedDay {
+                self.draft = FitDraft(day: changed.day)
+                failure = .refreshed
+                return
             } catch {
                 Haptic.fail.play()
                 logError(event: "make_it_fit_unsaved", message: "Could not save a changed day", fields: ["error": String(describing: error)])

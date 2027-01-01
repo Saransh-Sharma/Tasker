@@ -1,6 +1,20 @@
 import SwiftUI
 
 struct InsightsRenderSnapshot: Equatable {
+    struct Period: Identifiable, Equatable {
+        let days: [Date]
+        let missing: [Date]
+        var id: Date? { days.first }
+        var count: Int { days.count - missing.count }
+    }
+
+    var coverage: [Period] {
+        guard let window else { return [] }
+        return [window.days, window.comparisonDays].filter { !$0.isEmpty }.map { range in
+            Period(days: range, missing: range.filter { !window.countedDays.contains($0) })
+        }
+    }
+
     struct SourceCount: Equatable {
         let domain: String
         let count: Int

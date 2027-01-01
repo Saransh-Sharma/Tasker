@@ -136,37 +136,56 @@ public final class CoreDataNutritionRepository: NutritionRepository, @unchecked 
         }
     }
 
-    public func save(_ food: FoodItem) async throws {
-        let macros = try encoder.encode(food.macrosPer100Grams)
-        let servings = try encoder.encode(food.servings)
+    /// Every food, immutable serving snapshot and Health write shares one
+    /// context. Reject a bad item before any part of the meal can be logged.
+    public func saveMeal(_ items: [NutritionMealItem]) async throws {
+        guard !items.isEmpty, Set(items.map(\.entry.id)).count == items.count,
+              items.allSatisfy({ $0.food.id == $0.entry.foodID }) else { throw NutritionError.invalidFood }
         try await write { context in
-            let object = try Self.upsert("FoodItem", id: food.id, context: context)
-            Self.set(object, values: [
-                "id": food.id, "name": food.name, "brand": food.brand, "barcode": food.barcode,
-                "macrosPer100GramsData": macros, "servingsData": servings, "sourceRaw": food.source.rawValue,
-                "externalReference": food.externalReference, "isFavorite": food.isFavorite,
-                "createdAt": food.createdAt, "updatedAt": food.updatedAt
-            ])
+            for item in items {
+                try Self.put(item.food, in: context)
+                try Self.put(item.entry, in: context)
+            }
         }
     }
 
+    public func save(_ food: FoodItem) async throws {
+        try await write { context in try Self.put(food, in: context) }
+    }
+
     public func save(_ entry: NutritionLogEntry) async throws {
+        try await write { context in try Self.put(entry, in: context) }
+    }
+
+    private static func put(_ food: FoodItem, in context: NSManagedObjectContext) throws {
+        let encoder = JSONEncoder()
+        let macros = try encoder.encode(food.macrosPer100Grams)
+        let servings = try encoder.encode(food.servings)
+        let object = try Self.upsert("FoodItem", id: food.id, context: context)
+        Self.set(object, values: [
+            "id": food.id, "name": food.name, "brand": food.brand, "barcode": food.barcode,
+            "macrosPer100GramsData": macros, "servingsData": servings, "sourceRaw": food.source.rawValue,
+            "externalReference": food.externalReference, "isFavorite": food.isFavorite,
+            "createdAt": food.createdAt, "updatedAt": food.updatedAt
+        ])
+    }
+
+    private static func put(_ entry: NutritionLogEntry, in context: NSManagedObjectContext) throws {
+        let encoder = JSONEncoder()
         let macros = try encoder.encode(entry.resolvedMacrosSnapshot)
-        try await write { context in
-            let object = try Self.upsert("NutritionLogEntry", id: entry.id, context: context)
-            let isNew = object.isInserted
-            Self.set(object, values: [
-                "id": entry.id, "foodID": entry.foodID, "foodNameSnapshot": entry.foodNameSnapshot,
-                "mealSlotRaw": entry.mealSlot.rawValue, "quantity": entry.quantity,
-                "servingNameSnapshot": entry.servingNameSnapshot, "servingGramsSnapshot": entry.servingGramsSnapshot,
-                "resolvedMacrosSnapshotData": macros, "loggedAt": entry.loggedAt,
-                "capturedTimeZoneIdentifier": entry.capturedTimeZoneIdentifier, "note": entry.note,
-                "recipeID": entry.recipeID, "mealTemplateID": entry.mealTemplateID,
-                "provenanceRaw": entry.provenance.rawValue, "sourceReference": entry.sourceReference,
-                "createdAt": entry.createdAt, "updatedAt": entry.updatedAt
-            ])
-            try NutritionHealthWrites.enqueue(entry, isNew: isNew, in: context)
-        }
+        let object = try Self.upsert("NutritionLogEntry", id: entry.id, context: context)
+        let isNew = object.isInserted
+        Self.set(object, values: [
+            "id": entry.id, "foodID": entry.foodID, "foodNameSnapshot": entry.foodNameSnapshot,
+            "mealSlotRaw": entry.mealSlot.rawValue, "quantity": entry.quantity,
+            "servingNameSnapshot": entry.servingNameSnapshot, "servingGramsSnapshot": entry.servingGramsSnapshot,
+            "resolvedMacrosSnapshotData": macros, "loggedAt": entry.loggedAt,
+            "capturedTimeZoneIdentifier": entry.capturedTimeZoneIdentifier, "note": entry.note,
+            "recipeID": entry.recipeID, "mealTemplateID": entry.mealTemplateID,
+            "provenanceRaw": entry.provenance.rawValue, "sourceReference": entry.sourceReference,
+            "createdAt": entry.createdAt, "updatedAt": entry.updatedAt
+        ])
+        try NutritionHealthWrites.enqueue(entry, isNew: isNew, in: context)
     }
 
     public func save(_ goal: NutritionGoal) async throws {
@@ -269,22 +288,28 @@ public final class CoreDataNutritionRepository: NutritionRepository, @unchecked 
 
     public func deleteFood(id: UUID) async throws { try await delete("FoodItem", id: id) }
     public func deleteLog(id: UUID) async throws {
+        try await deleteLogs(ids: [id])
+    }
+
+    public func deleteLogs(ids: [UUID]) async throws {
         try await write { context in
-            guard let object = try Self.fetch("NutritionLogEntry", id: id, context: context) else {
-                throw NutritionError.recordNotFound
+            for id in ids {
+                guard let object = try Self.fetch("NutritionLogEntry", id: id, context: context) else {
+                    throw NutritionError.recordNotFound
+                }
+                let date = object.value(forKey: "loggedAt") as? Date ?? Date()
+                try HealthOutboxCoreDataWriter.enqueue(
+                    payloads: [
+                        .init(localID: id, metric: .dietaryEnergy, role: "calories", startDate: date),
+                        .init(localID: id, metric: .dietaryProtein, role: "protein", startDate: date),
+                        .init(localID: id, metric: .dietaryCarbohydrates, role: "carbohydrates", startDate: date),
+                        .init(localID: id, metric: .dietaryFat, role: "fat", startDate: date)
+                    ],
+                    kind: .delete,
+                    in: context
+                )
+                context.delete(object)
             }
-            let date = object.value(forKey: "loggedAt") as? Date ?? Date()
-            try HealthOutboxCoreDataWriter.enqueue(
-                payloads: [
-                    .init(localID: id, metric: .dietaryEnergy, role: "calories", startDate: date),
-                    .init(localID: id, metric: .dietaryProtein, role: "protein", startDate: date),
-                    .init(localID: id, metric: .dietaryCarbohydrates, role: "carbohydrates", startDate: date),
-                    .init(localID: id, metric: .dietaryFat, role: "fat", startDate: date)
-                ],
-                kind: .delete,
-                in: context
-            )
-            context.delete(object)
         }
     }
 
@@ -524,6 +549,18 @@ public final class CoreDataLifeMomentRepository: LifeMomentRepository, @unchecke
                 "isArchived": moment.isArchived, "createdAt": moment.createdAt, "updatedAt": moment.updatedAt
             ]
             for (key, value) in values { object.setValue(value, forKey: key) }
+        }
+    }
+
+    public func setArchived(_ archived: Bool, matching moment: LifeMoment, at date: Date) async throws -> Bool {
+        let context = container.newBackgroundContext()
+        return try await context.perform {
+            guard let object = try Self.fetch(moment.id, context: context),
+                  Self.value(object, decoder: JSONDecoder()) == moment else { return false }
+            object.setValue(archived, forKey: "isArchived")
+            object.setValue(max(date, moment.updatedAt), forKey: "updatedAt")
+            try context.save()
+            return true
         }
     }
 

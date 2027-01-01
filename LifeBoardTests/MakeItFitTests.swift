@@ -32,6 +32,17 @@ final class MakeItFitTests: XCTestCase {
         XCTAssertTrue(FitDraft(day: day).suggestions.isEmpty)
     }
 
+    func testFixedBlockCannotMoveWithFlexibleTasksOrCountAsRelief() {
+        let fixed = summary("Meet", minutes: 45)
+        let task = summary("Write", minutes: 30)
+        let block = InternalTimeBlock(title: "Meet", startAt: at(16), endAt: at(17), taskID: fixed.id, isFixed: true)
+        var draft = FitDraft(day: FitDay(now: at(15), tasks: [fixed, task], blocks: [block]))
+        draft.move(fixed.id, to: .tomorrow)
+        draft.move(task.id, to: .tomorrow)
+        XCTAssertEqual(draft.changes.map(\.taskID), [task.id])
+        XCTAssertEqual(draft.freedTime, 1800)
+    }
+
     func testRemainderUpdatesAsRowsChange() {
         let spec = summary("Write spec", minutes: 60)
         let review = summary("Review deck", minutes: 45)

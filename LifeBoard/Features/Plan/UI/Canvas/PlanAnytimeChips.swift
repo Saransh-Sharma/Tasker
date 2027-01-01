@@ -29,7 +29,14 @@ struct PlanAnytimeChips: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("Anytime")
+            Button(action: onShowRest) {
+                Label("Anytime", systemImage: "chevron.down")
+                    .labelStyle(.titleAndIcon)
+                    .frame(minHeight: 44)
+            }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows unscheduled tasks")
+                .accessibilityIdentifier("plan.day.unscheduled.handle")
                 .lifeboardFont(.caption1)
                 .nightSkyAwareForeground(Color(SemanticColorTokens.inkPrimary))
                 .fixedSize()

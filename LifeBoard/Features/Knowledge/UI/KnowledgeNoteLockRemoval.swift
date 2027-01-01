@@ -69,7 +69,7 @@ extension KnowledgeStore {
         do {
             for attachment in session.attachments { try await repository.saveKnowledgeAttachment(attachment) }
             for link in links { try await repository.saveKnowledgeLink(link) }
-            try await repository.saveKnowledgeNote(note)
+            try await repository.restoreUnlockedKnowledgeNote(note, attachments: [])
         } catch {
             for attachment in session.attachments { try? await repository.deleteKnowledgeAttachment(id: attachment.id) }
             for link in links { try? await repository.deleteKnowledgeLink(id: link.id) }

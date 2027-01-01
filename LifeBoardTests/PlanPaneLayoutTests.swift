@@ -4,6 +4,24 @@ import XCTest
 /// Plan on iPad: when a second pane fits, what it holds, and what the keyboard
 /// moves.
 final class PlanPaneLayoutTests: XCTestCase {
+    @MainActor
+    func testExpandWaitsForSavedCurrentEdition() async {
+        let selection = PlanPaneSelection()
+        let task = UUID(), next = UUID()
+        selection.open(task)
+        let failed = await selection.closeAfterSaving(task) { false }
+        XCTAssertFalse(failed)
+        XCTAssertEqual(selection.taskID, task)
+        let reloaded = await selection.closeAfterSaving(task) { selection.reloadEditor(); return true }
+        XCTAssertFalse(reloaded)
+        let switched = await selection.closeAfterSaving(task) { selection.open(next); return true }
+        XCTAssertFalse(switched)
+        XCTAssertEqual(selection.taskID, next)
+        let saved = await selection.closeAfterSaving(next) { true }
+        XCTAssertTrue(saved)
+        XCTAssertNil(selection.taskID)
+    }
+
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
         value.timeZone = TimeZone(identifier: "UTC")!

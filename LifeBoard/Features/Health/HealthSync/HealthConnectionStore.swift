@@ -34,6 +34,7 @@ public final class HealthConnectionStore {
     private var readRequestState: HealthReadRequestState
     @ObservationIgnored private var initialSyncTask: Task<Void, Never>?
     @ObservationIgnored private var invalidationTask: Task<Void, Never>?
+    @ObservationIgnored private var protectionTask: Task<Void, Never>?
     private static let logger = Logger(subsystem: "com.lifeboard.health", category: "connection")
 
     public init(
@@ -66,11 +67,23 @@ public final class HealthConnectionStore {
             nonSensitiveErrorCode = "authorization_request"
         }
         observeInvalidations()
+        #if canImport(UIKit)
+        protectionTask = Task { @MainActor [weak self] in
+            let locks = NotificationCenter.default.notifications(
+                named: UIApplication.protectedDataWillBecomeUnavailableNotification
+            ).map { _ in true }
+            for await _ in locks {
+                guard !Task.isCancelled else { return }
+                self?.discardProtectedReadings()
+            }
+        }
+        #endif
     }
 
     deinit {
         initialSyncTask?.cancel()
         invalidationTask?.cancel()
+        protectionTask?.cancel()
     }
 
     /// Requests HealthKit authorization and records the resulting local
@@ -217,8 +230,11 @@ public final class HealthConnectionStore {
 
     public func bootstrap() async {
         readRequestState = HealthAuthorizationPromptState.hasRequested ? .requestCompleted : .neverRequested
-        aggregates = await coordinator.cachedCurrentAggregates()
+        guard !clearIfProtected() else { return }
+        let cached = await coordinator.cachedCurrentAggregates()
         lastSuccessfulSync = await coordinator.lastSuccessfulSync()
+        guard !clearIfProtected() else { return }
+        aggregates = cached.filter { $0.value.hasReading }
         await refreshAuthorization()
         applySignals(failures: [:])
     }
@@ -242,13 +258,17 @@ public final class HealthConnectionStore {
     }
 
     private func runSync(_ trigger: HealthSyncTrigger) async {
-        guard !isRequestingAuthorization, nonSensitiveErrorCode != "authorization_request" else { return }
+        guard !clearIfProtected(), !isRequestingAuthorization, nonSensitiveErrorCode != "authorization_request" else { return }
         isRefreshing = true
         nonSensitiveErrorCode = nil
         for domain in HealthDomain.allCases {
             statuses[domain]?.signal = .loading
         }
         let result = await coordinator.sync(trigger)
+        guard !clearIfProtected() else {
+            isRefreshing = false
+            return
+        }
         if result.skipped {
             if HealthAuthorizationPromptState.hasRequested,
                isInitialSyncPending || lastSuccessfulSync == nil {
@@ -260,8 +280,16 @@ public final class HealthConnectionStore {
             if result.refreshedMetrics.isEmpty == false || result.aggregates.isEmpty == false {
                 lastSuccessfulSync = result.completedAt
             }
-            readRequestState = result.aggregates.isEmpty ? .requestCompleted : .receivingData
-            aggregates.merge(result.aggregates) { _, new in new }
+            let recorded = result.aggregates.filter { $0.value.hasReading }
+            readRequestState = recorded.isEmpty ? .requestCompleted : .receivingData
+            // A successful empty read supersedes a cached value. A failure
+            // or a skipped domain cannot tell us whether access was revoked.
+            for metric in result.refreshedMetrics where result.aggregates[metric] == nil && result.failures[metric] == nil {
+                aggregates.removeValue(forKey: metric)
+            }
+            for (metric, value) in result.aggregates {
+                aggregates[metric] = value.hasReading ? value : nil
+            }
         }
         if result.failures.isEmpty == false {
             nonSensitiveErrorCode = result.isPartial ? "sync_partial" : "sync_failed"
@@ -323,6 +351,7 @@ public final class HealthConnectionStore {
             .dietaryFat, .bodyMass, .bodyFatPercentage, .waistCircumference,
             .restingHeartRate
         ]
+        guard !clearIfProtected() else { return }
         await withTaskGroup(of: (HealthMetric, HealthAggregateValue?).self) { group in
             for metric in aggregateMetrics {
                 group.addTask { [gateway] in
@@ -330,11 +359,12 @@ public final class HealthConnectionStore {
                 }
             }
             for await (metric, value) in group {
+                if clearIfProtected() { group.cancelAll(); return }
                 if let value {
-                    aggregates[value.metric] = value
+                    aggregates[value.metric] = value.hasReading ? value : nil
                     try? await ledger?.saveAggregate(value)
-                } else if let cached = try? await ledger?.cachedAggregate(metric: metric, start: start) {
-                    aggregates[metric] = cached
+                } else {
+                    aggregates.removeValue(forKey: metric)
                 }
             }
         }
@@ -345,9 +375,16 @@ public final class HealthConnectionStore {
             let updates = await invalidationHub.updates()
             for await event in updates {
                 guard Task.isCancelled == false, let self else { return }
+                guard !self.clearIfProtected() else { continue }
                 let cached = await self.coordinator.cachedCurrentAggregates(now: event.completedAt)
-                self.aggregates.merge(cached) { _, new in new }
                 self.lastSuccessfulSync = await self.coordinator.lastSuccessfulSync()
+                guard !self.clearIfProtected() else { continue }
+                for metric in event.metrics where !event.isPartial && cached[metric] == nil {
+                    self.aggregates.removeValue(forKey: metric)
+                }
+                for (metric, value) in cached {
+                    self.aggregates[metric] = value.hasReading ? value : nil
+                }
                 if !self.aggregates.isEmpty, !self.isRequestingAuthorization,
                    self.nonSensitiveErrorCode != "authorization_request",
                    self.readRequestState != .neverRequested {
@@ -358,7 +395,23 @@ public final class HealthConnectionStore {
         }
     }
 
+    private func discardProtectedReadings() {
+        aggregates.removeAll()
+        for domain in HealthDomain.allCases { statuses[domain]?.signal = .protectedDataLocked }
+    }
+
+    func clearIfProtected() -> Bool {
+        #if canImport(UIKit)
+        if !UIApplication.shared.isProtectedDataAvailable {
+            discardProtectedReadings()
+            return true
+        }
+        #endif
+        return false
+    }
+
     private func applySignals(failures: [HealthMetric: String]) {
+        guard !clearIfProtected() else { return }
         for domain in HealthDomain.allCases {
             statuses[domain]?.readRequestState = readRequestState
             statuses[domain]?.lastSuccessfulSync = lastSuccessfulSync

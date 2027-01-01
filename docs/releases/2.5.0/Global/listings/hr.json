@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Dnevni planer",
+  "subtitle": "Zadaci, navike i kalendar",
+  "keywords": "raspored,popis,obveze,ciljevi,dnevnik,podsjetnici,fokus,vrijeme,tjedan,rutina,planiranje",
+  "promotional_text": "Što stane u pola sata prije ručka? Pogledaj raspored, odaberi zadatak i prati koliko ti vremena zaista treba.",
+  "description": "Tata u subotu slavi rođendan, a zajednička fotografija još je na mobitelu. Kad stižeš do fotografa? Sučelje je na engleskom jeziku.\n\nU aplikaciji LifeBoard možeš vidjeti zadatke uz dogovorene sastanke i pronaći slobodnih pola sata. Ti biraš hoćeš li dopustiti pristup kalendaru. Aplikacija može samo čitati događaje.\n\nAko danas ne stigneš odabrati fotografiju, prebaci taj zadatak na sutra. Rok ostaje isti. Možeš spremiti i vrijeme provedeno na zadatku koji još nije gotov.\n\nZabilježi jutarnju šetnju. Čemu ste se putem toliko smijali? Zapiši to u dnevnik.",
+  "release_notes": "Odaberi jedan od 12 rasporeda početnog zaslona i prilagodi veličinu widgeta. Prati napredak tijekom 7, 14 ili 28 dana. Ispravili smo pogrešku zbog koje se aplikacija mogla neočekivano zatvoriti pri osvježavanju u pozadini.",
+  "interface": "Sučelje je na engleskom jeziku.",
+  "screens": [
+    [
+      "Isplaniraj dan",
+      "s Evom",
+      "Hoćemo li ispisati fotku za tatu?"
+    ],
+    [
+      "Pronađi vremena",
+      "u rasporedu",
+      "Imaš pola sata prije ručka!"
+    ],
+    [
+      "Prati navike",
+      "iz tjedna u tjedan",
+      "Tjedan jutarnjih šetnji."
+    ],
+    [
+      "Usredotoči se",
+      "na jedan zadatak",
+      "Mjerenje vremena možeš pauzirati."
+    ],
+    [
+      "Sačuvaj uspomenu",
+      "na jutro",
+      "Opiši šetnju u dnevniku."
+    ],
+    [
+      "Odvojite vrijeme",
+      "jedno za drugo",
+      "Kad se možete vidjeti ovaj tjedan?"
+    ],
+    [
+      "Početni zaslon",
+      "po tvom ukusu",
+      "Odaberi jedan od 12 rasporeda."
+    ],
+    [
+      "Tvoj mali",
+      "suputnik",
+      "Odaberi moj oblik i teksturu."
+    ]
+  ]
+}

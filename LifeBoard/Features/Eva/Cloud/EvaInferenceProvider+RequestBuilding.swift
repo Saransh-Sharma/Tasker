@@ -18,6 +18,7 @@ extension EvaInferenceRequest {
         contractVersion: Int = 1,
         surface: EvaSurface = .evaTab
     ) throws -> EvaInferenceRequest {
+        guard route != .journalAnswer else { throw EvaProviderError.consentRequired }
         let messages = promptSnapshot.messages.compactMap { message -> EvaCloudMessage? in
             switch message.role {
             case .user: EvaCloudMessage(role: .user, content: message.content)
@@ -33,7 +34,7 @@ extension EvaInferenceRequest {
             timeZone: TimeZone.current.identifier,
             turnContext: contractVersion >= 4 ? .current(surface: surface) : nil,
             messages: messages.isEmpty ? [EvaCloudMessage(role: .user, content: "Continue.")] : messages,
-            context: promptSnapshot.cloudContext.map { $0.forContract(contractVersion) },
+            context: promptSnapshot.cloudContext.filter { $0.category != .journal }.map { $0.forContract(contractVersion) },
             // A v1 Worker's strict schema has no `userInstructions` property and
             // rejects the whole request rather than ignoring it.
             userInstructions: contractVersion >= 2 ? userInstructions : nil,

@@ -1,0 +1,164 @@
+# LifeBoard Folio implementation
+
+Branch `codex/lifeboard-next` · starting revision `4cade1b8` · [Approved execution plan](https://chatgpt.com/space/page_3d69e2f855908191a24820f9085700fe)
+
+## Integration
+
+- [x] [Publish the private catalog](https://lifeboard-folio-review.feistypark.chatgpt.site) and [list verification results by journey](folio-test-results.md) with links to three device views.
+- [x] Rotate Track, navigate to Home, Plan and Journal in landscape, then verify the Calendar selection in portrait on an iPad simulator.
+- [ ] Recheck window transitions, Plan editor expansion, Settings search, Journal and the onboarding save in a fresh Catalyst build.
+
+- [x] Preserve the pre-change simulator app and seed isolated iPhone and iPad devices with sync off.
+- [x] Capture initial native route tours on the two simulator families.
+- [x] Connect the additive widget store, Home gallery, shared Track renderers, Sidekick and progressive urgency.
+- [x] Validate iPhone and iPad simulator compilation and Catalyst compilation.
+- [x] Compare native captures to original routes and the design studies. Distinguish shared entry routes from scenario proofs.
+- [x] Run the layout model for all 12 presets across 6 widths, local persistence, Undo, custom pins, linked changes and the empty first visit.
+- [x] Verify that both native catalogs contain a before and after for every ID, all 12 presets and all 204 prototype views.
+- [ ] Validate cross-account transitions in the same process, reconnection and conflict recovery on real signed-in devices.
+- [ ] Verify protected content, app restoration and nonrecurring batch Undo after concurrent edits.
+- [ ] Rehearse drag, tug, scroll and VoiceOver editing with long localized strings on each device family.
+- [ ] Exercise persistence and recovery, account handoff, assistive input, motion and device performance on hardware before release.
+
+[Source coverage and remaining work](folio-coverage.md) · [Capture method and validation](folio-native-review.md)
+
+## Journey verification
+
+Each checkbox means the named scenario has passed. Test names below are acceptance targets from the plan. A screenshot alone cannot verify a write count, a cancellation or a recovery path.
+
+- [ ] **H01 · A quieter morning** — [scope](../../LifeBoard/Features/Home/Adaptive/Stacks/HomeStackPager.swift) · `testMorningPeekPreservesTaskAnchorAcrossLayoutPreview`
+  - Seed A plus events B and C. Release over B and return from that record. Cancel after viewing 3 recommendations and all 12 layouts. Assert B selected, unchanged grid, final row reachable above dock and 0 completion writes.
+- [ ] **H05 · Packed day** — [scope](../../LifeBoard/Features/Home/Adaptive/HomeOverrunRow.swift) · `testPackedDayIgnoresLateCapacityAfterBriefMoves`
+  - With fixed M1 and M2, move a 45 minute brief B to Friday. Assert 160 becomes 115, B keeps its deadline and Undo restores 160. Repeat from 60 and expect 15, one capacity segment and Morning leading.
+- [ ] **H06 · In focus** — [scope](../../LifeBoard/Features/DailyLoop/Data/HomeLifeOSProjectionStore+FocusHero.swift) · `testPausedHomeFocusOutranksOverrunUntilSessionSettles`
+  - At 9 AM run S1 for 300 seconds. Assert one 5 minute history item, an open task and Packed day first. Pause S2 across midnight and verify the same ID and unchanged geometry.
+- [ ] **H07 · Welcome back** — [scope](../../LifeBoard/Features/Home/Adaptive/HomeWelcomeBackCard.swift) · `testReturnCardMovesOnlyReviewedTaskAndKeepsEasing`
+  - After 8 calendar days away, load A through D. Move A, reopen twice and preview a layout. Expect 3 left, one receipt for A and the same easing end date.
+- [ ] **H08 · Clear day** — [scope](../../LifeBoard/Features/Home/Adaptive/HomeLoadState.swift) · `testClearDayWaitsForCurrentPlanAndRestoresBacklog`
+  - Seed 0 commitments and backlog item R for 20 minutes. Add R, then Undo. Assert 1 then 0 Anytime items, one unchanged R in backlog and no timed block.
+- [ ] **H09 · Evening** — [scope](../../LifeBoard/Features/DailyLoop/Data/DayCloseStoreEvening.swift) · `testEveningCarryBindsToRitualDateAcrossMidnight`
+  - Seed 6 completed tasks and R on December 31. Restore at 1 AM on January 1. Assert R lands on January 1 exactly once, its reminder and due timestamp unchanged.
+- [ ] **H10 · First visit** — [scope](../../LifeBoard/Features/Settings/SetupCenter/OnboardingFirstActionCard.swift) · `testFreshArrivalSurvivesInterruptionWithoutReseedingHome`
+  - For one new workspace, expect First hello among 12 layouts in position 1 and zero synthetic signals. Replay setup twice and assert exactly one Call Mom with its original ID.
+- [ ] **E01 · Start the day** — [scope](../../LifeBoard/Features/DailyLoop/Data/DayCloseStore.swift) · `testOpenDayReordersFourPrioritiesAndRestoresPreviousRanks`
+  - Commit zero priorities and verify one deliberate clear day receipt. Check two during easing. Reorder C A B D to B D C A and double tap Start day. Expect one commit and Undo to restore original ranks.
+- [ ] **H02 · Morning briefing** — [scope](../../LifeBoard/Features/Briefings/Domain/BriefingPages.swift) · `testMorningBriefingRevocationDiscardsQueuedProtectedSpeech`
+  - Seed Calendar C, tasks T1 and T2 and an empty habits section. After reordering and returning to T2, assert two task links, zero hidden events and zero protected utterances.
+- [ ] **E08 · Return after time away** — [scope](../../LifeBoard/Features/Home/Adaptive/FromEarlier.swift) · `testEarlierReviewKeepsEligibleSelectionAndProtectsNewerEdits`
+  - Seed A through D on December 11 with easing through January 6. Assert only B moves. In the unchanged case Undo restores December 11, A and D stay intact and easing continues.
+- [ ] **E02 · Close the day** — [scope](../../LifeBoard/Features/DailyLoop/Data/DayCloseStore.swift) · `testCloseDayReconcilesAnAppliedBatchAfterProcessLoss`
+  - Move six tasks to tomorrow and three to Later. Relaunch, check nine moves and one closure, then Undo. Assert all nine prior statuses and dates, an open day and zero reflection records.
+- [ ] **H03 · Evening reflection** — [scope](../../LifeBoard/Features/Journal/UI/JournalPageWriter.swift) · `testPrivateEveningDraftKeepsTheOriginalDayWhenLocked`
+  - Close December 31 with receipt R4 and tasks A and B open. Skip, then save one note for that evening. Assert one private entry, unchanged R4 and identical open IDs.
+- [ ] **H04 · Change the light** — [scope](../../LifeBoard/DesignSystem/AtmosphereSlider.swift) · `testAtmosphereScrubCancelsWithoutChangingThePlanningClock`
+  - At noon pin task T8 and grid revision 6. Exercise all four combinations of reduced motion and transparency. Verify readable controls, noon scheduling, T8 selected, grid 6 and zero layout writes.
+- [ ] **E06 · Untangle the day** — [scope](../../LifeBoard/Features/Plan/UI/Canvas/PlanDayTimeCanvasOpenTime.swift) · `testZoomedCanvasRechecksOccupancyAtTheSelectedMinute`
+  - Seed two overlapping blocks and eight unscheduled IDs. Pin minute 615 across two zoom levels. Expect two lanes, eight unique tray entries, no write on cancel and one block spanning minutes 615 to 675 after confirmation.
+- [ ] **E03 · Make today fit** — [scope](../../LifeBoard/Features/Plan/Domain/Fit/FitPlanUseCase.swift) · `testFitBatchReplaysReceiptWithoutRepeatingSelectedMoves`
+  - Use six unknown estimates and 45 and 30 minute moves. Expect 85 minutes over, two affected IDs, one receipt and zero calendar changes. Undo restores 160 minutes over and both original blocks.
+- [ ] **E04 · Capture a thought** — [scope](../../LifeBoard/Foundation/Navigation/Capture/CaptureBatchReview.swift) · `testCaptureBatchRollsBackSecondInsertAndRetainsOriginalText`
+  - Use Friday January 1 and Monday January 4. Assert two tasks, one 3 PM start on Friday, one Monday deadline with no time and zero inferred reminders. Relaunch and Undo both together.
+- [ ] **E05 · Edit a task** — [scope](../../LifeBoard/Features/Tasks/UI/Editor/TaskEditorStoreRecords.swift) · `testEditorRetriesWrappedStepWithoutRestoringClearedNotes`
+  - Seed task D5 with note N and deadline January 2. Add a two line step beginning “Check meeting time”. Reopen after retry and assert one step ID, empty note and the unchanged deadline.
+- [ ] **P01 · Filter the backlog** — [scope](../../LifeBoard/Features/Plan/UI/PlanBacklogSection.swift) · `testBacklogChipRemovalInvalidatesLateResultsAndKeepsSearch`
+  - Seed four Work briefs A through D with A and B under thirty minutes. Verify four Work results, then two short matches. Clear filters restores four, preserves “brief” and writes zero tasks.
+- [ ] **E10 · File an inbox item** — [scope](../../LifeBoard/Features/Plan/UI/Inbox/InboxCommitCoordinator.swift) · `testInboxCommitRecoversAfterTaskCreationBeforeQueueRemoval`
+  - Seed capture I10 between I9 and I11 with two tags and Friday January 1. Replay action A10 twice. Assert one linked task and zero pending I10 copies. Undo restores I10 once in its original position.
+- [ ] **P02 · Plan across weeks** — [scope](../../LifeBoard/Features/Weekly/UI/WeeklyPlanningWorkspaceView.swift) · `testLegacyWeekLinkRestoresFridayAcrossYearAndZoneChanges`
+  - Use December 28 2026 through January 3 2027. Place a 45 minute block on January 1 at row W5. Switch from London to Los Angeles and verify one workspace, Friday selected and W5 visible.
+- [ ] **E09 · Review the week** — [scope](../../LifeBoard/Features/Weekly/UI/Flow/WeeklyFlowStore.swift) · `testWeeklyReviewRevalidatesAcceptedDeadlineExceptions`
+  - Seed one habit, 263 focused minutes and tasks A through D. Put three next week and D in Someday. Assert four updates once, return to the same week and zero changes on cancellation.
+- [ ] **P03 · Finish a project step** — [scope](../../LifeBoard/Features/Projects/Domain/Organize/ProjectTemplateUseCase.swift) · `testProjectTemplateRetryPreservesCompletedStepAndLinkedTask`
+  - Start project P3 empty. Complete S1, link task T7 and preview template V2 adding S2. Cancel keeps S1 alone. Apply V2 twice and assert two distinct steps and one intact T7 link.
+- [ ] **P04 · Bring in events** — [scope](../../Packages/LifeBoardCalendar/Sources/LifeBoardCalendar/CalendarIntegrationService.swift) · `testCalendarCancellationRejectsLateGrantsAndStaleEvents`
+  - Use Work with two events and Personal with one. Assert zero imports after cancellation, exactly two Work events after deliberate selection, zero after deselection and no calendar writes.
+- [ ] **P05 · Set planning hours** — [scope](../../LifeBoard/Features/Plan/Domain/PlanStore.swift) · `testDatedHoursHandleSpringForwardWithoutShiftingCommitments`
+  - With no buffer, change 9 AM through 5 PM to 9 AM through 3 PM. Assert six free hours and an unchanged 6 PM event. In Los Angeles check March 13 2027 from 10 PM to 6 AM yields 420 minutes.
+- [ ] **E11 · A list comes alive** — [scope](../../LifeBoard/Features/Tasks/Domain/CompleteTaskDefinitionUseCase.swift) · `testReopenedListIgnoresLateCompletionReactions`
+  - Start at zero, add T11, finish and reopen it, then delete it. Assert counts zero, one, zero, one, zero and one celebration. Repeat with a rejected completion and verify zero celebrations and no title payload.
+- [ ] **E07 · Stay with one task** — [scope](../../LifeBoard/Features/Focus/Data/FocusTimeRollup.swift) · `testConcurrentFocusFinishSavesActiveSecondsOnce`
+  - Run S7 for 120 seconds, pause 60 and resume for 180. Verify 300 active seconds and one history entry. Keep open returns to T7 with 30 minutes planned and 5 focused.
+- [ ] **C01 · Resume or recover focus** — [scope](../../LifeBoard/Foundation/Navigation/FoundationPlanRoutes.swift) · `testRestoredFocusLinkDoesNotRestartAnEndedSession`
+  - Seed S9 paused after 12 active minutes of 30. Advance the clock an hour and verify 18 remain. Finish once, then open S9 and missing S99. Expect one history record and zero new sessions.
+- [ ] **T05 · Your signals** — [scope](../../LifeBoard/Features/Track/UI/LifeBoardTrackFoundationViews.swift) · `testSignalRefreshSurvivesCancelledReorderAcrossBoards`
+  - Place Steps first in Track and fourth on Home. Change 3420 to 3510 steps. Assert both show 3510, with Large on Track and Small on Home.
+- [ ] **F01 · Log a habit** — [scope](../../LifeBoard/Features/Habits/Domain/HabitRingGesture.swift) · `testFullHabitRingOpensCorrectionAndUndoStaysOnOriginalDay`
+  - Start habit W at seven on Dec 31. Log once, open and cancel correction, then replay on Jan 1. Assert eight and zero respectively. Undo restores seven and zero, with no hydration writes.
+- [ ] **F02 · Read seven days** — [scope](../../LifeBoard/Features/Habits/UI/HabitBoardPresentationBuilder.swift) · `testLateBoardHistoryCannotReplaceVisibleWeekOrSpokenDates`
+  - Open Dec 25–31 for a daily habit created Dec 31. Assert six “Before start” marks, one open mark, zero misses and seven readable labels at maximum type.
+- [ ] **F03 · Create a habit** — [scope](../../LifeBoard/Features/Habits/UI/ViewModels/AddHabitViewModel.swift) · `testWalkCreationRetryReusesSavedHabitAndOneReminder`
+  - Save Walk with 10 minutes, a 2 minute option, three days weekly and one morning reminder. Verify one habit, one reminder and zero of three days. Round trip a separate count draft using laps.
+- [ ] **F04 · Pause and find a habit** — [scope](../../LifeBoard/Features/Habits/Domain/Pause/HabitTimeOffStore.swift) · `testPauseUndoPreservesLaterBreakAndRestoresOneReminder`
+  - Pause W on Dec 31 for seven days, add Jan 20–21 off and undo the first pause. Assert W returns today, both later dates remain and one reminder is active.
+- [ ] **T01 · Correct a past day** — [scope](../../LifeBoard/Features/Habits/UI/Detail/HabitDayOption.swift) · `testPastAmountCorrectionRollsBackWhenCompletionWriteFails`
+  - Correct Dec 30 from two to eight glasses. On failure expect two, the original mark and no receipt. Retry yields eight, one completion and no reminder changes.
+- [ ] **F05 · Log without detours** — [scope](../../LifeBoard/Features/Track/UI/Mood/MoodStore.swift) · `testDelayedEnergySaveCannotRetargetNewerMoodReceipt`
+  - Log A then B. Finish A with energy four. Assert two entries, A at four, B unset and one Undo for B. Verify a separate 250 mL entry remains unchanged.
+- [ ] **F06 · Run a routine** — [scope](../../LifeBoard/Features/Track/UI/Routines/TrackFoundationStoreRoutines.swift) · `testRoutineRecoveryReconcilesLinkedActionBeforeRequiredQuestion`
+  - Run R with a two minute step A linked to habit H and required question B. Replay A twice. Expect one H write, B selected and no finish receipt until B is answered.
+- [ ] **T02 · Change a routine** — [scope](../../LifeBoard/Features/Track/UI/Routines/TrackFoundationStoreRoutines.swift) · `testRoutineScheduleFailureLeavesActiveRunAndTemplateIntact`
+  - Start version three with A and B. Retry saving A, Stretch, B. Assert version four has three steps, Stretch lasts 60 seconds and the active run still contains A and B.
+- [ ] **T03 · Repair a goal link** — [scope](../../LifeBoard/Features/Track/UI/TrackFoundationStore.swift) · `testGoalRepairRejectsMissingSourceAndPreservesConvertedTotal`
+  - Start goal G at four of ten kilometres. Try a removed source, then connect S in metres. Verify one link, 4000 of 10000 metres and no change to unrelated goal K.
+- [ ] **T04 · Take a lighter day** — [scope](../../LifeBoard/Features/Home/Adaptive/WelcomeBack/EasingBack.swift) · `testLateAbsenceCheckCannotRestartManuallyEndedLighterDays`
+  - Set two picks through Jan 6, hide earlier work and verify the limit stays at two. End early on Jan 3 and replay the old calculation. Assert three proposed picks, one unchanged appointment and the original manual habit choice.
+- [ ] **F10 · See the evidence** — [scope](../../LifeBoard/Foundation/Navigation/InsightsRenderSnapshot.swift) · `testInsightEvidenceDropsRevokedSessionAndRejectsLateResponse`
+  - Seed Thursday with A at 15 and B at 20 minutes. Remove B and replay the old response. Expect 15 minutes, only A visible and Thursday still selected.
+- [ ] **L01 · Check a data source** — [scope](../../LifeBoard/Features/Health/HealthSync/HealthConnectionStore.swift) · `testStepRefreshRejectsLockedValuesAndDistinguishesVerifiedZero`
+  - Seed 3420 steps, lock access and deliver 3510 late. Expect no displayed count. Unlock and return a verified zero. Expect zero steps. An empty response on the next day stays unknown.
+- [ ] **L02 · Read movement history** — [scope](../../LifeBoard/Features/Wellness/Domain/WellnessCoreModels.swift) · `testMovementHistoryReplacesManualFallbackWithoutDoubleCounting`
+  - For Dec 29 seed manual M at 500 steps, then deliver Health H at 5210 twice. Expect 5210 in both views, M retained and Dec 30 blank.
+- [ ] **L03 · Correct sleep** — [scope](../../LifeBoard/Features/Health/UI/LifeBoardPhaseVIViews.swift) · `testSleepCorrectionPreservesElapsedHoursAcrossSpringClockChange`
+  - In New York set bedtime to 11 PM on March 13, 2027 and waking to 7 AM on March 14. Verify seven elapsed hours. Retry saves 25200 seconds against the original ID exactly once.
+- [ ] **L04 · Record a workout** — [scope](../../LifeBoard/Features/Wellness/Domain/WellnessCoreModels.swift) · `testWorkoutRestoresPausedRunAndSavesActiveDurationOnce`
+  - Run W for 600 seconds, pause for 300, then run 520. Save twice. Expect one W with 1120 active seconds and 1420 elapsed seconds.
+- [ ] **L05 · First body measurement** — [scope](../../LifeBoard/Features/Wellness/UI/BodyMetricCapture.swift) · `testFirstWeightDisplayConversionsPreserveLocalizedInputAndPrecision`
+  - Enter 71,2 kg in a French locale and toggle ten times. Expect 157.0 lb rounded, one saved measurement within 0.001 kg of 71.2 and no duplicate.
+- [ ] **L06 · Review a meal** — [scope](../../LifeBoard/Features/Health/UI/NutritionTimelineStore.swift) · `testMealExportRetryKeepsSingleMealAndRetriesOnlyFailedNutrient`
+  - Save meal M with 45 g oats and one banana B. Fail B’s energy export once. Retry leaves one meal, two entries, one successful energy export for B and unchanged daily targets.
+- [ ] **L07 · Review a fasting interval** — [scope](../../LifeBoard/Features/Wellness/UI/FastingTimerStore.swift) · `testStaleFastingReviewCannotExtendAlreadyClosedSession`
+  - Start F at 8 PM on Dec 30. Preview 12 hours and 15 minutes. Save an end at 8 AM on Dec 31 elsewhere. Assert one closed 12 hour session and no pending reminder.
+- [ ] **J01 · A page for tonight** — [scope](../../LifeBoard/Features/Journal/UI/JournalPageWriter.swift) · `testJournalRetainsOriginalDayAndPhotoAcrossMidnight`
+  - Resume draft D31 at character 12 with photo P1. Save twice. Expect one entry on 31 December, zero on 1 January and zero media references in assistant requests.
+- [ ] **J07 · How was it?** — [scope](../../LifeBoard/Features/Journal/UI/JournalStore.swift) · `testMoodWriteRollsBackWithoutChangingLegacyCheckIns`
+  - Traverse Awful, Bad, Fine, Good and Wonderful. Assert angry, sad, idle, happy and love respectively. Save Good twice. Expect one new check-in, one matching block and unchanged legacy Anxious data.
+- [ ] **J02 · Search a private library** — [scope](../../LifeBoard/Features/Journal/UI/JournalStore.swift) · `testJournalSearchRejectsFallbackAfterAccessLoss`
+  - Seed seven December dates and three November dates. Open D28 from a link, lock, then deliver ten matches. Expect zero visible results. Unlock again and verify 30 December has no edit option in read-only mode.
+- [ ] **J03 · Notes and references** — [scope](../../LifeBoard/Features/Knowledge/UI/KnowledgeStore.swift) · `testReferencePreviewReleasesFileAndRestoresFolderQuery`
+  - Use folder F9, tag travel, query pack and note N4 with two revisions. Dismiss both views. Verify F9, travel, pack and N4 remain selected and the revision count stays two.
+- [ ] **J05 · Keep a moment** — [scope](../../LifeBoard/Features/Health/UI/LifeMomentsViews.swift) · `testMomentArchivePreservesConcurrentCaptionAndMediaLink`
+  - Use moment M5 with photo P3 on 31 December in Asia/Kolkata. Cancel once, archive and restore. Verify one active M5, one P3 link, zero archived copies and no public thumbnail.
+- [ ] **F07 · Find and restore an entry** — [scope](../../LifeBoard/Features/Journal/UI/JournalStoreUndo.swift) · `testJournalRestoreResumesAfterSaveBeforeTrashCleanup`
+  - Delete audio block B2 from D31 between B1 and B3. Add B4 before restoring twice. Expect B1, B2, B3, B4 in order, one playable recording and zero pending trash items.
+- [ ] **J04 · Locked note fails to save** — [scope](../../LifeBoard/Features/Knowledge/UI/LifeBoardKnowledgeViews.swift) · `testLockedNoteDismissesOnlyAfterLatestSaveSucceeds`
+  - Start N7 at revision 4. Delay 5, fail 6, unlock and retry 6 twice. Assert one committed revision 6, one dismissal, zero plaintext fallback files and no protected preview.
+- [ ] **J06 · Reconcile a backup** — [scope](../../LifeBoard/Features/Journal/Data/LifeBoardJournalReflectionServices.swift) · `testJournalImportResumesWithStableConflictDecisions`
+  - Feed 16 records including two versions of D31 across devices and one audio clip. Retry import I6. Expect 13 additions, three skips, both D31 versions preserved and one audio copy.
+- [ ] **F11 · Ask Eva for one step** — [scope](../../LifeBoard/Features/Eva/Views/Chat/Conversation/Proposal/Preview/EvaProposalStaleness.swift) · `testEvaStepApprovalRejectsChangedChecklistAndDeduplicatesRetry`
+  - Use task T8 and checklist revision 3. Change it to 4. Approve refreshed proposal P2 twice. Verify one new step, one receipt and Undo preserving the external step.
+- [ ] **V01 · Speak and correct** — [scope](../../Packages/LifeBoardTranscription/Sources/LifeBoardTranscription/LiveTranscriptionSession.swift) · `testDictationFinalResultPreservesManualCorrection`
+  - Stop session V6 after six seconds. Edit and save Call Mom Friday at three. Assert one task on Friday at 3 PM, zero microphone listeners, no clip and zero Eva requests.
+- [ ] **V02 · Stop or retry Eva** — [scope](../../LifeBoard/Features/Eva/Models/AssistantPlannerService.swift) · `testEvaStoppedRunCannotReplaceRetryAcrossThreads`
+  - Run R1, stop, retry as R2 and deliver two task IDs before R1 fails. Expect one recorded reply, two links and no provider changes.
+- [ ] **V03 · Control Eva’s context** — [scope](../../LifeBoard/Features/Eva/Cloud/EvaCloudContracts+AccountState.swift) · `testEvaScopeRevocationInvalidatesPreviewAndLegacyJournalGrant`
+  - Use policy revision 8 with legacy Journal permission, tasks T1 and T2 and locked note N3. Allow T1 only. Revoke at 9. Assert zero sends, zero protected excerpts and unchanged history.
+- [ ] **V04 · Scan or share into Inbox** — [scope](../../LifeBoardShareExtension/ShareViewController.swift) · `testShareRetryFindsExistingCaptureAfterLostAcknowledgment`
+  - Submit source C4 with one line and one unsupported file. Retry twice. Verify one corrected C4 in Inbox, zero new tasks, attachment files or uploads. Cancel C5 and verify no new item.
+- [ ] **S07 · Meet your Sidekick** — [scope](../../LifeBoard/Features/Settings/Pages/SettingsEvaPage.swift) · `testSidekickPreviewMigratesSatoWithoutChangingProvider`
+  - Begin with legacy Sato. Confirm cloud, pearl and dot. Cancel a star preview. Relaunch offline and verify Mist on Home and Track, one identity commit and zero provider changes.
+- [ ] **F08 · Find Quiet hours** — [scope](../../LifeBoard/Features/Settings/SettingsViewModel.swift) · `testQuietHoursCommitReschedulesOnceAfterZoneReview`
+  - Seed 10 PM to 7 AM and two exceptions. Move the start 30 minutes earlier in Asia/Kolkata. Verify start minute 1290, end minute 420, two exceptions and one reconciliation.
+- [ ] **S01 · Find a task anywhere** — [scope](../../LifeBoard/Features/Search/UI/SearchModel.swift) · `testSearchRecentsIgnorePendingPrivateQueryAfterLock`
+  - Delay request Q1 by 400 milliseconds. Return Q2 with T8 and P5. Filter to Tasks. Verify one T8, zero P5 rows and no Q1 history.
+- [ ] **F09 · First useful minute** — [scope](../../LifeBoard/Features/Onboarding/LifeMap/LifeMapCommitCoordinator.swift) · `testOnboardingRetryPreservesTaskEditsAndExistingPins`
+  - Replay draft D9 twice against workspace W2 with three pins and two overrides. Assert one task T9, unchanged layouts and zero automatic permission prompts.
+- [ ] **S02 · Finish setup later** — [scope](../../LifeBoard/Features/Settings/SetupCenter/SetupCenterView.swift) · `testDeferredCalendarKeepsFocusDuringBackgroundRefresh`
+  - Defer Calendar in W1, relaunch twice, then use Settings. Verify zero system prompts, one calendar row, zero selected calendars and the same Health status.
+- [ ] **S03 · Recover read-only data** — [scope](../../LifeBoard/Features/Settings/RecoveryActions.swift) · `testRecoveryRequiresFreshReadBeforeReenablingWrites`
+  - Start with 17 records in W3. Fail one verification, then pass. Assert 17 originals, zero temporary records, one retained draft and no draft text in diagnostics.
+- [ ] **S04 · Move between devices** — [scope](../../LifeBoard/Features/Sync/Data/WatchWidgetSnapshotSync.swift) · `testWatchReplayUsesOriginalDayAcrossWorkspaceSwitch`
+  - Deliver operation O4 through Watch and widget across midnight. Expect one glass on D30, zero on D31, one shared pin and three distinct device sizes.
+- [ ] **S05 · Resize or change text size** — [scope](../../LifeBoard/Shared/UI/DestinationScaffold.swift) · `testResizeKeepsStepEditorAndKeyboardFocusInOriginalScene`
+  - Resize A from 1200 × 800 to 760 × 600 with B open. At maximum type check step T5, cursor 6, one active editor in A, zero sheets in B and zero placement writes.
+- [ ] **S06 · Read without motion** — [scope](../../Packages/LifeBoardTokens/Sources/LifeBoardTokens/MotionPolicy.swift) · `testMotionChangeSettlesTaskOnceWithoutForcingOpacity`
+  - Test all four preference combinations with three tasks. Verify T2 stays selected, one spoken change, zero spatial animations with reduced motion and opaque reading surfaces with reduced transparency.

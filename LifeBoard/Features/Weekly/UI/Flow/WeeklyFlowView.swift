@@ -41,6 +41,8 @@ struct WeeklyPlanWeekView: View {
     let store: PlanStore
     let entry: WeeklyPlanningEntry
     var weeks: WeeklyFlowWeeks?
+    var linkDay: PlanningDay?
+    @State private var positioned = false
     var review: WeeklyWorkspaceReviewHandoff?
     let onClose: () -> Void
 
@@ -60,13 +62,23 @@ struct WeeklyPlanWeekView: View {
     /// Work from earlier is placed from today, whatever week is planned next.
     private var planned: WeeklyFlowWeeks? {
         guard entry == .week else { return nil }
+        let calendar = store.workspaceCalendar
+        if let day = linkDay?.inTimeZone(calendar.timeZone).startDate(calendar: calendar),
+           let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start {
+            return WeeklyFlowWeeks.planning(from: start, calendar: calendar)
+        }
         return weeks ?? weeklyFlow?.weeks()
     }
 
     private func openPlannedWeek() async {
         await store.load()
-        guard let planned else { return }
+        guard !Task.isCancelled, !positioned, let planned else { return }
         let calendar = store.workspaceCalendar
+        positioned = true
+        if let linkDay {
+            await store.select(day: linkDay.inTimeZone(calendar.timeZone))
+            return
+        }
         await store.select(day: PlanningDay(
             date: planned.firstPlannableDay(now: Date(), calendar: calendar),
             timeZone: calendar.timeZone,
@@ -109,6 +121,7 @@ private struct WeeklyFlowSteps: View {
                 .frame(maxWidth: 680, alignment: .leading)
                 .frame(maxWidth: .infinity)
         }
+        .id(store.flow.step == .lookBack)
         .scrollDismissesKeyboard(.interactively)
         .background { Color(SemanticColorTokens.foundationCanvas).ignoresSafeArea() }
         .navigationTitle(store.flow.step == .lookBack ? String(localized: "Look back") : String(localized: "Sort what’s left"))

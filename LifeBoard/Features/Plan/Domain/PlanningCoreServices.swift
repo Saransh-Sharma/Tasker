@@ -658,7 +658,7 @@ public enum FocusSessionStateMachine {
 /// they never write another focus-session row.
 public actor FocusCompletionReceiptEventStream {
     private var continuations: [UUID: AsyncStream<FocusExecutionReceipt>.Continuation] = [:]
-    private var publishedReceiptIDs: Set<UUID> = []
+    private var publishedSessionIDs: Set<UUID> = []
 
     public init() {}
 
@@ -673,7 +673,7 @@ public actor FocusCompletionReceiptEventStream {
     }
 
     public func publish(_ receipt: FocusExecutionReceipt) {
-        guard publishedReceiptIDs.insert(receipt.id).inserted else { return }
+        guard publishedSessionIDs.insert(receipt.sessionID).inserted else { return }
         for continuation in continuations.values {
             continuation.yield(receipt)
         }
@@ -697,6 +697,9 @@ public actor FocusSessionCommands {
     let companionStore: FocusSessionCompanionStore
     private let titleResolver: TitleResolver?
     public let completionEvents: FocusCompletionReceiptEventStream
+    // Actors are reentrant across repository awaits. A second surface joins
+    // the original command, including its outcome, duration and receipt ID.
+    private var endings: [UUID: Task<FocusExecutionReceipt, Error>] = [:]
 
     public init(
         repository: any FocusExecutionCoordinator,
@@ -842,30 +845,23 @@ public actor FocusSessionCommands {
         return companion
     }
 
+    /// Only a foreground action opts in. Queued replies can commit on a later day.
     public func end(
         sessionID: UUID,
         outcome: FocusCompletionOutcome,
         at date: Date = Date(),
-        commandID: UUID = UUID()
+        commandID: UUID = UUID(),
+        userInitiated: Bool = false
     ) async throws -> FocusExecutionReceipt {
-        guard let existing = try await repository.session(id: sessionID) else {
-            throw FocusSessionCommandError.sessionNotFound(sessionID)
+        if let ending = endings[sessionID] { return try await ending.value }
+        let ending = Task {
+            try await finishOnce(
+                sessionID: sessionID, outcome: outcome, at: date, commandID: commandID, userInitiated: userInitiated
+            )
         }
-        if existing.state == .ended {
-            return try receipt(for: existing, id: commandID)
-        }
-        let ended = try await repository.handle(.init(
-            id: commandID,
-            sessionID: sessionID,
-            kind: .end(outcome),
-            occurredAt: date
-        ))
-        FocusContinueLater.sessionEnded(taskID: ended.taskID, outcome: outcome)
-        try await companionStore.markCompleted(sessionID: sessionID, at: date)
-        let receipt = try receipt(for: ended, id: commandID)
-        await synchronizePresentation(ended)
-        await completionEvents.publish(receipt)
-        return receipt
+        endings[sessionID] = ending
+        defer { endings[sessionID] = nil }
+        return try await ending.value
     }
 
     public func saveReflection(

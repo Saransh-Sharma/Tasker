@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Daily Planner",
+  "subtitle": "Calendar, to-dos & habits",
+  "keywords": "organiser,diary,checklist,tasks,focus,timer,weekly,routine,reminders,tracker,schedule,goals,journal",
+  "promotional_text": "A walk before the day gets busy. A photo to pick up on the way home. Give the little things a place in your plans, with a Sidekick cheering you on.",
+  "description": "“Coffee with Dad soon” has been in your messages for weeks. Open the week view and find a morning you can actually suggest.\n\nLifeBoard is in English.\n\nPut your to-dos beside the calendars you choose. Calendar access is optional and read-only. If plans change, shift an errand to Thursday and keep Friday’s due date.\n\nGot a spare 20 minutes? Start a focus timer from a task. Save the time you put in even if you have to duck out halfway through.\n\nTick off your morning walk, see your companion react and pin the week’s progress to Home. Later, open your journal and jot down the story Dad told you over coffee.",
+  "release_notes": "Give Home a fresh start with 12 layouts and widgets you can move and resize. Pick a look for your Sidekick. On a wide iPad screen, read journal entries beside your calendar.\n\nWe’ve fixed a crash during background refresh.",
+  "interface": "LifeBoard is in English.",
+  "screens": [
+    [
+      "What’s on",
+      "today?",
+      "Let’s print Dad’s photo."
+    ],
+    [
+      "A gap in",
+      "your day",
+      "Half an hour till lunch!"
+    ],
+    [
+      "Little habits",
+      "add up",
+      "You got out for those walks."
+    ],
+    [
+      "Settle into",
+      "one task",
+      "Pause the timer any time."
+    ],
+    [
+      "Keep today’s",
+      "good bits",
+      "Jot down that morning walk."
+    ],
+    [
+      "A week with",
+      "room for two",
+      "Coffee with Dad this week?"
+    ],
+    [
+      "Set up Home",
+      "your way",
+      "Choose from 12 layouts."
+    ],
+    [
+      "Meet your",
+      "Sidekick",
+      "Choose my shape and finish."
+    ]
+  ]
+}

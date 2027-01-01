@@ -42,6 +42,7 @@ struct JournalModuleView: View {
     @State private var showsPhotoPicker = false
     /// The day a photo or recording is for; `nil` means today.
     @State private var mediaDayID: UUID?
+    @State private var mediaDate = Date()
     @State private var showsRecorder = false
     @State private var showsVoiceSearch = false
     @State var showsPrivacy = false
@@ -56,7 +57,6 @@ struct JournalModuleView: View {
     @State private var backupPassphrase = ""
     @State private var backupPassphraseConfirmation = ""
     @State private var pendingImportURL: URL?
-    @State private var importDuplicatePolicy: JournalBackupDuplicatePolicy = .keepExisting
     @State private var showsBackupImporter = false
     @State private var showsWatchRecovery = false
     /// A held watch capture the person asked to remove; removal is permanent,
@@ -102,7 +102,7 @@ struct JournalModuleView: View {
                 onSave: { text in await store.saveEntry(text, promptID: currentPrompt.id, receipts: .shared) }
             )
         }.sheet(isPresented: $showsRecorder) {
-            JournalRecorderSheet(store: store, dayID: mediaDayID)
+            JournalRecorderSheet(store: store, dayID: mediaDayID, date: mediaDate)
         }.sheet(isPresented: $showsVoiceSearch) {
             JournalAudioCapture(purpose: .search) { path, _, transcription in
                 defer { try? JournalAudioFiles.delete(relativePath: path) }
@@ -287,31 +287,38 @@ struct JournalModuleView: View {
                 return
             }
         }
-        .onChange(of: privacy.state) { _, state in
+        .onChange(of: privacy.state, initial: true) { _, state in
+            store.setSearchAccess(state == .unlocked)
             if state == .unlocked {
                 router?.journalDidUnlock()
             } else if privacy.policy.requiresAuthentication {
+                backupOperationTask?.cancel()
+                backupOperation = nil
+                backupPassphrase = ""
+                backupPassphraseConfirmation = ""
                 router?.journalDidLock()
             }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background else { return }
             privacy.lock()
+            store.setSearchAccess(privacy.state == .unlocked)
             router?.journalDidLock()
         }
         .onChange(of: photoSelection) { _, items in
             guard items.isEmpty == false else { return }
             let dayID = mediaDayID
+            let date = mediaDate
             Task {
                 var payloads: [Data] = []
                 do {
                     for item in items {
                         if let data = try await item.loadTransferable(type: Data.self) { payloads.append(data) }
                     }
-                    await store.addPhotos(payloads, to: dayID, receipts: .shared)
+                    await store.addPhotos(payloads, to: dayID, date: date, receipts: .shared)
                 } catch {
                     store.reportProblem(String(localized: "Couldn’t add photo. It may still be downloading from iCloud.")) {
-                        await store.addPhotos(payloads, to: dayID, receipts: .shared)
+                        await store.addPhotos(payloads, to: dayID, date: date, receipts: .shared)
                     }
                 }
                 photoSelection = []
@@ -461,6 +468,10 @@ struct JournalModuleView: View {
                 Section {
                     SecureField("Passphrase", text: $backupPassphrase)
                         .textContentType(.password)
+                        .disabled(isBackupBusy)
+                        .onChange(of: backupPassphrase) { _, _ in
+                            if operation == .importArchive { store.dismissPreview() }
+                        }
                     if operation == .create {
                         SecureField("Confirm passphrase", text: $backupPassphraseConfirmation)
                             .textContentType(.password)
@@ -471,14 +482,34 @@ struct JournalModuleView: View {
                     Text("If you lose this passphrase, the backup can’t be recovered.")
                 }
 
-                if operation == .importArchive {
-                    Section("Duplicates") {
-                        Picker("If an entry exists", selection: $importDuplicatePolicy) {
-                            Text("Keep existing").tag(JournalBackupDuplicatePolicy.keepExisting)
-                            Text("Replace existing").tag(JournalBackupDuplicatePolicy.replaceExisting)
-                            Text("Keep both").tag(JournalBackupDuplicatePolicy.duplicateWithNewIDs)
+                if operation == .importArchive, let preview = store.importPreview {
+                    Section("Import preview") {
+                        Text("\(preview.newDays.count) new · \(preview.duplicateCount) duplicates · \(preview.conflicts.count) conflicts")
+                        ForEach(preview.conflicts) { day in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(day.day.formatted(date: .abbreviated, time: .omitted)).font(.headline)
+                                if let local = preview.localVersions[day.id] {
+                                    DisclosureGroup("Compare versions") {
+                                        backupVersion("On this device", day: local)
+                                        backupVersion("In backup", day: day)
+                                    }
+                                }
+                                Picker("Save this date", selection: Binding(
+                                    get: { preview.resume.keepBoth.contains(day.id) },
+                                    set: { store.setKeepBoth($0, for: day.id) }
+                                )) {
+                                    Text("Keep existing").tag(false)
+                                    Text("Keep both").tag(true)
+                                }
+                                .pickerStyle(.segmented)
+                                .disabled(isBackupBusy)
+                                .accessibilityLabel("Save \(day.day.formatted(date: .long, time: .omitted))")
+                            }
                         }
+                        Text("Existing reflections stay in place.")
+                            .font(.footnote)
                     }
+                    .privacySensitive()
                 }
 
                 Section {
@@ -512,12 +543,27 @@ struct JournalModuleView: View {
         .interactiveDismissDisabled(isBackupBusy)
     }
 
+    private func backupVersion(_ title: LocalizedStringKey, day: JournalDayValue) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.bold())
+            Text("\(day.blocks.count) entries · \(day.media.count) attachments")
+            if let excerpt = day.summary ?? day.blocks.compactMap(\.text).first {
+                Text(excerpt).lineLimit(3)
+            }
+        }
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .privacySensitive()
+    }
+
     @ViewBuilder
     private func backupAction(operation: BackupOperation) -> some View {
         let phase = operation == .create ? backupPhaseForControl : importPhaseForControl
+        let importTitle = store.importPreview.map { String(localized: "Import \($0.count)") } ?? String(localized: "Preview backup")
+        let progressTitle = store.importPreview == nil ? String(localized: "Checking") : String(localized: "Importing")
         AsyncActionControl(
-            title: operation == .create ? String(localized: "Create backup") : String(localized: "Import backup"),
-            runningTitle: operation == .create ? String(localized: "Encrypting") : String(localized: "Importing"),
+            title: operation == .create ? String(localized: "Create backup") : importTitle,
+            runningTitle: operation == .create ? String(localized: "Encrypting") : progressTitle,
             successTitle: operation == .create ? String(localized: "Backup ready") : String(localized: "Imported"),
             phase: phase
         ) {
@@ -536,11 +582,12 @@ struct JournalModuleView: View {
                     defer {
                         if hasSecurityScope { pendingImportURL.stopAccessingSecurityScopedResource() }
                     }
-                    await store.importEncryptedBackup(
-                        fileURL: pendingImportURL,
-                        passphrase: backupPassphrase,
-                        duplicatePolicy: importDuplicatePolicy
-                    )
+                    guard privacy.state == .unlocked, !Task.isCancelled else { return }
+                    if store.importPreview == nil {
+                        await store.inspectImport(fileURL: pendingImportURL, passphrase: backupPassphrase)
+                    } else {
+                        await store.commitPreview()
+                    }
                     backupOperationTask = nil
                 }
             }
@@ -611,7 +658,6 @@ struct JournalModuleView: View {
         backupPassphrase = ""
         backupPassphraseConfirmation = ""
         pendingImportURL = nil
-        importDuplicatePolicy = .keepExisting
         store.resetBackupPhases()
     }
 
@@ -653,11 +699,13 @@ struct JournalModuleView: View {
 
     private func addPhoto(to dayID: UUID?) {
         mediaDayID = dayID
+        mediaDate = store.draft?.day ?? Date()
         showsPhotoPicker = true
     }
 
     private func addRecording(to dayID: UUID?) {
         mediaDayID = dayID
+        mediaDate = store.draft?.day ?? Date()
         showsRecorder = true
     }
 
@@ -693,14 +741,7 @@ struct JournalModuleView: View {
             setAIExclusion: V2FeatureFlags.journalParityV1Enabled
                 ? { exclusion in Task { await store.changeEvaAccess(exclusion, for: day, showReceipt: showReceipt) } }
                 : nil,
-            askEva: router.map { router in
-                {
-                    router.presentEva(
-                        context: EvaLaunchContext(kind: .journalDay, recordIDs: [day.id], date: day.day, summary: day.summary),
-                        prompt: nil
-                    )
-                }
-            },
+            askEva: nil,
             openPrivacy: openPrivacy
         )
     }

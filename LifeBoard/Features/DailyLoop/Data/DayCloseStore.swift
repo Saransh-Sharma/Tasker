@@ -75,6 +75,9 @@ public final class DayCloseStore {
     let calendarContext: (any PlanningCalendarContextRepository)?
     let scenarios: any PlanningScenarioCoordinating
     let day: PlanningDay
+    /// Every carry in this ritual goes to one explicit calendar day, including
+    /// decisions restored when the device has already crossed midnight.
+    let carryDay: PlanningDay?
     /// The day being *reported on*, which is not always the day being acted on.
     ///
     /// Closing reports on the day it closes, so the two match. Opening reports on
@@ -120,7 +123,12 @@ public final class DayCloseStore {
         self.scenarios = scenarios
         self.day = day
         self.retrospectiveDay = retrospectiveDay ?? day
-        self.calendar = calendar
+        var ritualCalendar = calendar
+        ritualCalendar.timeZone = TimeZone(identifier: day.timeZoneIdentifier) ?? calendar.timeZone
+        self.calendar = ritualCalendar
+        self.carryDay = day.startDate(calendar: ritualCalendar)
+            .flatMap { ritualCalendar.date(byAdding: .day, value: 1, to: $0) }
+            .map { PlanningDay(date: $0, timeZone: ritualCalendar.timeZone, calendar: ritualCalendar) }
         self.closureLog = closureLog
         self.proposalSignalStore = proposalSignalStore
         self.morningPolicyResolver = morningPolicyResolver
@@ -148,6 +156,11 @@ public final class DayCloseStore {
             if alreadyClosed, let record = await reader.newestAppliedRecord(source: receiptSource, since: reportStart) {
                 appliedReceipt = record.receipt
                 closedAt = record.effectiveAt
+                // Repair an interruption between the ledger and the nudge log.
+                if retrospectiveDay == day { closureLog.markClosed(dayStart ?? reportStart, calendar: calendar) }
+            } else if !alreadyClosed {
+                appliedReceipt = nil
+                closedAt = nil
             }
             await loadCarry(reportStart: reportStart)
 
@@ -276,6 +289,18 @@ public final class DayCloseStore {
     /// An empty selection still writes: agreeing that today is deliberately
     /// clear is a commitment, and a ledger that only records busy days would
     /// misreport the loop.
+    /// Interactive review can span a midnight. Leave explicit historical
+    /// commits available for replay and recovery.
+    func commitToday(now: Date = Date()) async {
+        guard let start = dayStart, calendar.isDate(start, inSameDayAs: now) else {
+            openCommitPhase = .recoverableFailure(.init(
+                message: String(localized: "The day changed. Reopen today’s plan."), recovery: .edit
+            ))
+            return
+        }
+        await commitOpen(now: now)
+    }
+
     public func commitOpen(now: Date = Date()) async {
         guard alreadyCommitted == false else { return }
         let selected = openProposal
@@ -292,6 +317,7 @@ public final class DayCloseStore {
     ) async {
         guard alreadyCommitted == false else { return }
 
+        if case .running = openCommitPhase { return }
         openCommitPhase = .running(progress: nil)
         let scenario = DayOpenScenarioBuilder.make(
             selected: selected,
@@ -363,6 +389,8 @@ public final class DayCloseStore {
         var anchor: UUID?
         var anchorStart: Date?
         var together: Set<UUID>?
+        var carryDay: PlanningDay?
+        var taskVersions: [UUID: Date]?
     }
 
     /// Only the evening close has a draft; the morning's one choice commits at once.
@@ -379,7 +407,11 @@ public final class DayCloseStore {
         }
         let draft = Draft(
             order: decisionOrder, decisions: decisions, anchor: anchorTaskID,
-            anchorStart: anchorStart, together: decidedTogether
+            anchorStart: anchorStart, together: decidedTogether, carryDay: carryDay,
+            taskVersions: Dictionary(uniqueKeysWithValues: unfinished.compactMap { task in
+                guard decisions[task.id] != nil || task.id == anchorTaskID else { return nil }
+                return (task.id, task.metadata.updatedAt)
+            })
         )
         if let data = try? JSONEncoder().encode(draft) {
             draftDefaults.set(data, forKey: draftKey)
@@ -398,14 +430,21 @@ public final class DayCloseStore {
               let draftDefaults, let draftKey,
               let data = draftDefaults.data(forKey: draftKey),
               let draft = try? JSONDecoder().decode(Draft.self, from: data) else { return }
-        let live = Set(unfinished.map(\.id))
+        // Older drafts lack a target day and use the ritual date in their key.
+        if let saved = draft.carryDay, saved != carryDay { return }
+        let live = Set(unfinished.filter { task in
+            guard let version = draft.taskVersions?[task.id] else { return true }
+            return version == task.metadata.updatedAt
+        }.map(\.id))
         decisionOrder = draft.order.filter { live.contains($0) && draft.decisions[$0] != nil }
         decisions = draft.decisions.filter { decisionOrder.contains($0.key) }
-        if let anchor = draft.anchor, anchorCandidates.contains(where: { $0.id == anchor }) {
+        if let anchor = draft.anchor, live.contains(anchor), anchorCandidates.contains(where: { $0.id == anchor }) {
             anchorTaskID = anchor
-            anchorStart = draft.anchorStart
+            if let start = draft.anchorStart, let tomorrowStart, calendar.isDate(start, inSameDayAs: tomorrowStart) {
+                anchorStart = start
+            }
         }
-        decidedTogether = draft.together ?? []
+        decidedTogether = (draft.together ?? []).intersection(live)
     }
 
     // MARK: - Deciding
@@ -455,13 +494,7 @@ public final class DayCloseStore {
 
     /// The uncommitted reconciliation, for preview and for `close()`.
     public func makeScenario(now: Date = Date()) -> PlanningScenario? {
-        guard let start = day.startDate(calendar: calendar),
-              let tomorrowDate = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
-        let tomorrow = PlanningDay(
-            date: tomorrowDate,
-            timeZone: TimeZone(identifier: day.timeZoneIdentifier) ?? calendar.timeZone,
-            calendar: calendar
-        )
+        guard let tomorrow = carryDay else { return nil }
         return DayCloseScenarioBuilder.make(
             decisions: decisionOrder.compactMap { taskID in
                 decisions[taskID].map { DayCloseDecision(taskID: taskID, direction: $0, decidedAt: now) }
@@ -502,6 +535,7 @@ public final class DayCloseStore {
     /// reconciliation would make the ritual re-offer itself forever.
     public func close(now: Date = Date()) async {
         guard alreadyClosed == false else { return }
+        if case .running = applyPhase { return }
         guard let scenario = makeScenario(now: now) else {
             applyPhase = .recoverableFailure(
                 AsyncActionFailure(
@@ -572,8 +606,9 @@ public final class DayCloseStore {
         let keptDecisions = decisions
         let keptOrder = decisionOrder
         let keptAnchor = anchorTaskID
+        let versions = Dictionary(unfinished.map { ($0.id, $0.metadata.updatedAt) }, uniquingKeysWith: { first, _ in first })
         await load()
-        let live = Set(unfinished.map(\.id))
+        let live = Set(unfinished.filter { versions[$0.id] == $0.metadata.updatedAt }.map(\.id))
         decisionOrder = keptOrder.filter { live.contains($0) && staleTaskIDs.contains($0) == false }
         decisions = keptDecisions.filter { decisionOrder.contains($0.key) }
         anchorTaskID = keptAnchor.flatMap { live.contains($0) ? $0 : nil }

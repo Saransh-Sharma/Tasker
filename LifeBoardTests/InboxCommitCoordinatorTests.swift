@@ -13,6 +13,14 @@ private actor SpyTaskWriter: InboxTaskWriting {
     private(set) var moves: [(id: UUID, project: UUID?)] = []
     private var createResult: Result<UUID, Error> = .success(UUID())
     private var deleteError: Error?
+    private var existing: TaskDefinition?
+    private(set) var recovered: [UUID] = []
+
+    func setExisting(_ task: TaskDefinition) { existing = task }
+    func task(id: UUID) async throws -> TaskDefinition? { existing?.id == id ? existing : nil }
+    func recoverLinks(for existing: TaskDefinition, from request: InboxCaptureCommitRequest) async throws {
+        recovered.append(existing.id)
+    }
 
     struct Boom: Error {}
 
@@ -378,6 +386,48 @@ final class PhaseOneRealCoreDataMutationJourneyTests: XCTestCase {
             restoredTagIDs,
             [originalTag.id]
         )
+    }
+
+    func testInboxCommitRecoversAfterTaskCreationBeforeQueueRemoval() async throws {
+        let container = try makeContainer()
+        let tasks = CoreDataTaskDefinitionRepository(container: container)
+        let links = CoreDataTaskTagLinkRepository(container: container)
+        let writer = CoreDataInboxTaskWriter(
+            tasks: tasks, projects: CoreDataProjectRepository(container: container),
+            tags: CoreDataTagRepository(container: container), taskTagLinks: links
+        )
+        let friday = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let captures = [9, 10, 11].map { index in
+            PendingCapture(rawText: "I\(index)", createdAt: friday.addingTimeInterval(TimeInterval(index)), source: "widget")
+        }
+        let queue = RealCoreDataCaptureQueue(captures)
+        let request = InboxCaptureCommitRequest(
+            captureID: captures[1].id, title: "I10", plannedDate: friday, isAllDay: true, tagNames: ["Work", "Review"]
+        )
+        let taskID = try await writer.createTask(request)
+        XCTAssertEqual(taskID, captures[1].id)
+        try await replaceTagIDs(taskID: taskID, tagIDs: [], repository: links)
+        let coordinator = InboxCommitCoordinator(writer: writer, queue: queue.access)
+        let result = try await coordinator.commit(request)
+        let repaired = try await fetchTagIDs(taskID: taskID, repository: links)
+        XCTAssertEqual(Set(repaired).count, 2)
+        do {
+            _ = try await coordinator.commit(request)
+            XCTFail("Replay against a consumed capture must not create a second task")
+        } catch InboxCommitFailure.captureNotFound(let id) {
+            XCTAssertEqual(id, taskID)
+        }
+        XCTAssertEqual(queue.values.map(\.id), [captures[0].id, captures[2].id])
+        let planning = CoreDataPlanningRepository(container: container)
+        let saved = try await planning.fetchOpenPlanningTasks()
+        XCTAssertEqual(saved.map(\.id), [taskID])
+        XCTAssertEqual(saved.first?.metadata.planningDay, PlanningDay(date: friday))
+        try await coordinator.undoCommit(result, restoring: captures[1])
+        let inbox = InboxReader(openTasks: { try await planning.fetchOpenPlanningTasks() }, pendingCaptures: { queue.values })
+        let restored = try await inbox.items(for: .init())
+        XCTAssertEqual(restored.map(\.id), captures.reversed().map(\.id))
+        let count = try await inbox.untriagedCount()
+        XCTAssertEqual(count, 3)
     }
 
     private func makeContainer() throws -> NSPersistentContainer {
@@ -793,6 +843,22 @@ final class InboxCommitCoordinatorTests: XCTestCase {
 
     // MARK: - Commit ordering
 
+    func testFilingRetryRepairsLinksWithoutCreatingAnotherTask() async throws {
+        let writer = SpyTaskWriter()
+        let pending = capture()
+        await writer.setExisting(TaskDefinition(id: pending.id, title: "call mom"))
+        let (coordinator, box) = makeCoordinator(writer: writer, seeded: [pending])
+        let mutation = try await coordinator.commit(
+            InboxCaptureCommitRequest(captureID: pending.id, title: "call mom", tagNames: ["family"])
+        )
+        let created = await writer.created
+        let recovered = await writer.recovered
+        XCTAssertEqual(mutation, .commitCapture(captureID: pending.id, createdTaskID: pending.id))
+        XCTAssertTrue(created.isEmpty)
+        XCTAssertEqual(recovered, [pending.id])
+        XCTAssertTrue(box.captures.isEmpty)
+    }
+
     func testCommitCreatesTaskThenClearsTheCapture() async throws {
         let writer = SpyTaskWriter()
         let taskID = UUID()
@@ -943,6 +1009,22 @@ final class InboxCommitCoordinatorTests: XCTestCase {
         // must not read as a brand new one in an age-ordered Inbox.
         XCTAssertEqual(box.captures.count, 1)
         XCTAssertEqual(box.captures.first, pending)
+    }
+
+    func testUndoRetainsTheFiledTaskWhenTheQueueCannotRestore() async throws {
+        let writer = SpyTaskWriter()
+        let queue = InboxCaptureQueueAccess(read: { [] }, remove: { _ in }, restore: { _ in
+            throw InboxCaptureQueueFailure.writeFailed
+        })
+        let coordinator = InboxCommitCoordinator(writer: writer, queue: queue)
+        let pending = capture()
+        do {
+            try await coordinator.undoCommit(.commitCapture(captureID: pending.id, createdTaskID: pending.id), restoring: pending)
+            XCTFail("A failed queue write must stop Undo before deletion")
+        } catch {
+            let deleted = await writer.deleted
+            XCTAssertTrue(deleted.isEmpty)
+        }
     }
 
     func testUndoDoesNotRestoreTheCaptureWhenTheTaskDeleteFails() async {

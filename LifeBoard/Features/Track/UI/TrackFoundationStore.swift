@@ -574,11 +574,24 @@ final class TrackFoundationStore {
         } catch { errorMessage = Self.readableFailure(error) }
     }
 
-    func saveGoalLink(goalID: UUID, source: GoalLinkSource, sourceID: UUID) async {
+    @ObservationIgnored private var pendingLinks: Set<String> = []
+
+    @discardableResult
+    func saveGoalLink(goalID: UUID, source: GoalLinkSource, sourceID: UUID) async -> Bool {
+        let key = "\(goalID).\(source.rawValue).\(sourceID)"
+        guard pendingLinks.insert(key).inserted else { return false }
+        defer { pendingLinks.remove(key) }
         do {
-            try await repository.saveGoalLink(.init(goalID: goalID, source: source, sourceID: sourceID))
+            let current = try await repository.fetchGoalLinks(goalID: goalID)
+            if !current.contains(where: { $0.source == source && $0.sourceID == sourceID }) {
+                try await repository.saveGoalLink(.init(goalID: goalID, source: source, sourceID: sourceID))
+            }
             await load()
-        } catch { errorMessage = Self.readableFailure(error) }
+            return true
+        } catch {
+            errorMessage = Self.readableFailure(error)
+            return false
+        }
     }
 
     func saveSleep(bedtime: Date, wakeTime: Date, rest: Int?, interruptions: Int, notes: String?) async {
@@ -663,7 +676,12 @@ extension TrackFoundationStore {
             try await MedicationDoseLog(repository: phaseIIRepository).save(value, replacing: oldValue)
         case .tracker(let value):
             try await trackerService.saveEntry(value)
-        case .fasting(let value): try await phaseIIRepository.saveFastingSession(value)
+        case .fasting(let value):
+            guard case .fasting(let expected) = old, value.id == expected.id else {
+                throw TrackCorrectionReceiptFailure.mismatchedPayload
+            }
+            try await phaseIIRepository.saveFastingSession(value, replacing: expected)
+            await FastingReminderScheduler.synchronize(value)
         }
     }
 

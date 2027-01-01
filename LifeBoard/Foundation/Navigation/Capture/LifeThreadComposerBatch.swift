@@ -53,6 +53,7 @@ extension LifeThreadComposerHost {
     func addBatch(_ entries: [CaptureBatchEntry]) async -> Bool {
         let root = CompositionRoot.shared
         guard let projects = root.projectRepository, let useCases = root.useCaseCoordinator else { return false }
+        let workspace = BehaviorOccurrenceWorkspace.current
         let saver = CaptureBatchSaver(
             projects: projects,
             manageTags: useCases.manageTags,
@@ -71,13 +72,19 @@ extension LifeThreadComposerHost {
             changes: [message],
             origin: .conversation
         )
-        let deleteTask = useCases.deleteTaskDefinition
-        await lifeBoardMutationCoordinator.prepare(MutationCommand(
-            preview: preview,
-            apply: { message },
-            undo: { try await CreateTaskDefinitionUseCase.undoBatch(batch, using: deleteTask) }
-        ))
-        let receipt = try? await lifeBoardMutationCoordinator.apply(previewID: preview.id)
+        // A read error or workspace switch must never enable a broader
+        // deletion. Only the checked, exact-ID reversal is registered.
+        var receipt: ActionReceipt?
+        if let workspace, workspace == BehaviorOccurrenceWorkspace.current,
+           !entries.contains(where: { $0.parsed.repeatPattern != nil }),
+           await CaptureBatchUndo.remember(batch, message: message) {
+            await lifeBoardMutationCoordinator.prepare(MutationCommand(
+                preview: preview,
+                apply: { message },
+                undo: { try await CaptureBatchUndo.undo(batch.id) }
+            ))
+            receipt = try? await lifeBoardMutationCoordinator.apply(previewID: preview.id)
+        }
         // The tasks exist; if only the receipt failed, it still says so.
         lifeBoardActionReceipt = receipt ?? ActionReceipt(transactionID: preview.id, message: message, canUndo: false)
         CaptureReceiptText.announce(lifeBoardActionReceipt)
