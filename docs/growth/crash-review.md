@@ -1,6 +1,6 @@
 # LifeBoard crash review · 1 January 2027
 
-**Hold 2.5.0 build 11.** The submitted executable still contains the background refresh fault. A source fix needs a new archive, regression checks and a new review before release.
+**Hold 2.5.0 build 11.** The original submission contains the background refresh fault. The replacement archive, [2.5.0 build 12](https://github.com/Saransh-Sharma/Tasker/commit/c5d9bb7f), includes the fix. See the [private release record](https://lifeboard-folio-review.feistypark.chatgpt.site/#release) for Apple’s current status. Keep release manual.
 
 ## Evidence
 
@@ -9,7 +9,15 @@
 - [x] Verify the archived arm64 executable against its matching dSYM and [submitted source](https://github.com/Saransh-Sharma/Tasker/blob/982e5264/LifeBoard/AppDelegateBackgroundRefresh.swift#L9-L28). Both registrations pass a nil queue. Both forward into a shared closure that obtains `MainActor.shared` and calls `swift_task_isCurrentExecutor` with the same +100 return address. This confirms exposure in build 11 by binary inspection. The merged symbol alone cannot distinguish the scheduled task.
 - [x] Patch both registrations. Use explicit main delivery and a sendable handler that installs expiration before asking the main actor for the writable store. Complete exactly once even if expiration wins. Remove the unused daily brief registration from the permitted list.
 - [x] Reproduce the executor trap in an isolated Swift 6 child. [Exercise the patch](../../scripts/growth/README.md) with foreground and background delivery, expiration before completion, and 64 concurrent attempts to finish.
+- [x] Verify the signed Release archive for iPhone and iPad. The app, share extension and widget extension report 2.5.0 (12). The app has the two expected identifiers and background fetch mode. The release executable omits the Debug pilot switch and the isolated test app.
+- [x] Compare the optimized arm64 callbacks. Build 11 calls `swift_task_isCurrentExecutor` at +96 and `swift_task_reportUnexpectedExecutor` at +132. The old merged entry point is gone from build 12. Neither direct call appears in the new sendable entry point. This verifies the change in code generation. A real system delivery needs separate testing.
 - [ ] Before a replacement ships, verify both occurrence and reminder delivery, expiration and exactly-once completion on cold and warm launches. Check that saved work survives reopening. Monitor the replacement build separately after release.
+
+## Verify the archived executables
+
+1. Check the product and the dSYM with `xcrun dwarfdump --uuid`. Require matching arm64 UUIDs within each archive. Verify signing with `codesign --verify --deep --strict` on the archived app.
+2. Run `xcrun nm -n` on each dSYM’s DWARF file and pipe through `xcrun swift-demangle`. In 11, find the merged `BGTask` closure in `AppDelegate.registerBackgroundTasks()`. In 12, find the synchronous sendable request closure in `BackgroundRefreshExecution.handler`. Use the next symbol to bound the function. Exclude nested closures and async resume thunks.
+3. Disassemble the matching app executable using `xcrun llvm-objdump --disassemble --start-address=… --stop-address=…`. Resolve the direct branch targets with the same executable’s `xcrun otool -Iv` stub table. The return address is four bytes after the call on arm64. Checking for executor checks across the entire app would include unrelated, valid isolation checks.
 
 ## Repeat locally
 

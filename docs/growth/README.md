@@ -1,10 +1,10 @@
 # Free phase · 1 January 2027
 
-The [Growth record](https://lifeboard-folio-review.feistypark.chatgpt.site/#growth) holds the product decisions. This directory holds the engineering handoff. No traffic, outreach or store changes were needed.
+The [Growth record](https://lifeboard-folio-review.feistypark.chatgpt.site/#growth) holds the product decisions. This directory holds the engineering handoff. The [release record](https://lifeboard-folio-review.feistypark.chatgpt.site/#release) tracks submission status separately from these tests.
 
 | Work | Result | Next gate |
 | --- | --- | --- |
-| [Crash review](crash-review.md) | Seven December incidents on 2.2.2 (7) match. 2.5.0 (11) is still exposed. Local fix `aba0e4bd` stands alone. | Keep build 11 on hold. Verify real background scheduling and data integrity on a replacement. |
+| [Crash review](crash-review.md) | Seven December incidents on 2.2.2 (7) match. 2.5.0 (11) is still exposed. The signed 2.5.0 (12) archive includes fix `aba0e4bd`. | Keep build 11 on hold. Verify real background scheduling and data integrity on build 12. |
 | [Retention](retention-pilot.md) | Local pilot `d99584c0` defaults off. Only scripted counts have been validated. | Review disclosure, deletion and unmatched entry points before any transport. |
 | [Observation sessions](https://lifeboard-folio-review.feistypark.chatgpt.site/#growth/interviews) | Guide and score sheet prepared. No participants contacted. | Obtain permission to invite, then consent from each participant. |
 
