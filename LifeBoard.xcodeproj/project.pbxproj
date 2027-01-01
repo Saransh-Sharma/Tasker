@@ -1216,6 +1216,7 @@
 		A310000000000000000009CD /* AppRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000009CC /* AppRuntimeTests.swift */; };
 		A310000000000000000009CF /* LoggingPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000009CE /* LoggingPrivacyTests.swift */; };
 		A3100000000000000000A9F3 /* ProductTelemetryContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F2 /* ProductTelemetryContractTests.swift */; };
+		AF8145CCCA32000000000021 /* BackgroundRefreshIsolationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8145CCCA32000000000020 /* BackgroundRefreshIsolationTests.swift */; };
 		A3100000000000000000A9F5 /* TaskRescheduleDeadlineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F4 /* TaskRescheduleDeadlineTests.swift */; };
 		A3100000000000000000A9F7 /* HomeHeroCommitmentPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F6 /* HomeHeroCommitmentPolicyTests.swift */; };
 		A3100000000000000000A9F9 /* HabitRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3100000000000000000A9F8 /* HabitRunTests.swift */; };
@@ -3256,6 +3257,7 @@
 		A310000000000000000009CC /* AppRuntimeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppRuntimeTests.swift; path = LifeBoardTests/AppRuntimeTests.swift; sourceTree = SOURCE_ROOT; };
 		A310000000000000000009CE /* LoggingPrivacyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoggingPrivacyTests.swift; path = LifeBoardTests/LoggingPrivacyTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F2 /* ProductTelemetryContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ProductTelemetryContractTests.swift; path = LifeBoardTests/ProductTelemetryContractTests.swift; sourceTree = SOURCE_ROOT; };
+		AF8145CCCA32000000000020 /* BackgroundRefreshIsolationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackgroundRefreshIsolationTests.swift; path = LifeBoardTests/BackgroundRefreshIsolationTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F4 /* TaskRescheduleDeadlineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TaskRescheduleDeadlineTests.swift; path = LifeBoardTests/TaskRescheduleDeadlineTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F6 /* HomeHeroCommitmentPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HomeHeroCommitmentPolicyTests.swift; path = LifeBoardTests/HomeHeroCommitmentPolicyTests.swift; sourceTree = SOURCE_ROOT; };
 		A3100000000000000000A9F8 /* HabitRunTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HabitRunTests.swift; path = LifeBoardTests/HabitRunTests.swift; sourceTree = SOURCE_ROOT; };
@@ -6232,6 +6234,7 @@
 				A3100000000000000000A9F6 /* HomeHeroCommitmentPolicyTests.swift */,
 				A3100000000000000000A9F4 /* TaskRescheduleDeadlineTests.swift */,
 				A3100000000000000000A9F2 /* ProductTelemetryContractTests.swift */,
+				AF8145CCCA32000000000020 /* BackgroundRefreshIsolationTests.swift */,
 				A310000000000000000009CE /* LoggingPrivacyTests.swift */,
 				A310000000000000000009CC /* AppRuntimeTests.swift */,
 				A310000000000000000009A4 /* HomeCardPresentationTests.swift */,
@@ -9291,6 +9294,7 @@
 				A3100000000000000000A9F7 /* HomeHeroCommitmentPolicyTests.swift in Sources */,
 				A3100000000000000000A9F5 /* TaskRescheduleDeadlineTests.swift in Sources */,
 				A3100000000000000000A9F3 /* ProductTelemetryContractTests.swift in Sources */,
+				AF8145CCCA32000000000021 /* BackgroundRefreshIsolationTests.swift in Sources */,
 				A310000000000000000009CF /* LoggingPrivacyTests.swift in Sources */,
 				A310000000000000000009CD /* AppRuntimeTests.swift in Sources */,
 				A310000000000000000009A5 /* HomeCardPresentationTests.swift in Sources */,
