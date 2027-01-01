@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda diária",
+  "subtitle": "Tarefas, hábitos e calendário",
+  "keywords": "lista,rotina,planejamento,organização,lembretes,foco,diário,metas,tempo,semana,cronômetro",
+  "promotional_text": "Sabe aquela foto que seu pai adora? Encontre uma brecha na agenda para revelar a foto e entregar o presente pessoalmente.",
+  "description": "Você já colocou a reunião das dez no calendário. Que tal reservar também meia hora para escolher as fotos do aniversário do seu pai?\n\nA interface do LifeBoard está em inglês.\n\nVeja suas tarefas ao lado dos compromissos. Você escolhe se quer mostrar seus calendários. O acesso é só para leitura.\n\nSe a reunião se estender, passe a tarefa para amanhã sem mexer no prazo. Começou a escolher as fotos e precisou parar? Salve os minutos de foco e anote em qual álbum parou.\n\nA cada caminhada registrada, seu companheiro reage. Fixe um gráfico na tela de início para acompanhar a semana. No diário, guarde a história por trás daquela foto.",
+  "release_notes": "Escolha entre 12 opções para a tela de início. Toque e segure para mover ou redimensionar os widgets. Personalize seu companheiro e veja seu progresso em 7, 14 ou 28 dias.\n\nCorrigimos uma falha que podia fechar o app durante a atualização em segundo plano.",
+  "interface": "A interface do LifeBoard está em inglês.",
+  "screens": [
+    [
+      "Seu dia",
+      "em uma tela",
+      "Vamos imprimir a foto do seu pai?"
+    ],
+    [
+      "Ache uma brecha",
+      "na agenda",
+      "Meia hora livre antes do almoço!"
+    ],
+    [
+      "Acompanhe",
+      "seus hábitos",
+      "Olha só quantas caminhadas de manhã!"
+    ],
+    [
+      "Uma tarefa",
+      "de cada vez",
+      "Pause o timer quando quiser."
+    ],
+    [
+      "Uma caminhada",
+      "para lembrar",
+      "Conte como foi no diário."
+    ],
+    [
+      "Tempo para",
+      "ficar junto",
+      "Quando dá para ver seu pai?"
+    ],
+    [
+      "Deixe o início",
+      "com a sua cara",
+      "São 12 opções para escolher."
+    ],
+    [
+      "Seu companheiro",
+      "de todo dia",
+      "Escolha minha forma e textura."
+    ]
+  ]
+}

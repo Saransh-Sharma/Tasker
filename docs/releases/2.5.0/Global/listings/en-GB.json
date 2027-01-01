@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Daily Planner",
+  "subtitle": "Tasks, calendar & habits",
+  "keywords": "organiser,diary,reminders,routine,timetable,focus,timer,tracker,checklist,weekly,goals,mood,widgets",
+  "promotional_text": "A spare half hour before lunch could be just enough time to sort out Dad’s photo. See your errands alongside your appointments and give one a go.",
+  "description": "The photos are still on your phone. Dad’s birthday is on Friday. When can you pop in to get his favourite one printed?\n\nLifeBoard is in English.\n\nSee your tasks alongside the calendars you choose to share. Access is optional and read-only. Put the errand in tomorrow’s lunch break without changing Friday’s deadline.\n\nIf the doorbell goes halfway through a task, save your focus time and leave yourself a note. You’ll know where to pick up tomorrow.\n\nTick off a walk before your first coffee. Your little companion reacts as you go. Pin a chart to Home to see how often you’ve been out this month, or jot down a memory in your diary.",
+  "release_notes": "Choose from 12 Home layouts, rearrange your widgets and give a favourite chart more room. Personalise your Sidekick and look back over 7, 14 or 28 days.\n\nWe’ve fixed a crash that could occur when the app refreshed in the background.",
+  "interface": "LifeBoard is in English.",
+  "screens": [
+    [
+      "See the day",
+      "ahead",
+      "Let’s print Dad’s photo."
+    ],
+    [
+      "Find a little",
+      "spare time",
+      "Half an hour before lunch!"
+    ],
+    [
+      "Habits,",
+      "week by week",
+      "Look at those morning walks."
+    ],
+    [
+      "One thing",
+      "at a time",
+      "Pause whenever you like."
+    ],
+    [
+      "A walk worth",
+      "remembering",
+      "Pop it in your diary."
+    ],
+    [
+      "Make time",
+      "for each other",
+      "Which day suits you both?"
+    ],
+    [
+      "Home, just",
+      "as you like it",
+      "Choose from 12 layouts."
+    ],
+    [
+      "Your little",
+      "companion",
+      "Pick my shape and finish."
+    ]
+  ]
+}

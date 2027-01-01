@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Päiväsuunnittelija",
+  "subtitle": "Tehtävät, kalenteri ja tavat",
+  "keywords": "viikko,aikataulu,muistilista,rutiinit,ajastin,päiväkirja,tavoitteet,keskittyminen,muistutukset",
+  "promotional_text": "Menikö aamun suunnitelma uusiksi? Siirrä työ iltapäivään, pidä määräpäivä ennallaan ja jatka siitä, mihin jäit.",
+  "description": "Bussi lähtee vartin päästä. Ehdit vielä valita kuvat isän syntymäpäiväalbumiin. Käyttöliittymä on englanniksi.\n\nLifeBoardissa näet, mihin väliin päivän tehtävät mahtuvat. Voit halutessasi näyttää kalenterisi tapahtumat tehtävien rinnalla. Sovellus voi vain lukea kalenterin tietoja.\n\nKäynnistä ajastin, kun aloitat kuvien valinnan. Kun bussi tulee, voit tallentaa työhön käyttämäsi ajan ja jättää tehtävän kesken. Seuraavalla kerralla näet, paljonko aikaa olit varannut ja paljonko sitä on kulunut.\n\nMerkitse aamukävely tehdyksi ja kirjoita päiväkirjaan, mitä näit matkalla.",
+  "release_notes": "Valitse aloitusnäkymään yksi 12 asettelusta ja säädä widgettien kokoa. Voit seurata edistymistäsi 7, 14 tai 28 päivän ajalta. Korjasimme virheen, jonka vuoksi sovellus saattoi kaatua taustapäivityksen aikana.",
+  "interface": "Käyttöliittymä on englanniksi.",
+  "screens": [
+    [
+      "Suunnittele päivä",
+      "Evan kanssa",
+      "Tulostetaanko kuva isälle?"
+    ],
+    [
+      "Etsi sopiva hetki",
+      "kalenterista",
+      "Puoli tuntia aikaa ennen lounasta!"
+    ],
+    [
+      "Seuraa tapojasi",
+      "viikko kerrallaan",
+      "Viikko aamukävelyjä."
+    ],
+    [
+      "Keskity yhteen",
+      "asiaan kerrallaan",
+      "Voit keskeyttää ajastuksen tauon ajaksi."
+    ],
+    [
+      "Kirjoita muisto",
+      "talteen",
+      "Kerro kävelystä päiväkirjassa."
+    ],
+    [
+      "Varaa aikaa",
+      "yhdessäoloon",
+      "Milloin ehtisitte tavata?"
+    ],
+    [
+      "Muokkaa omaa",
+      "aloitusnäkymää",
+      "Valitse 12 asettelusta."
+    ],
+    [
+      "Suunnittele oma",
+      "kaverisi",
+      "Valitse muotoni ja pintani."
+    ]
+  ]
+}

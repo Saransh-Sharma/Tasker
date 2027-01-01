@@ -1,0 +1,893 @@
+{
+  "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations/",
+  "locales": {
+    "ar-SA": "Arabic",
+    "bn-BD": "Bengali",
+    "ca": "Catalan",
+    "zh-Hans": "Chinese (Simplified)",
+    "zh-Hant": "Chinese (Traditional)",
+    "hr": "Croatian",
+    "cs": "Czech",
+    "da": "Danish",
+    "nl-NL": "Dutch",
+    "en-AU": "English (Australia)",
+    "en-CA": "English (Canada)",
+    "en-GB": "English (U.K.)",
+    "en-US": "English (U.S.)",
+    "fi": "Finnish",
+    "fr-FR": "French",
+    "fr-CA": "French (Canada)",
+    "de-DE": "German",
+    "el": "Greek",
+    "gu-IN": "Gujarati",
+    "he": "Hebrew",
+    "hi": "Hindi",
+    "hu": "Hungarian",
+    "id": "Indonesian",
+    "it": "Italian",
+    "ja": "Japanese",
+    "kn-IN": "Kannada",
+    "ko": "Korean",
+    "ms": "Malay",
+    "ml-IN": "Malayalam",
+    "mr-IN": "Marathi",
+    "no": "Norwegian",
+    "or-IN": "Oriya",
+    "pl": "Polish",
+    "pt-BR": "Portuguese (Brazil)",
+    "pt-PT": "Portuguese (Portugal)",
+    "pa-IN": "Punjabi",
+    "ro": "Romanian",
+    "ru": "Russian",
+    "sk": "Slovak",
+    "sl-SI": "Slovenian",
+    "es-MX": "Spanish (Mexico)",
+    "es-ES": "Spanish (Spain)",
+    "sv": "Swedish",
+    "ta-IN": "Tamil",
+    "te-IN": "Telugu",
+    "th": "Thai",
+    "tr": "Turkish",
+    "uk": "Ukrainian",
+    "ur-PK": "Urdu",
+    "vi": "Vietnamese"
+  },
+  "territories": {
+    "AFG": [
+      "Afghanistan",
+      "en-GB"
+    ],
+    "ALB": [
+      "Albania",
+      "en-GB"
+    ],
+    "DZA": [
+      "Algeria",
+      "en-GB",
+      "ar-SA",
+      "fr-FR"
+    ],
+    "AGO": [
+      "Angola",
+      "en-GB"
+    ],
+    "AIA": [
+      "Anguilla",
+      "en-GB"
+    ],
+    "ATG": [
+      "Antigua and Barbuda",
+      "en-GB"
+    ],
+    "ARG": [
+      "Argentina",
+      "es-MX",
+      "en-GB"
+    ],
+    "ARM": [
+      "Armenia",
+      "en-GB"
+    ],
+    "AUS": [
+      "Australia",
+      "en-AU",
+      "en-GB"
+    ],
+    "AUT": [
+      "Austria",
+      "de-DE",
+      "en-GB"
+    ],
+    "AZE": [
+      "Azerbaijan",
+      "en-GB"
+    ],
+    "BHS": [
+      "Bahamas",
+      "en-GB"
+    ],
+    "BHR": [
+      "Bahrain",
+      "en-GB",
+      "ar-SA"
+    ],
+    "BRB": [
+      "Barbados",
+      "en-GB"
+    ],
+    "BLR": [
+      "Belarus",
+      "en-GB"
+    ],
+    "BEL": [
+      "Belgium",
+      "en-GB",
+      "nl-NL",
+      "fr-FR"
+    ],
+    "BLZ": [
+      "Belize",
+      "en-GB",
+      "es-MX"
+    ],
+    "BEN": [
+      "Benin",
+      "en-GB",
+      "fr-FR"
+    ],
+    "BMU": [
+      "Bermuda",
+      "en-GB"
+    ],
+    "BTN": [
+      "Bhutan",
+      "en-GB"
+    ],
+    "BOL": [
+      "Bolivia",
+      "es-MX",
+      "en-GB"
+    ],
+    "BIH": [
+      "Bosnia and Herzegovina",
+      "en-GB",
+      "hr"
+    ],
+    "BWA": [
+      "Botswana",
+      "en-GB"
+    ],
+    "BRA": [
+      "Brazil",
+      "pt-BR",
+      "en-GB"
+    ],
+    "VGB": [
+      "British Virgin Islands",
+      "en-GB"
+    ],
+    "BRN": [
+      "Brunei",
+      "en-GB"
+    ],
+    "BGR": [
+      "Bulgaria",
+      "en-GB"
+    ],
+    "BFA": [
+      "Burkina Faso",
+      "en-GB",
+      "fr-FR"
+    ],
+    "KHM": [
+      "Cambodia",
+      "en-GB",
+      "fr-FR"
+    ],
+    "CMR": [
+      "Cameroon",
+      "fr-FR",
+      "en-GB"
+    ],
+    "CAN": [
+      "Canada",
+      "en-CA",
+      "fr-CA"
+    ],
+    "CPV": [
+      "Cape Verde",
+      "en-GB"
+    ],
+    "CYM": [
+      "Cayman Islands",
+      "en-GB"
+    ],
+    "TCD": [
+      "Chad",
+      "en-GB",
+      "fr-FR"
+    ],
+    "CHL": [
+      "Chile",
+      "es-MX",
+      "en-GB"
+    ],
+    "CHN": [
+      "China mainland",
+      "zh-Hans",
+      "en-GB"
+    ],
+    "COL": [
+      "Colombia",
+      "es-MX",
+      "en-GB"
+    ],
+    "COD": [
+      "Congo, Democratic Republic of the",
+      "en-GB",
+      "fr-FR"
+    ],
+    "COG": [
+      "Congo, Republic of the",
+      "en-GB",
+      "fr-FR"
+    ],
+    "CRI": [
+      "Costa Rica",
+      "es-MX",
+      "en-GB"
+    ],
+    "CIV": [
+      "Cote d’Ivoire",
+      "fr-FR",
+      "en-GB"
+    ],
+    "HRV": [
+      "Croatia",
+      "en-GB",
+      "hr"
+    ],
+    "CYP": [
+      "Cyprus",
+      "en-GB",
+      "el",
+      "tr"
+    ],
+    "CZE": [
+      "Czechia",
+      "en-GB",
+      "cs"
+    ],
+    "DNK": [
+      "Denmark",
+      "en-GB",
+      "da"
+    ],
+    "DMA": [
+      "Dominica",
+      "en-GB"
+    ],
+    "DOM": [
+      "Dominican Republic",
+      "es-MX",
+      "en-GB"
+    ],
+    "ECU": [
+      "Ecuador",
+      "es-MX",
+      "en-GB"
+    ],
+    "EGY": [
+      "Egypt",
+      "en-GB",
+      "ar-SA",
+      "fr-FR"
+    ],
+    "SLV": [
+      "El Salvador",
+      "es-MX",
+      "en-GB"
+    ],
+    "EST": [
+      "Estonia",
+      "en-GB"
+    ],
+    "SWZ": [
+      "Eswatini",
+      "en-GB"
+    ],
+    "FJI": [
+      "Fiji",
+      "en-GB"
+    ],
+    "FIN": [
+      "Finland",
+      "en-GB",
+      "fi"
+    ],
+    "FRA": [
+      "France",
+      "fr-FR",
+      "en-GB"
+    ],
+    "GAB": [
+      "Gabon",
+      "fr-FR",
+      "en-GB"
+    ],
+    "GMB": [
+      "Gambia",
+      "en-GB"
+    ],
+    "GEO": [
+      "Georgia",
+      "en-GB"
+    ],
+    "DEU": [
+      "Germany",
+      "de-DE",
+      "en-GB"
+    ],
+    "GHA": [
+      "Ghana",
+      "en-GB"
+    ],
+    "GRC": [
+      "Greece",
+      "en-GB",
+      "el"
+    ],
+    "GRD": [
+      "Grenada",
+      "en-GB"
+    ],
+    "GTM": [
+      "Guatemala",
+      "es-MX",
+      "en-GB"
+    ],
+    "GNB": [
+      "Guinea-Bissau",
+      "en-GB",
+      "fr-FR"
+    ],
+    "GUY": [
+      "Guyana",
+      "en-GB",
+      "fr-FR"
+    ],
+    "HND": [
+      "Honduras",
+      "es-MX",
+      "en-GB"
+    ],
+    "HKG": [
+      "Hong Kong",
+      "zh-Hant",
+      "en-GB"
+    ],
+    "HUN": [
+      "Hungary",
+      "en-GB",
+      "hu"
+    ],
+    "ISL": [
+      "Iceland",
+      "en-GB"
+    ],
+    "IND": [
+      "India",
+      "en-GB",
+      "bn-BD",
+      "gu-IN",
+      "hi",
+      "kn-IN",
+      "ml-IN",
+      "mr-IN",
+      "or-IN",
+      "pa-IN",
+      "ta-IN",
+      "te-IN",
+      "ur-PK"
+    ],
+    "IDN": [
+      "Indonesia",
+      "en-GB",
+      "id"
+    ],
+    "IRQ": [
+      "Iraq",
+      "en-GB",
+      "ar-SA"
+    ],
+    "IRL": [
+      "Ireland",
+      "en-GB"
+    ],
+    "ISR": [
+      "Israel",
+      "en-GB",
+      "he"
+    ],
+    "ITA": [
+      "Italy",
+      "it",
+      "en-GB"
+    ],
+    "JAM": [
+      "Jamaica",
+      "en-GB"
+    ],
+    "JPN": [
+      "Japan",
+      "ja",
+      "en-US"
+    ],
+    "JOR": [
+      "Jordan",
+      "en-GB",
+      "ar-SA"
+    ],
+    "KAZ": [
+      "Kazakhstan",
+      "en-GB"
+    ],
+    "KEN": [
+      "Kenya",
+      "en-GB"
+    ],
+    "XKS": [
+      "Kosovo",
+      "en-GB"
+    ],
+    "KWT": [
+      "Kuwait",
+      "en-GB",
+      "ar-SA"
+    ],
+    "KGZ": [
+      "Kyrgyzstan",
+      "en-GB"
+    ],
+    "LAO": [
+      "Laos",
+      "en-GB",
+      "fr-FR"
+    ],
+    "LVA": [
+      "Latvia",
+      "en-GB"
+    ],
+    "LBN": [
+      "Lebanon",
+      "en-GB",
+      "ar-SA",
+      "fr-FR"
+    ],
+    "LBR": [
+      "Liberia",
+      "en-GB"
+    ],
+    "LBY": [
+      "Libya",
+      "en-GB",
+      "ar-SA"
+    ],
+    "LTU": [
+      "Lithuania",
+      "en-GB"
+    ],
+    "LUX": [
+      "Luxembourg",
+      "en-GB",
+      "fr-FR",
+      "de-DE"
+    ],
+    "MAC": [
+      "Macau",
+      "zh-Hant",
+      "en-GB"
+    ],
+    "MDG": [
+      "Madagascar",
+      "en-GB",
+      "fr-FR"
+    ],
+    "MWI": [
+      "Malawi",
+      "en-GB"
+    ],
+    "MYS": [
+      "Malaysia",
+      "en-GB",
+      "ms"
+    ],
+    "MDV": [
+      "Maldives",
+      "en-GB"
+    ],
+    "MLI": [
+      "Mali",
+      "en-GB",
+      "fr-FR"
+    ],
+    "MLT": [
+      "Malta",
+      "en-GB"
+    ],
+    "MRT": [
+      "Mauritania",
+      "en-GB",
+      "ar-SA",
+      "fr-FR"
+    ],
+    "MUS": [
+      "Mauritius",
+      "en-GB",
+      "fr-FR"
+    ],
+    "MEX": [
+      "Mexico",
+      "es-MX",
+      "en-GB"
+    ],
+    "FSM": [
+      "Micronesia",
+      "en-GB"
+    ],
+    "MDA": [
+      "Moldova",
+      "en-GB"
+    ],
+    "MNG": [
+      "Mongolia",
+      "en-GB"
+    ],
+    "MNE": [
+      "Montenegro",
+      "en-GB",
+      "hr"
+    ],
+    "MSR": [
+      "Montserrat",
+      "en-GB"
+    ],
+    "MAR": [
+      "Morocco",
+      "en-GB",
+      "ar-SA",
+      "fr-FR"
+    ],
+    "MOZ": [
+      "Mozambique",
+      "en-GB"
+    ],
+    "MMR": [
+      "Myanmar",
+      "en-GB"
+    ],
+    "NAM": [
+      "Namibia",
+      "en-GB"
+    ],
+    "NRU": [
+      "Nauru",
+      "en-GB"
+    ],
+    "NPL": [
+      "Nepal",
+      "en-GB"
+    ],
+    "NLD": [
+      "Netherlands",
+      "nl-NL",
+      "en-GB"
+    ],
+    "NZL": [
+      "New Zealand",
+      "en-AU",
+      "en-GB"
+    ],
+    "NIC": [
+      "Nicaragua",
+      "es-MX",
+      "en-GB"
+    ],
+    "NER": [
+      "Niger",
+      "en-GB",
+      "fr-FR"
+    ],
+    "NGA": [
+      "Nigeria",
+      "en-GB"
+    ],
+    "MKD": [
+      "North Macedonia",
+      "en-GB"
+    ],
+    "NOR": [
+      "Norway",
+      "en-GB",
+      "no"
+    ],
+    "OMN": [
+      "Oman",
+      "en-GB",
+      "ar-SA"
+    ],
+    "PAK": [
+      "Pakistan",
+      "en-GB",
+      "ur-PK"
+    ],
+    "PLW": [
+      "Palau",
+      "en-GB"
+    ],
+    "PAN": [
+      "Panama",
+      "es-MX",
+      "en-GB"
+    ],
+    "PNG": [
+      "Papua New Guinea",
+      "en-GB"
+    ],
+    "PRY": [
+      "Paraguay",
+      "es-MX",
+      "en-GB"
+    ],
+    "PER": [
+      "Peru",
+      "es-MX",
+      "en-GB"
+    ],
+    "PHL": [
+      "Philippines",
+      "en-GB"
+    ],
+    "POL": [
+      "Poland",
+      "en-GB",
+      "pl"
+    ],
+    "PRT": [
+      "Portugal",
+      "pt-PT",
+      "en-GB"
+    ],
+    "QAT": [
+      "Qatar",
+      "en-GB",
+      "ar-SA"
+    ],
+    "KOR": [
+      "Republic of Korea",
+      "ko",
+      "en-GB"
+    ],
+    "ROU": [
+      "Romania",
+      "en-GB",
+      "ro"
+    ],
+    "RUS": [
+      "Russia",
+      "ru",
+      "en-GB",
+      "uk"
+    ],
+    "RWA": [
+      "Rwanda",
+      "en-GB",
+      "fr-FR"
+    ],
+    "STP": [
+      "Sao Tome and Principe",
+      "en-GB"
+    ],
+    "SAU": [
+      "Saudi Arabia",
+      "en-GB",
+      "ar-SA"
+    ],
+    "SEN": [
+      "Senegal",
+      "en-GB",
+      "fr-FR"
+    ],
+    "SRB": [
+      "Serbia",
+      "en-GB",
+      "hr"
+    ],
+    "SYC": [
+      "Seychelles",
+      "en-GB",
+      "fr-FR"
+    ],
+    "SLE": [
+      "Sierra Leone",
+      "en-GB"
+    ],
+    "SGP": [
+      "Singapore",
+      "en-GB",
+      "zh-Hans"
+    ],
+    "SVK": [
+      "Slovakia",
+      "en-GB",
+      "sk"
+    ],
+    "SVN": [
+      "Slovenia",
+      "en-GB",
+      "sl-SI"
+    ],
+    "SLB": [
+      "Solomon Islands",
+      "en-GB"
+    ],
+    "ZAF": [
+      "South Africa",
+      "en-GB"
+    ],
+    "ESP": [
+      "Spain",
+      "es-ES",
+      "ca",
+      "en-GB"
+    ],
+    "LKA": [
+      "Sri Lanka",
+      "en-GB"
+    ],
+    "KNA": [
+      "St. Kitts and Nevis",
+      "en-GB"
+    ],
+    "LCA": [
+      "St. Lucia",
+      "en-GB"
+    ],
+    "VCT": [
+      "St. Vincent and the Grenadines",
+      "en-GB"
+    ],
+    "SUR": [
+      "Suriname",
+      "en-GB",
+      "nl-NL"
+    ],
+    "SWE": [
+      "Sweden",
+      "sv",
+      "en-GB"
+    ],
+    "CHE": [
+      "Switzerland",
+      "de-DE",
+      "en-GB",
+      "fr-FR",
+      "it"
+    ],
+    "TWN": [
+      "Taiwan",
+      "zh-Hant",
+      "en-GB"
+    ],
+    "TJK": [
+      "Tajikistan",
+      "en-GB"
+    ],
+    "TZA": [
+      "Tanzania",
+      "en-GB"
+    ],
+    "THA": [
+      "Thailand",
+      "en-GB",
+      "th"
+    ],
+    "TON": [
+      "Tonga",
+      "en-GB"
+    ],
+    "TTO": [
+      "Trinidad and Tobago",
+      "en-GB",
+      "fr-FR"
+    ],
+    "TUN": [
+      "Tunisia",
+      "en-GB",
+      "ar-SA",
+      "fr-FR"
+    ],
+    "TUR": [
+      "Türkiye",
+      "en-GB",
+      "tr"
+    ],
+    "TKM": [
+      "Turkmenistan",
+      "en-GB"
+    ],
+    "TCA": [
+      "Turks and Caicos Islands",
+      "en-GB"
+    ],
+    "UGA": [
+      "Uganda",
+      "en-GB"
+    ],
+    "UKR": [
+      "Ukraine",
+      "en-GB",
+      "ru",
+      "uk"
+    ],
+    "ARE": [
+      "United Arab Emirates",
+      "en-GB",
+      "ar-SA"
+    ],
+    "GBR": [
+      "United Kingdom",
+      "en-GB"
+    ],
+    "USA": [
+      "United States",
+      "en-US",
+      "ar-SA",
+      "zh-Hans",
+      "zh-Hant",
+      "fr-FR",
+      "ko",
+      "pt-BR",
+      "ru",
+      "es-MX",
+      "vi"
+    ],
+    "URY": [
+      "Uruguay",
+      "en-GB",
+      "es-MX"
+    ],
+    "UZB": [
+      "Uzbekistan",
+      "en-GB"
+    ],
+    "VUT": [
+      "Vanuatu",
+      "en-GB",
+      "fr-FR"
+    ],
+    "VEN": [
+      "Venezuela",
+      "es-MX",
+      "en-GB"
+    ],
+    "VNM": [
+      "Vietnam",
+      "en-GB",
+      "vi"
+    ],
+    "YEM": [
+      "Yemen",
+      "en-GB",
+      "ar-SA"
+    ],
+    "ZMB": [
+      "Zambia",
+      "en-GB"
+    ],
+    "ZWE": [
+      "Zimbabwe",
+      "en-GB"
+    ]
+  }
+}

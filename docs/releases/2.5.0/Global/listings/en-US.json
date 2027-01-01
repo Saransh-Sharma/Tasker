@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: AI Daily Planner",
+  "subtitle": "To-Do List, Habits & Calendar",
+  "keywords": "schedule,time,blocking,focus,timer,tracker,routine,journal,reminders,goals,weekly,organizer,widgets",
+  "promotional_text": "Dad framed the photo you finally printed. What else is waiting for a spot on your calendar? Find a little time today with LifeBoard.",
+  "description": "You’ve moved “print Dad’s photo” to tomorrow three times. Today there’s a half hour before lunch. See that opening right beside your to-do list.\n\nLifeBoard is in English.\n\nAsk Eva to break a project into smaller steps. Review the suggestions and choose what to add. Cloud AI needs an internet connection and has usage limits. Offline AI requires a compatible device and a downloaded model.\n\nGive a task a time estimate and see where it fits. If your morning fills up, move the work to Thursday and keep Friday’s deadline. You choose which calendars to show. Access is optional and read-only.\n\nStart a focus timer right from the task. A call cuts it short? Save the minutes, jot down where you stopped and leave it open for later.\n\nYour Sidekick cheers you on as you check off a morning walk. Pin the chart to Home and watch your week take shape. Save a line in your journal about what made you take the long way back.",
+  "release_notes": "Pick one of 12 Home layouts. Press and hold to move a widget or give a favorite chart more space.\n\nChoose your Sidekick’s shape and finish. Compare 7, 14 or 28 days of progress, and browse dates and journal entries side by side on larger iPad screens.\n\nWe fixed a crash that could happen during background refresh.",
+  "interface": "LifeBoard is in English.",
+  "screens": [
+    [
+      "Your day,",
+      "all in view",
+      "Let’s print Dad’s photo."
+    ],
+    [
+      "Find a gap",
+      "in your calendar",
+      "Half an hour before lunch!"
+    ],
+    [
+      "See your habits",
+      "take shape",
+      "Look at those morning walks!"
+    ],
+    [
+      "Focus on",
+      "one task",
+      "Pause the timer anytime."
+    ],
+    [
+      "Keep a moment",
+      "from today",
+      "Write about that walk."
+    ],
+    [
+      "Plan a week",
+      "with time for two",
+      "When can you see Dad?"
+    ],
+    [
+      "Make Home",
+      "your own",
+      "Try one of 12 layouts."
+    ],
+    [
+      "Meet your",
+      "Sidekick",
+      "Pick my shape and finish."
+    ]
+  ]
+}

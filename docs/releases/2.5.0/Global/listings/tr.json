@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Günlük Planlayıcı",
+  "subtitle": "Görevler, takvim ve alışkanlık",
+  "keywords": "yapılacaklar,liste,odaklanma,zamanlayıcı,hatırlatıcı,hedef,rutin,ajanda,haftalık",
+  "promotional_text": "Öğle yemeğine yarım saat var. Babana vereceğin fotoğrafı şimdi seç, iş çıkışı bastır. Sonra haftana göz atıp birlikte çay içmek için bir gün belirle.",
+  "description": "Balkondaki fesleğeni daha büyük bir saksıya alacaktın. Her sabah sularken aklına geliyor, çiçekçinin önünden geçerken unutuyorsun.\n\nLifeBoard’un arayüzü İngilizcedir.\n\nYapılacaklarını takvimindeki etkinliklerle birlikte görünce hangi işi ne zaman yapabileceğini kestirmek kolaylaşır. Perşembe günü dersten çıkınca otobüse kadar yirmi dakikan var. Saksı almak için tam zamanı. Takvim erişimi isteğe bağlıdır. İzin verirsen uygulama takvimini yalnızca okuyabilir.\n\nRaporunu yazarken ara vermen gerekirse odaklanma sayacını duraklat. O ana kadar kaç dakika çalıştığını kaydet, kaldığın yeri not et. Teslim tarihini değiştirmeden rapora yarın devam edebilirsin.\n\nAkşam fesleğeni yeni saksısına alınca günlüğüne bir iki satır yaz. Aylar sonra ilk filizin ne kadar küçük olduğunu hatırlamak hoşuna gidebilir.",
+  "release_notes": "Ana ekran için 12 farklı düzen arasından seçim yapabilirsin. Bir araç takımını taşımak veya boyutunu değiştirmek için üzerine basılı tut. Hareketli yol arkadaşının şeklini ve dokusunu da sen seç.\n\nArka planda yenileme sırasında uygulamanın beklenmedik şekilde kapanmasına yol açabilen bir sorunu giderdik.",
+  "interface": "LifeBoard’un arayüzü İngilizcedir.",
+  "screens": [
+    [
+      "Bugünü nasıl",
+      "planlasak?",
+      "Önce baban için fotoğraf bastıralım."
+    ],
+    [
+      "Gün içindeki",
+      "boşlukları gör",
+      "Öğle yemeğine yarım saat var!"
+    ],
+    [
+      "Alışkanlıklarına",
+      "haftalık bakış",
+      "Bu hafta hangi sabahlar yürüdün?"
+    ],
+    [
+      "Tek bir işe",
+      "odaklan",
+      "Sayacı dilediğinde duraklat."
+    ],
+    [
+      "O sabahı",
+      "hatırla",
+      "O yürüyüşü günlüğüne yazalım mı?"
+    ],
+    [
+      "Birbirinize",
+      "zaman ayırın",
+      "Bu hafta ne zaman buluşalım?"
+    ],
+    [
+      "Ana ekranın",
+      "sana uysun",
+      "12 düzen arasından seçim yap."
+    ],
+    [
+      "Sana özel bir",
+      "yol arkadaşı",
+      "Şeklimi ve dokumu sen seç!"
+    ]
+  ]
+}

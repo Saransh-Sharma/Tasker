@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Lập kế hoạch ngày",
+  "subtitle": "Lịch, thói quen và nhật ký",
+  "keywords": "việc cần làm,nhắc nhở,tập trung,hẹn giờ,mục tiêu,thời gian,công việc",
+  "promotional_text": "Còn nửa tiếng nữa mới đến giờ ăn trưa. Chọn tấm ảnh để in tặng bố, rồi xem tuần này có hôm nào hai bố con cùng đi dạo được không.",
+  "description": "Con nhắc bạn lần thứ ba về chiếc diều bị rách. Tối nào bạn cũng định vá, rồi loay hoay dọn cơm, rửa bát, đến lúc nhớ ra thì con đã ngủ.\n\nLifeBoard có giao diện bằng tiếng Anh.\n\nThử ghi việc vá diều vào danh sách rồi xem lịch cả tuần. Chiều thứ Năm có hai mươi phút trống trước khi đi đón con. Vừa đủ để dán lại chỗ rách. Bạn có thể cho phép LifeBoard đọc lịch để xem các cuộc hẹn cạnh danh sách việc cần làm. Ứng dụng không thể chỉnh sửa lịch của bạn.\n\nNếu đang viết báo cáo mà phải đi, bạn có thể tạm dừng bộ đếm giờ, lưu số phút đã làm và ghi chú đoạn cần viết tiếp. Bạn có thể dời việc viết báo cáo sang ngày mai mà vẫn giữ nguyên hạn nộp.\n\nCuối tuần, khi chiếc diều lại bay lên, hãy dành vài dòng nhật ký để kể xem ai trong hai bố con đã chạy nhanh hơn.",
+  "release_notes": "Chọn một trong 12 bố cục cho màn hình chính. Nhấn giữ tiện ích để di chuyển hoặc đổi kích thước. Bạn cũng có thể chọn hình dáng và chất liệu cho người bạn đồng hành có thể cử động trên màn hình.\n\nĐã khắc phục lỗi có thể khiến ứng dụng đột ngột đóng khi làm mới dữ liệu trong nền.",
+  "interface": "LifeBoard có giao diện bằng tiếng Anh.",
+  "screens": [
+    [
+      "Sắp xếp việc",
+      "của hôm nay",
+      "Mình in ảnh tặng bố trước nhé!"
+    ],
+    [
+      "Tìm lúc rảnh",
+      "trong ngày",
+      "Còn 30 phút nữa mới ăn trưa!"
+    ],
+    [
+      "Nhìn lại thói quen",
+      "trong tuần",
+      "Tuần này bạn đi bộ những sáng nào?"
+    ],
+    [
+      "Tập trung làm",
+      "từng việc một",
+      "Bạn có thể tạm dừng đếm giờ."
+    ],
+    [
+      "Giữ lại ký ức",
+      "về buổi sáng ấy",
+      "Ghi lại chuyện hôm đi dạo nhé!"
+    ],
+    [
+      "Dành thời gian",
+      "cho nhau",
+      "Tuần này mình gặp nhau hôm nào?"
+    ],
+    [
+      "Màn hình chính",
+      "theo ý bạn",
+      "Có 12 bố cục để bạn chọn."
+    ],
+    [
+      "Người bạn nhỏ",
+      "của riêng bạn",
+      "Chọn dáng và chất liệu cho mình nhé!"
+    ]
+  ]
+}

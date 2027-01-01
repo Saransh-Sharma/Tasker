@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Agenda diària",
+  "subtitle": "Tasques, calendari i hàbits",
+  "keywords": "llista,recordatoris,rutina,horari,diari,objectius,temporitzador,setmana,temps,notes,planificador",
+  "promotional_text": "Abans de dinar et queda mitja hora. I si aprofites per anar a buscar la foto del pare? Mira què et cap a l’agenda i tria per on comences.",
+  "description": "El pare sempre et diu que li agradaria tenir aquella foto a casa. Diumenge dineu plegats. Quan la pots passar a recollir?\n\nLa interfície de LifeBoard és en anglès.\n\nMira les tasques i les cites de la setmana alhora. Tu tries quins calendaris vols veure. L’accés és opcional i només de lectura.\n\nSi avui vas de bòlit, passa una tasca a demà sense canviar-ne la data límit. Si et truquen quan hi estàs treballant, desa els minuts que hi has dedicat i apunta per on anaves.\n\nMarca els dies que surts a caminar i fixa el gràfic a la pantalla d’inici. I si el pare t’explica la història d’aquella foto, escriu-la al diari abans que se te n’escapi cap detall.",
+  "release_notes": "Tria un dels 12 dissenys d’inici. Mou els ginys i canvia’n la mida. Personalitza la forma i l’acabat de qui t’acompanya i repassa els últims 7, 14 o 28 dies.\n\nHem corregit un error que podia fer que l’app es tanqués en actualitzar-se en segon pla.",
+  "interface": "La interfície de LifeBoard és en anglès.",
+  "screens": [
+    [
+      "El teu dia",
+      "d’un cop d’ull",
+      "Imprimim la foto del pare?"
+    ],
+    [
+      "Troba un forat",
+      "a l’agenda",
+      "Mitja hora abans de dinar!"
+    ],
+    [
+      "Els hàbits,",
+      "dia a dia",
+      "Quantes passejades de bon matí!"
+    ],
+    [
+      "Centra’t en",
+      "una tasca",
+      "Pots posar el temporitzador en pausa."
+    ],
+    [
+      "Un passeig",
+      "per recordar",
+      "Explica’l al diari."
+    ],
+    [
+      "Feu lloc",
+      "per estar junts",
+      "Quin dia us va bé?"
+    ],
+    [
+      "L’inici,",
+      "al teu gust",
+      "Pots triar entre 12 dissenys."
+    ],
+    [
+      "Tria qui",
+      "t’acompanya",
+      "Tria la meva forma i l’acabat."
+    ]
+  ]
+}

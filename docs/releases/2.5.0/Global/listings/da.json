@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Dagsplanlægger",
+  "subtitle": "Opgaver, kalender og vaner",
+  "keywords": "huskeliste,ugeplan,tid,dagbog,fokus,timer,rutiner,mål,påmindelser,oversigt,plan,humør,skema",
+  "promotional_text": "Du har et kvarter, før toget kører. Sæt tid på en opgave, start uret, og gem de minutter, du når, inden du skal af sted.",
+  "description": "Der er en halv time mellem to møder. Måske er det lige nok til at hente billedet hos fotografen. Brugerfladen er på engelsk.\n\nI LifeBoard kan du se dine opgaver sammen med de aftaler, du vælger at vise. Du bestemmer selv, om du vil give adgang til kalenderen. LifeBoard kan kun læse aftalerne.\n\nLæg arbejdet med fredagens oplæg ind i morgen. Fristen bliver stående på fredag. Bliver du afbrudt, kan du gemme den tid, du brugte, og lade opgaven stå åben.\n\nSæt et flueben ved morgenturen. Gik I en ny vej i dag? Skriv et par linjer i dagbogen, mens du stadig kan huske detaljerne.",
+  "release_notes": "Vælg mellem 12 layouts til din startside, og giv dine foretrukne widgets mere plads. Du kan nu vælge form og overflade til din lille følgesvend. Vi har rettet en fejl, der kunne få appen til at lukke under opdatering i baggrunden.",
+  "interface": "Brugerfladen er på engelsk.",
+  "screens": [
+    [
+      "Din dag",
+      "i ét overblik",
+      "Skal vi få printet billedet til far?"
+    ],
+    [
+      "Find et hul",
+      "i kalenderen",
+      "En halv time fri før frokost!"
+    ],
+    [
+      "Følg dine vaner",
+      "uge for uge",
+      "En uge med morgenture."
+    ],
+    [
+      "Fokusér på",
+      "én ting ad gangen",
+      "Du kan altid sætte uret på pause."
+    ],
+    [
+      "Gem et minde",
+      "fra din tur",
+      "Skriv om gåturen i dagbogen."
+    ],
+    [
+      "Få plads til",
+      "hinanden",
+      "Hvornår kan I ses i denne uge?"
+    ],
+    [
+      "Indret din",
+      "egen startside",
+      "Vælg mellem 12 layouts."
+    ],
+    [
+      "Vælg din egen",
+      "følgesvend",
+      "Vælg min form og overflade."
+    ]
+  ]
+}

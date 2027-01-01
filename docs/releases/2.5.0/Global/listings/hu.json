@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Napi tervező",
+  "subtitle": "Teendők, naptár és szokások",
+  "keywords": "heti,napirend,lista,időbeosztás,fókusz,időzítő,napló,célok,rutin,emlékeztető,feladat",
+  "promotional_text": "Félbe kellett hagynod a munkát? Mentsd el a ráfordított időt, írj egy rövid jegyzetet, és később folytasd ugyanazt a feladatot.",
+  "description": "Már csak a tortát kell megrendelni apa születésnapjára. Mikor lesz tíz perced felhívni a cukrászdát? A kezelőfelület angol nyelvű.\n\nA LifeBoardban a teendőid mellett a naptárad eseményeit is láthatod. Te döntöd el, hogy adsz-e hozzáférést a naptáradhoz. Az alkalmazás csak olvasni tudja az eseményeket.\n\nHa ma már nem fér bele a hívás, tedd át holnapra. A rendelési határidő ettől még ugyanaz marad.\n\nJelöld be a reggeli sétát, és nézd meg, hogyan alakult a heted. Ha apa útközben mesélt egy régi történetet, örökítsd meg a naplódban.",
+  "release_notes": "A kezdőlaphoz 12 elrendezés közül választhatsz, és a widgetek méretét is módosíthatod. A társad formáját és felületét is te választhatod ki. Kijavítottunk egy hibát, amely miatt az alkalmazás háttérfrissítés közben összeomolhatott.",
+  "interface": "A kezelőfelület angol nyelvű.",
+  "screens": [
+    [
+      "Tervezd meg",
+      "a napod Evával",
+      "Nyomtassuk ki a képet apának!"
+    ],
+    [
+      "Keress egy kis",
+      "szabadidőt",
+      "Ebéd előtt van fél órád!"
+    ],
+    [
+      "Kövesd nyomon",
+      "a szokásaidat",
+      "Egy hét reggeli sétái."
+    ],
+    [
+      "Egyszerre csak",
+      "egy feladat",
+      "Az időzítőt bármikor szüneteltetheted."
+    ],
+    [
+      "Őrizd meg",
+      "az emléket",
+      "Írj a sétáról a naplódban!"
+    ],
+    [
+      "Legyen időtök",
+      "egymásra",
+      "Mikor értek rá a héten?"
+    ],
+    [
+      "Alakítsd át",
+      "a kezdőlapod",
+      "12 elrendezésből választhatsz."
+    ],
+    [
+      "Ilyen legyen",
+      "a társad",
+      "Válaszd ki a formám és a felületem!"
+    ]
+  ]
+}

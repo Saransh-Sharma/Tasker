@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Dagsplanerare",
+  "subtitle": "Att göra, vanor och kalender",
+  "keywords": "veckoplanering,schema,uppgifter,lista,rutiner,fokus,timer,dagbok,mål,påminnelser,tid,humör",
+  "promotional_text": "När ett möte drar ut på tiden kan du flytta det du tänkt göra till i morgon och behålla fredagens deadline.",
+  "description": "Du hinner skriva första sidan innan det är dags att hämta på förskolan. I LifeBoard kan du spara tiden du lagt ner även om texten inte är klar. Gränssnittet är på engelska.\n\nNästa gång du öppnar uppgiften ser du både tiden du planerade och tiden du faktiskt använde. Lägg in nästa skrivpass där det finns en lucka. Du väljer själv om du vill visa kalendern. LifeBoard kan bara läsa dina kalenderhändelser.\n\nBocka av morgonpromenaden och se hur veckan har sett ut. Var det något särskilt du vill komma ihåg? Skriv några rader i dagboken.",
+  "release_notes": "Välj bland 12 layouter för startsidan och ändra storlek på dina widgetar. Följ dina framsteg under 7, 14 eller 28 dagar. Vi har åtgärdat ett fel som kunde få appen att krascha vid uppdatering i bakgrunden.",
+  "interface": "Gränssnittet är på engelska.",
+  "screens": [
+    [
+      "Planera dagen",
+      "med Eva",
+      "Ska vi skriva ut fotot till pappa?"
+    ],
+    [
+      "Hitta en lucka",
+      "i din dag",
+      "En halvtimme ledigt före lunch!"
+    ],
+    [
+      "Se dina vanor",
+      "vecka för vecka",
+      "En vecka med morgonpromenader."
+    ],
+    [
+      "Fokusera på",
+      "en sak i taget",
+      "Du kan pausa timern när du vill."
+    ],
+    [
+      "Spara minnet",
+      "av en fin morgon",
+      "Skriv om promenaden i dagboken."
+    ],
+    [
+      "Gör plats",
+      "för varandra",
+      "När kan ni ses i veckan?"
+    ],
+    [
+      "Din startsida",
+      "på ditt sätt",
+      "Välj bland 12 layouter."
+    ],
+    [
+      "En alldeles egen",
+      "följeslagare",
+      "Välj min form och yta."
+    ]
+  ]
+}

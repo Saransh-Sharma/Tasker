@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Planificator zilnic",
+  "subtitle": "Sarcini, calendar și obiceiuri",
+  "keywords": "agendă,listă,program,rutină,jurnal,concentrare,cronometru,obiective,mementouri,timp,săptămână",
+  "promotional_text": "Ți-a rămas un sfert de oră până la următoarea întâlnire? Alege o sarcină scurtă și pornește cronometrul direct din ea.",
+  "description": "Ai promis că treci pe la tata să îi arăți pozele din vacanță. Unde încape o vizită în săptămâna asta? Interfața este în limba engleză.\n\nÎn LifeBoard vezi sarcinile lângă întâlnirile din calendar și îți poți face timp pentru ce contează. Accesul la calendar este opțional și permite doar citirea evenimentelor.\n\nDacă apare ceva, mută pe mâine lucrul la prezentarea de vineri. Termenul rămâne același. Poți salva minutele lucrate chiar dacă mai ai câteva pagini de pregătit.\n\nBifează plimbarea de dimineață și scrie în jurnal ce ți-a povestit tata pe drum.",
+  "release_notes": "Alege una dintre cele 12 variante de aranjare a ecranului principal și schimbă dimensiunea widgeturilor. Urmărește progresul pe 7, 14 sau 28 de zile. Am remediat o eroare care putea duce la închiderea neașteptată a aplicației la actualizarea în fundal.",
+  "interface": "Interfața este în limba engleză.",
+  "screens": [
+    [
+      "Planifică ziua",
+      "alături de Eva",
+      "Tipărim poza pentru tata?"
+    ],
+    [
+      "Găsește un loc",
+      "în program",
+      "Ai o jumătate de oră până la prânz!"
+    ],
+    [
+      "Urmărește-ți",
+      "obiceiurile",
+      "O săptămână de plimbări matinale."
+    ],
+    [
+      "O singură sarcină",
+      "pe rând",
+      "Poți pune pauză oricând."
+    ],
+    [
+      "Păstrează",
+      "o amintire",
+      "Scrie în jurnal despre plimbare."
+    ],
+    [
+      "Faceți-vă timp",
+      "unul pentru altul",
+      "Când vă puteți vedea săptămâna asta?"
+    ],
+    [
+      "Ecranul principal",
+      "pe gustul tău",
+      "Ai 12 variante de aranjare."
+    ],
+    [
+      "Un companion",
+      "ales de tine",
+      "Alege-mi forma și textura."
+    ]
+  ]
+}

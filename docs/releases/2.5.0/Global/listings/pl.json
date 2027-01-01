@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Planer dnia",
+  "subtitle": "Zadania, kalendarz i nawyki",
+  "keywords": "lista,tydzień,harmonogram,planowanie,cele,dziennik,skupienie,minutnik,rutyna,przypomnienia,czas",
+  "promotional_text": "Nie udało się skończyć zadania przed wyjściem? Zapisz czas pracy i krótką notatkę, żeby później łatwiej było wrócić do pracy.",
+  "description": "Do odbioru roweru z serwisu zostało pół godziny. Akurat wystarczy, żeby wybrać zdjęcia do albumu dla taty. Interfejs jest w języku angielskim.\n\nW LifeBoard zobaczysz zadania obok spotkań i łatwiej znajdziesz wolną chwilę. To Ty decydujesz, czy udostępnić kalendarz. Aplikacja ma do niego dostęp tylko do odczytu.\n\nZacznij od zdjęć z wakacji i włącz minutnik. Kiedy przyjdzie pora wyjścia, zapisz czas pracy. Resztę możesz przełożyć na jutro bez zmiany terminu oddania albumu.\n\nZaznacz w aplikacji poranny spacer, a w dzienniku zapisz, o czym rozmawialiście po drodze.",
+  "release_notes": "Wybierz jeden z 12 układów ekranu głównego i zmieniaj rozmiar widżetów. Sprawdzaj postępy z ostatnich 7, 14 lub 28 dni. Usunęliśmy błąd, który mógł powodować niespodziewane zamknięcie aplikacji podczas odświeżania w tle.",
+  "interface": "Interfejs jest w języku angielskim.",
+  "screens": [
+    [
+      "Zaplanuj dzień",
+      "razem z Evą",
+      "Wydrukujemy zdjęcie dla taty?"
+    ],
+    [
+      "Znajdź chwilę",
+      "w kalendarzu",
+      "Masz pół godziny przed obiadem!"
+    ],
+    [
+      "Śledź swoje",
+      "nawyki",
+      "Tydzień porannych spacerów."
+    ],
+    [
+      "Jedno zadanie",
+      "na raz",
+      "W każdej chwili możesz zrobić pauzę."
+    ],
+    [
+      "Zachowaj",
+      "wspomnienie",
+      "Opisz spacer w dzienniku."
+    ],
+    [
+      "Znajdźcie czas",
+      "dla siebie",
+      "Kiedy się spotkacie w tym tygodniu?"
+    ],
+    [
+      "Ułóż ekran",
+      "po swojemu",
+      "Masz do wyboru 12 układów."
+    ],
+    [
+      "Twój własny",
+      "towarzysz",
+      "Wybierz mój kształt i wykończenie."
+    ]
+  ]
+}

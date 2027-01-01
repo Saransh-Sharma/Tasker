@@ -1,0 +1,51 @@
+{
+  "name": "LifeBoard: Denní plánovač",
+  "subtitle": "Úkoly, návyky a kalendář",
+  "keywords": "seznam,týden,rozvrh,diář,deník,rutina,cíle,soustředění,časovač,připomínky,termíny",
+  "promotional_text": "Zbývá ti do oběda dvacet minut? Vyber si úkol a spusť časovač. Odpracované minuty si můžeš uložit, i když úkol ještě není hotový.",
+  "description": "Zítra má pršet. Co si takhle s tátou projít starou stezku už dnes po práci? Rozhraní aplikace je v angličtině.\n\nV LifeBoardu vidíš úkoly vedle schůzek a hned víš, co se dá přesunout. Přístup ke kalendáři je volitelný a aplikace může události jen číst.\n\nPřípravu páteční prezentace si naplánuj na zítřek. Termín odevzdání zůstane v pátek. Pokud už máš část práce za sebou, ulož si odpracované minuty a nech úkol otevřený.\n\nPo návratu si odškrtni procházku. Do deníku si můžeš přidat fotku a pár slov o tom, co se na stezce od minule změnilo.",
+  "release_notes": "Vyber si z 12 rozvržení úvodní obrazovky a uprav si velikost widgetů. Na iPadu teď můžeš na dostatečně široké obrazovce procházet kalendář i zápisky v deníku vedle sebe. Opravili jsme chybu, která mohla způsobit pád aplikace při aktualizaci na pozadí.",
+  "interface": "Rozhraní aplikace je v angličtině.",
+  "screens": [
+    [
+      "Naplánuj si den",
+      "s Evou",
+      "Vytiskneme fotku pro tátu?"
+    ],
+    [
+      "Najdi si chvíli",
+      "v kalendáři",
+      "Před obědem máš půl hodiny!"
+    ],
+    [
+      "Sleduj své návyky",
+      "týden po týdnu",
+      "Týden ranních procházek."
+    ],
+    [
+      "Soustřeď se",
+      "na jeden úkol",
+      "Časovač můžeš kdykoli pozastavit."
+    ],
+    [
+      "Uchovej si",
+      "vzpomínku",
+      "Zapiš si do deníku, jaká byla procházka."
+    ],
+    [
+      "Udělejte si čas",
+      "na sebe",
+      "Kdy se tenhle týden uvidíte?"
+    ],
+    [
+      "Úvodní obrazovka",
+      "podle tebe",
+      "Vyber si z 12 rozvržení."
+    ],
+    [
+      "Tvůj vlastní",
+      "společník",
+      "Vyber mi tvar a povrch."
+    ]
+  ]
+}
